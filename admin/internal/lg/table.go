@@ -11,7 +11,7 @@ import (
 )
 
 var (
-	tables      sync.Map // reflect.Type → string
+	tables sync.Map // reflect.Type → string
 	// selectTable finds the table after the first "from": v0.2 wrote
 	// `select "t".* from "t"`, v0.3 names each column.
 	selectTable = regexp.MustCompile(`^(?is:select)\s.*?\s(?i:from)\s+("(?:[^"]|"")+"|` + "`(?:[^`]|``)+`" + `|[A-Za-z0-9_]+)`)
