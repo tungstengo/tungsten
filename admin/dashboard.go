@@ -37,6 +37,10 @@ func (p *Panel) dashboard(r *web.Request) *web.Response {
 		if err != nil {
 			return web.Fail(err)
 		}
+		// As on a list page: a Translatable value goes out as its
+		// languages, for the browser to show the user's.
+		p.expandTranslations(res, table, page.Data)
+		cleanRichColumns(table, page.Data)
 		labels = imageURLs(r, table, page.Data, labels)
 		out = append(out, dashboardResource{Slug: meta.Slug, Total: page.Total, Recent: page.Data, Labels: labels})
 	}

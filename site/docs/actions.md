@@ -51,7 +51,7 @@ action.Bulk("move", "Move to category").
     })
 ```
 
-`in.Values` reads them with `.String(name)`, `.Float(name)` and `.Bool(name)`.
+`in.Values` reads them with `.String(name)`, `.Float(name)` and `.Bool(name)`. File and Media fields belong in a resource's form: an action that asks for one stops the app at startup.
 
 ## Results
 

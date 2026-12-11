@@ -42,7 +42,8 @@ Adds "Forgot password?" to the sign-in page. The user model needs a `MailAddress
 - **Put row visibility in `Query`, not `Can`.** `Query` narrows every list, count, export and search; `Can` decides what a user may do with a record they reach. A `Can` that refuses to view one record does not take it out of a list.
 - **Write `Can` as an allow list** that ends in a refusal, so an operation added later is denied until you decide.
 - **Use `VisibleTo`** for a column or field some users may not see, rather than leaving it out of one screen: it covers the list, the record, the form, exports, search, filters and the activity log at once.
-- **Narrow your own code.** Widgets, pages and action handlers run your queries: check the user and, under tenancy, the tenant. With roles on, a dashboard widget is the super role's until `VisibleTo` says otherwise; `admin.CanView("orders")` shows it to roles that may view orders.
+- **Narrow your own code.** Widgets, pages and action handlers run your queries: check the user and, under tenancy, the tenant. With roles on, a dashboard widget is the super role's until `VisibleTo` says otherwise; `admin.CanView("orders")` shows it to those who may view orders (the role matrix and the resource's `Can`). The ready-made `CountStat` and `PerDay` count the whole table, trashed rows and rows `Query` hides included; a page's widgets follow the page's `Can`.
+- **Keep the profile to the user's own details.** Every Profile field is the user's to change: never a role or a flag that grants rights.
 - **Mind the app's side.** HTTPS, secure session cookies, trusted proxies and a shared cache store are the app's settings: [Production](../production/) lists them.
 - **Keep `Scripts` your own.** Scripts in `Config.Scripts` run with the signed-in user's rights.
 

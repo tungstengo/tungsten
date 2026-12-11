@@ -86,6 +86,25 @@ func TestActionsNeedHandle(t *testing.T) {
 	}
 }
 
+type uploadingAction struct{ Base[item] }
+
+func (uploadingAction) Meta() Meta             { return Meta{Slug: "items"} }
+func (uploadingAction) Table() []column.Column { return nil }
+func (uploadingAction) Actions() []action.Action {
+	return []action.Action{action.Row("attach", "Attach").Form(field.File("scan")).Handle(func(*web.Request, action.Input) (action.Result, error) {
+		return action.Result{}, nil
+	})}
+}
+
+// The upload endpoint knows only resource forms, so a file in an action's
+// form could never be uploaded: it is refused at startup.
+func TestActionFormsCannotUpload(t *testing.T) {
+	err := (&Panel{cfg: Config{Resources: []Resource{uploadingAction{}}}}).checkActions()
+	if err == nil || !strings.Contains(err.Error(), "uploads go in a resource's form") {
+		t.Fatalf("an action with a file field passed: %v", err)
+	}
+}
+
 type panickyFilters struct{ Base[item] }
 
 func (panickyFilters) Meta() Meta             { return Meta{Slug: "items"} }

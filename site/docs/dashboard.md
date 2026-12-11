@@ -18,7 +18,7 @@ c.Widgets = []widget.Widget{
 | `widget.CountStat(label, table)` | The table's rows, the change against the 30 days before, and a sparkline of the last 12 weeks |
 | `widget.PerDay(label, table, column, days)` | A line of how many rows got their timestamp `column` on each of the last `days` days |
 
-Both read the table directly, so they suit an overview for people who may see all of it. For numbers that depend on the user, write your own.
+Both read the table directly, inside the current tenant only: they count trashed rows and rows the resource's `Query` hides. They suit an overview for people who may see all of the table, so give them `VisibleTo(admin.CanView("orders"))` or your own check. For numbers that depend on the user, write your own.
 
 ## Your own
 

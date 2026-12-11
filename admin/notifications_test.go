@@ -1,7 +1,12 @@
 package admin_test
 
 import (
+	"strconv"
 	"testing"
+	"time"
+
+	"go.laravel.com/db"
+	"go.laravel.com/model"
 
 	"github.com/tungstengo/tungsten/admin"
 )
@@ -82,4 +87,22 @@ func TestNotificationLinks(t *testing.T) {
 			t.Errorf("%q taken", bad)
 		}
 	}
+}
+
+// A link written straight to the table, past Notify, is dropped on the way
+// to the bell; the notification itself stays.
+func TestStoredUnsafeLinksAreDropped(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Notifications = true })
+	signIn(t, client, "admin@example.com")
+	u, err := model.Query[User]().WhereEq("email", "admin@example.com").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Table("admin_notifications").Insert(client.Context(), db.Values{
+		"user_id": strconv.FormatInt(u.ID, 10), "title": "Old", "url": "javascript:alert(1)", "level": "info", "created_at": time.Now(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	client.GetJSON("/admin/api/notifications").AssertOK().
+		AssertJSONPath("data.0.title", "Old").AssertJSONPath("data.0.url", nil)
 }

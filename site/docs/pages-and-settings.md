@@ -28,7 +28,7 @@ Pages live at `/admin/p/{slug}`, in the menu after the resources.
 
 | Block | Shows |
 | --- | --- |
-| `page.Widgets(widgets...)` | Numbers and charts, as on the dashboard |
+| `page.Widgets(widgets...)` | Numbers and charts, as on the dashboard. Everyone the page's `Can` lets in sees them; a widget's own `VisibleTo` hides it further |
 | `page.Markdown(text)` | Fixed text |
 | `page.MarkdownFunc(fn)` | Text your function writes for the request |
 | `page.Table(label, fn).With(columns...)` | Rows your function returns, as `[]map[string]any`, with the columns you name |
@@ -80,6 +80,6 @@ admin.Notify(ctx, order.OwnerID, admin.Notification{
 ## Saved views and the profile
 
 - `Config.SavedViews = true` lets each user save a list's filters, search and sort as a named view.
-- `Config.Profile = admin.Profile[models.User]()` adds a Profile page where each user edits their own name, email and password; changing the password asks for the current one.
+- `Config.Profile = admin.Profile[models.User]()` adds a Profile page where each user edits their own name, email and password; changing the password asks for the current one. Fields given to it replace those: every one is the user's own to change, so never add a role or a flag that grants rights. `id`, the timestamps, `deleted_at` and File or Media fields there stop the app at startup.
 
 Each of these adds a table: run `go run . migrate` after switching it on.

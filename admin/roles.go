@@ -184,13 +184,26 @@ func matrixAllows(ctx context.Context, slug string, op Op) error {
 }
 
 // CanView is a VisibleTo for a dashboard widget made from a resource's
-// rows: it shows the widget to users whose role may view that resource.
-// With Roles unset it shows it to everyone the panel lets in.
+// rows: it shows the widget to users who may view that resource, as its
+// list asks: the role matrix, when Roles is set, and the resource's own
+// Can(OpView) with no record. A slug the panel does not have shows it to
+// no one.
 //
 //	widget.CountStat("Orders", "orders").VisibleTo(admin.CanView("orders"))
 func CanView(slug string) func(r *web.Request) bool {
-	return func(r *web.Request) bool { return matrixAllows(r, slug, OpView) == nil }
+	return func(r *web.Request) bool {
+		p, ok := r.Context().Value(panelKey{}).(*Panel)
+		if !ok {
+			return false
+		}
+		res, ok := p.bySlug[slug]
+		return ok && res.permits(r, res, OpView) == nil
+	}
 }
+
+// panelKey holds the panel serving the request, for helpers such as
+// CanView that are written before the panel exists.
+type panelKey struct{}
 
 // limitedRole reports whether roles are on and the user's role is not the
 // super one.

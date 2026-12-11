@@ -300,6 +300,7 @@ func (p *Panel) listPage(r *web.Request, res Resource, params url.Values) *web.R
 		return web.Fail(err)
 	}
 	p.expandTranslations(res, table, page.Data)
+	cleanRichColumns(table, page.Data)
 	page.Labels = imageURLs(r, table, page.Data, page.Labels)
 	return web.JSON(page)
 }

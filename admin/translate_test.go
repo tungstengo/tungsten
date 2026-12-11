@@ -107,7 +107,7 @@ type RichGifts struct{ admin.Base[Gift] }
 
 func (RichGifts) Meta() admin.Meta { return admin.Meta{Slug: "gifts"} }
 func (RichGifts) Table() []column.Column {
-	return []column.Column{column.Text("id")}
+	return []column.Column{column.Text("id"), column.RichText("name")}
 }
 func (RichGifts) Form() []field.Field {
 	return []field.Field{field.RichText("name").Translatable()}
@@ -144,4 +144,8 @@ func TestTranslatableRichTextIsCleanedOnTheWayOut(t *testing.T) {
 			t.Errorf("%s returned markup it should have cleaned: %s", path, body)
 		}
 	}
+	// The list and the dashboard's latest records send the languages too,
+	// cleaned, for the browser to pick the user's, not the stored JSON.
+	client.GetJSON("/admin/api/r/gifts").AssertOK().AssertJSONPath("data.0.name.tr", "<p>Merhaba</p>")
+	client.GetJSON("/admin/api/dashboard").AssertOK().AssertJSONPath("resources.0.recent.0.name.tr", "<p>Merhaba</p>")
 }

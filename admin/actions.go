@@ -258,6 +258,14 @@ func (p *Panel) checkActions() error {
 			if a.Handler() == nil && builtinAction(res, a.Spec().Name) == nil {
 				return fmt.Errorf("admin: action %q of %s has no Handle function", a.Spec().Name, res.Meta().Slug)
 			}
+			// Uploads belong to a resource's form: the upload endpoint
+			// knows only those fields, so a file in an action's form could
+			// never be uploaded, only typed in.
+			for _, f := range a.Fields() {
+				if t := f.Spec().Type; t == "file" || t == mediaType {
+					return fmt.Errorf("admin: action %q of %s asks for a %s field (%s); uploads go in a resource's form", a.Spec().Name, res.Meta().Slug, t, f.Spec().Name)
+				}
+			}
 		}
 	}
 	return nil

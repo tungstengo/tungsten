@@ -69,3 +69,19 @@ func TestFormsDoNotWriteKeptColumns(t *testing.T) {
 		}
 	}
 }
+
+// The profile page writes each user's own row, and an action's form cannot
+// upload: both are held to the same rules at startup.
+func TestProfileAndActionFormsAreChecked(t *testing.T) {
+	for name, cfg := range map[string]Config{
+		"kept column in Profile": {Profile: Profile[item](field.Text("name"), field.Text("deleted_at"))},
+		"file in Profile":        {Profile: Profile[item](field.Text("name"), field.File("avatar"))},
+	} {
+		if err := (&Panel{cfg: cfg}).checkForms(); err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+	if err := (&Panel{cfg: Config{Profile: Profile[item](field.Text("name"), field.Text("created_at").ReadOnly())}}).checkForms(); err != nil {
+		t.Errorf("a ReadOnly kept column: %v", err)
+	}
+}

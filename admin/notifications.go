@@ -110,6 +110,14 @@ func (p *Panel) notifications(r *web.Request) *web.Response {
 	if rows == nil {
 		rows = []notificationRow{}
 	}
+	// Links are checked again on the way out: a row written straight to
+	// the table, or before Notify checked them, keeps its text but loses
+	// a link the bell must not open.
+	for i := range rows {
+		if rows[i].URL != nil && !safeLink(*rows[i].URL) {
+			rows[i].URL = nil
+		}
+	}
 	return web.JSON(map[string]any{"data": rows, "unread": unread})
 }
 

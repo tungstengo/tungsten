@@ -609,6 +609,9 @@ func isBlank(v any) bool {
 var keptColumns = []string{"id", "created_at", "updated_at", "deleted_at"}
 
 func (p *Panel) checkForms() error {
+	if err := p.checkProfile(); err != nil {
+		return err
+	}
 	for _, res := range p.cfg.Resources {
 		fields := formOf(res)
 		if err := checkLayout(fields); err != nil {
@@ -649,6 +652,29 @@ func (p *Panel) checkForms() error {
 			if !slices.ContainsFunc(fields, func(g field.Field) bool { return g.IsInput() && g.Spec().Name == s.When.Field }) {
 				return fmt.Errorf("admin: field %s of %q is VisibleWhen(%q), which is not a field of its form", s.Name, res.Meta().Slug, s.When.Field)
 			}
+		}
+	}
+	return nil
+}
+
+// checkProfile holds the profile page's fields to the rules of a resource
+// form: each user writes their own row with them, so a kept column there
+// would let them move or trash it, and an upload field could never be
+// uploaded to.
+func (p *Panel) checkProfile() error {
+	if p.cfg.Profile == nil {
+		return nil
+	}
+	for _, f := range p.cfg.Profile.fields {
+		s := f.Spec()
+		if !f.IsInput() || s.ReadOnly {
+			continue
+		}
+		if slices.Contains(keptColumns, s.Name) {
+			return fmt.Errorf("admin: Profile field %s writes a column the panel keeps itself (%s); each user writes their own row with it", s.Name, strings.Join(keptColumns, ", "))
+		}
+		if s.Type == "file" || s.Type == mediaType {
+			return fmt.Errorf("admin: Profile field %s is a %s field; uploads go in a resource's form", s.Name, s.Type)
 		}
 	}
 	return nil

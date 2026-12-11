@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -57,7 +58,7 @@ func (p *Panel) guard(next web.Handler) web.Handler {
 			}
 			r = withGrants
 		}
-		res := next(r.WithContext(withContentLocales(withCountCache(r.Context(), p.countCache), p.cfg.Locales)))
+		res := next(r.WithContext(context.WithValue(withContentLocales(withCountCache(r.Context(), p.countCache), p.cfg.Locales), panelKey{}, p)))
 		// A write through the panel may have changed any count or total;
 		// the request is over, so what it wrote is committed.
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {

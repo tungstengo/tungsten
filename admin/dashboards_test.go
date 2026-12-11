@@ -15,6 +15,7 @@ import (
 	"github.com/tungstengo/tungsten/admin"
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/widget"
 )
 
 // DashProducts is what dashboards are built from in these tests; guests
@@ -49,6 +50,10 @@ func newDashboardApp(t *testing.T) (*laraveltest.Client, User, User) {
 			c.CanAccess = func(r *web.Request) error { return auth.Allow(auth.User[User](r) != nil) }
 			c.Resources = []admin.Resource{DashProducts{}}
 			c.Dashboards = true
+			c.Widgets = []widget.Widget{
+				widget.CountStat("Products", "products").VisibleTo(admin.CanView("products")),
+				widget.CountStat("Nothing", "products").VisibleTo(admin.CanView("missing")),
+			}
 		})},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 
@@ -73,6 +78,14 @@ func newDashboardApp(t *testing.T) (*laraveltest.Client, User, User) {
 		}
 	}
 	return client, owner, guest
+}
+
+// CanView asks the resource's own Can, not only the role matrix: the guest,
+// whom DashProducts' Can turns away, does not see its widget.
+func TestCanViewAsksTheResource(t *testing.T) {
+	client, owner, guest := newDashboardApp(t)
+	client.ActingAs(&owner).GetJSON("/admin/api/widgets").AssertJSONCount("widgets", 1).AssertJSONPath("widgets.0.label", "Products")
+	client.ActingAs(&guest).GetJSON("/admin/api/widgets").AssertJSONCount("widgets", 0)
 }
 
 func TestDashboards(t *testing.T) {
