@@ -82,7 +82,9 @@ var resetIDs = laraveltest.OptionFunc(func(t testing.TB, options *laravel.Option
 			tables = `select table_name from information_schema.columns where table_schema = current_schema() and column_name = 'id' and column_default like 'nextval%'`
 			reset = `select setval(pg_get_serial_sequence('"%[1]s"', 'id'), coalesce((select max(id) from "%[1]s"), 0) + 1, false)`
 		case strings.HasPrefix(url, "mysql"):
-			tables = `select table_name from information_schema.tables where table_schema = database() and auto_increment is not null`
+			// information_schema.tables.auto_increment is a cached statistic in
+			// MySQL 8 and may be empty; the column's extra is not.
+			tables = `select table_name from information_schema.columns where table_schema = database() and extra like '%auto_increment%'`
 			reset = "alter table `%s` auto_increment = 1" // InnoDB takes the max id + 1
 		default:
 			return // SQLite: every test has a new database
@@ -107,6 +109,9 @@ var resetIDs = laraveltest.OptionFunc(func(t testing.TB, options *laravel.Option
 			}
 		}
 		_ = rows.Close()
+		if len(names) == 0 {
+			t.Errorf("resetIDs: no table with an auto-increment id in %s", url)
+		}
 		for _, name := range names {
 			if _, err := conn.Exec(ctx, fmt.Sprintf(reset, name)); err != nil {
 				t.Errorf("resetIDs: %s: %v", name, err)
