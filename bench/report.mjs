@@ -40,6 +40,10 @@ row(['First visit, empty cache', ...targets.map((t) => {
 })]);
 
 const ms = (t) => (t ? `${Math.round(t.med)} / ${Math.round(t['p(99)'])}` : '–');
+// Rates are counts over the load itself: k6's own rate also counts the
+// setup, where every user signs in, and so falls as users are added.
+const seconds = Number.parseFloat(setup.duration ?? '20') * (String(setup.duration ?? '').endsWith('m') ? 60 : 1);
+const perSecond = (c) => Math.round((c?.count ?? 0) / seconds);
 const load = (t, v) => read(`${t}-load-${v}.json`)?.metrics;
 
 lines.push('', '### Under load: pages per second (saves per second)', '');
@@ -49,7 +53,7 @@ for (const v of vus) {
         const m = load(t, v);
         if (!m) return '';
         const failed = m.pages_failed?.count ?? 0;
-        return `${Math.round(m.pages_served?.rate ?? 0)}/s (${Math.round(m.saves?.rate ?? 0)}/s)${failed ? ` · ${failed} failed` : ''}`;
+        return `${perSecond(m.pages_served)}/s (${perSecond(m.saves)}/s)${failed ? ` · ${failed} failed` : ''}`;
     })]);
 }
 for (const [step, metric] of [['open the list', 'page_list'], ['open a form', 'page_edit'], ['save a form', 'page_save']]) {
