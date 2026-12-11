@@ -163,7 +163,7 @@ await evaluate(`document.querySelector(${JSON.stringify(target.password)}).form.
 for (let i = 0; ; i++) {
     const href = await evaluate('location.href').catch(() => '');
     if (href && !href.includes('/login')) break;
-    if (i > 300) throw new Error('sign-in did not finish: ' + href);
+    if (i > 300) throw new Error('sign-in did not finish: ' + href + '\n' + (await evaluate('document.body.innerText').catch(() => '')).slice(0, 800));
     await sleep(100);
 }
 console.log('signed in:', await evaluate('location.href'));

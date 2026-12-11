@@ -108,7 +108,7 @@ DB_PASSWORD=$(echo "$pg" | sed -E 's#^[a-z]+://[^:]+:([^@]*)@.*#\1#')
 SESSION_DRIVER=cookie
 CACHE_STORE=file
 QUEUE_CONNECTION=sync
-LOG_CHANNEL=stderr
+LOG_CHANNEL=single
 LOG_LEVEL=warning
 EOF
     (cd "$filament" && php artisan key:generate --force -q && php artisan optimize -q && php artisan filament:optimize -q)

@@ -68,4 +68,5 @@ jobs:
             bench/data/linux/*.json
             bench/data/linux/report.md
             /tmp/bench-*.log
+            bench/filament/storage/logs/*.log
           if-no-files-found: ignore
