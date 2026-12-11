@@ -116,9 +116,9 @@ EOF
 
 if [[ " $targets " == *" filament "* || " $targets " == *" octane "* ]]; then
     group "Filament: composer install"
-    (cd "$filament" && composer install --no-dev --optimize-autoloader --no-interaction --no-progress)
     # Folders git leaves out, which Laravel writes to.
     mkdir -p "$filament"/storage/framework/{cache/data,sessions,views} "$filament"/storage/logs "$filament"/bootstrap/cache
+    (cd "$filament" && composer install --no-dev --optimize-autoloader --no-interaction --no-progress)
     # The demo's logos, as Filament's public disk.
     ln -sfn "$root/demo-app/storage/app/public" "$filament/public/storage"
     endgroup

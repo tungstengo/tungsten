@@ -16,6 +16,9 @@ on:
       duration:
         description: Load test length at each number of users
         default: "20s"
+      targets:
+        description: Servers to measure
+        default: "go filament octane"
 
 permissions:
   contents: read
@@ -55,6 +58,7 @@ jobs:
           ROWS: ${{ inputs.rows }}
           RUNS: ${{ inputs.runs }}
           DURATION: ${{ inputs.duration }}
+          TARGETS: ${{ inputs.targets }}
         run: bash bench/linux/run.sh
       - uses: actions/upload-artifact@v4
         if: always()
