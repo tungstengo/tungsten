@@ -34,7 +34,7 @@ Users turn it on from their Security page with any authenticator app and get rec
 c.PasswordReset = admin.PasswordReset[models.User]()
 ```
 
-Adds "Forgot password?" to the sign-in page. The user model needs a `MailAddress()` method, and your app's mailer sends the link.
+Adds "Forgot password?" to the sign-in page. The user model needs a `MailAddress()` method besides `auth.Authenticatable` (which a Laravel for Go v0.3 app's `User` has), and your app's mailer sends the link.
 
 ## Writing safe rules
 

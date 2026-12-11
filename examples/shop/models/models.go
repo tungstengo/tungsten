@@ -5,6 +5,7 @@ package models
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	"go.laravel.com/auth"
@@ -20,6 +21,18 @@ type User struct {
 	RememberToken *string   `json:"-"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
+}
+
+// User implements auth.Authenticatable for Laravel for Go's sign-in.
+func (u User) AuthIdentifier() string { return strconv.FormatInt(u.ID, 10) }
+
+func (u User) AuthPassword() string { return u.Password }
+
+func (u User) AuthRememberToken() string {
+	if u.RememberToken == nil {
+		return ""
+	}
+	return *u.RememberToken
 }
 
 // Staff roles: managers do everything, clerks handle orders and stock but

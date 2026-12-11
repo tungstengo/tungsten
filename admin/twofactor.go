@@ -15,7 +15,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"reflect"
 	"strings"
 	"time"
 
@@ -40,18 +39,18 @@ type TwoFactors struct {
 }
 
 // TwoFactor turns on two-factor sign-in for T, the app's user model, which
-// needs an ID field. Secrets are stored encrypted with the app's key in the
+// implements auth.Authenticatable. Secrets are stored encrypted with the app's key in the
 // panel's admin_two_factor table; recovery codes only as hashes.
 //
 //	c.TwoFactor = admin.TwoFactor[models.User]()
-func TwoFactor[T any]() *TwoFactors {
+func TwoFactor[T auth.Authenticatable]() *TwoFactors {
 	return &TwoFactors{
 		validate: func(r *web.Request, email, password string) (string, error) {
 			user, err := auth.Validate[T](r, email, password)
 			if err != nil || user == nil {
 				return "", err
 			}
-			return idOf(user), nil
+			return (*user).AuthIdentifier(), nil
 		},
 		login: func(r *web.Request, id string, remember bool) error {
 			rows, err := model.Query[T]().WhereEq("id", id).Limit(1).Get(r)
@@ -64,14 +63,6 @@ func TwoFactor[T any]() *TwoFactors {
 			return auth.Login(r, &rows[0], remember)
 		},
 	}
-}
-
-func idOf(user any) string {
-	v := reflect.Indirect(reflect.ValueOf(user)).FieldByName("ID")
-	if !v.IsValid() {
-		return ""
-	}
-	return fmt.Sprint(v.Interface())
 }
 
 // TwoFactorMigration names the two-factor table's migration.

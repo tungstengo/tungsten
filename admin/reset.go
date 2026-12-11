@@ -23,7 +23,7 @@ type PasswordResets struct {
 }
 
 // PasswordReset turns on password resets for T, the app's user model,
-// which must have a MailAddress method. It uses Laravel for Go's reset
+// which implements auth.Authenticatable and has a MailAddress method. It uses Laravel for Go's reset
 // tokens (signed, single use, an hour long, kept in the cache) and mailer;
 // reset emails are queued, so a queue worker must run.
 //
@@ -32,7 +32,7 @@ type PasswordResets struct {
 // leaves this off.
 //
 //	c.PasswordReset = admin.PasswordReset[models.User]()
-func PasswordReset[T any, P interface {
+func PasswordReset[T auth.Authenticatable, P interface {
 	*T
 	mail.Recipient
 }]() *PasswordResets {

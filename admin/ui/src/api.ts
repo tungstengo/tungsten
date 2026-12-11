@@ -331,6 +331,9 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
         } catch {
             // not JSON...
         }
+        // Laravel for Go answers a stale CSRF token with 403 and this header
+        // (419 before v0.3): the session expired, not a missing right.
+        if (res.headers.get('X-CSRF-Error') === 'token-mismatch') message = t.sessionExpired;
         throw new ApiError(res.status, message, errors, data);
     }
     return (res.status === 204 ? undefined : res.json()) as Promise<T>;

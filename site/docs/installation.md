@@ -1,6 +1,6 @@
 # Installation
 
-Tungsten needs Go 1.27 or later and a Laravel for Go app (`laravel new myapp --go`). It works with the database your app already uses: SQLite, PostgreSQL or MySQL.
+Tungsten needs Go 1.27 or later and a Laravel for Go v0.3 app (`laravel new myapp --go`). It works with the database your app already uses: SQLite, PostgreSQL or MySQL.
 
 ## One command
 

@@ -15,6 +15,7 @@ First public release of the admin panel (`github.com/tungstengo/tungsten/admin`)
 - Money (integer cents, formatted by currency), Time and CheckboxList fields; the activity log shows them readably and no longer reports JSON values that only differ in key order as changes.
 - Editable table cells (`column.X(...).Editable()`), saved through the form field with its rules and permissions.
 - Excel export next to CSV: a streamed workbook with numbers, amounts and dates as real values and the header frozen; 100,000 rows in 9 s with the server at 48 MB.
+- Built for Laravel for Go v0.3: `admin.TwoFactor` and `admin.PasswordReset` take a user type that implements `auth.Authenticatable`, as a new app's `User` does; an expired session's 403 (`X-CSRF-Error`) tells the user to reload instead of reporting a missing right.
 - `examples/gallery`: a car dealership whose public site (a listing with filters, a page per car, a question form) and back office are one binary on the same tables; a question sent from the site lands under the staff's bell.
 - `admin.MediaOfMany` reads the files of a page of records in one query, for an app's own list pages.
 - The dashboard's latest records lead with a Media column's first picture, as with an Image column, instead of showing the media as the title.

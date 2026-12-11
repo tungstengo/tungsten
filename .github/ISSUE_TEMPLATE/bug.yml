@@ -1,0 +1,25 @@
+name: Bug
+description: Something in the panel does not work as the docs say
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got. A screenshot helps for the interface.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The resource or code involved
+      description: The smallest Table, Form, filter or action that shows it.
+      render: go
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: The panel's version (go list -m github.com/tungstengo/tungsten/admin), Go, go.laravel.com, the database.
+      placeholder: admin v0.1.0-alpha.1, Go 1.27.5, go.laravel.com v0.2.0, PostgreSQL 17
+    validations:
+      required: true

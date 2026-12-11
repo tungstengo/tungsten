@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A question or an idea
+    url: https://github.com/tungstengo/tungsten/discussions
+    about: How do I..., would it make sense to..., show what you built. Discussions are the place.
+  - name: A security problem
+    url: https://github.com/tungstengo/tungsten/security/advisories/new
+    about: Report it privately, not in an issue. SECURITY.md says what happens next.
