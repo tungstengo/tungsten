@@ -8,6 +8,6 @@
   "deploy": {
     "restartPolicyType": "ALWAYS",
     "healthcheckPath": "/",
-    "healthcheckTimeout": 60
+    "healthcheckTimeout": 300
   }
 }
