@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html/template"
 	"io/fs"
+	"regexp"
 	"strings"
 )
 
@@ -19,7 +20,7 @@ var docsNav = []struct {
 	{"Features", []string{"dashboard", "user-dashboards", "media", "tags-and-translations", "pages-and-settings"}},
 	{"Appearance", []string{"branding", "themes"}},
 	{"Security", []string{"security", "roles", "tenancy"}},
-	{"Going further", []string{"performance", "plugins", "custom-components"}},
+	{"Going further", []string{"performance", "production", "plugins", "custom-components"}},
 	{"Parity", []string{"parity", "parity-scenarios"}},
 }
 
@@ -36,6 +37,9 @@ type docSection struct {
 	Title string
 	Pages []*docPage
 }
+
+// reStatic finds the images a page shows from static/.
+var reStatic = regexp.MustCompile(`src="/static/[^"?]+"`)
 
 // docSet is every page, in order.
 type docSet struct {
@@ -54,7 +58,9 @@ func fillPlaceholders(src string) string {
 	).Replace(src)
 }
 
-func loadDocs(files fs.FS) (*docSet, error) {
+// loadDocs reads the pages in docsNav. version holds each static file's
+// hash, so an image a page shows gets the same ?v= as the templates' assets.
+func loadDocs(files fs.FS, version map[string]string) (*docSet, error) {
 	set := &docSet{bySlug: map[string]*docPage{}}
 	for _, sec := range docsNav {
 		section := docSection{Title: sec.Section}
@@ -64,7 +70,21 @@ func loadDocs(files fs.FS) (*docSet, error) {
 				return nil, fmt.Errorf("docs: %w", err)
 			}
 			src := fillPlaceholders(string(raw))
-			p := &docPage{Slug: slug, Section: sec.Section, Source: src, doc: markdown(src)}
+			page := markdown(src)
+			var missing error
+			page.HTML = template.HTML(reStatic.ReplaceAllStringFunc(string(page.HTML), func(m string) string {
+				file := strings.TrimSuffix(strings.TrimPrefix(m, `src="/static/`), `"`)
+				v, ok := version[file]
+				if !ok {
+					missing = fmt.Errorf("docs: %s.md shows /static/%s, which is not in static/", slug, file)
+				}
+				// Relative to the page (/docs/<slug>/), like the templates' assets.
+				return `src="../../static/` + file + "?v=" + v + `"`
+			}))
+			if missing != nil {
+				return nil, missing
+			}
+			p := &docPage{Slug: slug, Section: sec.Section, Source: src, doc: page}
 			if p.Title == "" {
 				return nil, fmt.Errorf("docs: %s.md has no \"# \" title", slug)
 			}
@@ -83,6 +103,7 @@ func loadDocs(files fs.FS) (*docSet, error) {
 // docData is what templates/docs.html reads.
 type docData struct {
 	CSP      string
+	Site     string
 	Repo     string
 	Year     int
 	Root     string // from the page to the site's root: "../../"
@@ -99,7 +120,7 @@ func (s *site) renderDoc(set *docSet, slug string) ([]byte, error) {
 		return nil, fmt.Errorf("docs: no page %q", slug)
 	}
 	d := docData{
-		CSP: csp, Repo: RepoURL, Year: pageData().Year, Root: "../../",
+		CSP: csp, Site: SiteURL, Repo: RepoURL, Year: pageData().Year, Root: "../../",
 		Sections: set.Sections, Page: p,
 		EditURL: RepoURL + "/edit/main/site/docs/" + slug + ".md",
 	}
@@ -135,4 +156,16 @@ func (set *docSet) llmsFull() []byte {
 func docsRedirect(first string) []byte {
 	u := template.HTMLEscapeString(first + "/")
 	return []byte(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=` + u + `"><title>Tungsten docs</title></head><body><a href="` + u + `">Tungsten docs</a></body></html>`)
+}
+
+// sitemap lists the home page and every doc page for search engines.
+func (set *docSet) sitemap() []byte {
+	var b strings.Builder
+	b.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n")
+	b.WriteString("  <url><loc>" + SiteURL + "/</loc></url>\n")
+	for _, p := range set.Pages {
+		b.WriteString("  <url><loc>" + SiteURL + "/docs/" + p.Slug + "/</loc></url>\n")
+	}
+	b.WriteString("</urlset>\n")
+	return []byte(b.String())
 }

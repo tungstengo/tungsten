@@ -40,6 +40,8 @@ Open `/admin` and sign in with that user's password. Until you write a rule of y
 
 Then read the generated files in `panel/`. The generator guesses: a `logo` string becomes an image upload, a `category_id` becomes a picker of categories, an `email` gets the email rule. Change what it got wrong; each guess is one line.
 
+When the app goes live, [Production](../production/) lists what the panel needs on the server.
+
 ## By hand
 
 If you would rather wire it yourself:

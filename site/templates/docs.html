@@ -6,6 +6,13 @@
 <meta http-equiv="Content-Security-Policy" content="{{.CSP}}">
 <title>{{.Page.Title}} · Tungsten docs</title>
 <meta name="description" content="{{.Page.Title}}: Tungsten, the admin panel for Laravel for Go.">
+<meta property="og:title" content="{{.Page.Title}} · Tungsten docs">
+<meta property="og:description" content="{{.Page.Title}}: Tungsten, the admin panel for Laravel for Go.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="{{.Site}}/docs/{{.Page.Slug}}/">
+<meta property="og:image" content="{{.Site}}/{{asset "img/og.png"}}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{{.Site}}/docs/{{.Page.Slug}}/">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">

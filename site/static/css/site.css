@@ -342,3 +342,4 @@ tbody th { font-weight: 500; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+.not-found { padding-block: var(--space-xl); min-height: 60vh; } .not-found h1 { margin-bottom: var(--space-s); } .not-found p { margin-bottom: var(--space-m); }

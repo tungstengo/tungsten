@@ -11,7 +11,7 @@ import (
 )
 
 func TestMarkdown(t *testing.T) {
-	d := markdown("# Title\n\nSome **bold**, *em* and `a < b` with a [link](../x/).\n\n## A part\n\n- one\n- two `code`\n  continued\n  - nested\n\n1. first\n2. second\n\n```go\nfunc main() {}\n```\n\n| A | B |\n| --- | --- |\n| `x` | y |\n\n> Note: careful.\n")
+	d := markdown("# Title\n\nSome **bold**, *em* and `a < b` with a [link](../x/).\n\n## A part\n\n- one\n- two `code`\n  continued\n  - nested\n\n1. first\n2. second\n\n```go\nfunc main() {}\n```\n\n| A | B |\n| --- | --- |\n| `x` | y |\n\n> Note: careful.\n\n![A <b>shot</b>](/static/img/x.webp)\n")
 	if d.Title != "Title" {
 		t.Errorf("title = %q", d.Title)
 	}
@@ -21,6 +21,7 @@ func TestMarkdown(t *testing.T) {
 		`<h2 id="a-part">`, "<li>two <code>code</code> continued\n<ul>\n<li>nested</li>", "<ol>\n<li>first</li>",
 		`<pre class="doc-code" data-lang="go">`, "<th>A</th>", "<td><code>x</code></td>",
 		`<aside class="note"><p>Note: careful.</p></aside>`,
+		`<figure class="doc-figure"><img src="/static/img/x.webp" alt="A &lt;b&gt;shot&lt;/b&gt;" loading="lazy" decoding="async"></figure>`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("markdown lacks %q:\n%s", want, html)

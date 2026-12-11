@@ -57,7 +57,7 @@ func TestExportWritesAStaticSite(t *testing.T) {
 	if err := export(out); err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range []string{"index.html", "static/css/site.css", "static/js/site.js", "static/img/list-light.webp", "static/fonts/ibm-plex-sans-latin.woff2"} {
+	for _, f := range []string{"index.html", "static/css/site.css", "static/js/site.js", "static/img/list-light.webp", "static/fonts/ibm-plex-sans-latin.woff2", "static/img/og.png", "robots.txt", "sitemap.xml", "404.html"} {
 		if _, err := os.Stat(filepath.Join(out, filepath.FromSlash(f))); err != nil {
 			t.Errorf("export is missing %s", f)
 		}
@@ -70,6 +70,14 @@ func TestExportWritesAStaticSite(t *testing.T) {
 	b, _ := io.ReadAll(f)
 	if strings.Contains(string(b), `="/static/`) {
 		t.Error("exported page uses root-absolute asset paths; static hosts in a subfolder would break")
+	}
+	sitemap, _ := os.ReadFile(filepath.Join(out, "sitemap.xml"))
+	if !strings.Contains(string(sitemap), "<loc>"+SiteURL+"/docs/production/</loc>") {
+		t.Errorf("sitemap lacks the docs:\n%s", sitemap)
+	}
+	themes, _ := os.ReadFile(filepath.Join(out, "docs", "themes", "index.html"))
+	if !strings.Contains(string(themes), `src="../../static/img/themes/appearance.webp?v=`) {
+		t.Error("the themes page does not show its versioned screenshot")
 	}
 }
 

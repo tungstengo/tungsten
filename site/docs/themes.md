@@ -2,6 +2,8 @@
 
 Each user picks a theme, light, dark or system mode and a density on the Appearance page, in the user menu. The change applies at once, with no reload, and is kept in their browser.
 
+![The Appearance page with the Classic, Slate and Contrast themes](/static/img/themes/appearance.webp)
+
 The panel ships three themes:
 
 | Theme | Look |
@@ -16,6 +18,14 @@ c.Density = "compact"  // ADMIN_DENSITY: or "comfortable"
 ```
 
 Compact tightens rows, controls and cards for people who work through long lists all day.
+
+![An orders list in the Classic theme, light](/static/img/themes/classic-light.webp)
+
+![The same list in the Classic theme, dark](/static/img/themes/classic-dark.webp)
+
+![The same list in the Slate theme](/static/img/themes/slate-light.webp)
+
+![The same list in the Contrast theme](/static/img/themes/contrast-light.webp)
 
 ## Your own theme
 

@@ -10,8 +10,8 @@ import (
 // The docs are Markdown, turned into HTML by this small converter: the
 // subset the docs use, so the site keeps to
 // the standard library. Headings, paragraphs, lists (a level of nesting),
-// fenced code (highlighted), tables, notes ("> "), inline code, bold,
-// italics and links. Tests check that no page leaves Markdown unconverted.
+// fenced code (highlighted), tables, notes ("> "), images on a line of
+// their own, inline code, bold, italics and links. Tests check that no page leaves Markdown unconverted.
 
 // heading is an h2 or h3 of a page, for its table of contents.
 type heading struct {
@@ -29,6 +29,7 @@ type doc struct {
 
 var (
 	reLink   = regexp.MustCompile(`\[([^\]]+)\]\(([^)\s]+)\)`)
+	reImage  = regexp.MustCompile(`^!\[([^\]]*)\]\(([^)\s]+)\)$`)
 	reBold   = regexp.MustCompile(`\*\*([^*]+)\*\*`)
 	reEm     = regexp.MustCompile(`(^|[^\w*])\*([^*\s][^*]*?)\*`)
 	reOL     = regexp.MustCompile(`^(\d+)\. (.*)$`)
@@ -172,6 +173,12 @@ func markdown(src string) doc {
 			}
 			i--
 			b.WriteString("</tbody></table></div>\n")
+
+		case reImage.MatchString(trim):
+			flush()
+			m := reImage.FindStringSubmatch(trim)
+			fmt.Fprintf(&b, `<figure class="doc-figure"><img src="%s" alt="%s" loading="lazy" decoding="async"></figure>`+"\n",
+				template.HTMLEscapeString(m[2]), template.HTMLEscapeString(m[1]))
 
 		case isItem(trim):
 			flush()

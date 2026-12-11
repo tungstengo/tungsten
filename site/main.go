@@ -114,13 +114,14 @@ func load() (*site, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.docs, err = loadDocs(files)
+	s.docs, err = loadDocs(files, s.version)
 	return s, err
 }
 
 // data is what the template reads.
 type data struct {
 	CSP           string
+	Site          string
 	Repo          string
 	ParityRepo    string
 	Module        string
@@ -144,7 +145,7 @@ func pageData() data {
 		max = maxf(max, maxf(r.Ours, r.Theirs))
 	}
 	return data{
-		CSP: csp, Repo: RepoURL, ParityRepo: ParityRepoURL, Module: modulePath(), Year: time.Now().Year(),
+		CSP: csp, Site: SiteURL, Repo: RepoURL, ParityRepo: ParityRepoURL, Module: modulePath(), Year: time.Now().Year(),
 		Bench: bench, BenchMax: max, Threats: threats, Tour: tour,
 		HeroCode: heroCode, InstallCode: installCode(), BootCode: bootCode, DemoCode: demoCode,
 		CSPHeaders: cspHeaders, ParityRun: parityRun, ParityInstall: parityInstall(),
@@ -307,6 +308,16 @@ func export(out string) error {
 	if err := os.WriteFile(filepath.Join(out, "llms-full.txt"), s.docs.llmsFull(), 0o644); err != nil {
 		return err
 	}
+	if err := os.WriteFile(filepath.Join(out, "robots.txt"), []byte("User-agent: *\nAllow: /\n\nSitemap: "+SiteURL+"/sitemap.xml\n"), 0o644); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(out, "sitemap.xml"), s.docs.sitemap(), 0o644); err != nil {
+		return err
+	}
+	// Cloudflare Pages and Netlify answer a missing page with 404.html.
+	if err := os.WriteFile(filepath.Join(out, "404.html"), s.notFound(), 0o644); err != nil {
+		return err
+	}
 	// Static hosts that read _headers (Cloudflare Pages, Netlify) send the
 	// same security headers as this server; versioned assets are cached
 	// for a year.
@@ -341,4 +352,32 @@ func must[T any](v T, err error) T {
 		panic(err)
 	}
 	return v
+}
+
+// notFound is the page a static host shows for a missing path. Its links
+// start at the site's root, since it is served at any depth.
+func (s *site) notFound() []byte {
+	css := "/static/css/site.css?v=" + s.version["css/site.css"]
+	theme := "/static/js/theme.js?v=" + s.version["js/theme.js"]
+	return []byte(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found · Tungsten</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/static/brand/icon.svg?v=` + s.version["brand/icon.svg"] + `" type="image/svg+xml">
+<link rel="stylesheet" href="` + css + `">
+<script src="` + theme + `"></script>
+</head>
+<body>
+<main id="main" class="wrap not-found">
+<h1>Page not found</h1>
+<p>There is nothing at this address. The docs may have moved it.</p>
+<p><a class="btn btn-primary" href="/">Home</a> <a class="btn btn-quiet" href="/docs/">Docs</a></p>
+</main>
+</body>
+</html>
+`)
 }

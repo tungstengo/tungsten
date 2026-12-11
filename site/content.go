@@ -9,6 +9,9 @@ import "strings"
 // the tungstengo organization: change them here and every link, install
 // line and import path follows.
 const (
+	// SiteURL is where the site is published, for canonical links, the
+	// sitemap and link previews.
+	SiteURL       = "https://tungstengo.com"
 	RepoURL       = "https://github.com/tungstengo/tungsten"
 	ParityRepoURL = "https://github.com/tungstengo/parity"
 )
