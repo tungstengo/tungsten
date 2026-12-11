@@ -15,7 +15,7 @@ var docsNav = []struct {
 	Section string
 	Pages   []string
 }{
-	{"Getting started", []string{"introduction", "installation", "first-resource", "access"}},
+	{"Getting started", []string{"introduction", "installation", "first-resource", "access", "coming-from-filament"}},
 	{"Resources", []string{"resources", "tables", "forms", "filters-and-tabs", "actions", "detail-and-relations"}},
 	{"Features", []string{"dashboard", "user-dashboards", "media", "tags-and-translations", "pages-and-settings"}},
 	{"Appearance", []string{"branding", "themes"}},
