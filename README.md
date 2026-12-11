@@ -11,6 +11,8 @@ The admin panel for [Laravel for Go](https://laravel.com/go). Describe a model i
 
 ![The admin panel: dashboard, filtered list, Ctrl+K search, a form, dark theme](admin/docs/demo.gif)
 
+**Try it:** [demo.tungstengo.com](https://demo.tungstengo.com/admin), a car dealership's site and panel (sign in as dealer@example.com / password). It resets every hour.
+
 **Docs: [tungstengo.com/docs](https://tungstengo.com/docs/)** · Status: before v0.1 (January 2027) · Go 1.27+ · MIT
 
 ## Install
