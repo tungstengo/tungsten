@@ -20,7 +20,11 @@ func indexLiveCompanies(ctx context.Context) error {
 	return schema.Alter(ctx, "companies", func(table *schema.Blueprint) {
 		table.DropIndex("companies_deleted_at_index")
 		for _, c := range columns {
-			table.DropIndex("companies_" + c + "_index")
+			// MySQL needs an index that starts with a foreign key's
+			// column, so category_id keeps its own.
+			if c != "category_id" {
+				table.DropIndex("companies_" + c + "_index")
+			}
 			table.Index("deleted_at", c)
 		}
 	})

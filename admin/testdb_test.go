@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
@@ -67,14 +69,25 @@ func recordURL(resource string, id int64) string {
 	return fmt.Sprintf("/admin/api/r/%s/%d", resource, id)
 }
 
+// resetRegistered marks the tests whose reset is registered.
+var resetRegistered sync.Map
+
 // resetIDs starts every table's IDs at 1 again once a test's transaction has
 // rolled back. Each test runs in a transaction that is never committed, and
 // on PostgreSQL and MySQL a rollback does not take back the IDs it used, so
 // without this a test's records would get IDs that depend on the tests
 // before it. It is installed before RefreshDatabase, so its cleanup runs
 // after the rollback; RefreshDatabase has set the copy's URL by then.
+//
+// A test may build several clients. Only the first registers the reset: its
+// cleanup runs last, once every client's transaction has rolled back, since
+// MySQL's ALTER TABLE waits for open transactions that used the table.
 var resetIDs = laraveltest.OptionFunc(func(t testing.TB, options *laravel.Options) {
+	if _, done := resetRegistered.LoadOrStore(t, true); done {
+		return
+	}
 	t.Cleanup(func() {
+		resetRegistered.Delete(t)
 		url := options.Config.Database.URL
 		var tables, reset string
 		switch {
@@ -89,7 +102,8 @@ var resetIDs = laraveltest.OptionFunc(func(t testing.TB, options *laravel.Option
 		default:
 			return // SQLite: every test has a new database
 		}
-		ctx := context.Background()
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
 		conn, err := db.Open(db.Config{URL: url}, testDrivers...)
 		if err != nil {
 			t.Errorf("resetIDs: %v", err)
@@ -114,6 +128,7 @@ var resetIDs = laraveltest.OptionFunc(func(t testing.TB, options *laravel.Option
 		}
 		for _, name := range names {
 			if _, err := conn.Exec(ctx, fmt.Sprintf(reset, name)); err != nil {
+				// A lock the test left behind fails here instead of hanging.
 				t.Errorf("resetIDs: %s: %v", name, err)
 			}
 		}
