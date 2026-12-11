@@ -5,12 +5,16 @@
 //
 //   node bench/measure.mjs go        # our panel   (BENCH_GO, default http://127.0.0.1:8001/admin)
 //   node bench/measure.mjs filament  # Filament 4  (BENCH_FILAMENT, default http://127.0.0.1:8002/admin)
+//   node bench/measure.mjs octane    # Filament 4 on Octane (BENCH_OCTANE, default http://127.0.0.1:8003/admin)
+//
+// Results go to BENCH_OUT (default bench/data) as <target>.json, with the
+// signed-in session's cookies in <target>-cookies.txt for bench/load.js.
 //
 // Both sign in with the demo seeder's admin (admin@example.com / password,
 // a local test account) and read bench/data/*.sqlite (bench/make-db.py).
 
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -40,18 +44,21 @@ const targets = {
         editReady: 'input[id$="name"]',
     },
 };
+targets.octane = { ...targets.filament, base: process.env.BENCH_OCTANE ?? 'http://127.0.0.1:8003/admin' };
+const out = process.env.BENCH_OUT ?? join(import.meta.dirname, 'data');
 const target = targets[which];
-if (!target) throw new Error('usage: node bench/measure.mjs go|filament');
+if (!target) throw new Error('usage: node bench/measure.mjs go|filament|octane');
 
 const browsers = [
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
     'C:/Program Files/Google/Chrome/Application/chrome.exe',
     '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
 ];
 const exe = process.env.BROWSER ?? browsers.find(existsSync);
 const profile = mkdtempSync(join(tmpdir(), 'admin-bench-'));
 const port = 9300 + Math.floor(Math.random() * 500);
-const browser = spawn(exe, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--window-size=1440,900', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const browser = spawn(exe, [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--window-size=1440,900', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
 // The browser goes with the script, also when a step fails or times out.
 const closeBrowser = () => {
     try {
@@ -160,6 +167,12 @@ for (let i = 0; ; i++) {
     await sleep(100);
 }
 console.log('signed in:', await evaluate('location.href'));
+mkdirSync(out, { recursive: true });
+{
+    // The session for the load test: every cookie the browser holds for the panel.
+    const { cookies } = await send('Network.getCookies', { urls: [target.base] });
+    writeFileSync(join(out, `${which}-cookies.txt`), cookies.map((c) => `${c.name}=${c.value}`).join('; '));
+}
 
 const rows = `document.querySelectorAll(${JSON.stringify(target.rows)})`;
 const firstRow = `(${rows}[0]?.innerText ?? '')`;
@@ -229,7 +242,7 @@ await sleep(1500);
 results.cold = { ms: cold, kb: Math.round(bytes / 1024), requests };
 console.log(`${'First visit, empty cache'.padEnd(34)} ${cold} ms, ${results.cold.kb} KB in ${requests} requests`);
 
-writeFileSync(join(import.meta.dirname, 'data', `${which}.json`), JSON.stringify(results, null, 2));
+writeFileSync(join(out, `${which}.json`), JSON.stringify(results, null, 2));
 ws.close();
 closeBrowser();
 await sleep(500);

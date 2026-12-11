@@ -1,0 +1,67 @@
+name: Benchmark
+
+# Tungsten against Filament 4 (on PHP-FPM and on Octane) on one GitHub
+# runner with PostgreSQL: bench/linux/run.sh. Started by hand from the
+# Actions tab; the tables land on the run's summary page and the raw
+# results in its "bench" artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      rows:
+        description: Companies in the table
+        default: "5000"
+      runs:
+        description: Browser runs per scenario
+        default: "15"
+      duration:
+        description: Load test length at each number of users
+        default: "20s"
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: secret
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          check-latest: true
+          cache-dependency-path: demo-app/go.sum
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: pdo_pgsql, pgsql, intl, zip, bcmath, gd, exif, opcache, mbstring
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: grafana/setup-k6-action@v1
+      - name: Run the benchmark
+        env:
+          PG: postgres://postgres:secret@127.0.0.1:5432
+          ROWS: ${{ inputs.rows }}
+          RUNS: ${{ inputs.runs }}
+          DURATION: ${{ inputs.duration }}
+        run: bash bench/linux/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench
+          path: |
+            bench/data/linux/*.json
+            bench/data/linux/report.md
+            /tmp/bench-*.log
+          if-no-files-found: ignore
