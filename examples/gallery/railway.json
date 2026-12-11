@@ -1,0 +1,13 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "DOCKERFILE",
+    "dockerfilePath": "examples/gallery/Dockerfile",
+    "watchPatterns": ["admin/**", "examples/gallery/**", "go.work"]
+  },
+  "deploy": {
+    "restartPolicyType": "ALWAYS",
+    "healthcheckPath": "/",
+    "healthcheckTimeout": 60
+  }
+}

@@ -44,3 +44,7 @@ Sign in to the panel as `dealer@example.com` with the password `password`, a loc
 | `panel/` | The panel's resources and dashboard |
 | `database/` | Migrations, the seeder and the drawn stand-in photos |
 | `gallery_test.go` | The site and the panel, tested together |
+
+## Hosted demo
+
+`Dockerfile`, `demo.sh` and `railway.json` run the public demo. Each start makes a new key and a freshly seeded SQLite database, serves for an hour (`DEMO_RESET_SECONDS`) and exits; the platform starts it again, so visitors' changes are gone within the hour. Build from the repository root: `docker build -f examples/gallery/Dockerfile .`. Set `APP_URL` to the demo's address; `TRUST_PROXY=true` trusts the platform's load balancer.

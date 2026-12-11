@@ -10,6 +10,8 @@
 package main
 
 import (
+	"os"
+
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -34,6 +36,12 @@ func Options() laravel.Options {
 	return laravel.Options{
 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
 			m.Web.Append(auth.Session[models.User]{})
+			// Behind a platform's load balancer (the hosted demo), trust the
+			// proxy that calls the app, so visitors' addresses and https
+			// links come through.
+			if os.Getenv("TRUST_PROXY") == "true" {
+				m.Proxies = []string{"*"}
+			}
 		},
 		Drivers:    []db.Driver{sqlite.Driver},
 		Migrations: database.Migrations,
