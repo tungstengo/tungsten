@@ -35,6 +35,15 @@ steps:
 
 Comparing the database catches what the answers hide: a port that answers the same but forgets to write a column, or writes it twice.
 
+## What it does not check
+
+- **HTML pages that are not Inertia** are compared by status and redirect only, not by their markup.
+- **Order inside arrays matters**, order of keys does not; ignore a field whose order is noise with `ignore.json`.
+- **Only the tables in `track_tables`**: files, queues, mail and other services are not seen.
+- **One request at a time**, in order, with one session per side: races and load are out of scope.
+- **Answers up to 10 MiB**; a larger one stops the step with an error.
+- **The same starting data**: without `reset` on both sides, a difference may come from the data, not the code.
+
 ## Hand a difference to your AI agent
 
 ```sh

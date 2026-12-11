@@ -84,6 +84,6 @@ Resetting both apps before every scenario makes each one start from the same dat
 | `parity explain <scenario> <step>` | Run up to one step and show both apps' full answers: status, headers, body, database changes, the differences on top. `--markdown` writes it ready for an issue or an AI agent |
 | `parity --version` | |
 
-Exit codes: `0` the apps match, `1` they differ, `2` parity could not run (bad configuration, a failed reset, an unreachable database).
+Exit codes: `0` the apps match, `1` they differ, `2` parity could not run (a bad configuration or a key it does not know, a failed reset, a database or an app that does not answer, an answer over 10 MiB).
 
 Next: [writing scenarios](../parity-scenarios/).
