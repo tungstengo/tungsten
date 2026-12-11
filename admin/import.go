@@ -1,0 +1,359 @@
+package admin
+
+import (
+	"bytes"
+	"context"
+	"encoding/csv"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"unicode/utf8"
+
+	"go.laravel.com/db"
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin/field"
+)
+
+// Import limits: one file holds at most this many rows and bytes.
+const (
+	importMaxRows  = 5000
+	importMaxBytes = 5 << 20
+	importMaxErrs  = 100
+)
+
+// errDryRun rolls back an import that only checks the file.
+var errDryRun = errors.New("dry run")
+
+// importError is one broken rule on one line of the file; Line counts the
+// header as line 1, as a spreadsheet does.
+type importError struct {
+	Line  int    `json:"line"`
+	Field string `json:"field"`
+	Rule  string `json:"rule"`
+	Value any    `json:"value,omitempty"`
+}
+
+type importResult struct {
+	Rows     int           `json:"rows"`
+	Imported int           `json:"imported"`
+	Columns  []string      `json:"columns"` // form fields the header matched
+	Ignored  []string      `json:"ignored"` // header cells that matched none
+	Errors   []importError `json:"errors"`
+	// More is how many errors were left out past the first importMaxErrs.
+	More int `json:"more,omitempty"`
+}
+
+// importCSV answers POST {path}/api/r/{resource}/import with a multipart
+// "file": a CSV whose header names form fields by name or label. Each row
+// goes through the form's rules, as if typed into the create form, and is
+// created through the resource (so Can and Query apply). It is all or
+// nothing: one broken row and nothing is written. ?dry_run=1 checks the
+// file the same way and writes nothing.
+//
+// Cells are read as a person types them: a BelongsTo column may hold the
+// related row's label ("Cafe") instead of its id, BelongsToMany labels are
+// joined by commas, a KeyValue cell is "Monday: 09–18; Tuesday: 09–18",
+// and a toggle takes yes/no, true/false, 1/0 or evet/hayır.
+func (p *Panel) importCSV(r *web.Request) *web.Response {
+	res, fields, resp := p.formTarget(r)
+	if resp != nil {
+		return resp
+	}
+	if !res.Meta().Import {
+		return web.Abort(http.StatusNotFound)
+	}
+	if err := res.permits(r, res, OpImport); err != nil {
+		return web.Fail(err)
+	}
+	if err := res.permits(r, res, OpCreate); err != nil {
+		return web.Fail(err)
+	}
+
+	var form struct {
+		File *web.Upload `json:"file"`
+	}
+	errs := fieldErrors{}
+	if tooBig, err := bindCapped(r, importMaxBytes, &form); tooBig {
+		errs.add("file", "max_size", importMaxBytes>>10)
+		return invalid(errs)
+	} else if err != nil {
+		return web.Fail(err)
+	}
+	switch {
+	case form.File == nil:
+		errs.add("file", "required", nil)
+	case form.File.Size > importMaxBytes:
+		errs.add("file", "max_size", importMaxBytes>>10)
+	}
+	if len(errs) > 0 {
+		return invalid(errs)
+	}
+	header, rows, err := readCSV(form.File)
+	if err != nil {
+		errs.add("file", "csv", nil)
+		return invalid(errs)
+	}
+	if len(rows) > importMaxRows {
+		errs.add("file", "max_rows", importMaxRows)
+		return invalid(errs)
+	}
+
+	columns := matchHeader(fields, header)
+	out := importResult{Rows: len(rows), Columns: []string{}, Ignored: []string{}, Errors: []importError{}}
+	for i, cell := range header {
+		if columns[i] == nil {
+			if strings.TrimSpace(cell) != "" {
+				out.Ignored = append(out.Ignored, cell)
+			}
+		} else {
+			out.Columns = append(out.Columns, columns[i].Name)
+		}
+	}
+	if len(out.Columns) == 0 {
+		errs.add("file", "no_columns", nil)
+		return invalid(errs)
+	}
+
+	dryRun := r.URL.Query().Get("dry_run") == "1"
+	type created struct {
+		id     any
+		values map[string]any
+	}
+	var made []created
+
+	// Rows are checked and created one by one inside the transaction, so a
+	// Unique rule sees the rows above it in the same file...
+	err = db.Transaction(r, func(ctx context.Context) error {
+		tr := r.WithContext(ctx)
+		for i, row := range rows {
+			line := i + 2
+			body, err := p.importBody(tr, columns, row)
+			if err != nil {
+				return err
+			}
+			values, rowErrs, err := p.formInput(tr, res, fields, body, "")
+			if err != nil {
+				return err
+			}
+			for _, f := range fields {
+				for _, e := range rowErrs[f.Spec().Name] {
+					if len(out.Errors) < importMaxErrs {
+						out.Errors = append(out.Errors, importError{line, f.Spec().Name, e.Rule, e.Value})
+					} else {
+						out.More++
+					}
+				}
+			}
+			if len(rowErrs) > 0 {
+				continue
+			}
+			picked := takeMany(fields, values)
+			tags := takeTags(fields, values)
+			takeMedia(fields, values) // files are not imported
+			id, err := res.create(tr, res, values)
+			if err != nil {
+				return err
+			}
+			if err := p.syncMany(tr, res, fields, fmt.Sprint(id), picked); err != nil {
+				return err
+			}
+			if err := p.syncTags(tr, res, fields, fmt.Sprint(id), tags); err != nil {
+				return err
+			}
+			made = append(made, created{id, values})
+		}
+		if dryRun || len(out.Errors) > 0 {
+			return errDryRun
+		}
+		return nil
+	})
+	if err != nil && !errors.Is(err, errDryRun) {
+		return failRecord(err)
+	}
+
+	if len(out.Errors) > 0 {
+		return web.JSON(out).WithStatus(http.StatusUnprocessableEntity)
+	}
+	if !dryRun {
+		out.Imported = len(made)
+		for _, m := range made {
+			p.logActivity(r, res, m.id, p.titleFor(r, res, fmt.Sprint(m.id)), activityImported, loggedValues(fields, m.values))
+		}
+	}
+	return web.JSON(out)
+}
+
+// readCSV reads an uploaded CSV: UTF-8 with or without a BOM, comma or
+// semicolon separated (Excel in many locales writes semicolons). Blank
+// lines are skipped.
+func readCSV(file *web.Upload) ([]string, [][]string, error) {
+	f, err := file.Open()
+	if err != nil {
+		return nil, nil, err
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, importMaxBytes+1))
+	if err != nil {
+		return nil, nil, err
+	}
+	data = bytes.TrimPrefix(data, []byte(bom))
+	if !utf8.Valid(data) {
+		return nil, nil, errors.New("the file is not UTF-8")
+	}
+
+	first, _, _ := bytes.Cut(data, []byte("\n"))
+	reader := csv.NewReader(bytes.NewReader(data))
+	if bytes.Count(first, []byte(";")) > bytes.Count(first, []byte(",")) {
+		reader.Comma = ';'
+	}
+	reader.FieldsPerRecord = -1
+	all, err := reader.ReadAll()
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(all) == 0 {
+		return nil, nil, errors.New("the file is empty")
+	}
+	var rows [][]string
+	for _, row := range all[1:] {
+		if strings.TrimSpace(strings.Join(row, "")) != "" {
+			rows = append(rows, row)
+		}
+	}
+	return all[0], rows, nil
+}
+
+// matchHeader maps each header cell to the form field it names, by column
+// name or label, ignoring case and spaces; nil for no match. Files, read-only
+// and edit-only fields are never imported.
+func matchHeader(fields []field.Field, header []string) []*field.Spec {
+	norm := func(s string) string { return strings.Join(strings.Fields(strings.ToLower(s)), " ") }
+	out := make([]*field.Spec, len(header))
+	taken := map[string]bool{}
+	for i, cell := range header {
+		want := norm(cell)
+		for _, f := range fields {
+			s := f.Spec()
+			if !f.IsInput() || s.Type == "file" || s.Type == repeaterType || s.ReadOnly || s.Only == "edit" || taken[s.Name] {
+				continue
+			}
+			if want != "" && (norm(s.Name) == want || norm(s.Label) == want) {
+				out[i], taken[s.Name] = &s, true
+				break
+			}
+		}
+	}
+	return out
+}
+
+// importBody turns one CSV row into a request body like the create form's,
+// translating the cells people write into the values fields expect.
+func (p *Panel) importBody(r *web.Request, columns []*field.Spec, row []string) (map[string]any, error) {
+	body := map[string]any{}
+	for i, spec := range columns {
+		if spec == nil {
+			continue
+		}
+		cell := ""
+		if i < len(row) {
+			cell = strings.TrimSpace(row[i])
+		}
+		switch spec.Type {
+		case "toggle":
+			switch strings.ToLower(cell) {
+			case "evet", "açık", "var":
+				cell = "1"
+			case "hayır", "kapalı", "yok":
+				cell = "0"
+			}
+			body[spec.Name] = cell
+		case "belongs_to":
+			id, err := p.idByLabel(r, *spec, cell)
+			if err != nil {
+				return nil, err
+			}
+			body[spec.Name] = id
+		case manyType:
+			ids := []any{}
+			for _, part := range strings.Split(cell, ",") {
+				if part = strings.TrimSpace(part); part == "" {
+					continue
+				}
+				id, err := p.idByLabel(r, *spec, part)
+				if err != nil {
+					return nil, err
+				}
+				ids = append(ids, id)
+			}
+			body[spec.Name] = ids
+		case "key_value":
+			pairs := []any{}
+			for _, part := range strings.Split(cell, ";") {
+				key, value, _ := strings.Cut(part, ":")
+				pairs = append(pairs, map[string]any{"key": key, "value": value})
+			}
+			body[spec.Name] = pairs
+		default:
+			body[spec.Name] = cell
+		}
+	}
+	return body, nil
+}
+
+// idByLabel finds the related row whose display value is label (any case,
+// the first by id if several share it);
+// a cell that matches none is passed on as written, so an id still works
+// and anything else fails the field's "exists" rule.
+func (p *Panel) idByLabel(r *web.Request, spec field.Spec, label string) (any, error) {
+	related, ok := p.bySlug[spec.Resource]
+	if !ok || label == "" {
+		return label, nil
+	}
+	opts, err := related.byLabel(r, related, spec.Display, label)
+	if err != nil {
+		return nil, err
+	}
+	for _, o := range opts {
+		if strings.EqualFold(o.Label, label) {
+			return fmt.Sprint(o.Value), nil
+		}
+	}
+	return label, nil
+}
+
+// importTemplate answers GET {path}/api/r/{resource}/import/template: a CSV
+// with just the header row, the form's importable fields by label.
+func (p *Panel) importTemplate(r *web.Request) *web.Response {
+	res, fields, resp := p.formTarget(r)
+	if resp != nil {
+		return resp
+	}
+	if !res.Meta().Import {
+		return web.Abort(http.StatusNotFound)
+	}
+	// The template is the import's: it names the form's fields, so it needs
+	// what the import does.
+	if err := res.permits(r, res, OpImport); err != nil {
+		return web.Fail(err)
+	}
+	if err := res.permits(r, res, OpCreate); err != nil {
+		return web.Fail(err)
+	}
+	var header []string
+	for _, f := range fields {
+		s := f.Spec()
+		if f.IsInput() && s.Type != "file" && s.Type != mediaType && s.Type != repeaterType && !s.ReadOnly && s.Only != "edit" && s.Type != "hidden" {
+			header = append(header, s.Label)
+		}
+	}
+	var out strings.Builder
+	out.WriteString(bom)
+	w := csv.NewWriter(&out)
+	_ = w.Write(header)
+	w.Flush()
+	return web.Attachment(res.Meta().Slug+"-import.csv", strings.NewReader(out.String())).
+		WithHeader("Content-Type", "text/csv; charset=utf-8")
+}

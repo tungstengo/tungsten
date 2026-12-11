@@ -1,0 +1,29 @@
+# Tungsten
+
+> Tungsten, the admin panel for Laravel for Go (go.laravel.com): resources described in Go, a React interface embedded in the package, no Node needed in the app. Docs: https://tungstengo.com/docs/ (all in one file: https://tungstengo.com/llms-full.txt). Its sibling parity, a CLI that compares a Laravel PHP app with its Go port, is https://github.com/tungstengo/parity.
+
+Laravel for Go is not Laravel PHP: never guess its APIs from PHP. Read the docs bundled with the installed version, `go list -m -f '{{.Dir}}' go.laravel.com`, then `docs/<topic>.md`.
+
+## Admin panel
+
+- Install into an app: `go run github.com/tungstengo/tungsten/admin/cmd/install@latest` in its root (resources from models, registration, ADMIN_EMAILS, agent skill; safe to rerun, `--dry-run`)
+- [site/docs/](site/docs/): the full documentation, one Markdown file a page: getting started (install, first resource, access), resources (tables, forms, filters and tabs, actions, detail pages and relations), features (widgets, user dashboards, media, tags and translations, pages and settings), appearance (branding, themes), security (defaults, roles, tenancy), performance, plugins, custom components and parity. The site serves it all as one file at `/llms-full.txt`
+- [admin/README.md](admin/README.md): install, a full resource, every feature in one table, large tables (indexes), settings
+- [admin/.agents/skills/admin-panel/SKILL.md](admin/.agents/skills/admin-panel/SKILL.md): how to add and change resources, pages, roles, tenants, plugins and tests; copy it into an app with `laravel admin:skills`
+- [SECURITY.md](SECURITY.md): what the panel does by default (CSRF, CSP, rate limits, two-factor, upload checks, tenant isolation) and how each is tested
+- [bench/README.md](bench/README.md): measured against Filament 4 on the same data, and on 100,000 and 1,000,000 rows
+- [examples/shop/README.md](examples/shop/README.md): a shop's back office (orders, products, refunds, a sales dashboard) built only from the panel and Go, with its rules tested
+
+Key facts:
+
+- A resource is a Go type embedding `admin.Base[T]` with `Meta()` and `Table()`; `Form`, `Detail`, `Filters`, `Actions`, `Tabs`, `Relations`, `Query` and `Can` are optional and checked at startup.
+- Action and page-form handlers have one type: `func(r *web.Request, in action.Input) (action.Result, error)`.
+- Permissions: `Can(r, op, record)` with `OpView`, `OpCreate`, `OpUpdate`, `OpDelete`, `OpRestore`, `OpForceDelete`, `OpExport`, `OpImport`, `OpAction`; `Config.Roles` adds a role matrix on top.
+- Only form fields are written, only sortable columns sort, only declared filters filter.
+- On a table with soft deletes, start list indexes with `deleted_at`: `table.Index("deleted_at", "created_at")`.
+- Package code that touches Laravel for Go internals lives in `admin/internal/lg`.
+
+## Working on this repository
+
+- [AGENTS.md](AGENTS.md): layout, rules (one vertical slice at a time, tests + vet + golangci-lint in every module) and commands
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to send a change

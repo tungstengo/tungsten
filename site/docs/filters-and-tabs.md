@@ -1,0 +1,65 @@
+# Filters and tabs
+
+Filters are the chips above a list; tabs are fixed views with counts, such as "Live" and "Drafts". Both narrow the same list, and both are declared: a filter the request names that the resource did not declare is ignored.
+
+## Filters
+
+```go
+func (Companies) Filters() []filter.Filter {
+    return []filter.Filter{
+        filter.Select("city").Options(cities),
+        filter.Boolean("published").Labels("Live", "Draft"),
+        filter.BelongsTo("category_id", "categories"),
+        filter.DateRange("created_at"),
+        filter.NumberRange("employees"),
+        filter.Text("phone"),
+        filter.Tags("topics"),
+    }
+}
+```
+
+| Filter | Narrows to |
+| --- | --- |
+| `filter.Select(name)` | One of the options; `.Options` as on a form field |
+| `filter.Boolean(name)` | Yes or no; `.Labels("Live", "Draft")` names them |
+| `filter.BelongsTo(name, resource)` | A record of another resource, picked by search |
+| `filter.DateRange(name)` | Between two dates, either end optional |
+| `filter.NumberRange(name)` | Between two numbers |
+| `filter.Text(name)` | Rows whose column contains the text |
+| `filter.Tags(name)` | Rows with a shared tag |
+
+`.Label("...")` renames a filter's chip. Each filter names a column, checked against the model at startup.
+
+The list's state, with its filters, search, sort, tab and page, lives in the URL, so a filtered list can be bookmarked or sent to a colleague. With `Config.SavedViews = true`, users can also save the current state as a named view of their own.
+
+## Tabs
+
+```go
+func (Companies) Tabs() []admin.Tab {
+    return []admin.Tab{
+        admin.NewTab("live", "Live").Where("published", true),
+        admin.NewTab("drafts", "Drafts").Where("published", false),
+        admin.NewTab("no_logo", "No logo").WhereNull("logo"),
+        admin.NewTab("large", "Large").WhereGe("employees", 250),
+    }
+}
+```
+
+An "All" tab comes first on its own. Each tab shows how many rows it holds, counted with the user's `Query` and cached for a few seconds.
+
+| Condition | Rows where the column |
+| --- | --- |
+| `.Where(col, v)` | equals `v` |
+| `.WhereNot(col, v)` | does not equal `v` |
+| `.WhereNull(col)`, `.WhereNotNull(col)` | is empty, or is not |
+| `.WhereGe(col, v)`, `.WhereLe(col, v)`, `.WhereLt(col, v)` | is at least, at most, or below `v` |
+
+Several conditions on one tab must all hold. Tab conditions name model columns and are checked at startup.
+
+## Search
+
+The search box matches the columns marked `Searchable()` in `Table()` and those in `Meta.Search`. Ctrl+K searches every resource at once, with the same columns and each resource's `Query`, so it never finds a record its user may not open.
+
+## CSV import
+
+`Meta{Import: true}` adds an import button to the list. The file's header names form fields by name or label; every row goes through the form's rules and the resource's `Can`, and one bad row imports nothing. A dry run lists the problems without writing. Cells may hold a BelongsTo's label instead of its id. Media fields are left out of imports.

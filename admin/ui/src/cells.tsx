@@ -1,0 +1,308 @@
+// Renders one table cell by column type. Adding a column type means adding a
+// Go builder in admin/column and a case here.
+
+import { Check, Minus } from 'lucide-react';
+
+import type { ColumnSpec, FieldSpec } from './api';
+import { pairsOf, tagsOf } from './fields-extra';
+import { filesOf, plainText } from './fields-rich';
+import { repeaterItems } from './fields-repeater';
+import { locale, t } from './i18n';
+import { renderMarkdown } from './markdown';
+import { formatMoney } from './money';
+import { isTranslations, pick, useContentLocale } from './contentLocale';
+import { fileSize, mediaOf } from './fields-media';
+import { Boundary, useExtension } from './extensions';
+
+const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
+const dateTimeFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+const utcDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+
+// isDateOnly: a date without a time (a DATE column) arrives as midnight UTC
+// or as "2026-12-06"; it is that day for every viewer, not the evening
+// before west of Greenwich.
+const isDateOnly = (v: string) => /^\d{4}-\d{2}-\d{2}(?:T00:00:00(?:\.0+)?(?:Z|\+00:00))?$/.test(v);
+const numberFormat = new Intl.NumberFormat(locale);
+
+// names is the column's id → label map, for BelongsToMany chips.
+// sub is a Repeater column's sub-fields, from the form, for the detail page.
+type CellProps = { column: ColumnSpec; value: unknown; label?: string; names?: Record<string, string>; full?: boolean; sub?: FieldSpec[] };
+
+// Cell draws the app's component for a column that names one, and the
+// built-in cell otherwise or when that component fails.
+export function Cell(props: CellProps) {
+    const lang = useContentLocale();
+    if (isTranslations(props.value) && props.column.type !== 'key_value' && props.column.type !== 'media') {
+        props = { ...props, value: pick(props.value, lang.current, lang.fallback) || null };
+    }
+    const Custom = useExtension<{ column: ColumnSpec; value: unknown; full: boolean }>('column', props.column.component);
+    if (!Custom) return <BuiltinCell {...props} />;
+    return (
+        <Boundary name={props.column.component!} fallback={<BuiltinCell {...props} />}>
+            <Custom column={props.column} value={props.value} full={!!props.full} />
+        </Boundary>
+    );
+}
+
+function BuiltinCell({ column, value, label, names, full, sub }: CellProps) {
+    // A gallery column holds a JSON list of paths: the first, then a count...
+    if (column.type === 'image' && typeof value === 'string' && value.startsWith('[')) {
+        const files = filesOf(value).filter((p) => names?.[p]);
+        if (full && files.length > 0) {
+            return (
+                <span className="flex flex-wrap gap-2">
+                    {files.map((p) => <a key={p} href={names![p]} target="_blank" rel="noreferrer"><img src={names![p]} alt="" loading="lazy" className="size-24 rounded-md border border-line object-cover" /></a>)}
+                </span>
+            );
+        }
+        if (files.length > 0) {
+            return (
+                <span className="relative block size-8 shrink-0">
+                    <img src={names![files[0]]} alt="" loading="lazy" width={32} height={32} className="block size-8 max-w-none rounded-md border border-line object-cover" />
+                    {files.length > 1 && <span className="absolute -right-1.5 -bottom-1.5 rounded-full border border-surface bg-ink px-1 text-[10px] leading-4 font-medium text-canvas tabular-nums">+{files.length - 1}</span>}
+                </span>
+            );
+        }
+        label = undefined;
+    }
+    // A missing image keeps its square, so the names beside it stay aligned...
+    if (column.type === 'image' && (!value || !label)) {
+        if (full) return <span className="text-ink-faint">—</span>;
+        return <span aria-hidden="true" className="block size-8 shrink-0 rounded-md bg-surface-sunken ring-1 ring-line ring-inset" />;
+    }
+    if (value === null || value === undefined || value === '') {
+        return <span className="text-ink-faint">—</span>;
+    }
+
+    if (column.type === 'belongs_to_many') {
+        const ids = Array.isArray(value) ? value.map(String) : [];
+        if (ids.length === 0) return <span className="text-ink-faint">—</span>;
+        const shown = full ? ids : ids.slice(0, 2);
+        const all = ids.map((id) => names?.[id] ?? `#${id}`).join(', ');
+        return (
+            <span className={`flex gap-1 ${full ? 'flex-wrap' : 'whitespace-nowrap'}`} title={full ? undefined : all}>
+                {shown.map((id) => <span key={id} className="rounded bg-surface-sunken px-1.5 py-0.5 text-xs text-ink-muted">{names?.[id] ?? `#${id}`}</span>)}
+                {ids.length > shown.length && <span className="px-0.5 py-0.5 text-xs text-ink-faint">+{ids.length - shown.length}</span>}
+            </span>
+        );
+    }
+
+    if (column.type === 'media') {
+        const items = mediaOf(value);
+        if (items.length === 0) return <span className="text-ink-faint">—</span>;
+        if (!full) {
+            const first = items[0];
+            return (
+                <span className="inline-flex items-center gap-1.5">
+                    {first.thumb ? (
+                        <img src={first.thumb} alt={first.alt ?? ''} loading="lazy" width={32} height={32} className="block size-8 max-w-none shrink-0 rounded-md border border-line object-cover" />
+                    ) : (
+                        <span className="max-w-40 truncate text-ink-muted">{first.name}</span>
+                    )}
+                    {items.length > 1 && <span className="text-xs text-ink-faint tabular-nums">+{items.length - 1}</span>}
+                </span>
+            );
+        }
+        return (
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2">
+                {items.map((m) => (
+                    <li key={m.id}>
+                        <a href={m.url} target="_blank" rel="noopener noreferrer" className="group block overflow-hidden rounded-md border border-line bg-surface-sunken">
+                            {m.thumb ? (
+                                <img src={m.thumb} alt={m.alt ?? ''} loading="lazy" className="aspect-[4/3] w-full object-cover transition-opacity group-hover:opacity-90" />
+                            ) : (
+                                <span className="flex aspect-[4/3] items-center justify-center p-2 text-center text-xs break-all text-ink-muted">{m.name}</span>
+                            )}
+                        </a>
+                        <span className="mt-1 block truncate text-xs text-ink-muted" title={m.alt || m.name}>{m.alt || m.name}{m.size ? ` · ${fileSize(m.size)}` : ''}</span>
+                    </li>
+                ))}
+            </ul>
+        );
+    }
+
+    if (column.type === 'rich_text') {
+        // The server cleans rich text before it reaches the page...
+        if (full) return <div className="prose-admin" dangerouslySetInnerHTML={{ __html: String(value) }} />;
+        const text = plainText(String(value));
+        return <span className="block max-w-80 truncate text-ink-muted">{text}</span>;
+    }
+    if (column.type === 'key_value') {
+        const pairs = pairsOf(value);
+        if (pairs.length === 0) return <span className="text-ink-faint">—</span>;
+        if (full) {
+            return (
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                    {pairs.map((p) => (
+                        <div key={p.key} className="contents">
+                            <dt className="text-ink-muted">{p.key}</dt>
+                            <dd>{p.value || <span className="text-ink-faint">—</span>}</dd>
+                        </div>
+                    ))}
+                </dl>
+            );
+        }
+        return (
+            <span className="whitespace-nowrap" title={pairs.map((p) => `${p.key}: ${p.value}`).join('\n')}>
+                <span className="text-ink-muted">{pairs[0].key}:</span> {pairs[0].value}
+                {pairs.length > 1 && <span className="ml-1 text-xs text-ink-faint">+{pairs.length - 1}</span>}
+            </span>
+        );
+    }
+
+    if (column.type === 'repeater') {
+        const items = repeaterItems(value);
+        if (items.length === 0) return <span className="text-ink-faint">—</span>;
+        if (!full || !sub) return <span className="text-ink-muted tabular-nums">{t.itemCount(items.length)}</span>;
+        const cols = sub.filter((f) => f.type !== 'section' && f.type !== 'hidden');
+        return (
+            <div className="overflow-x-auto rounded-lg border border-line">
+                <table className="adm-table w-full text-sm">
+                    <thead>
+                        <tr className="border-b border-line bg-surface-sunken/60 text-left text-xs text-ink-muted">
+                            {cols.map((f) => <th key={f.name} className="px-3 py-2 font-medium">{f.label}</th>)}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {items.map((item, i) => (
+                            <tr key={i} className="border-b border-line last:border-0">
+                                {cols.map((f) => (
+                                    <td key={f.name} className="px-3 py-2">{subText(f, item[f.name])}</td>
+                                ))}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        );
+    }
+
+    switch (column.type) {
+        case 'relation':
+            return <span>{label ?? <span className="text-ink-faint">#{String(value)}</span>}</span>;
+        case 'image':
+            return label ? (
+                <img src={label} alt="" loading="lazy" width={32} height={32} className="block size-8 max-w-none shrink-0 rounded-md border border-line object-cover" />
+            ) : (
+                <span className="text-ink-faint">—</span>
+            );
+        case 'money':
+            return <span className="tabular-nums">{formatMoney(value, column.currency)}</span>;
+        case 'number':
+            return <span className="tabular-nums">{typeof value === 'number' ? numberFormat.format(value) : String(value)}</span>;
+        case 'boolean':
+        case 'toggle':
+            // The detail page spells it out; a table column of ticks reads at a glance...
+            if (full) {
+                return value ? (
+                    <span className="inline-flex items-center gap-1.5"><Check className="size-4 text-positive" aria-hidden />{t.yes}</span>
+                ) : (
+                    <span className="inline-flex items-center gap-1.5 text-ink-muted"><Minus className="size-4 text-ink-faint" aria-hidden />{t.no}</span>
+                );
+            }
+            return value ? (
+                <Check className="size-4 text-positive" aria-label={t.yes} />
+            ) : (
+                <Minus className="size-4 text-ink-faint" aria-label={t.no} />
+            );
+        case 'badge':
+            return <Badge value={value} map={column.map} tones={column.tones} />;
+        case 'tags':
+            return (
+                <span className="flex flex-wrap gap-1">
+                    {tagsOf(value).map((tag) => <span key={tag} className="rounded bg-surface-sunken px-1.5 py-0.5 text-xs text-ink-muted">{column.map?.[tag] ?? tag}</span>)}
+                </span>
+            );
+        case 'color':
+            return (
+                <span className="inline-flex items-center gap-2 font-mono text-[13px] uppercase">
+                    <span className="size-4 rounded border border-line" style={{ background: String(value) }} />
+                    {String(value)}
+                </span>
+            );
+        case 'markdown':
+            return full ? (
+                <div className="prose-admin" dangerouslySetInnerHTML={{ __html: renderMarkdown(String(value)) }} />
+            ) : (
+                <span className="line-clamp-1 max-w-80 text-ink-muted">{String(value).replace(/[#*`>_[\]]/g, '').split('\n').find((l) => l.trim())}</span>
+            );
+        case 'date':
+            return <DateCell value={String(value)} since={column.since} />;
+        default:
+            return <span>{String(value)}</span>;
+    }
+}
+
+function Badge({ value, map, tones: named }: { value: unknown; map?: Record<string, string>; tones?: ColumnSpec['tones'] }) {
+    const key = String(value);
+    const label = map?.[key] ?? key;
+    const tone = named?.[key] ?? (value === true || key === 'true' ? 'positive' : value === false || key === 'false' ? 'neutral' : toneFor(key));
+
+    const tones: Record<string, string> = {
+        positive: 'bg-positive-soft text-positive',
+        neutral: 'bg-surface-sunken text-ink-muted',
+        accent: 'bg-accent-soft text-accent',
+        warning: 'bg-warning-soft text-warning',
+        danger: 'bg-danger-soft text-danger',
+    };
+
+    return (
+        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{label}</span>
+    );
+}
+
+// toneFor gives other values a stable colour, so the same value always looks the same...
+function toneFor(key: string): 'accent' | 'warning' | 'neutral' {
+    let h = 0;
+    for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    return (['accent', 'warning', 'neutral'] as const)[Math.abs(h) % 3];
+}
+
+function DateCell({ value, since }: { value: string; since?: boolean }) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return <span>{value}</span>;
+    }
+
+    if (isDateOnly(value)) {
+        const day = utcDateFormat.format(date);
+        return (
+            <time dateTime={value.slice(0, 10)} title={day} className="tabular-nums">
+                {since ? sinceText(date) : day}
+            </time>
+        );
+    }
+    const full = dateTimeFormat.format(date);
+    return (
+        <time dateTime={date.toISOString()} title={full} className="tabular-nums">
+            {since ? sinceText(date) : dateFormat.format(date)}
+        </time>
+    );
+}
+
+function sinceText(date: Date): string {
+    const seconds = Math.round((date.getTime() - Date.now()) / 1000);
+    const steps: [Intl.RelativeTimeFormatUnit, number][] = [
+        ['year', 31536000],
+        ['month', 2592000],
+        ['week', 604800],
+        ['day', 86400],
+        ['hour', 3600],
+        ['minute', 60],
+    ];
+    for (const [unit, size] of steps) {
+        if (Math.abs(seconds) >= size) {
+            return relative.format(Math.round(seconds / size), unit);
+        }
+    }
+    return relative.format(seconds, 'second');
+}
+
+// subText shows one Repeater sub-value: an option's label, yes/no, or the text.
+function subText(f: FieldSpec, v: unknown): React.ReactNode {
+    if (v === null || v === undefined || v === '') return <span className="text-ink-faint">—</span>;
+    if (f.type === 'toggle') return v ? t.yes : t.no;
+    const option = f.options?.find((o) => String(o.value) === String(v));
+    return option ? option.label : String(v);
+}

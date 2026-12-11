@@ -1,0 +1,395 @@
+import { useQuery } from '@tanstack/react-query';
+import { ChartColumn, ChevronsUpDown, CircleCheck, History, Settings, LayoutDashboard, LoaderCircle, Search, ShieldCheck } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { ActivityPage } from './Activity';
+import { Bell } from './Bell';
+import { BrandMark } from './Brand';
+import { ProfilePage, SettingsPage } from './Pages';
+import { AppearancePage } from './AppearancePage';
+import { DashboardsPage } from './DashboardsPage';
+import { forgetMissingTheme } from './theme';
+import { setContentLocales } from './contentLocale';
+import { ApiError, fetchDashboard, fetchSchema, switchTenant, type PageSpec, type ResourceSchema, type Tenant } from './api';
+import { CustomPage } from './CustomPage';
+import { CommandPalette, usePaletteHotkey } from './CommandPalette';
+import { ShortcutsDialog, useShortcuts } from './Shortcuts';
+import { locale, t } from './i18n';
+import { Dashboard } from './Dashboard';
+import { iconFor } from './icons';
+import { LoginPage } from './Login';
+import { ForgotPasswordPage, ResetPasswordPage } from './PasswordPages';
+import { RecordForm } from './RecordForm';
+import { RolesPage } from './RolesPage';
+import { SecurityPage } from './SecurityPage';
+import { RecordView } from './RecordView';
+import { ResourceList } from './ResourceList';
+import { useLocation } from './router';
+import { UserMenu } from './UserMenu';
+
+export function App({ path, brand }: { path: string; brand: string }) {
+    const [url, navigate] = useLocation();
+    const resetToken = url.pathname.startsWith(`${path}/reset-password/`) ? decodeURIComponent(url.pathname.slice(path.length + 16)) : undefined;
+    const onForgot = url.pathname === `${path}/forgot-password`;
+    const onLogin = url.pathname === `${path}/login` || onForgot || resetToken !== undefined;
+    const schema = useQuery({ queryKey: ['schema'], queryFn: () => fetchSchema(path), enabled: !onLogin });
+    const [toast, setToast] = useState<{ id: number; message: string }>();
+    const [palette, setPalette] = useState(false);
+    usePaletteHotkey(useCallback(() => setPalette(true), []));
+    // Menu counts come from the dashboard's numbers, cached and shared with it.
+    const counts = useQuery({ queryKey: ['dashboard'], queryFn: () => fetchDashboard(path), enabled: !onLogin && schema.isSuccess });
+    const countOf = (slug: string) => counts.data?.resources.find((r) => r.slug === slug)?.total;
+
+    useEffect(() => {
+        if (!toast) return;
+        const timer = setTimeout(() => setToast(undefined), 3000);
+        return () => clearTimeout(timer);
+    }, [toast]);
+    const notify = (message: string) => setToast({ id: Date.now(), message });
+
+    const contentLocales = schema.data?.locales?.join(',');
+    useEffect(() => {
+        if (contentLocales) setContentLocales(contentLocales.split(','));
+    }, [contentLocales]);
+    const themeNames = schema.data?.themes?.map((x) => x.name).join(',');
+    useEffect(() => {
+        if (themeNames) forgetMissingTheme(themeNames.split(','));
+    }, [themeNames]);
+
+    const resources = schema.data?.resources ?? [];
+    const route = routeFrom(url.pathname, path);
+    const activityPage = url.pathname === `${path}/activity`;
+    const profilePage = url.pathname === `${path}/profile`;
+    const settingsPage = url.pathname === `${path}/settings`;
+    const rolesPage = url.pathname === `${path}/roles`;
+    const securityPage = url.pathname === `${path}/security`;
+    const appearancePage = url.pathname === `${path}/appearance`;
+    const dashboardsPage = url.pathname === `${path}/dashboards` || url.pathname.startsWith(`${path}/dashboards/`);
+    const dashboardID = url.pathname.startsWith(`${path}/dashboards/`) ? decodeURIComponent(url.pathname.slice(path.length + 12)) : undefined;
+    const pages = schema.data?.pages ?? [];
+    const pageSlug = url.pathname.startsWith(`${path}/p/`) ? decodeURIComponent(url.pathname.slice(path.length + 3).split('/')[0]) : undefined;
+    const customPage = pageSlug !== undefined;
+    const ownPage = activityPage || profilePage || settingsPage || customPage || rolesPage || securityPage || appearancePage || dashboardsPage;
+    const home = route.slug === '' && !ownPage;
+    const current = resources.find((r) => r.slug === route.slug);
+    // /r/{slug}/new and /r/{slug}/{id}/edit are forms; /r/{slug}/{id} is the detail page...
+    const formPage = route.record === 'new' || route.action === 'edit';
+    const editable = !!current && current.form.length > 0 && (route.record === 'new' ? current.can.create : current.can.update);
+
+    const [help, setHelp] = useState(false);
+    const listPage = !!current && route.record === undefined;
+    const canCreate = !!current && current.form.length > 0 && current.can.create;
+    useShortcuts(useMemo(() => ({
+        help: () => setHelp(true),
+        dashboard: () => navigate(path || '/'),
+        create: listPage && canCreate && !url.searchParams.get('trashed') ? () => navigate(`${path}/r/${current!.slug}/new`) : undefined,
+    }), [listPage, canCreate, current, path, navigate, url]));
+
+    const go = (to: string) => (e: React.MouseEvent) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        navigate(to);
+    };
+
+    if (onForgot) return <ForgotPasswordPage path={path} brand={brand} />;
+    if (resetToken !== undefined) return <ResetPasswordPage path={path} brand={brand} token={resetToken} />;
+    if (onLogin) return <LoginPage path={path} brand={brand} />;
+
+    return (
+        <div className="flex h-full">
+            <aside className="adm-sidebar flex w-60 shrink-0 flex-col border-r border-line bg-sidebar max-md:hidden">
+                <div className="flex h-14 items-center gap-2 pr-3 pl-4">
+                    <a href={path || '/'} onClick={go(path || '/')} className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <BrandMark brand={schema.data?.brand ?? brand} />
+                        <span className="truncate text-[15px] font-semibold tracking-tight">{schema.data?.brand ?? brand}</span>
+                    </a>
+                    {schema.data?.notifications && <Bell path={path} navigate={navigate} />}
+                </div>
+                {schema.data?.tenant && schema.data.tenants && <TenantPicker path={path} tenant={schema.data.tenant} tenants={schema.data.tenants} />}
+                <div className="px-3 pt-3">
+                    <button
+                        type="button"
+                        onClick={() => setPalette(true)}
+                        className="flex h-9 w-full items-center gap-2.5 rounded-md border border-line bg-surface px-2.5 text-sm text-ink-faint shadow-card transition-colors hover:border-line-strong hover:text-ink-muted"
+                    >
+                        <Search className="size-4" strokeWidth={1.75} />
+                        {t.searchShort}
+                        <kbd className="ml-auto rounded border border-line bg-surface-sunken px-1.5 font-sans text-[11px] text-ink-muted">{navigator.platform.startsWith('Mac') ? '⌘K' : 'Ctrl K'}</kbd>
+                    </button>
+                </div>
+                <nav aria-label={t.menu} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-3">
+                    <a
+                        href={path || '/'}
+                        onClick={go(path || '/')}
+                        aria-current={home ? 'page' : undefined}
+                        className={`mb-2 flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors ${
+                            home ? 'bg-surface font-medium text-ink shadow-lift' : 'text-ink-muted hover:bg-ink/[0.045] hover:text-ink'
+                        }`}
+                    >
+                        <LayoutDashboard className={`size-4 ${home ? 'text-accent' : 'text-ink-faint'}`} strokeWidth={1.75} />
+                        {t.dashboard}
+                    </a>
+                    {schema.data?.activity && (
+                        <a
+                            href={`${path}/activity`}
+                            onClick={go(`${path}/activity`)}
+                            aria-current={activityPage ? 'page' : undefined}
+                            className={`-mt-1.5 mb-2 flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors ${
+                                activityPage ? 'bg-surface font-medium text-ink shadow-lift' : 'text-ink-muted hover:bg-ink/[0.045] hover:text-ink'
+                            }`}
+                        >
+                            <History className={`size-4 ${activityPage ? 'text-accent' : 'text-ink-faint'}`} strokeWidth={1.75} />
+                            {t.activity}
+                        </a>
+                    )}
+                    {schema.data?.dashboards && (
+                        <a
+                            href={`${path}/dashboards`}
+                            onClick={go(`${path}/dashboards`)}
+                            aria-current={dashboardsPage ? 'page' : undefined}
+                            className={`-mt-1.5 mb-2 flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors ${
+                                dashboardsPage ? 'bg-surface font-medium text-ink shadow-lift' : 'text-ink-muted hover:bg-ink/[0.045] hover:text-ink'
+                            }`}
+                        >
+                            <ChartColumn className={`size-4 ${dashboardsPage ? 'text-accent' : 'text-ink-faint'}`} strokeWidth={1.75} />
+                            {t.dashboardsTitle}
+                        </a>
+                    )}
+                    {schema.data?.settings && (
+                        <a
+                            href={`${path}/settings`}
+                            onClick={go(`${path}/settings`)}
+                            aria-current={settingsPage ? 'page' : undefined}
+                            className={`-mt-1.5 mb-2 flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors ${
+                                settingsPage ? 'bg-surface font-medium text-ink shadow-lift' : 'text-ink-muted hover:bg-ink/[0.045] hover:text-ink'
+                            }`}
+                        >
+                            <Settings className={`size-4 ${settingsPage ? 'text-accent' : 'text-ink-faint'}`} strokeWidth={1.75} />
+                            {t.settings}
+                        </a>
+                    )}
+                    {schema.data?.roles && (
+                        <a
+                            href={`${path}/roles`}
+                            onClick={go(`${path}/roles`)}
+                            aria-current={rolesPage ? 'page' : undefined}
+                            className={`-mt-1.5 mb-2 flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors ${
+                                rolesPage ? 'bg-surface font-medium text-ink shadow-lift' : 'text-ink-muted hover:bg-ink/[0.045] hover:text-ink'
+                            }`}
+                        >
+                            <ShieldCheck className={`size-4 ${rolesPage ? 'text-accent' : 'text-ink-faint'}`} strokeWidth={1.75} />
+                            {t.roles}
+                        </a>
+                    )}
+                    {groupsOf<ResourceSchema | PageSpec>([...resources, ...pages]).map(([group, items]) => (
+                        <div key={group} className={group ? 'mt-3' : ''}>
+                            {group && <p className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-[0.06em] text-ink-faint uppercase">{group}</p>}
+                            {items.map((item) =>
+                                'table' in item ? (
+                                    <MenuLink key={item.slug} label={item.label} icon={item.icon} count={countOf(item.slug)} href={`${path}/r/${item.slug}`} active={item === current} onClick={go(`${path}/r/${item.slug}`)} />
+                                ) : (
+                                    <MenuLink key={`p/${item.slug}`} label={item.label} icon={item.icon} href={`${path}/p/${item.slug}`} active={item.slug === pageSlug} onClick={go(`${path}/p/${item.slug}`)} />
+                                ),
+                            )}
+                        </div>
+                    ))}
+                </nav>
+                <div className="border-t border-line/70 p-3">
+                    <UserMenu path={path} onShortcuts={() => setHelp(true)} onAppearance={() => navigate(`${path}/appearance`)} onProfile={schema.data?.profile ? () => navigate(`${path}/profile`) : undefined} onSecurity={schema.data?.two_factor ? () => navigate(`${path}/security`) : undefined} />
+                </div>
+            </aside>
+
+            <main className="adm-main flex min-w-0 flex-1 flex-col overflow-hidden">
+                <MobileMenu brand={schema.data?.brand ?? brand} resources={resources} current={current} path={path} navigate={navigate} bell={!!schema.data?.notifications} profile={!!schema.data?.profile} security={!!schema.data?.two_factor} settings={!!schema.data?.settings} roles={!!schema.data?.roles} pages={pages} page={url.pathname} />
+                {schema.isPending && <Centered><LoaderCircle className="size-5 animate-spin text-ink-faint" /></Centered>}
+                {schema.isError && <ErrorState error={schema.error} onRetry={() => schema.refetch()} />}
+                {schema.isSuccess && customPage && pages.some((p) => p.slug === pageSlug) && <CustomPage key={pageSlug} path={path} slug={pageSlug!} notify={notify} />}
+                {schema.isSuccess && customPage && !pages.some((p) => p.slug === pageSlug) && <Centered><p className="text-ink-muted">{t.notFound}</p></Centered>}
+                {schema.isSuccess && resources.length === 0 && pages.length === 0 && <Centered><p className="text-ink-muted">{t.noResources}</p></Centered>}
+                {schema.isSuccess && resources.length > 0 && home && (
+                    <Dashboard path={path} resources={resources} go={go} />
+                )}
+                {schema.isSuccess && activityPage && <ActivityPage path={path} resources={resources} go={go} />}
+                {schema.isSuccess && profilePage && schema.data.profile && <ProfilePage path={path} notify={notify} />}
+                {schema.isSuccess && settingsPage && schema.data.settings && <SettingsPage path={path} notify={notify} />}
+                {schema.isSuccess && rolesPage && schema.data.roles && <RolesPage path={path} notify={notify} />}
+                {schema.isSuccess && securityPage && schema.data.two_factor && <SecurityPage path={path} notify={notify} />}
+                {schema.isSuccess && appearancePage && <AppearancePage themes={schema.data.themes ?? []} />}
+                {schema.isSuccess && dashboardsPage && schema.data.dashboards && <DashboardsPage key={dashboardID ?? 'list'} path={path} id={dashboardID} navigate={navigate} notify={notify} />}
+                {schema.isSuccess && resources.length > 0 && !home && !ownPage && !current && <Centered><p className="text-ink-muted">{t.notFound}</p></Centered>}
+                {current && route.record === undefined && (
+                    <ResourceList key={current.slug} path={path} resource={current} url={url} navigate={navigate} notify={notify} savedViews={!!schema.data?.saved_views} />
+                )}
+                {current && route.record !== undefined && !formPage && (
+                    <RecordView
+                        key={`${current.slug}/${route.record}`}
+                        path={path}
+                        resources={resources}
+                        resource={current}
+                        id={route.record}
+                        url={url}
+                        navigate={navigate}
+                        notify={notify}
+                    />
+                )}
+                {current && formPage && editable && (
+                    <RecordForm
+                        key={`${current.slug}/${route.record}/${route.action ?? ''}`}
+                        path={path}
+                        resource={current}
+                        id={route.record === 'new' ? undefined : route.record}
+                        navigate={navigate}
+                        notify={notify}
+                    />
+                )}
+                {current && formPage && !editable && <Centered><p className="text-ink-muted">{t.notFound}</p></Centered>}
+            </main>
+
+            <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
+            <CommandPalette open={palette} onClose={() => setPalette(false)} path={path} resources={resources} navigate={navigate} />
+
+            <div aria-live="polite" className="pointer-events-none fixed right-6 bottom-6 z-30">
+                {toast && (
+                    <p key={toast.id} className="flex animate-rise items-center gap-2.5 rounded-lg bg-ink py-2.5 pr-4 pl-3 text-sm font-medium text-canvas shadow-pop">
+                        <CircleCheck className="size-4 text-positive-on-ink" />
+                        {toast.message}
+                    </p>
+                )}
+            </div>
+        </div>
+    );
+}
+
+// groupsOf keeps the menu order and puts ungrouped entries first.
+function groupsOf<T extends { group?: string }>(items: T[]): [string, T[]][] {
+    const out = new Map<string, T[]>([['', []]]);
+    for (const r of items) {
+        const g = r.group ?? '';
+        if (!out.has(g)) out.set(g, []);
+        out.get(g)!.push(r);
+    }
+    return [...out].filter(([, items]) => items.length > 0);
+}
+
+const compact = new Intl.NumberFormat(locale, { notation: 'compact' });
+
+function MenuLink({ label, icon, count, href, active, onClick }: { label: string; icon?: string; count?: number; href: string; active: boolean; onClick: (e: React.MouseEvent) => void }) {
+    const Icon = iconFor(icon);
+    return (
+        <a
+            href={href}
+            onClick={onClick}
+            aria-current={active ? 'page' : undefined}
+            className={`flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors ${
+                active ? 'bg-surface font-medium text-ink shadow-lift' : 'text-ink-muted hover:bg-ink/[0.045] hover:text-ink'
+            }`}
+        >
+            <Icon className={`size-4 ${active ? 'text-accent' : 'text-ink-faint'}`} strokeWidth={1.75} />
+            <span className="truncate">{label}</span>
+            {count !== undefined && <span className="ml-auto text-xs tabular-nums text-ink-faint">{compact.format(count)}</span>}
+        </a>
+    );
+}
+
+// MobileMenu replaces the sidebar on narrow screens: the brand, then one
+// picker for every page.
+function MobileMenu({ brand, resources, current, path, navigate, bell, profile, security, settings, roles, pages, page }: {
+    brand: string;
+    resources: ResourceSchema[];
+    current?: ResourceSchema;
+    path: string;
+    navigate: (to: string) => void;
+    bell: boolean;
+    profile: boolean;
+    security: boolean;
+    settings: boolean;
+    roles: boolean;
+    pages: PageSpec[];
+    page: string;
+}) {
+    const own = page === `${path}/settings` ? 'settings' : page === `${path}/roles` ? 'roles' : page.startsWith(`${path}/p/`) ? page.slice(path.length + 1) : '';
+    return (
+        <div className="flex items-center gap-3 border-b border-line bg-surface px-4 py-2.5 md:hidden">
+            <BrandMark brand={brand} />
+            <label className="sr-only" htmlFor="mobile-menu">{t.menu}</label>
+            <div className="relative min-w-0 flex-1">
+                <select
+                    id="mobile-menu"
+                    className="h-9 w-full rounded-md border border-line-strong bg-surface pr-9 pl-3 text-sm font-medium"
+                    value={current?.slug ?? (own ? `#${own}` : '')}
+                    onChange={(e) => navigate(e.target.value.startsWith('#') ? `${path}/${e.target.value.slice(1)}` : e.target.value ? `${path}/r/${e.target.value}` : path)}
+                >
+                    <option value="">{t.dashboard}</option>
+                    {settings && <option value="#settings">{t.settings}</option>}
+                    {roles && <option value="#roles">{t.roles}</option>}
+                    {resources.map((r) => <option key={r.slug} value={r.slug}>{r.label}</option>)}
+                    {pages.map((p) => <option key={`p/${p.slug}`} value={`#p/${p.slug}`}>{p.label}</option>)}
+                </select>
+                <ChevronsUpDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ink-faint" />
+            </div>
+            {bell && <Bell path={path} navigate={navigate} align="right" />}
+            <UserMenu path={path} compact onAppearance={() => navigate(`${path}/appearance`)} onProfile={profile ? () => navigate(`${path}/profile`) : undefined} onSecurity={security ? () => navigate(`${path}/security`) : undefined} />
+        </div>
+    );
+}
+
+// TenantPicker switches the workspace; the whole panel reloads in it, so no
+// list or count of the previous one lingers in a cache.
+function TenantPicker({ path, tenant, tenants, compact }: { path: string; tenant: Tenant; tenants: Tenant[]; compact?: boolean }) {
+    const [busy, setBusy] = useState(false);
+    if (tenants.length < 2 && compact) return null;
+    return (
+        <div className={compact ? 'relative min-w-0' : 'px-3 pt-1'}>
+            <label htmlFor={compact ? 'tenant-mobile' : 'tenant'} className={compact ? 'sr-only' : 'px-1 text-[11px] font-semibold tracking-[0.06em] text-ink-faint uppercase'}>{t.tenant}</label>
+            <div className="relative mt-1">
+                <select
+                    id={compact ? 'tenant-mobile' : 'tenant'}
+                    value={String(tenant.id)}
+                    disabled={busy || tenants.length < 2}
+                    onChange={async (e) => {
+                        setBusy(true);
+                        const res = await switchTenant(path, tenants.find((x) => String(x.id) === e.target.value)!.id);
+                        window.location.assign(res.redirect);
+                    }}
+                    className="h-9 w-full appearance-none rounded-md border border-line bg-surface pr-8 pl-2.5 text-sm font-medium shadow-card disabled:opacity-100"
+                >
+                    {tenants.map((x) => <option key={String(x.id)} value={String(x.id)}>{x.name}</option>)}
+                </select>
+                {tenants.length > 1 && <ChevronsUpDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-ink-faint" />}
+            </div>
+        </div>
+    );
+}
+
+export function Centered({ children }: { children: React.ReactNode }) {
+    return <div className="grid flex-1 place-items-center p-8 text-center">{children}</div>;
+}
+
+export function ErrorState({ error, onRetry }: { error: Error; onRetry: () => void }) {
+    const forbidden = error instanceof ApiError && error.status === 403;
+    return (
+        <Centered>
+            <div className="max-w-sm">
+                <p className="font-medium">{forbidden ? t.forbidden : t.loadFailed}</p>
+                {!forbidden && <p className="mt-1 text-sm text-ink-muted">{error.message}</p>}
+                {!forbidden && (
+                    <button onClick={onRetry} className="mt-4 h-9 rounded-md border border-line-strong bg-surface px-3 text-sm font-medium hover:bg-surface-sunken">
+                        {t.retry}
+                    </button>
+                )}
+            </div>
+        </Centered>
+    );
+}
+
+// routeFrom reads /r/{slug}, /r/{slug}/new, /r/{slug}/{id} and /r/{slug}/{id}/edit.
+function routeFrom(pathname: string, base: string): { slug: string; record?: string; action?: string } {
+    const rest = pathname.startsWith(base) ? pathname.slice(base.length) : '';
+    const match = rest.match(/^\/r\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?/);
+    if (!match) return { slug: '' };
+    return {
+        slug: decodeURIComponent(match[1]),
+        record: match[2] ? decodeURIComponent(match[2]) : undefined,
+        action: match[3] ? decodeURIComponent(match[3]) : undefined,
+    };
+}

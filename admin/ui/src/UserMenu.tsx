@@ -1,0 +1,166 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { ChevronsUpDown, Keyboard, LogOut, Palette, ShieldCheck, UserRound, Monitor, Moon, Sun } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+
+import { fetchMe, logout, type UserInfo } from './api';
+import { locale, setLocale, t } from './i18n';
+import { saveAppearance, storedAppearance, type Mode } from './theme';
+
+// UserMenu sits at the foot of the sidebar: who is signed in, and the way out.
+export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onProfile, onSecurity }: { path: string; compact?: boolean; onShortcuts?: () => void; onAppearance?: () => void; onProfile?: () => void; onSecurity?: () => void }) {
+    const [mode, setMode] = useState<Mode>(() => storedAppearance().mode);
+    const me = useQuery({ queryKey: ['me'], queryFn: () => fetchMe(path) });
+    const [open, setOpen] = useState(false);
+    const root = useRef<HTMLDivElement>(null);
+    const out = useMutation({ mutationFn: () => logout(path), onSuccess: (res) => window.location.assign(res.redirect) });
+
+    useEffect(() => {
+        if (!open) return;
+        const close = (e: MouseEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
+        const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+        document.addEventListener('mousedown', close);
+        document.addEventListener('keydown', esc);
+        return () => {
+            document.removeEventListener('mousedown', close);
+            document.removeEventListener('keydown', esc);
+        };
+    }, [open]);
+
+    if (!me.data) return null;
+    const user = me.data;
+
+    return (
+        <div ref={root} className="relative">
+            <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={open}
+                aria-label={t.account}
+                onClick={() => setOpen(!open)}
+                className={`flex w-full items-center gap-2.5 rounded-md text-left hover:bg-surface-sunken ${compact ? 'p-1' : 'px-2 py-2'}`}
+            >
+                <Avatar user={user} />
+                {!compact && (
+                    <>
+                        <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">{user.name}</span>
+                            {user.email && <span className="block truncate text-xs text-ink-muted">{user.email}</span>}
+                        </span>
+                        <ChevronsUpDown className="size-4 shrink-0 text-ink-faint" />
+                    </>
+                )}
+            </button>
+            {open && (
+                <div role="menu" className={`absolute z-30 min-w-52 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-pop animate-pop ${compact ? 'top-full right-0 mt-1' : 'bottom-full left-0 mb-1 w-full'}`}>
+                    {compact && (
+                        <div className="border-b border-line px-3 py-2">
+                            <p className="truncate text-sm font-medium">{user.name}</p>
+                            {user.email && <p className="truncate text-xs text-ink-muted">{user.email}</p>}
+                        </div>
+                    )}
+                    <div className="flex items-center justify-between gap-3 px-3 py-1.5">
+                        <span className="text-sm text-ink-muted">{t.theme}</span>
+                        <Segmented
+                            label={t.theme}
+                            value={mode}
+                            onChange={(v) => {
+                                setMode(v);
+                                saveAppearance({ ...storedAppearance(), mode: v });
+                            }}
+                            options={[
+                                { value: 'system', label: t.themeSystem, icon: <Monitor className="size-3.5" /> },
+                                { value: 'light', label: t.themeLight, icon: <Sun className="size-3.5" /> },
+                                { value: 'dark', label: t.themeDark, icon: <Moon className="size-3.5" /> },
+                            ]}
+                        />
+                    </div>
+                    <div className="flex items-center justify-between gap-3 px-3 py-1.5">
+                        <span className="text-sm text-ink-muted">{t.language}</span>
+                        <Segmented
+                            label={t.language}
+                            value={locale}
+                            onChange={(v) => v !== locale && setLocale(v)}
+                            options={[
+                                { value: 'tr', label: 'Türkçe', text: 'TR' },
+                                { value: 'en', label: 'English', text: 'EN' },
+                            ]}
+                        />
+                    </div>
+                    {onAppearance && (
+                        <button role="menuitem" type="button" onClick={() => { setOpen(false); onAppearance(); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-sunken">
+                            <Palette className="size-4 text-ink-faint" />
+                            {t.appearance}
+                        </button>
+                    )}
+                    {onProfile && (
+                        <button role="menuitem" type="button" onClick={() => { setOpen(false); onProfile(); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-sunken">
+                            <UserRound className="size-4 text-ink-faint" />
+                            {t.profile}
+                        </button>
+                    )}
+                    {onSecurity && (
+                        <button role="menuitem" type="button" onClick={() => { setOpen(false); onSecurity(); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-sunken">
+                            <ShieldCheck className="size-4 text-ink-faint" />
+                            {t.security}
+                        </button>
+                    )}
+                    {onShortcuts && (
+                        <button role="menuitem" type="button" onClick={() => { setOpen(false); onShortcuts(); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-sunken">
+                            <Keyboard className="size-4 text-ink-faint" />
+                            {t.shortcuts}
+                            <kbd className="ml-auto rounded border border-line px-1.5 text-[11px] text-ink-faint">?</kbd>
+                        </button>
+                    )}
+                    <div className="my-1 border-t border-line" />
+                    <button role="menuitem" type="button" onClick={() => out.mutate()} disabled={out.isPending} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-sunken">
+                        <LogOut className="size-4 text-ink-faint" />
+                        {t.logout}
+                    </button>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function Segmented<V extends string>({ label, value, onChange, options }: {
+    label: string;
+    value: V;
+    onChange: (v: V) => void;
+    options: { value: V; label: string; icon?: React.ReactNode; text?: string }[];
+}) {
+    return (
+        <div role="radiogroup" aria-label={label} className="flex rounded-md bg-surface-sunken p-0.5">
+            {options.map((o) => (
+                <button
+                    key={o.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={o.value === value}
+                    aria-label={o.label}
+                    title={o.label}
+                    onClick={() => onChange(o.value)}
+                    className={`grid h-6 min-w-7 place-items-center rounded px-1.5 text-[11px] font-medium ${o.value === value ? 'bg-surface text-ink shadow-sm' : 'text-ink-faint hover:text-ink'}`}
+                >
+                    {o.icon ?? o.text}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+function Avatar({ user }: { user: UserInfo }) {
+    if (user.avatar) {
+        return <img src={user.avatar} alt="" className="size-8 shrink-0 rounded-full object-cover" />;
+    }
+    const initials = user.name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0]?.toLocaleUpperCase())
+        .join('');
+    return (
+        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-accent">
+            {initials || '?'}
+        </span>
+    );
+}

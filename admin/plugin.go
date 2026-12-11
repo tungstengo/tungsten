@@ -1,0 +1,264 @@
+package admin
+
+import (
+	"context"
+	"fmt"
+	"io/fs"
+	"net/http"
+	"regexp"
+	"strings"
+
+	"go.laravel.com/db"
+	"go.laravel.com/event"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/page"
+	"github.com/tungstengo/tungsten/admin/widget"
+)
+
+// A Plugin adds a part to the panel that someone else wrote: a blog, a
+// shop's orders, an audit report. It is a Go package; the app adds it with
+// go get and one line:
+//
+//	c.Plugins = []admin.Plugin{blog.New()}
+//
+// A plugin names itself and registers what it brings through the
+// Registry it is given. The interface stays this small on purpose: what a
+// plugin may add grows as new Registry methods, which never break a plugin
+// already written.
+type Plugin interface {
+	// Name is the plugin's short, unique name, lowercase letters, digits
+	// and dashes ("blog"). It prefixes the plugin's settings, its
+	// endpoints and its files.
+	Name() string
+	// Register adds the plugin's parts. It runs once, at startup, after
+	// the app's own configure function.
+	Register(r *Registry) error
+}
+
+// Registry is what a plugin registers its parts through. Every name it
+// adds (a resource or page slug, a setting, a migration) must be free: the
+// app refuses to start, naming the plugin, when two parts claim one name.
+type Registry struct {
+	panel  *Panel
+	plugin string
+}
+
+// Resources adds resources to the menu and the role matrix, after the
+// app's own.
+func (r *Registry) Resources(resources ...Resource) {
+	r.panel.cfg.Resources = append(r.panel.cfg.Resources, resources...)
+	for _, res := range resources {
+		r.panel.owners["resource "+res.Meta().Slug] = append(r.panel.owners["resource "+res.Meta().Slug], r.plugin)
+	}
+}
+
+// Pages adds pages to the menu.
+func (r *Registry) Pages(pages ...page.Page) {
+	r.panel.cfg.Pages = append(r.panel.cfg.Pages, pages...)
+	for _, pg := range pages {
+		r.panel.owners["page "+pg.Spec().Slug] = append(r.panel.owners["page "+pg.Spec().Slug], r.plugin)
+	}
+}
+
+// Widgets adds widgets to the dashboard, after the app's own.
+func (r *Registry) Widgets(widgets ...widget.Widget) {
+	r.panel.cfg.Widgets = append(r.panel.cfg.Widgets, widgets...)
+}
+
+// Settings adds fields to the Settings page. Their names must start with
+// the plugin's name and an underscore ("blog_posts_per_page"), so they
+// never take a setting the app or another plugin keeps.
+func (r *Registry) Settings(fields ...field.Field) {
+	r.panel.cfg.Settings = append(r.panel.cfg.Settings, fields...)
+	for _, f := range fields {
+		if f.IsInput() {
+			key := "setting " + f.Spec().Name
+			r.panel.owners[key] = append(r.panel.owners[key], r.plugin)
+		}
+	}
+}
+
+// Migrations adds the plugin's own tables. Name them after the plugin
+// ("2027_01_10_000000_create_blog_posts_table"); like the app's, they only
+// go forward: removing the plugin keeps its tables.
+func (r *Registry) Migrations(migrations ...db.Migration) {
+	r.panel.pluginMigrations = append(r.panel.pluginMigrations, migrations...)
+	for _, m := range migrations {
+		r.panel.owners["migration "+m.Name] = append(r.panel.owners["migration "+m.Name], r.plugin)
+	}
+}
+
+// Routes adds the plugin's own endpoints under {path}/plugins/{name}/,
+// behind the panel's sign-in, access, tenancy and role checks, as its other
+// pages are.
+//
+//	r.Routes(func(route *routing.Router) {
+//		route.Get("/stats", stats) // GET /admin/plugins/blog/stats
+//	})
+func (r *Registry) Routes(register func(route *routing.Router)) {
+	r.panel.pluginRoutes = append(r.panel.pluginRoutes, pluginRoutes{plugin: r.plugin, register: register})
+}
+
+// Assets serves the plugin's built files (JS, CSS, images) at
+// {path}/plugins/{name}/assets/, and Script loads one of them on every
+// panel page, where it can add React components with
+// window.Admin.register (see Config.Scripts).
+//
+//	//go:embed dist
+//	var dist embed.FS
+//	files, _ := fs.Sub(dist, "dist")
+//	r.Assets(files)
+//	r.Script("blog.js")
+func (r *Registry) Assets(files fs.FS) {
+	r.panel.pluginAssets[r.plugin] = files
+}
+
+// Script loads one of the plugin's Assets on every panel page.
+func (r *Registry) Script(file string) {
+	r.panel.pluginScripts = append(r.panel.pluginScripts, pluginScript{plugin: r.plugin, file: file})
+}
+
+type pluginRoutes struct {
+	plugin   string
+	register func(route *routing.Router)
+}
+
+type pluginScript struct {
+	plugin, file string
+}
+
+var pluginName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+
+// registerPlugins runs each plugin's Register after the app's own
+// configuration, then checks that no two parts claim one name.
+func (p *Panel) registerPlugins() error {
+	// Register may run more than once (a test boots the app again), so
+	// start each time from what the app itself configured.
+	p.owners = map[string][]string{}
+	p.pluginAssets = map[string]fs.FS{}
+	p.pluginMigrations, p.pluginRoutes, p.pluginScripts, p.pluginThemes = nil, nil, nil, nil
+	for _, res := range p.cfg.Resources {
+		p.owners["resource "+res.Meta().Slug] = append(p.owners["resource "+res.Meta().Slug], "the app")
+	}
+	for _, pg := range p.cfg.Pages {
+		p.owners["page "+pg.Spec().Slug] = append(p.owners["page "+pg.Spec().Slug], "the app")
+	}
+	for _, f := range p.cfg.Settings {
+		if f.IsInput() {
+			p.owners["setting "+f.Spec().Name] = append(p.owners["setting "+f.Spec().Name], "the app")
+		}
+	}
+	for _, name := range panelMigrations {
+		p.owners["migration "+name] = append(p.owners["migration "+name], "the panel")
+	}
+
+	seen := map[string]bool{}
+	for _, plugin := range p.cfg.Plugins {
+		name := plugin.Name()
+		if !pluginName.MatchString(name) {
+			return fmt.Errorf("admin: plugin name %q must be lowercase letters, digits and dashes", name)
+		}
+		if seen[name] {
+			return fmt.Errorf("admin: two plugins are named %q", name)
+		}
+		seen[name] = true
+		settingsBefore := len(p.cfg.Settings)
+		if err := plugin.Register(&Registry{panel: p, plugin: name}); err != nil {
+			return fmt.Errorf("admin: plugin %s: %w", name, err)
+		}
+		prefix := strings.ReplaceAll(name, "-", "_") + "_"
+		for _, f := range p.cfg.Settings[settingsBefore:] {
+			if f.IsInput() && !strings.HasPrefix(f.Spec().Name, prefix) {
+				return fmt.Errorf("admin: plugin %s: setting %q must start with %q", name, f.Spec().Name, prefix)
+			}
+		}
+	}
+	for _, s := range p.pluginScripts {
+		if p.pluginAssets[s.plugin] == nil {
+			return fmt.Errorf("admin: plugin %s loads script %q but registers no Assets", s.plugin, s.file)
+		}
+		if _, err := fs.Stat(p.pluginAssets[s.plugin], s.file); err != nil {
+			return fmt.Errorf("admin: plugin %s: script %q is not in its Assets", s.plugin, s.file)
+		}
+	}
+	for key, owners := range p.owners {
+		if len(owners) > 1 {
+			return fmt.Errorf("admin: %s is claimed by %s", key, strings.Join(owners, " and "))
+		}
+	}
+	return nil
+}
+
+// panelMigrations are the panel's own migration names, which a plugin's
+// must not reuse.
+var panelMigrations = []string{ActivityMigration, SettingsMigration, NotificationsMigration, ViewsMigration, RolesMigration, TwoFactorMigration, ActivityTenantMigration, MediaMigration, TagsMigration, DashboardsMigration}
+
+// pluginRouting mounts each plugin's endpoints behind the panel's guard.
+func (p *Panel) pluginRouting(route *routing.Router, base string) {
+	guard := web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+		return p.guard(web.Handler(next))(r)
+	})
+	for _, pr := range p.pluginRoutes {
+		route.Prefix(base + "/plugins/" + pr.plugin).Middleware(guard).Group(pr.register)
+	}
+	if len(p.pluginAssets) > 0 {
+		route.Get(base+"/plugins/{plugin}/assets/{file...}", p.servePluginAsset).Name("admin.plugin.assets")
+	}
+}
+
+// servePluginAsset serves a plugin's file. Plugin files are not
+// pre-compressed; the versioned URL from pluginScriptURLs is cached.
+func (p *Panel) servePluginAsset(r *web.Request) *web.Response {
+	files, ok := p.pluginAssetSets[r.PathValue("plugin")]
+	if !ok {
+		return web.Abort(http.StatusNotFound)
+	}
+	a := files[r.PathValue("file")]
+	if a == nil {
+		return web.Abort(http.StatusNotFound)
+	}
+	return a.respond(r, r.PathValue("file"))
+}
+
+// pluginScriptURLs are the plugins' scripts as Config.Scripts entries.
+func (p *Panel) pluginScriptURLs() []string {
+	base := p.prefix()
+	var out []string
+	for _, s := range p.pluginScripts {
+		v := ""
+		if a := p.pluginAssetSets[s.plugin][s.file]; a != nil {
+			v = "?v=" + a.version
+		}
+		out = append(out, base+"/plugins/"+s.plugin+"/assets/"+s.file+v)
+	}
+	return out
+}
+
+// RecordChanged is dispatched, through the framework's events, after the
+// panel writes a record (inside a transaction, once it commits). Listen to
+// it in the app or a plugin with laravel.Listen:
+//
+//	func (b *Blog) Register(app *laravel.Registrar) error {
+//		app.Listeners(laravel.Listen(b.reindex))
+//		return nil
+//	}
+//	func (b *Blog) reindex(ctx context.Context, e admin.RecordChanged) error { ... }
+type RecordChanged struct {
+	// Resource is the resource's slug.
+	Resource string
+	// RecordID is the record's id; empty for a header action, which is
+	// about the resource as a whole.
+	RecordID string
+	// Action is created, updated, deleted, restored, force_deleted,
+	// imported, or an action's name.
+	Action string
+	// UserID is the signed-in user's id.
+	UserID string
+}
+
+func dispatchChange(ctx context.Context, e RecordChanged) error {
+	return event.Dispatch(ctx, e)
+}

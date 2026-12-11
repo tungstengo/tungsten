@@ -1,0 +1,158 @@
+package admin_test
+
+import (
+	"encoding/json"
+	"testing"
+	"time"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/auth"
+	"go.laravel.com/config"
+	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin"
+	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
+)
+
+// DashProducts is what dashboards are built from in these tests; guests
+// may not view it.
+type DashProducts struct{ admin.Base[Product] }
+
+func (DashProducts) Meta() admin.Meta { return admin.Meta{Slug: "products", Label: "Products"} }
+func (DashProducts) Table() []column.Column {
+	return []column.Column{
+		column.Text("name"),
+		column.Money("price").Currency("EUR"),
+		column.Text("opens"),
+		column.Date("created_at"),
+	}
+}
+func (DashProducts) Form() []field.Field { return []field.Field{field.Text("name")} }
+func (DashProducts) Tabs() []admin.Tab {
+	return []admin.Tab{admin.NewTab("pricey", "Pricey").WhereGe("price", 1000)}
+}
+func (DashProducts) Can(r *web.Request, op admin.Op, _ *Product) error {
+	u := auth.User[User](r)
+	return auth.Allow(u != nil && u.Name != "Guest")
+}
+
+func newDashboardApp(t *testing.T) (*laraveltest.Client, User, User) {
+	t.Helper()
+	client := laraveltest.New(t, laravel.Options{
+		Drivers: testDrivers,
+		Migrations: []db.Migration{
+			{Name: "create_users", Run: createUsers},
+			{Name: "create_products", Run: createProducts},
+		},
+		Middleware: func(m *laravel.Middleware, _ *config.Config) { m.Web.Append(auth.Session[User]{}) },
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = func(r *web.Request) error { return auth.Allow(auth.User[User](r) != nil) }
+			c.Resources = []admin.Resource{DashProducts{}}
+			c.Dashboards = true
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+
+	ctx := client.Context()
+	owner := User{Name: "Ada", Email: "ada@example.com", Password: "x"}
+	guest := User{Name: "Guest", Email: "guest@example.com", Password: "x"}
+	for _, u := range []*User{&owner, &guest} {
+		if err := model.Create(ctx, u); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Six products over the last days: 2 today, 1 yesterday, 3 a week ago.
+	now := time.Now()
+	for i, p := range []struct {
+		price int64
+		opens string
+		ago   int
+	}{{500, "09:00", 0}, {1500, "09:00", 0}, {2500, "10:00", 1}, {700, "10:00", 8}, {800, "11:00", 8}, {1200, "09:00", 8}} {
+		opens := p.opens
+		if err := model.Create(ctx, &Product{Name: "P" + string(rune('A'+i)), Price: p.price, Opens: &opens, CreatedAt: now.AddDate(0, 0, -p.ago)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return client, owner, guest
+}
+
+func TestDashboards(t *testing.T) {
+	client, owner, guest := newDashboardApp(t)
+	ada := client.ActingAs(&owner)
+
+	ada.GetJSON("/admin/api/schema").AssertOK().AssertJSONPath("dashboards", true)
+	ada.GetJSON("/admin/api/dashboards").AssertOK().
+		AssertJSONPath("sources.0.slug", "products").
+		AssertJSONPath("sources.0.numbers.0.name", "price").
+		AssertJSONPath("sources.0.numbers.0.currency", "EUR").
+		AssertJSONPath("sources.0.dates.0.name", "created_at").
+		AssertJSONPath("sources.0.tabs.0.name", "pricey")
+
+	widgets := []any{
+		map[string]any{"id": "all", "type": "stat", "resource": "products", "metric": "count"},
+		map[string]any{"id": "week", "type": "stat", "resource": "products", "metric": "sum", "column": "price", "date": "created_at", "days": 7},
+		map[string]any{"id": "daily", "type": "line", "resource": "products", "metric": "count", "date": "created_at", "interval": "day", "days": 3},
+		map[string]any{"id": "byopen", "type": "bar", "resource": "products", "metric": "sum", "column": "price", "group": "opens"},
+		map[string]any{"id": "pricey", "type": "table", "resource": "products", "metric": "count", "group": "opens", "tab": "pricey"},
+		map[string]any{"id": "avg", "type": "line", "resource": "products", "metric": "avg", "column": "price", "date": "created_at", "interval": "day", "days": 3},
+		map[string]any{"id": "weekly", "type": "bar", "resource": "products", "metric": "count", "date": "created_at", "interval": "week", "days": 7},
+	}
+	ada.PostJSON("/admin/api/dashboards", map[string]any{"name": "Sales", "widgets": widgets, "shared": true}).AssertCreated()
+
+	data := ada.GetJSON("/admin/api/dashboards/1/data").AssertOK()
+	data.AssertJSONPath("data.0.data.value", 6).
+		AssertJSONPath("data.1.data.value", 4500). // the last 7 days: 500 + 1500 + 2500 cents
+		AssertJSONPath("data.1.currency", "EUR").
+		AssertJSONCount("data.2.data.labels", 3).
+		AssertJSONPath("data.2.data.values", []any{0, 1, 2}).
+		AssertJSONPath("data.3.data.labels.0", "09:00"). // 500 + 1500 + 1200
+		AssertJSONPath("data.3.data.values.0", 3200).
+		AssertJSONPath("data.4.data.0.label", "09:00"). // pricey: 1500, 1200 at 09:00; 2500 at 10:00
+		AssertJSONPath("data.4.data.0.value", 2).
+		AssertJSONPath("data.5.data.values", []any{0, 2500, 1000}) // the day's average: (500 + 1500) / 2
+	// Weekly bars start on a Monday, so the first is a whole week.
+	var got struct {
+		Data []struct {
+			Data json.RawMessage `json:"data"`
+		} `json:"data"`
+	}
+	var chart struct {
+		Labels []string `json:"labels"`
+	}
+	if err := json.Unmarshal([]byte(data.Body), &got); err != nil || len(got.Data) < 7 || json.Unmarshal(got.Data[6].Data, &chart) != nil || len(chart.Labels) == 0 {
+		t.Fatalf("weekly chart: %v\n%s", err, data.Body)
+	}
+	weekly := chart.Labels[0]
+	if d, err := time.Parse(time.DateOnly, weekly); err != nil || d.Weekday() != time.Monday {
+		t.Errorf("first weekly bar = %q, want a Monday", weekly)
+	}
+
+	// Shared: the guest sees the dashboard, not the products it is built
+	// from, and may not change or delete it.
+	g := client.ActingAs(&guest)
+	g.GetJSON("/admin/api/dashboards").AssertOK().AssertJSONPath("data.0.name", "Sales").AssertJSONPath("data.0.mine", false).AssertJSONCount("sources", 0)
+	g.GetJSON("/admin/api/dashboards/1/data").AssertOK().
+		AssertJSONPath("data.0.failed", true).AssertJSONMissingPath("data.0.data").
+		AssertJSONPath("data.4.failed", true)
+	g.PatchJSON("/admin/api/dashboards/1", map[string]any{"name": "Mine now"}).AssertForbidden()
+	g.DeleteJSON("/admin/api/dashboards/1").AssertForbidden()
+
+	// Unshared, it is the owner's alone.
+	client.ActingAs(&owner).PatchJSON("/admin/api/dashboards/1", map[string]any{"shared": false}).AssertOK()
+	client.ActingAs(&guest).GetJSON("/admin/api/dashboards/1").AssertNotFound()
+
+	// Widgets name only what the table shows, in shapes that make sense.
+	for _, w := range map[string]map[string]any{
+		"unknown column":    {"id": "x", "type": "stat", "resource": "products", "metric": "sum", "column": "secret"},
+		"text summed":       {"id": "x", "type": "stat", "resource": "products", "metric": "sum", "column": "name"},
+		"unknown resource":  {"id": "x", "type": "stat", "resource": "users", "metric": "count"},
+		"line without time": {"id": "x", "type": "line", "resource": "products", "metric": "count"},
+		"bad metric":        {"id": "x", "type": "stat", "resource": "products", "metric": "drop table"},
+	} {
+		client.ActingAs(&owner).PatchJSON("/admin/api/dashboards/1", map[string]any{"widgets": []any{w}}).AssertUnprocessable()
+	}
+	client.ActingAs(&owner).DeleteJSON("/admin/api/dashboards/1").AssertNoContent()
+}

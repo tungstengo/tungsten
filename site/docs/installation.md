@@ -1,0 +1,97 @@
+# Installation
+
+Tungsten needs Go 1.27 or later and a Laravel for Go app (`laravel new myapp --go`). It works with the database your app already uses: SQLite, PostgreSQL or MySQL.
+
+## One command
+
+In your app's root, where `go.mod` is:
+
+```sh
+go run {{module}}/admin/cmd/install@latest
+```
+
+The installer:
+
+1. adds the package to `go.mod`;
+2. writes a resource for each model in `models/` (a struct with an `ID` field) to `panel/`, guessing columns, fields and filters from the field names and types;
+3. writes `panel/panel.go`, with the list of resources and who may use the panel;
+4. adds `admin.New(panel.Configure)` to the `Packages` of `bootstrap/app.go`, with its imports;
+5. adds `ADMIN_EMAILS=` to `.env` and `.env.example`;
+6. copies the panel's agent skill to `.agents/skills/admin-panel/SKILL.md`, so AI coding agents working on your app follow the panel's rules.
+
+It never overwrites a file that exists and leaves a registered panel alone, so running it again is safe. `--dry-run` prints what it would do and writes nothing.
+
+## Finish
+
+Put the email of your own user in `.env`:
+
+```sh
+ADMIN_EMAILS=you@example.com
+```
+
+Create the panel's tables and start the app:
+
+```sh
+go run . migrate
+go run . serve
+```
+
+Open `/admin` and sign in with that user's password. Until you write a rule of your own, only signed-in users listed in `ADMIN_EMAILS` get in; with the list empty, the panel stays locked. See [Sign-in and access](../access/).
+
+Then read the generated files in `panel/`. The generator guesses: a `logo` string becomes an image upload, a `category_id` becomes a picker of categories, an `email` gets the email rule. Change what it got wrong; each guess is one line.
+
+## By hand
+
+If you would rather wire it yourself:
+
+```sh
+go get {{module}}/admin
+laravel admin:resource Company     # writes panel/companies.go from models.Company
+```
+
+```go
+// bootstrap/app.go
+Packages: []laravel.Package{
+    admin.New(func(c *admin.Config) {
+        c.CanAccess = func(r *web.Request) error {
+            u := auth.User[models.User](r)
+            return auth.Allow(u != nil && u.IsAdmin)
+        }
+        c.Resources = []admin.Resource{panel.Companies{}}
+    }),
+},
+```
+
+The panel's sign-in uses your app's session guard, so `bootstrap/app.go` needs the `auth.Session` middleware that new apps have:
+
+```go
+m.Web.Append(auth.Session[models.User]{})
+```
+
+## Settings from the environment
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `ADMIN_PATH` | `/admin` | Where the panel lives |
+| `ADMIN_BRAND` | `Admin` | The name in the header and on the sign-in page |
+| `ADMIN_LOGO` | none | A logo: a path in `public/` or an https URL |
+| `ADMIN_COLOR` | blue | The accent colour, `#rrggbb` |
+| `ADMIN_LOCALE` | `en` | The interface language: `en`, `tr`, or `auto` for the browser's |
+| `ADMIN_THEME` | `classic` | The starting theme: `classic`, `slate`, `contrast` |
+| `ADMIN_DENSITY` | `comfortable` | `comfortable` or `compact` |
+| `ADMIN_EMAILS` | none | Emails the generated access rule lets in |
+
+Each can also be set in Go on `admin.Config`, which wins over the environment.
+
+## Try the demo first
+
+The repository has a demo app, a business directory with 320 companies, three roles and most features switched on:
+
+```sh
+git clone {{repo}}
+cd tungsten/demo-app
+go run . migrate:fresh --seed
+go run . serve
+```
+
+Sign in at `http://127.0.0.1:8000/admin` with `admin@example.com` and `password`; the sign-in page lists the other demo accounts.

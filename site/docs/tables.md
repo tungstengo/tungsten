@@ -1,0 +1,90 @@
+# Tables
+
+`Table()` describes the list: which columns it shows, in what order, and how each looks. Every column names a database column.
+
+```go
+func (Companies) Table() []column.Column {
+    return []column.Column{
+        column.Image("logo"),
+        column.Text("name").Sortable().Searchable(),
+        column.BelongsTo("category_id", "categories"),
+        column.Money("min_order").Currency("EUR").Sum(),
+        column.Badge("status").Tones(map[any]string{"live": "positive", "draft": "neutral"}),
+        column.Date("created_at").Since().Sortable(),
+    }
+}
+```
+
+## Column types
+
+| Column | Shows |
+| --- | --- |
+| `column.Text(name)` | Text, cut to one line in the list |
+| `column.Number(name)` | A number in the user's locale |
+| `column.Money(name)` | An integer of minor units (cents) as an amount: `.Currency("EUR")` |
+| `column.Badge(name)` | A coloured label; `.Map` names values, `.Tones` colours them |
+| `column.Boolean(name)` | A check or a dash |
+| `column.Toggle(name)` | A switch that saves in the row; needs a `field.Toggle` of the same name |
+| `column.Date(name)` | A date or date and time; `.Since()` writes "3 days ago" |
+| `column.BelongsTo(name, resource)` | The related record's title, linked to it |
+| `column.BelongsToMany(name, resource)` | Chips for the records linked through a pivot table |
+| `column.Image(name)` | A thumbnail of a stored image path |
+| `column.Media(name)` | The first picture and the count of a Media field's files |
+| `column.Tags(name)` | Chips for "a, b" text or a JSON array; `.Shared()` for shared tags |
+| `column.Color(name)` | A swatch and the hex value |
+| `column.KeyValue(name)` | Ordered pairs, such as opening hours |
+| `column.Repeater(name)` | The items of a Repeater field |
+| `column.Markdown(name)`, `column.RichText(name)` | A line of the text in the list, the whole of it on the record page |
+
+## Options
+
+| Option | What it does |
+| --- | --- |
+| `.Label("Company name")` | The header; by default the name, humanized |
+| `.Sortable()` | Lets the user sort by it. Nothing else sorts. |
+| `.Searchable()` | The search box matches it |
+| `.HiddenByDefault()` | Off until the user turns it on in the column picker |
+| `.Editable()` | Edit the value in the row; see below |
+| `.Sum()`, `.Avg()` | Totals under the list, over every page of the filtered rows |
+| `.Map(map[any]string{...})` | Labels for values: `true: "Live"` |
+| `.Tones(map[any]string{...})` | Badge colours: `neutral`, `accent`, `positive`, `warning`, `danger` |
+| `.Currency("EUR")` | The currency of a Money column |
+| `.Since()` | Relative dates |
+| `.Display("title")` | Which column of the related record a BelongsTo shows |
+| `.Help("...")` | A hint next to the header |
+| `.VisibleTo(fn)` | Only for users `fn` allows; see [Resources](../resources/) |
+
+## Editing in the row
+
+`.Editable()` on a Text, Number, Money or Select column turns its cells into inputs: click, type, Enter saves, Escape cancels.
+
+```go
+column.Text("phone").Editable()
+```
+
+The cell saves through the form field of the same name, so it has the same rules, `Can(OpUpdate)` check and activity log entry as the form. The app refuses to start if that field is missing, read-only, conditional or shown only on create. A user who may not see the field sees the value, not an input.
+
+## Totals
+
+```go
+column.Money("amount").Currency("EUR").Sum().Avg()
+```
+
+Totals cover every row the list's filters and search match, not just the page on screen.
+
+## Exports
+
+The list's download button offers CSV and Excel. Both follow the list's filters, search, sort and visible columns, and stream the file, so a large export does not hold the server's memory. In Excel, numbers, amounts and dates are real values and the header row is frozen; times are written in the viewer's time zone. Exporting needs `OpExport`.
+
+Text that a spreadsheet would run as a formula (`=`, `+`, `-`, `@` at the start) is escaped in CSV. Excel cells are always written as text.
+
+## Large tables
+
+The list reads ids for the page first, then those rows, and caches counts and totals for a few seconds. That stays fast on millions of rows only if the database can walk an index in the list's order, so index what your lists sort and filter by:
+
+```go
+table.Index("deleted_at", "created_at") // with SoftDeletes, start each index with deleted_at
+table.Index("deleted_at", "name")
+```
+
+On a table with soft deletes, never index `deleted_at` alone: every list asks for `deleted_at is null`, and that index tempts SQLite into sorting the whole table.

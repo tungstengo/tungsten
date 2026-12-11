@@ -1,0 +1,68 @@
+/* The built-in themes. "classic" is the tokens in styles.css as they are;
+   each theme here redefines tokens under [data-theme=…] (on <html>, or on
+   a preview in the Appearance dialog), light and
+   dark together (light-dark()), and may add one signature move through the
+   hook classes: .adm-sidebar, .adm-main, .adm-card, .adm-table, .adm-input.
+   Layout, navigation and controls never change with the theme. */
+
+/* Slate: cool greys, an indigo accent, tighter corners and flat surfaces
+   drawn with hairlines instead of shadows. */
+[data-theme='slate'] {
+    --color-canvas: light-dark(#f4f5f7, #0e1116);
+    --color-surface: light-dark(#ffffff, #161a21);
+    --color-surface-sunken: light-dark(#eef0f3, #1d222b);
+    --color-line: light-dark(#e1e4e9, #262c36);
+    --color-line-strong: light-dark(#c9ced7, #353d4a);
+    --color-ink: light-dark(#141922, #e7eaf0);
+    --color-ink-muted: light-dark(#4f5867, #a3abb8);
+    --color-ink-faint: light-dark(#7d8695, #6f7887);
+    --color-accent: light-dark(#4f46e5, #9295ff);
+    --color-accent-soft: light-dark(#eceeff, #23264a);
+    --color-positive: light-dark(#0f7a5a, #5fd0a6);
+    --color-positive-soft: light-dark(#e2f4ee, #122b24);
+    --color-sidebar: light-dark(#eceef2, #12151b);
+
+    --radius-md: 0.25rem;
+    --radius-lg: 0.3125rem;
+    --radius-xl: 0.4375rem;
+
+    /* Signature: depth from hairlines, not shadows. */
+    --shadow-card: 0 0 0 0 transparent;
+    --shadow-lift: 0 1px 0 var(--color-line);
+}
+[data-theme='slate'] .adm-sidebar {
+    border-right-color: var(--color-line-strong);
+}
+
+/* Contrast: for people who need it and rooms with glare. Every text tone
+   clears 7:1 on its surface (faint text 4.5:1), lines are visible, focus
+   rings are thick, and links are underlined everywhere. */
+[data-theme='contrast'] {
+    --color-canvas: light-dark(#ffffff, #000000);
+    --color-surface: light-dark(#ffffff, #0b0b0b);
+    --color-surface-sunken: light-dark(#f0f0f0, #1a1a1a);
+    --color-line: light-dark(#8a8a8a, #6e6e6e);
+    --color-line-strong: light-dark(#4d4d4d, #a3a3a3);
+    --color-ink: light-dark(#000000, #ffffff);
+    --color-ink-muted: light-dark(#2e2e2e, #e0e0e0);
+    --color-ink-faint: light-dark(#575757, #b8b8b8);
+    --color-accent: light-dark(#0040c1, #9cc2ff);
+    --color-accent-soft: light-dark(#e3ecff, #0d2550);
+    --color-positive: light-dark(#005c2e, #7ff0b0);
+    --color-positive-soft: light-dark(#ddf5e7, #04301a);
+    --color-warning: light-dark(#6b3d00, #ffd27a);
+    --color-warning-soft: light-dark(#fff0d6, #3a2600);
+    --color-danger: light-dark(#a10f05, #ffaaa3);
+    --color-danger-soft: light-dark(#ffe5e2, #45100c);
+    --color-sidebar: light-dark(#f5f5f5, #000000);
+
+    --shadow-card: 0 0 0 0 transparent;
+    --shadow-lift: 0 0 0 1px var(--color-line-strong);
+}
+[data-theme='contrast'] :focus-visible {
+    outline-width: 3px;
+    outline-offset: 3px;
+}
+[data-theme='contrast'] .adm-main a:not([role]) {
+    text-decoration: underline;
+}

@@ -1,0 +1,214 @@
+package admin
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
+)
+
+// Translatable fields keep one value per content language as JSON in
+// their column.
+
+// translatableTypes are the fields that may be Translatable.
+var translatableTypes = []string{"text", "textarea", "markdown", "rich_text"}
+
+// translations is a Translatable value: locale → text.
+type translations map[string]string
+
+// Translation reads one language of a Translatable column's value, falling
+// back to the first language it has in order of preference, or to the
+// value itself when it was stored as plain text.
+//
+//	title := admin.Translation(post.Title, "tr", "en")
+func Translation(value any, locales ...string) string {
+	t, ok := value.(translations)
+	if !ok {
+		t = translationsOf(value, "")
+	}
+	for _, l := range locales {
+		if s := t[l]; s != "" {
+			return s
+		}
+	}
+	if s := t[""]; s != "" {
+		return s
+	}
+	// Then any other language in name order: never a different one from
+	// one call to the next.
+	for _, l := range slices.Sorted(maps.Keys(t)) {
+		if t[l] != "" {
+			return t[l]
+		}
+	}
+	return ""
+}
+
+// localesKey carries Config.Locales in a panel request's context, for the
+// code that names a record (titles, pickers, search, chart labels). It is
+// the request's, not the package's, so two panels in one process, or tests
+// side by side, never see each other's languages.
+type localesKey struct{}
+
+func withContentLocales(ctx context.Context, locales []string) context.Context {
+	return context.WithValue(ctx, localesKey{}, locales)
+}
+
+func contentLocalesOf(ctx context.Context) []string {
+	l, _ := ctx.Value(localesKey{}).([]string)
+	return l
+}
+
+// displayText is a value as one line of text: a Translatable value in the
+// panel's languages in order (the default first), anything else as it is.
+func displayText(ctx context.Context, v any) string {
+	v = deref(v)
+	if s, ok := v.(string); ok && strings.HasPrefix(strings.TrimSpace(s), "{") {
+		if t := translationsOf(s, ""); len(t) > 0 && t[""] == "" {
+			return Translation(t, contentLocalesOf(ctx)...)
+		}
+	}
+	if v == nil {
+		return ""
+	}
+	return fmt.Sprint(v)
+}
+
+// translationsOf reads a stored value: its JSON object, or plain text (a
+// value written before the field was Translatable), which belongs to the
+// default locale.
+func translationsOf(value any, defaultLocale string) translations {
+	s, _ := deref(value).(string)
+	out := translations{}
+	if s == "" {
+		return out
+	}
+	if strings.HasPrefix(strings.TrimSpace(s), "{") {
+		var m map[string]string
+		if json.Unmarshal([]byte(s), &m) == nil {
+			return m
+		}
+	}
+	out[defaultLocale] = s
+	return out
+}
+
+func (p *Panel) defaultLocale() string {
+	if len(p.cfg.Locales) > 0 {
+		return p.cfg.Locales[0]
+	}
+	return ""
+}
+
+// checkTranslatable refuses a Translatable field of a type that cannot be,
+// and one in a panel with fewer than two content languages.
+func (p *Panel) checkTranslatable(res Resource, fields []field.Field) error {
+	for _, f := range fields {
+		s := f.Spec()
+		if !s.Translatable {
+			continue
+		}
+		if !slices.Contains(translatableTypes, s.Type) {
+			return fmt.Errorf("admin: field %s of %q is Translatable, but a %s field cannot be; Text, Textarea, Markdown and RichText can", s.Name, res.Meta().Slug, s.Type)
+		}
+		if len(p.cfg.Locales) < 2 {
+			return fmt.Errorf("admin: field %s of %q is Translatable; list the content languages in Config.Locales, the default first", s.Name, res.Meta().Slug)
+		}
+	}
+	return nil
+}
+
+// translatableInput checks a Translatable value, one language at a time
+// with the field's own rules, and returns it as the JSON the column keeps.
+// A plain string is the default language's text; on an edit the other
+// languages keep what they had, so an API call or an inline edit sending
+// one string never erases the translations.
+func (p *Panel) translatableInput(r *web.Request, res Resource, f field.Field, raw any, currentKey string, errs fieldErrors) (any, error) {
+	spec := f.Spec()
+	var in map[string]any
+	switch v := raw.(type) {
+	case nil:
+		in = map[string]any{}
+	case string:
+		in = map[string]any{}
+		if currentKey != "" {
+			row, err := res.find(r, res, currentKey, []string{spec.Name})
+			if err != nil {
+				return nil, err
+			}
+			for locale, text := range translationsOf(row[spec.Name], p.defaultLocale()) {
+				in[locale] = text
+			}
+		}
+		in[p.defaultLocale()] = v
+	case map[string]any:
+		in = v
+	default:
+		errs.add(spec.Name, "string", nil)
+		return nil, nil
+	}
+	out := translations{}
+	for _, locale := range p.cfg.Locales {
+		value, rule := normalize(spec, in[locale])
+		if rule != "" {
+			errs.add(spec.Name, rule, nil)
+			return nil, nil
+		}
+		if value == nil {
+			if spec.Rules.Required && locale == p.defaultLocale() {
+				errs.add(spec.Name, "required", nil)
+				return nil, nil
+			}
+			continue
+		}
+		// Unique compares whole stored values, which a translated value is
+		// not: Max, Min and the format still apply to each language.
+		one := f.WithoutUnique()
+		if ok, err := p.checkRules(r, res, one, value, currentKey, errs); err != nil || !ok {
+			return nil, err
+		}
+		out[locale] = fmt.Sprint(value)
+	}
+	if len(out) == 0 {
+		return nil, nil
+	}
+	text, err := json.Marshal(out)
+	return string(text), err
+}
+
+// translatableNames are a form's Translatable fields.
+func translatableNames(fields []field.Field) []string {
+	var out []string
+	for _, f := range fields {
+		if f.Spec().Translatable {
+			out = append(out, f.Spec().Name)
+		}
+	}
+	return out
+}
+
+// expandTranslations turns Translatable values on rows into objects, so the
+// browser shows each user's language; plain text becomes the default's.
+func (p *Panel) expandTranslations(res Resource, cols []column.Spec, rows []map[string]any) {
+	names := translatableNames(formOf(res))
+	if len(names) == 0 {
+		return
+	}
+	for _, c := range cols {
+		if !slices.Contains(names, c.Name) {
+			continue
+		}
+		for _, row := range rows {
+			if v, ok := row[c.Name]; ok && deref(v) != nil {
+				row[c.Name] = translationsOf(v, p.defaultLocale())
+			}
+		}
+	}
+}

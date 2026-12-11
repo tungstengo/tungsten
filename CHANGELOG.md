@@ -1,0 +1,39 @@
+# Changelog
+
+Tungsten follows [semantic versioning](https://semver.org). Until 1.0 a minor release (0.x) may change the public API; every such change is listed here under **Changed** with what to write instead. Database migrations are forward-only and never renamed, so upgrading never loses data: run `migrate` after updating.
+
+## Unreleased
+
+First public release of the admin panel (`github.com/tungstengo/tungsten/admin`). parity, which used to live here, has [its own repository](https://github.com/tungstengo/parity).
+
+### Admin panel
+
+- Resources described in Go (`admin.Base[T]`): list with search, sorting, filters, tabs with counts, totals, saved views, column toggles; forms with sections, tabs, steps, repeaters, key-value pairs, rich text, uploads and galleries; detail pages with related records; bulk, row and header actions with forms; trash; CSV import and streamed CSV export; activity log; dashboard widgets.
+- Own pages (`page.New`), notifications, settings, profile page, password reset, two-factor sign-in, a role matrix (`Config.Roles`), tenants (`Config.Tenancy`), plugins (`Config.Plugins`) and the `admin.RecordChanged` event.
+- Every optional resource method is checked at startup, as are actions without a handler and resource slugs.
+- Large tables: the list reads only its page (ids from an index, then those rows); counts, totals and widgets are cached for 15 seconds and dropped after a write. Measured on 1,000,000 rows (`bench/README.md`).
+- Money (integer cents, formatted by currency), Time and CheckboxList fields; the activity log shows them readably and no longer reports JSON values that only differ in key order as changes.
+- Editable table cells (`column.X(...).Editable()`), saved through the form field with its rules and permissions.
+- Excel export next to CSV: a streamed workbook with numbers, amounts and dates as real values and the header frozen; 100,000 rows in 9 s with the server at 48 MB.
+- `examples/shop`: an online shop's back office (orders, products, customers, coupons, a sales dashboard and report) built only from the panel and Go, with no Node; its rules (only paid orders ship, managers refund and the stock comes back, clerks never see prices) are tested.
+- Widgets take `.Currency("EUR")`; tabs take `WhereLt`, `WhereLe`, `WhereGe`; one `Option` type serves fields and filters; a BelongsTo without `Display` shows the related row's name, title, label, number, code or email; each resource's table, form, filters, actions and tabs are built once at startup, so a mistake in them stops the app with the resource's name instead of failing a page; 60 more menu icons.
+- User dashboards: `Config.Dashboards` lets each user build dashboards (numbers, line and bar charts, tables) from the resources they may see and share them; every widget runs the resource's own query with the viewer's rights.
+- Translations: `Config.Locales` and `field.X(...).Translatable()` keep one value per language as JSON, with a language switcher on the form and each user's language in lists; existing plain values count as the default language; `admin.Translation` for app code.
+- Shared tags: `field.Tags(...).Shared()` keeps tags in the panel's tables with suggestions while typing, `filter.Tags` finds records by tag, one pool per tenant; `admin.TagsOf` for app code.
+- Media library: `field.Media` and `column.Media` attach files to any record in collections kept by the panel, with alt text, order and thumbnails made without extra packages; saves attach only files the session uploaded; `admin.MediaOf` and `admin.AddMedia` for app code.
+- Themes: an Appearance page where each user picks a theme, light or dark mode and density, applied at once with no build. Built in: Classic, Slate, Contrast. Apps add themes with `Config.Themes`, plugins with `Registry.Themes`; `Config.Theme` and `Config.Density` set the start. Badges take meaningful colours with `Tones`. Text on accent and danger fills now reads in dark mode too.
+- English and Turkish interface; light, dark and system themes.
+
+### Changed before the first release
+
+These names changed while the API was reviewed; code written against an earlier checkout needs them:
+
+| Before | Now |
+| --- | --- |
+| `column.Relation(name, resource)` | `column.BelongsTo(name, resource)` |
+| `column.X(...).Hidden()` | `.HiddenByDefault()` |
+| `action.Handle(func(r, ids) (string, error))`, `HandleForm(func(r, ids, values) (string, error))` | `Handle(func(r *web.Request, in action.Input) (action.Result, error))`; ids in `in.IDs`, values in `in.Values`, `action.Message(...)` for the result |
+| `page.Table(...).Columns(...)`, `page.Form(...).Fields(...)` | `.With(...)` for both |
+| `page.Form(...).Confirm(question)` | `.Confirm()` or `.Confirm(question)` |
+| `field.KeyValue(...).Max(n)` for the number of pairs | `.MaxItems(n)` |
+| Restore and force delete asked `Can` for `OpDelete`, export for `OpView`, import for `OpCreate` | `OpRestore`, `OpForceDelete`, `OpExport`, `OpImport` |

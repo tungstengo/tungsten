@@ -1,0 +1,178 @@
+package admin
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/schema"
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin/field"
+)
+
+// Settings are app-wide values edited on the panel's Settings page, such as
+// the site's name or a maintenance notice. Declare them as form fields in
+// Config.Settings; the panel stores them in its admin_settings table (one
+// row per field, its value as JSON) and the app reads them with Setting.
+const settingsTable = "admin_settings"
+
+// SettingsMigration names the settings table's migration.
+const SettingsMigration = "2026_12_06_000001_create_admin_settings_table"
+
+func createSettingsTable(ctx context.Context) error {
+	return schema.Create(ctx, settingsTable, func(table *schema.Blueprint) {
+		table.String("name").Primary()
+		table.Text("value").Nullable()
+		table.Timestamp("updated_at").Nullable()
+	})
+}
+
+type settingRow struct {
+	Name  string  `db:"name"`
+	Value *string `db:"value"`
+}
+
+// settingsModel stands in for a model: settings are checked like a create
+// form's fields, but no model holds them.
+type settingsModel struct{}
+
+// Setting returns one setting's stored value, decoded from JSON: a string,
+// float64, bool, []any for tags, or nil. ok is false when it was never
+// saved; then use your own default (the field's Default is only the form's).
+//
+//	name, _ := admin.Setting(ctx, "site_name")
+func Setting(ctx context.Context, key string) (value any, ok bool, err error) {
+	rows, err := db.Table(settingsTable).WhereEq("name", key).Get[settingRow](ctx)
+	if err != nil || len(rows) == 0 {
+		return nil, false, err
+	}
+	if rows[0].Value == nil {
+		return nil, true, nil
+	}
+	if err := json.Unmarshal([]byte(*rows[0].Value), &value); err != nil {
+		return nil, false, fmt.Errorf("admin: setting %q: %w", key, err)
+	}
+	return value, true, nil
+}
+
+// SettingString is Setting for text: the stored value as a string, or
+// fallback when it is unset or empty.
+func SettingString(ctx context.Context, key, fallback string) string {
+	v, ok, err := Setting(ctx, key)
+	if s, isText := v.(string); err == nil && ok && isText && s != "" {
+		return s
+	}
+	return fallback
+}
+
+func (p *Panel) settingsAllowed(r *web.Request) *web.Response {
+	if len(p.cfg.Settings) == 0 {
+		return web.Abort(http.StatusNotFound)
+	}
+	if p.cfg.CanSettings != nil {
+		if err := p.cfg.CanSettings(r); err != nil {
+			return web.Fail(err)
+		}
+	} else if p.cfg.Roles != nil {
+		// With a role matrix and no CanSettings, settings are the super
+		// role's: a viewer must not switch the site off.
+		if err := superOnly(r); err != nil {
+			return web.Fail(err)
+		}
+	}
+	return nil
+}
+
+// settings answers GET {path}/api/settings: the form and its current
+// values; a field never saved shows its Default.
+func (p *Panel) settings(r *web.Request) *web.Response {
+	if resp := p.settingsAllowed(r); resp != nil {
+		return resp
+	}
+	values := map[string]any{}
+	fields := visibleFields(r, p.cfg.Settings)
+	for _, f := range fields {
+		s := f.Spec()
+		if !f.IsInput() {
+			continue
+		}
+		v, ok, err := Setting(r, s.Name)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if !ok {
+			v = s.Default
+		}
+		values[s.Name] = v
+	}
+	return web.JSON(map[string]any{"data": values, "form": fieldSpecs(fields)})
+}
+
+// updateSettings answers PATCH {path}/api/settings: the fields go through
+// their rules like a form's, then each is stored.
+func (p *Panel) updateSettings(r *web.Request) *web.Response {
+	if resp := p.settingsAllowed(r); resp != nil {
+		return resp
+	}
+	body, resp := readBody(r)
+	if resp != nil {
+		return resp
+	}
+	// Only the settings the request sends are checked and stored: one left
+	// out keeps its value rather than falling back to its default...
+	var fields []field.Field
+	for _, f := range visibleFields(r, p.cfg.Settings) {
+		if _, sent := body[f.Spec().Name]; sent || !f.IsInput() {
+			fields = append(fields, f)
+		}
+	}
+	res := formOnly[settingsModel]{slug: "settings"}
+	values, errs, err := p.formInput(r, res, fields, body, "")
+	if err != nil {
+		return web.Fail(err)
+	}
+	if len(errs) > 0 {
+		return invalid(errs)
+	}
+
+	rows := make([]db.Values, 0, len(values))
+	for _, f := range fields {
+		name := f.Spec().Name
+		v, ok := values[name]
+		if !ok {
+			continue
+		}
+		var stored any
+		if v != nil {
+			text, err := json.Marshal(v)
+			if err != nil {
+				return web.Fail(err)
+			}
+			stored = string(text)
+		}
+		rows = append(rows, db.Values{"name": name, "value": stored, "updated_at": date.Now(r)})
+	}
+	if len(rows) > 0 {
+		if _, err := db.Table(settingsTable).Upsert(r, rows, []string{"name"}, []string{"value", "updated_at"}); err != nil {
+			return web.Fail(err)
+		}
+	}
+	return web.JSON(map[string]any{"saved": true})
+}
+
+// checkSettings finds settings without a name, at startup.
+func (p *Panel) checkSettings() error {
+	for _, f := range p.cfg.Settings {
+		if f.IsInput() && f.Spec().Name == "" {
+			return fmt.Errorf("admin: a setting field has no name")
+		}
+		if t := f.Spec().Type; t == "belongs_to_many" || t == "file" {
+			return fmt.Errorf("admin: setting %q is a %s field, which settings do not support", f.Spec().Name, t)
+		}
+	}
+	return nil
+}

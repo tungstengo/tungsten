@@ -1,0 +1,815 @@
+package admin
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"go.laravel.com/config"
+	"go.laravel.com/db"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin/action"
+	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/filter"
+	"github.com/tungstengo/tungsten/admin/internal/lg"
+	"github.com/tungstengo/tungsten/admin/page"
+)
+
+const (
+	defaultPerPage = 25
+	maxPerPage     = 100
+)
+
+func (p *Panel) routes(route *routing.Router, _ *config.Config) {
+	base := p.prefix()
+
+	// Sign-in is open to guests; everything else passes the guard...
+	route.Get(base+"/_assets/{file...}", p.serveAsset).Name("admin.assets")
+	route.Get(base+"/login", p.secure(p.loginPage)).Name("admin.login")
+	route.Post(base+"/api/login", p.secure(p.login)).Name("admin.login.store")
+	route.Post(base+"/api/logout", p.secure(p.logout)).Name("admin.logout")
+	route.Post(base+"/api/login/two-factor", p.secure(p.loginTwoFactor)).Name("admin.login.two_factor")
+	route.Get(base+"/api/two-factor", p.guard(p.twoFactorStatus)).Name("admin.two_factor")
+	route.Post(base+"/api/two-factor/enable", p.guard(p.enableTwoFactor)).Name("admin.two_factor.enable")
+	route.Post(base+"/api/two-factor/confirm", p.guard(p.confirmTwoFactor)).Name("admin.two_factor.confirm")
+	route.Post(base+"/api/two-factor/disable", p.guard(p.disableTwoFactor)).Name("admin.two_factor.disable")
+	route.Post(base+"/api/two-factor/recovery-codes", p.guard(p.newRecovery)).Name("admin.two_factor.recovery")
+	if p.cfg.PasswordReset != nil {
+		route.Get(base+"/forgot-password", p.secure(p.guestPage)).Name("admin.password.forgot")
+		route.Get(base+"/reset-password/{token}", p.secure(p.guestPage)).Name("password.reset")
+		route.Post(base+"/api/password/forgot", p.secure(p.forgotPassword)).Name("admin.password.email")
+		route.Get(base+"/api/password/check", p.secure(p.checkReset)).Name("admin.password.check")
+		route.Post(base+"/api/password/reset", p.secure(p.resetPassword)).Name("admin.password.update")
+	}
+
+	route.Get(base+"/api/me", p.guard(p.me)).Name("admin.me")
+	route.Get(base+"/api/profile", p.guard(p.profile)).Name("admin.profile")
+	route.Get(base+"/api/settings", p.guard(p.settings)).Name("admin.settings")
+	route.Get(base+"/api/notifications", p.guard(p.notifications)).Name("admin.notifications")
+	route.Post(base+"/api/notifications/read", p.guard(p.readNotifications)).Name("admin.notifications.read")
+	route.Get(base+"/api/views", p.guard(p.views)).Name("admin.views")
+	route.Post(base+"/api/views", p.guard(p.storeView)).Name("admin.views.store")
+	route.Delete(base+"/api/views/{id}", p.guard(p.destroyView)).Name("admin.views.destroy")
+	route.Patch(base+"/api/settings", p.guard(p.updateSettings)).Name("admin.settings.update")
+	route.Patch(base+"/api/profile", p.guard(p.updateProfile)).Name("admin.profile.update")
+	route.Get(base+"/api/schema", p.guard(p.schema)).Name("admin.schema")
+	route.Get(base+"/api/roles", p.guard(p.roles)).Name("admin.roles")
+	route.Post(base+"/api/tenant", p.guard(p.switchTenant)).Name("admin.tenant")
+	route.Put(base+"/api/roles", p.guard(p.updateRoles)).Name("admin.roles.update")
+	route.Get(base+"/api/dashboard", p.guard(p.dashboard)).Name("admin.dashboard")
+	route.Post(base+"/api/upload", p.guard(p.upload)).Name("admin.upload")
+	route.Get(base+"/api/r/{resource}", p.guard(p.list)).Name("admin.list")
+	route.Post(base+"/api/r/{resource}", p.guard(p.store)).Name("admin.store")
+	route.Get(base+"/api/search", p.guard(p.search)).Name("admin.search")
+	route.Get(base+"/api/widgets", p.guard(p.widgets)).Name("admin.widgets")
+	route.Get(base+"/api/pages/{page}", p.guard(p.showPage)).Name("admin.page")
+	route.Post(base+"/api/pages/{page}/forms/{form}", p.guard(p.runPageForm)).Name("admin.page.form")
+	route.Get(base+"/api/activity", p.guard(p.activity)).Name("admin.activity")
+	route.Get(base+"/api/r/{resource}/export", p.guard(p.export)).Name("admin.export")
+	route.Get(base+"/api/r/{resource}/counts", p.guard(p.counts)).Name("admin.counts")
+	route.Post(base+"/api/r/{resource}/import", p.guard(p.importCSV)).Name("admin.import")
+	route.Get(base+"/api/r/{resource}/import/template", p.guard(p.importTemplate)).Name("admin.import.template")
+	route.Get(base+"/api/r/{resource}/options/{field}", p.guard(p.fieldOptions)).Name("admin.options")
+	route.Get(base+"/api/tags/{resource}/{field}", p.guard(p.tagSuggestions)).Name("admin.tags")
+	if p.cfg.Dashboards {
+		route.Get(base+"/api/dashboards", p.guard(p.dashboards)).Name("admin.dashboards")
+		route.Post(base+"/api/dashboards", p.guard(p.storeDashboard)).Name("admin.dashboards.store")
+		route.Get(base+"/api/dashboards/{dashboard}", p.guard(p.showDashboard)).Name("admin.dashboards.show")
+		route.Patch(base+"/api/dashboards/{dashboard}", p.guard(p.updateDashboard)).Name("admin.dashboards.update")
+		route.Delete(base+"/api/dashboards/{dashboard}", p.guard(p.destroyDashboard)).Name("admin.dashboards.destroy")
+		route.Get(base+"/api/dashboards/{dashboard}/data", p.guard(p.dashboardData)).Name("admin.dashboards.data")
+	}
+	route.Post(base+"/api/r/{resource}/actions/{action}", p.guard(p.runAction)).Name("admin.action")
+	route.Get(base+"/api/r/{resource}/{id}", p.guard(p.show)).Name("admin.show")
+	route.Get(base+"/api/view/{resource}/{id}", p.guard(p.view)).Name("admin.view")
+	route.Patch(base+"/api/r/{resource}/{id}", p.guard(p.updateRecord)).Name("admin.update")
+	route.Delete(base+"/api/r/{resource}/{id}", p.guard(p.destroy)).Name("admin.destroy")
+
+	p.pluginRouting(route, base)
+
+	route.Get(base, p.guard(p.shell)).Name("admin.home")
+	route.Get(base+"/{rest...}", p.guard(p.shell)).Name("admin.shell")
+}
+
+// shell serves a panel page, behind the guard.
+func (p *Panel) shell(r *web.Request) *web.Response { return p.page(r, true) }
+
+// page renders the shell. A panel page (withData) carries the menu and the
+// user, encoded as the API encodes them: the browser starts on the page's
+// own data at once instead of asking for them first. The sign-in and
+// password pages carry nothing.
+func (p *Panel) page(r *web.Request, withData bool) *web.Response {
+	nonce := nonceFor(r)
+	boot := ""
+	if withData {
+		boot = `{"schema":` + string(web.JSON(p.schemaFor(r)).Body) + `,"me":` + string(web.JSON(p.meFor(r)).Body) + p.bootList(r) + `}`
+	}
+	return web.View("admin::shell", map[string]any{
+		"Nonce":    nonce,
+		"Boot":     boot,
+		"Style":    p.assetURL("style.css"),
+		"Script":   p.assetURL("app.js"),
+		"Brand":    p.cfg.Brand,
+		"Path":     p.prefix(),
+		"BrandCSS": p.brandCSS(),
+		"Scripts":  append(append([]string{}, p.cfg.Scripts...), p.pluginScriptURLs()...),
+		"Favicon":  p.cfg.Favicon,
+		"Logo":     p.cfg.Logo,
+		"LogoDark": p.cfg.LogoDark,
+		"Reset":    p.cfg.PasswordReset != nil,
+		"Locale":   p.cfg.Locale,
+		"Lang":     htmlLang(p.cfg.Locale),
+		"Theme":    p.defaultTheme(),
+		"Density":  p.defaultDensity(),
+		"Themes":   p.themeStylesheets(),
+		"Demo":     p.demoJSON(),
+	}).WithHeader("Content-Security-Policy", p.contentSecurityPolicy(nonce)).
+		// The page carries the menu, the user and a list's first rows: no
+		// copy in the back/forward or a shared cache.
+		WithHeader("Cache-Control", "no-store")
+}
+
+type schemaResponse struct {
+	Brand     string           `json:"brand"`
+	Path      string           `json:"path"`
+	Resources []resourceSchema `json:"resources"`
+	// Activity is whether the activity log is on.
+	Activity bool `json:"activity,omitempty"`
+	// Profile is whether users have a profile page.
+	Profile bool `json:"profile,omitempty"`
+	// Settings is whether this user may open the Settings page.
+	Settings bool `json:"settings,omitempty"`
+	// Notifications and SavedViews mirror the Config switches.
+	Notifications bool `json:"notifications,omitempty"`
+	SavedViews    bool `json:"saved_views,omitempty"`
+	// Tenants are the tenants this user may switch between; Tenant is the
+	// current one.
+	Tenants []Tenant `json:"tenants,omitempty"`
+	Tenant  *Tenant  `json:"tenant,omitempty"`
+	// TwoFactor is whether users may turn on sign-in codes.
+	TwoFactor bool `json:"two_factor,omitempty"`
+	// Roles is whether this user may edit the role matrix.
+	Roles bool `json:"roles,omitempty"`
+	// Pages are the app's own pages this user may open.
+	Pages []page.Spec `json:"pages"`
+	// Locales are the content languages of Translatable fields.
+	Locales []string `json:"locales,omitempty"`
+	// Dashboards is whether users may build their own dashboards.
+	Dashboards bool `json:"dashboards,omitempty"`
+	// Themes are the looks on offer; Theme and Density the app's defaults.
+	Themes  []themeSpec `json:"themes"`
+	Theme   string      `json:"theme"`
+	Density string      `json:"density"`
+}
+
+type resourceSchema struct {
+	Slug        string        `json:"slug"`
+	Label       string        `json:"label"`
+	Singular    string        `json:"singular,omitempty"`
+	Icon        string        `json:"icon,omitempty"`
+	DefaultSort string        `json:"default_sort,omitempty"`
+	SoftDeletes bool          `json:"soft_deletes,omitempty"`
+	Import      bool          `json:"import,omitempty"`
+	Group       string        `json:"group,omitempty"`
+	Searchable  bool          `json:"searchable"`
+	Table       []column.Spec `json:"table"`
+	// Form is empty for a read-only resource.
+	Form      []field.Spec   `json:"form"`
+	Filters   []filter.Spec  `json:"filters"`
+	Tabs      []TabSpec      `json:"tabs"`
+	Actions   []action.Spec  `json:"actions"`
+	Detail    []column.Spec  `json:"detail"`
+	Relations []RelationSpec `json:"relations"`
+	// Can answers the resource's Can for "any record", so the frontend can
+	// hide buttons; the server checks every request regardless.
+	Can permissions `json:"can"`
+}
+
+type permissions struct {
+	Create      bool `json:"create"`
+	Update      bool `json:"update"`
+	Delete      bool `json:"delete"`
+	Restore     bool `json:"restore"`
+	ForceDelete bool `json:"force_delete"`
+	Export      bool `json:"export"`
+	Import      bool `json:"import"`
+}
+
+func (p *Panel) schema(r *web.Request) *web.Response {
+	return web.JSON(p.schemaFor(r))
+}
+
+func (p *Panel) schemaFor(r *web.Request) schemaResponse {
+	out := schemaResponse{Brand: p.cfg.Brand, Path: p.cfg.Path, Resources: []resourceSchema{}, Activity: p.cfg.ActivityLog, Profile: p.cfg.Profile != nil,
+		Themes: p.themeSpecs(), Theme: p.defaultTheme(), Density: p.defaultDensity(), Locales: p.cfg.Locales, Dashboards: p.cfg.Dashboards}
+	out.Notifications, out.SavedViews = p.cfg.Notifications, p.cfg.SavedViews
+	out.Pages = p.pagesFor(r)
+	out.Roles = p.cfg.Roles != nil && superOnly(r) == nil
+	out.TwoFactor = p.cfg.TwoFactor != nil
+	if s := tenantOf(r); s != nil {
+		out.Tenants, out.Tenant = s.all, &s.current
+	}
+	out.Settings = len(p.cfg.Settings) > 0 && p.settingsAllowed(r) == nil
+	for _, res := range p.visible(r) {
+		meta, table := res.Meta(), tableFor(r, res)
+		editable := len(formOf(res)) > 0
+		label := meta.Label
+		if label == "" {
+			label = column.Humanize(meta.Slug)
+		}
+		out.Resources = append(out.Resources, resourceSchema{
+			Slug:        meta.Slug,
+			Label:       label,
+			Singular:    meta.Singular,
+			Icon:        meta.Icon,
+			DefaultSort: meta.DefaultSort,
+			Group:       meta.Group,
+			SoftDeletes: meta.SoftDeletes && editable,
+			Import:      meta.Import && editable,
+			Searchable:  len(searchColumns(table, metaFor(r, res))) > 0,
+			Table:       table,
+			Form:        fieldSpecs(formFor(r, res)),
+			Filters:     filtersFor(r, res),
+			Tabs:        tabSpecs(res),
+			Actions:     actionSpecsFor(r, res),
+			Detail:      detailFor(r, res),
+			Relations:   relationsOf(p, res),
+			Can: permissions{
+				Create:      editable && res.permits(r, res, OpCreate) == nil,
+				Update:      editable && res.permits(r, res, OpUpdate) == nil,
+				Delete:      editable && res.permits(r, res, OpDelete) == nil,
+				Restore:     editable && res.permits(r, res, OpRestore) == nil,
+				ForceDelete: editable && res.permits(r, res, OpForceDelete) == nil,
+				Export:      res.permits(r, res, OpExport) == nil,
+				Import:      editable && res.permits(r, res, OpImport) == nil && res.permits(r, res, OpCreate) == nil,
+			},
+		})
+		if out.Resources[len(out.Resources)-1].Filters == nil {
+			out.Resources[len(out.Resources)-1].Filters = []filter.Spec{}
+		}
+	}
+	return out
+}
+
+// visible lists the resources the request's user may view, in menu order.
+func (p *Panel) visible(r *web.Request) []Resource {
+	var out []Resource
+	for _, res := range p.cfg.Resources {
+		if res.permits(r, res, OpView) == nil {
+			out = append(out, res)
+		}
+	}
+	return out
+}
+
+func (p *Panel) list(r *web.Request) *web.Response {
+	res, ok := p.bySlug[r.PathValue("resource")]
+	if !ok {
+		return web.Abort(http.StatusNotFound)
+	}
+	return p.listPage(r, res, r.URL.Query())
+}
+
+// listPage answers a list request for params: the API's, or the page
+// address's when the shell embeds the first page.
+func (p *Panel) listPage(r *web.Request, res Resource, params url.Values) *web.Response {
+	q, resp := p.listQueryFrom(r, res, params)
+	if resp != nil {
+		return resp
+	}
+
+	table, meta := tableFor(r, res), metaFor(r, res)
+	page, err := res.list(r, res, q, table, meta)
+	if err != nil {
+		return web.Fail(errors.Join(errors.New("admin"), err))
+	}
+	if page.Summary, err = res.summarize(r, res, q, table, meta); err != nil {
+		return web.Fail(err)
+	}
+	if page.Labels, err = p.relationLabels(r, res, table, page.Data); err != nil {
+		return web.Fail(err)
+	}
+	p.expandTranslations(res, table, page.Data)
+	page.Labels = imageURLs(r, table, page.Data, page.Labels)
+	return web.JSON(page)
+}
+
+// listQueryOf reads a list request's page, sort, search, filters and
+// parent; the export reads the same, so a download matches the screen.
+func (p *Panel) listQueryOf(r *web.Request, res Resource) (listQuery, *web.Response) {
+	return p.listQueryFrom(r, res, r.URL.Query())
+}
+
+func (p *Panel) listQueryFrom(r *web.Request, res Resource, params url.Values) (listQuery, *web.Response) {
+	q := listQuery{
+		Page:    atoi(params.Get("page"), 1),
+		PerPage: min(max(atoi(params.Get("per_page"), defaultPerPage), 1), maxPerPage),
+		Sort:    params.Get("sort"),
+		Search:  params.Get("search"),
+		Where:   conditions(params, filtersFor(r, res)),
+		Trashed: res.Meta().SoftDeletes && params.Get("trashed") == "1",
+	}
+	if !q.Trashed {
+		q.Where = append(q.Where, tabConditions(res, params.Get("tab"))...)
+	}
+	c, resp := p.parentCondition(r, res)
+	if resp != nil {
+		return q, resp
+	}
+	if c != nil {
+		q.Where = append(q.Where, *c)
+	}
+	return q, nil
+}
+
+// show returns one record's form values, without password fields, plus the
+// labels BelongsTo pickers show for the current values.
+func (p *Panel) show(r *web.Request) *web.Response {
+	res, fields, resp := p.formTarget(r)
+	if resp != nil {
+		return resp
+	}
+	// The form's values are for those who may edit: a viewer reads the
+	// record through the detail page, which shows only its columns.
+	if err := res.authorize(r, res, OpUpdate, r.PathValue("id")); err != nil {
+		return failRecord(err)
+	}
+
+	var cols []string
+	for _, f := range fields {
+		if f.IsInput() && f.Spec().Type != "password" && f.Spec().Type != manyType && f.Spec().Type != mediaType {
+			cols = append(cols, f.Spec().Name)
+		}
+	}
+	values, err := res.find(r, res, r.PathValue("id"), cols)
+	if err != nil {
+		return failRecord(err)
+	}
+	for _, f := range fields {
+		if s := f.Spec(); s.Translatable && values[s.Name] != nil {
+			values[s.Name] = translationsOf(values[s.Name], p.defaultLocale())
+		}
+		if s := f.Spec(); isSharedTags(s) {
+			names, err := tagsFor(r, res.Meta().Slug, []string{r.PathValue("id")}, s.Shared)
+			if err != nil {
+				return web.Fail(err)
+			}
+			values[s.Name] = joinTags(names[r.PathValue("id")])
+		}
+		if f.Spec().Type == mediaType {
+			items, err := MediaOf(r, res.Meta().Slug, r.PathValue("id"), f.Spec().Name)
+			if err != nil {
+				return web.Fail(err)
+			}
+			if items == nil {
+				items = []MediaItem{}
+			}
+			values[f.Spec().Name] = items
+		}
+	}
+	// Rich text goes into the editor as HTML, so it is cleaned on the way
+	// out as on the detail page: a value written by another app or a job
+	// never reaches the panel's page as markup.
+	for _, f := range fields {
+		if f.Spec().Type == "rich_text" {
+			if s, ok := deref(values[f.Spec().Name]).(string); ok {
+				values[f.Spec().Name] = sanitizeHTML(s)
+			}
+		}
+	}
+
+	// A BelongsToMany value is its linked ids; choices labels them...
+	choices := map[string][]field.Option{}
+	for _, f := range fields {
+		spec := f.Spec()
+		if spec.Type != manyType {
+			continue
+		}
+		opts, err := p.visibleLinks(r, res, spec, r.PathValue("id"))
+		if err != nil {
+			return web.Fail(err)
+		}
+		ids := make([]any, len(opts))
+		for i, o := range opts {
+			ids[i] = o.Value
+		}
+		values[spec.Name], choices[spec.Name] = ids, opts
+	}
+
+	labels := map[string]string{}
+	for _, f := range fields {
+		spec := f.Spec()
+		if spec.Type != "belongs_to" || values[spec.Name] == nil {
+			continue
+		}
+		related, ok := p.bySlug[spec.Resource]
+		if !ok {
+			continue
+		}
+		opts, err := related.options(r, related, spec.Display, "", []string{fmt.Sprint(values[spec.Name])}, 1)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if len(opts) == 1 {
+			labels[spec.Name] = opts[0].Label
+		}
+	}
+
+	return web.JSON(map[string]any{"data": values, "labels": labels, "choices": choices, "urls": fileURLs(r, fields, values), "version": p.version(r, res, r.PathValue("id"))})
+}
+
+func (p *Panel) store(r *web.Request) *web.Response {
+	res, fields, resp := p.formTarget(r)
+	if resp != nil {
+		return resp
+	}
+	// A user who may not create here at all hears so before their input is
+	// checked, not "this field is invalid"; Can then sees the new record.
+	if err := res.permits(r, res, OpCreate); err != nil {
+		return web.Fail(err)
+	}
+	body, resp := readBody(r)
+	if resp != nil {
+		return resp
+	}
+
+	values, errs, err := p.formInput(r, res, fields, body, "")
+	if err != nil {
+		return web.Fail(err)
+	}
+	if len(errs) > 0 {
+		return invalid(errs)
+	}
+
+	picked := takeMany(fields, values)
+	media := takeMedia(fields, values)
+	tags := takeTags(fields, values)
+	if err := prepareMedia(r, fields, media); err != nil {
+		return web.Fail(err)
+	}
+	var id any
+	err = p.inTransaction(r, len(picked) > 0 || len(media) > 0 || len(tags) > 0, func(tr *web.Request) error {
+		var err error
+		if id, err = res.create(tr, res, values); err != nil {
+			return err
+		}
+		if err := p.syncMedia(tr, res, fields, fmt.Sprint(id), media); err != nil {
+			return err
+		}
+		if err := p.syncTags(tr, res, fields, fmt.Sprint(id), tags); err != nil {
+			return err
+		}
+		return p.syncMany(tr, res, fields, fmt.Sprint(id), picked)
+	})
+	if err != nil {
+		discardPrepared(r, fields, media)
+		return failRecord(err)
+	}
+	logged := loggedValues(fields, values)
+	if len(picked) > 0 {
+		if err := p.withManyLabels(r, res, fields, fmt.Sprint(id), logged); err != nil {
+			return web.Fail(err)
+		}
+	}
+	p.logActivity(r, res, id, p.titleFor(r, res, fmt.Sprint(id)), activityCreated, logged)
+	return web.JSON(map[string]any{"id": id}).WithStatus(http.StatusCreated)
+}
+
+func (p *Panel) updateRecord(r *web.Request) *web.Response {
+	res, fields, resp := p.formTarget(r)
+	if resp != nil {
+		return resp
+	}
+	key := r.PathValue("id")
+	// May they edit this record at all? Asked before the input is checked,
+	// so a refusal never shows which values would have passed.
+	if err := res.authorize(r, res, OpUpdate, key); err != nil {
+		return failRecord(err)
+	}
+	before, err := res.find(r, res, key, inputNames(fields))
+	if err != nil {
+		return failRecord(err)
+	}
+	if err := p.withManyLabels(r, res, fields, key, before); err != nil {
+		return web.Fail(err)
+	}
+	body, resp := readBody(r)
+	if resp != nil {
+		return resp
+	}
+	seen, _ := body["_version"].(string)
+	if resp := p.checkVersion(r, res, key, body); resp != nil {
+		return resp
+	}
+
+	values, errs, err := p.formInput(r, res, fields, body, key)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if len(errs) > 0 {
+		return invalid(errs)
+	}
+
+	picked := takeMany(fields, values)
+	media := takeMedia(fields, values)
+	tags := takeTags(fields, values)
+	if err := prepareMedia(r, fields, media); err != nil {
+		return web.Fail(err)
+	}
+	// The version is checked again with the row locked: an edit saved since
+	// the check above is not overwritten...
+	err = p.inTransaction(r, len(picked) > 0 || len(media) > 0 || len(tags) > 0 || seen != "", func(tr *web.Request) error {
+		if seen != "" {
+			current, err := res.lockedVersion(tr, res, key)
+			if err != nil {
+				return err
+			}
+			if current != "" && current != seen {
+				return errStale
+			}
+		}
+		if err := res.update(tr, res, key, values); err != nil {
+			return err
+		}
+		if err := p.syncMedia(tr, res, fields, key, media); err != nil {
+			return err
+		}
+		if err := p.syncTags(tr, res, fields, key, tags); err != nil {
+			return err
+		}
+		return p.syncMany(tr, res, fields, key, picked)
+	})
+	if err != nil {
+		discardPrepared(r, fields, media)
+	}
+	if errors.Is(err, errStale) {
+		return p.conflict(r, res, key, p.version(r, res, key))
+	}
+	if err != nil {
+		return failRecord(err)
+	}
+	if len(picked) > 0 {
+		if err := p.withManyLabels(r, res, fields, key, values); err != nil {
+			return web.Fail(err)
+		}
+	}
+	if changes := diff(fields, before, values); len(changes) > 0 {
+		p.logActivity(r, res, key, p.titleFor(r, res, key), activityUpdated, changes)
+	}
+	return web.JSON(map[string]any{"id": key})
+}
+
+func (p *Panel) destroy(r *web.Request) *web.Response {
+	res, _, resp := p.formTarget(r)
+	if resp != nil {
+		return resp
+	}
+	key := r.PathValue("id")
+	title := p.titleFor(r, res, key)
+	if err := p.deleting(r, res, key, !res.Meta().SoftDeletes, res.remove); err != nil {
+		return failRecord(err)
+	}
+	p.logActivity(r, res, key, title, activityDeleted, nil)
+	return web.NoContent()
+}
+
+// inputNames lists the columns a form writes, passwords left out.
+func inputNames(fields []field.Field) []string {
+	var out []string
+	for _, f := range fields {
+		if f.IsInput() && f.Spec().Type != "password" && f.Spec().Type != manyType && f.Spec().Type != mediaType {
+			out = append(out, f.Spec().Name)
+		}
+	}
+	return out
+}
+
+// fieldOptions searches the related resource of a BelongsTo form field or
+// filter, for its picker.
+func (p *Panel) fieldOptions(r *web.Request) *web.Response {
+	res, ok := p.bySlug[r.PathValue("resource")]
+	if !ok {
+		return web.Abort(http.StatusNotFound)
+	}
+	if err := res.permits(r, res, OpView); err != nil {
+		return web.Fail(err)
+	}
+
+	name := r.PathValue("field")
+	var target, display string
+	for _, f := range formFor(r, res) {
+		if s := f.Spec(); s.Name == name && (s.Type == "belongs_to" || s.Type == manyType) {
+			target, display = s.Resource, s.Display
+		}
+	}
+	for _, a := range actionsOf(res) {
+		for _, f := range visibleFields(r, a.Fields()) {
+			if s := f.Spec(); s.Name == name && (s.Type == "belongs_to" || s.Type == manyType) && target == "" {
+				target, display = s.Resource, s.Display
+			}
+		}
+	}
+	for _, f := range filtersFor(r, res) {
+		if f.Name == name && f.Type == "belongs_to" && target == "" {
+			target, display = f.Resource, f.Display
+		}
+	}
+	if target == "" {
+		return web.Abort(http.StatusNotFound)
+	}
+	related, ok := p.bySlug[target]
+	if !ok {
+		return web.Fail(fmt.Errorf("admin: %s belongs to unknown resource %q", name, target))
+	}
+
+	var ids []string
+	if raw := r.URL.Query().Get("ids"); raw != "" {
+		ids = strings.Split(raw, ",")
+	}
+	opts, err := related.options(r, related, display, r.URL.Query().Get("q"), ids, 20)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"data": opts})
+}
+
+// formTarget finds the request's resource and its form; resources without
+// a Form are read-only, so their write endpoints answer 405.
+func (p *Panel) formTarget(r *web.Request) (Resource, []field.Field, *web.Response) {
+	res, ok := p.bySlug[r.PathValue("resource")]
+	if !ok {
+		return nil, nil, web.Abort(http.StatusNotFound)
+	}
+	if len(formOf(res)) == 0 {
+		return nil, nil, web.Abort(http.StatusMethodNotAllowed)
+	}
+	return res, formFor(r, res), nil
+}
+
+func formOf(res Resource) []field.Field {
+	if f, ok := res.(formResource); ok {
+		return f.Form()
+	}
+	return nil
+}
+
+func fieldSpecs(fields []field.Field) []field.Spec {
+	out := make([]field.Spec, len(fields))
+	for i, f := range fields {
+		out[i] = f.Spec()
+	}
+	return out
+}
+
+const maxBody = 1 << 20
+
+func readBody(r *web.Request) (map[string]any, *web.Response) {
+	body := map[string]any{}
+	dec := json.NewDecoder(io.LimitReader(r.Body, maxBody))
+	if err := dec.Decode(&body); err != nil && !errors.Is(err, io.EOF) {
+		return nil, web.JSON(map[string]string{"message": "The request body must be a JSON object."}).WithStatus(http.StatusBadRequest)
+	}
+	return body, nil
+}
+
+func invalid(errs fieldErrors) *web.Response {
+	return web.JSON(map[string]any{"message": "The given data was invalid.", "errors": errs}).
+		WithStatus(http.StatusUnprocessableEntity)
+}
+
+// failRecord answers 404 for a missing record and passes other errors on.
+func failRecord(err error) *web.Response {
+	if errors.Is(err, errNotFound) {
+		return web.Abort(http.StatusNotFound)
+	}
+	return web.Fail(err)
+}
+
+func specs(cols []column.Column) []column.Spec {
+	out := make([]column.Spec, len(cols))
+	for i, c := range cols {
+		out[i] = c.Spec()
+	}
+	return out
+}
+
+func atoi(s string, fallback int) int {
+	n, err := strconv.Atoi(s)
+	if err != nil || n < 1 {
+		return fallback
+	}
+	return n
+}
+
+// version is what an edit form saw of the record: its updated_at, or "" for
+// a model without one. Sent back as "_version", it lets a save notice that
+// someone else changed the record in the meantime.
+func (p *Panel) version(r *web.Request, res Resource, key string) string {
+	if !lg.HasColumn(res.modelType(), "updated_at") {
+		return ""
+	}
+	values, err := res.find(r, res, key, []string{"updated_at"})
+	if err != nil {
+		return ""
+	}
+	return versionOf(values)
+}
+
+// versionOf is a record's version: its updated_at, to the nanosecond.
+func versionOf(values map[string]any) string {
+	if t, ok := deref(values["updated_at"]).(time.Time); ok {
+		return t.UTC().Format(time.RFC3339Nano)
+	}
+	return ""
+}
+
+// errStale stops an edit whose version changed between checkVersion and
+// the write.
+var errStale = errors.New("admin: the record changed during the edit")
+
+// checkVersion answers 409 when an edit was made on an older version of
+// the record than the stored one, naming who changed it last if the
+// activity log knows. An edit without "_version" (an API client, or a user
+// who chose to overwrite) is not checked.
+func (p *Panel) checkVersion(r *web.Request, res Resource, key string, body map[string]any) *web.Response {
+	seen, _ := body["_version"].(string)
+	delete(body, "_version")
+	if seen == "" {
+		return nil
+	}
+	current := p.version(r, res, key)
+	if current == "" || current == seen {
+		return nil
+	}
+	return p.conflict(r, res, key, current)
+}
+
+// conflict is checkVersion's 409.
+func (p *Panel) conflict(r *web.Request, res Resource, key, current string) *web.Response {
+	out := map[string]any{"message": "This record was changed after you opened it.", "version": current}
+	if p.cfg.ActivityLog {
+		rows, err := db.Table(activityTable).WhereEq("resource", res.Meta().Slug).WhereEq("record_id", key).
+			OrderByDesc("id").Limit(1).Get[activityRow](r)
+		if err == nil && len(rows) == 1 {
+			out["changed_by"] = rows[0].UserName
+			out["changed_at"] = rows[0].CreatedAt
+		}
+	}
+	return web.JSON(out).WithStatus(http.StatusConflict)
+}
+
+var listPath = regexp.MustCompile(`^/r/([^/]+)$`)
+
+// bootList is, on a list page, the list's first answer for the page's own
+// address, so the table draws with its rows at once: the same handler, the
+// same checks and scope as the API. The browser uses it only when its own
+// request would be the same (bootList's params); otherwise it asks.
+func (p *Panel) bootList(r *web.Request) string {
+	base := p.prefix()
+	m := listPath.FindStringSubmatch(strings.TrimPrefix(r.URL.Path, base))
+	if m == nil {
+		return ""
+	}
+	res, ok := p.bySlug[m[1]]
+	if !ok || res.permits(r, res, OpView) != nil {
+		return ""
+	}
+	params := r.URL.Query()
+	if params.Get("page") == "" {
+		params.Set("page", "1")
+	}
+	if params.Get("per_page") == "" {
+		params.Set("per_page", strconv.Itoa(defaultPerPage))
+	}
+	resp := p.listPage(r, res, params)
+	if resp.Status != 0 && resp.Status != http.StatusOK || resp.Body == nil {
+		return ""
+	}
+	flat := map[string]string{}
+	for k := range params {
+		flat[k] = params.Get(k)
+	}
+	return `,"list":{"slug":` + string(web.JSON(m[1]).Body) + `,"params":` + string(web.JSON(flat).Body) + `,"data":` + string(resp.Body) + `}`
+}
+
+// demoJSON is Config.DemoAccounts for the sign-in page, or "".
+func (p *Panel) demoJSON() string {
+	if len(p.cfg.DemoAccounts) == 0 {
+		return ""
+	}
+	b, err := json.Marshal(p.cfg.DemoAccounts)
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}

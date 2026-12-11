@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="{{.Lang}}" data-theme="{{.Theme}}" data-density="{{.Density}}" data-default-theme="{{.Theme}}" data-default-density="{{.Density}}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{csrfToken}}">
+    <title>{{.Brand}}</title>
+    <link rel="stylesheet" href="{{.Style}}">
+    <link rel="modulepreload" href="{{.Script}}">
+    {{range .Themes}}<link rel="stylesheet" href="{{.}}">
+    {{end}}
+    <script nonce="{{.Nonce}}">try{var d=document.documentElement,s=localStorage,m=s.getItem('admin:mode'),t=s.getItem('admin:theme'),n=s.getItem('admin:density');if(m==='light'||m==='dark')d.dataset.mode=m;if(t)d.dataset.theme=t;if(n)d.dataset.density=n}catch(e){}</script>
+    {{if .BrandCSS}}<style nonce="{{.Nonce}}">{{.BrandCSS}}</style>{{end}}
+    {{if .Favicon}}<link rel="icon" href="{{.Favicon}}">{{end}}
+</head>
+<body>
+    <div id="admin" data-path="{{.Path}}" data-brand="{{.Brand}}"{{if .Logo}} data-logo="{{.Logo}}"{{end}}{{if .LogoDark}} data-logo-dark="{{.LogoDark}}"{{end}}{{if .Reset}} data-reset{{end}}{{if .Demo}} data-demo="{{.Demo}}"{{end}} data-locale="{{.Locale}}"{{if .Boot}} data-boot="{{.Boot}}"{{end}}></div>
+    <script type="module" nonce="{{.Nonce}}" src="{{.Script}}"></script>
+    {{range .Scripts}}<script type="module" nonce="{{$.Nonce}}" src="{{.}}"></script>
+    {{end}}
+</body>
+</html>

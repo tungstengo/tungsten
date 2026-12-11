@@ -1,0 +1,300 @@
+package admin
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/db"
+	"go.laravel.com/schema"
+	"go.laravel.com/web"
+)
+
+// Roles is a permission matrix the panel's own admins edit: for each role,
+// which resources it may view, create, update, delete and run actions on.
+// The app says which role the signed-in user has; the panel stores the
+// matrix in its admin_permissions table and checks it before every
+// resource's own Can, so both must allow. Super, when set, is the role that
+// may do everything and edit the matrix on the panel's Roles page.
+//
+//	c.Roles = &admin.Roles{
+//		Of:    func(r *web.Request) string { return models.CurrentUser(r).Role },
+//		Super: "admin",
+//		List: []admin.Role{
+//			{Name: "editor", Label: "Editor", Grant: []string{"*:view", "*:create", "*:update"}},
+//			{Name: "viewer", Label: "Viewer", Grant: []string{"*:view"}},
+//		},
+//	}
+//
+// Grant is each role's starting permissions, written once by the panel's
+// migration as "resource:op" with * for every resource or op; from then on
+// the matrix is edited on the Roles page. A role added later starts with
+// nothing. A user whose role is not in List (or is empty) may do nothing.
+type Roles struct {
+	Of    func(r *web.Request) string
+	Super string
+	// SuperLabel names the Super role on the Roles page; default Super.
+	SuperLabel string
+	List       []Role
+}
+
+// Role is one row group of the matrix.
+type Role struct {
+	Name  string
+	Label string
+	Grant []string
+}
+
+// RolesMigration names the permission table's migration.
+const RolesMigration = "2026_12_06_000004_create_admin_permissions_table"
+
+const permissionsTable = "admin_permissions"
+
+// matrixOps are the matrix's columns, in order.
+var matrixOps = []Op{OpView, OpCreate, OpUpdate, OpDelete, OpRestore, OpForceDelete, OpExport, OpImport, OpAction}
+
+type permissionRow struct {
+	Role     string `db:"role"`
+	Resource string `db:"resource"`
+	Op       string `db:"op"`
+}
+
+func (p *Panel) createPermissionsTable(ctx context.Context) error {
+	err := schema.Create(ctx, permissionsTable, func(table *schema.Blueprint) {
+		table.String("role")
+		table.String("resource")
+		table.String("op")
+		table.Primary("role", "resource", "op")
+	})
+	if err != nil {
+		return err
+	}
+	var rows []db.Values
+	for _, role := range p.cfg.Roles.List {
+		for _, g := range p.expand(role.Grant) {
+			rows = append(rows, db.Values{"role": role.Name, "resource": g[0], "op": g[1]})
+		}
+	}
+	if len(rows) == 0 {
+		return nil
+	}
+	return db.Table(permissionsTable).Insert(ctx, rows...)
+}
+
+// expand turns "resource:op" grants with * into pairs.
+func (p *Panel) expand(grants []string) [][2]string {
+	var out [][2]string
+	seen := map[[2]string]bool{}
+	for _, g := range grants {
+		res, op, _ := strings.Cut(g, ":")
+		for _, r := range p.cfg.Resources {
+			slug := r.Meta().Slug
+			if res != "*" && res != slug {
+				continue
+			}
+			for _, o := range matrixOps {
+				if op != "*" && op != string(o) {
+					continue
+				}
+				pair := [2]string{slug, string(o)}
+				if !seen[pair] {
+					seen[pair] = true
+					out = append(out, pair)
+				}
+			}
+		}
+	}
+	return out
+}
+
+// checkRoles finds a broken matrix at startup.
+func (p *Panel) checkRoles() error {
+	rs := p.cfg.Roles
+	if rs == nil {
+		return nil
+	}
+	if rs.Of == nil {
+		return fmt.Errorf("admin: Roles needs Of, the signed-in user's role")
+	}
+	names := map[string]bool{}
+	for _, role := range rs.List {
+		if role.Name == "" || names[role.Name] || role.Name == rs.Super {
+			return fmt.Errorf("admin: role %q is empty, repeated or the Super role", role.Name)
+		}
+		names[role.Name] = true
+		for _, g := range role.Grant {
+			res, op, ok := strings.Cut(g, ":")
+			if !ok || (res != "*" && p.bySlug[res] == nil) || (op != "*" && !slices.Contains(matrixOps, Op(op))) {
+				return fmt.Errorf("admin: role %q grants %q; use resource:op with a resource slug or *, and view, create, update, delete, action or *", role.Name, g)
+			}
+		}
+	}
+	return nil
+}
+
+// grants is what the signed-in user's role may do, read once per request.
+type grants struct {
+	role  string
+	super bool
+	set   map[[2]string]bool
+	// resources are the matrix's rows; the panel's own forms (profile,
+	// settings, a page's form) are not resources and are not in it.
+	resources map[string]bool
+}
+
+type grantsKey struct{}
+
+// withGrants reads the user's permissions into the request, for can.
+func (p *Panel) withGrants(r *web.Request) (*web.Request, error) {
+	role := p.cfg.Roles.Of(r)
+	g := &grants{role: role, super: role != "" && role == p.cfg.Roles.Super, set: map[[2]string]bool{}, resources: map[string]bool{}}
+	for slug := range p.bySlug {
+		g.resources[slug] = true
+	}
+	if !g.super && role != "" && p.knownRole(role) {
+		rows, err := db.Table(permissionsTable).WhereEq("role", role).Get[permissionRow](r)
+		if err != nil {
+			return nil, err
+		}
+		for _, row := range rows {
+			g.set[[2]string{row.Resource, row.Op}] = true
+		}
+	}
+	return r.WithContext(context.WithValue(r.Context(), grantsKey{}, g)), nil
+}
+
+func (p *Panel) knownRole(name string) bool {
+	return slices.ContainsFunc(p.cfg.Roles.List, func(r Role) bool { return r.Name == name })
+}
+
+// matrixAllows is the matrix's answer for op on a resource; with no matrix
+// (Roles unset, or a request that did not pass the guard) it allows. A
+// slug the matrix has no row for is refused: anything that is not one of
+// the panel's resources must say it is one of its own forms (panelForm)
+// rather than slip past the matrix.
+func matrixAllows(ctx context.Context, slug string, op Op) error {
+	g, ok := ctx.Value(grantsKey{}).(*grants)
+	if !ok || g.super || (g.resources[slug] && g.set[[2]string{slug, string(op)}]) {
+		return nil
+	}
+	return auth.Deny("Your role may not do this.")
+}
+
+func superOnly(r *web.Request) error {
+	if g, ok := r.Context().Value(grantsKey{}).(*grants); ok && g.super {
+		return nil
+	}
+	return auth.Deny("Only the super role edits roles.")
+}
+
+type matrixRole struct {
+	Name   string              `json:"name"`
+	Label  string              `json:"label"`
+	Grants map[string][]string `json:"grants"`
+}
+
+type matrixResource struct {
+	Slug  string `json:"slug"`
+	Label string `json:"label"`
+	Group string `json:"group,omitempty"`
+}
+
+// roles answers GET {path}/api/roles: the matrix's rows, columns and ticks.
+func (p *Panel) roles(r *web.Request) *web.Response {
+	if p.cfg.Roles == nil {
+		return web.Abort(http.StatusNotFound)
+	}
+	if err := superOnly(r); err != nil {
+		return web.Fail(err)
+	}
+	rows, err := db.Table(permissionsTable).Get[permissionRow](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	out := make([]matrixRole, 0, len(p.cfg.Roles.List))
+	for _, role := range p.cfg.Roles.List {
+		m := matrixRole{Name: role.Name, Label: cmpOr(role.Label, role.Name), Grants: map[string][]string{}}
+		for _, row := range rows {
+			if row.Role == role.Name && p.bySlug[row.Resource] != nil {
+				m.Grants[row.Resource] = append(m.Grants[row.Resource], row.Op)
+			}
+		}
+		out = append(out, m)
+	}
+	resources := make([]matrixResource, 0, len(p.cfg.Resources))
+	for _, res := range p.cfg.Resources {
+		meta := res.Meta()
+		resources = append(resources, matrixResource{Slug: meta.Slug, Label: cmpOr(meta.Label, meta.Slug), Group: meta.Group})
+	}
+	ops := make([]string, len(matrixOps))
+	for i, o := range matrixOps {
+		ops[i] = string(o)
+	}
+	return web.JSON(map[string]any{"roles": out, "resources": resources, "ops": ops, "super": cmpOr(p.cfg.Roles.SuperLabel, p.cfg.Roles.Super)})
+}
+
+// updateRoles answers PUT {path}/api/roles with {"role": {"resource":
+// ["view", ...]}}: each role sent has its rows replaced, in one
+// transaction. Unknown roles, resources and ops are refused.
+func (p *Panel) updateRoles(r *web.Request) *web.Response {
+	if p.cfg.Roles == nil {
+		return web.Abort(http.StatusNotFound)
+	}
+	if err := superOnly(r); err != nil {
+		return web.Fail(err)
+	}
+	body, bad := readBody(r)
+	if bad != nil {
+		return bad
+	}
+	var rows []db.Values
+	var roles []string
+	for name, raw := range body {
+		byRes, ok := raw.(map[string]any)
+		if !p.knownRole(name) || !ok {
+			return web.JSON(map[string]string{"message": fmt.Sprintf("Unknown role %q.", name)}).WithStatus(http.StatusUnprocessableEntity)
+		}
+		roles = append(roles, name)
+		for slug, rawOps := range byRes {
+			ops, ok := rawOps.([]any)
+			if p.bySlug[slug] == nil || !ok {
+				return web.JSON(map[string]string{"message": fmt.Sprintf("Unknown resource %q.", slug)}).WithStatus(http.StatusUnprocessableEntity)
+			}
+			for _, o := range ops {
+				op, _ := o.(string)
+				if !slices.Contains(matrixOps, Op(op)) {
+					return web.JSON(map[string]string{"message": fmt.Sprintf("Unknown operation %v.", o)}).WithStatus(http.StatusUnprocessableEntity)
+				}
+				rows = append(rows, db.Values{"role": name, "resource": slug, "op": op})
+			}
+		}
+	}
+	err := db.Transaction(r, func(ctx context.Context) error {
+		if len(roles) > 0 {
+			if _, err := db.Table(permissionsTable).WhereIn("role", roles).Delete(ctx); err != nil {
+				return err
+			}
+		}
+		if len(rows) == 0 {
+			return nil
+		}
+		return db.Table(permissionsTable).Insert(ctx, rows...)
+	})
+	if err != nil {
+		return web.Fail(err)
+	}
+	if p.cfg.ActivityLog {
+		p.logActivity(r, formOnly[settingsModel]{slug: "roles"}, "", "", "roles", map[string]any{"roles": roles})
+	}
+	return web.JSON(map[string]bool{"saved": true})
+}
+
+func cmpOr(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}

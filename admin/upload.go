@@ -1,0 +1,218 @@
+package admin
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"path"
+	"strings"
+
+	"go.laravel.com/storage"
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
+)
+
+// upload answers POST {path}/api/upload?resource=…&field=… with a multipart
+// "file". It stores the file on the field's disk under admin/{resource}/
+// with a random name and returns its path (what the form saves) and URL.
+func (p *Panel) upload(r *web.Request) *web.Response {
+	res, ok := p.bySlug[r.URL.Query().Get("resource")]
+	if !ok {
+		return web.Abort(http.StatusNotFound)
+	}
+	var spec *field.Spec
+	for _, f := range formFor(r, res) {
+		if s := f.Spec(); s.Name == r.URL.Query().Get("field") && (s.Type == "file" || s.Type == mediaType) {
+			spec = &s
+		}
+	}
+	if spec == nil {
+		return web.Abort(http.StatusNotFound)
+	}
+	if res.permits(r, res, OpCreate) != nil && res.permits(r, res, OpUpdate) != nil {
+		return web.Fail(res.permits(r, res, OpUpdate))
+	}
+
+	// The body is capped before it is read: a 2 GB request is refused at
+	// once, not received, written to disk, then refused.
+	maxKB := spec.MaxKB
+	if maxKB <= 0 {
+		maxKB = maxUploadKB
+	}
+	errs := fieldErrors{}
+	var form struct {
+		File *web.Upload `json:"file"`
+	}
+	if tooBig, err := bindCapped(r, int64(maxKB)<<10, &form); tooBig {
+		errs.add("file", "max_size", maxKB)
+		return invalid(errs)
+	} else if err != nil {
+		return web.Fail(err)
+	}
+
+	switch {
+	case form.File == nil:
+		errs.add("file", "required", nil)
+	case form.File.Size > int64(maxKB)*1024:
+		errs.add("file", "max_size", maxKB)
+	case !safeFileType(form.File.ContentType()):
+		errs.add("file", "file_type", nil)
+	case spec.Image && !rasterImage(form.File.ContentType()):
+		errs.add("file", "image", nil)
+	}
+	if len(errs) > 0 {
+		return invalid(errs)
+	}
+
+	disk := storage.Use(spec.Disk)
+	var stored string
+	var err error
+	if spec.Type == mediaType {
+		// Only a file this user uploaded for this field may be attached by
+		// a save: its name says so (uploadedHere).
+		var name string
+		name, err = signedUploadName(r, res.Meta().Slug, spec.Name)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if ext := form.File.Extension(); ext != "" {
+			name += "." + ext
+		}
+		stored, err = form.File.StoreAs(r, disk, "admin/"+res.Meta().Slug, name)
+		if err != nil {
+			return web.Fail(err)
+		}
+	} else if stored, err = form.File.Store(r, disk, "admin/"+res.Meta().Slug); err != nil {
+		return web.Fail(err)
+	}
+	url, err := disk.URL(r, stored)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]string{"path": stored, "url": url}).WithStatus(http.StatusCreated)
+}
+
+// safePath reports whether a stored file path sent by a form is a plain
+// relative path, so a request cannot point a record at ../.env or /etc.
+func safePath(p string) bool {
+	if p == "" || strings.ContainsAny(p, "\\\x00") || strings.HasPrefix(p, "/") {
+		return false
+	}
+	clean := path.Clean(p)
+	return clean == p && clean != ".." && !strings.HasPrefix(clean, "../")
+}
+
+// fileURLs returns the public URL of each file field's current value, keyed
+// by field name; a Multiple field's files are keyed "name|path".
+func fileURLs(ctx context.Context, fields []field.Field, values map[string]any) map[string]string {
+	out := map[string]string{}
+	for _, f := range fields {
+		s := f.Spec()
+		if s.Type != "file" {
+			continue
+		}
+		for _, p := range storedFiles(values[s.Name]) {
+			url, err := storage.Use(s.Disk).URL(ctx, p)
+			if err != nil {
+				continue
+			}
+			if s.Multiple {
+				out[s.Name+"|"+p] = url
+			} else {
+				out[s.Name] = url
+			}
+		}
+	}
+	return out
+}
+
+// imageURLs maps each Image column's paths on a page to their URLs, in the
+// same column → value → label shape as relation labels.
+func imageURLs(ctx context.Context, table []column.Spec, rows []map[string]any, into map[string]map[string]string) map[string]map[string]string {
+	for _, c := range table {
+		if c.Type != "image" {
+			continue
+		}
+		for _, row := range rows {
+			for _, p := range storedFiles(row[c.Name]) {
+				url, err := storage.Use(c.Disk).URL(ctx, p)
+				if err != nil {
+					continue
+				}
+				if into == nil {
+					into = map[string]map[string]string{}
+				}
+				if into[c.Name] == nil {
+					into[c.Name] = map[string]string{}
+				}
+				into[c.Name][p] = url
+			}
+		}
+	}
+	return into
+}
+
+// safeFileType is the list of kinds of file a File field takes: pictures,
+// PDFs, plain text and CSV, office documents, audio, video and zip
+// archives. The kind is detected from the file's bytes, not its name, so
+// page.html renamed to page.png does not get through; anything the list
+// does not name (HTML, SVG, XML feeds, scripts, unknown binaries) is
+// refused, as one more type a browser runs script in may always appear.
+func safeFileType(contentType string) bool {
+	t, _, _ := strings.Cut(strings.ToLower(contentType), ";")
+	t = strings.TrimSpace(t)
+	if rasterImage(t) {
+		return true
+	}
+	switch t {
+	case "application/pdf", "text/plain", "text/csv", "text/tab-separated-values", "application/json",
+		"application/zip", "application/x-7z-compressed", "application/gzip",
+		"application/msword", "application/vnd.ms-excel", "application/vnd.ms-powerpoint", "application/x-ole-storage",
+		"application/rtf", "text/rtf",
+		"audio/mpeg", "audio/ogg", "audio/wav", "audio/x-wav", "audio/flac", "audio/mp4", "audio/aac", "audio/webm",
+		"video/mp4", "video/webm", "video/quicktime", "video/ogg", "video/mpeg",
+		"image/tiff", "image/heic", "image/heif", "image/x-icon", "image/vnd.microsoft.icon":
+		return true
+	}
+	return strings.HasPrefix(t, "application/vnd.openxmlformats-officedocument.") ||
+		strings.HasPrefix(t, "application/vnd.oasis.opendocument.")
+}
+
+// rasterImage is what an Image field takes: pictures that cannot carry
+// script, so not SVG.
+func rasterImage(contentType string) bool {
+	t, _, _ := strings.Cut(strings.ToLower(contentType), ";")
+	switch strings.TrimSpace(t) {
+	case "image/jpeg", "image/png", "image/gif", "image/webp", "image/avif", "image/bmp":
+		return true
+	}
+	return false
+}
+
+// maxUploadKB caps an upload whose field sets no MaxKB of its own (or
+// MaxKB(0)): 64 MB. File fields default to 5 MB and Media to 10 MB.
+const maxUploadKB = 64 << 10
+
+// multipartSlack is room for a multipart body's boundaries and headers
+// around the file itself.
+const multipartSlack = 64 << 10
+
+// bindCapped binds a multipart request with its body capped at limit bytes
+// (plus room for the multipart framing). tooBig reports a body over it: one
+// whose Content-Length says so is refused before a byte is read.
+func bindCapped(r *web.Request, limit int64, into any) (tooBig bool, err error) {
+	limit += multipartSlack
+	if r.ContentLength > limit {
+		return true, nil
+	}
+	r.Body = http.MaxBytesReader(nil, r.Body, limit)
+	if err := r.BindInto(into); err != nil {
+		if _, over := errors.AsType[*http.MaxBytesError](err); over {
+			return true, nil
+		}
+		return false, err
+	}
+	return false, nil
+}

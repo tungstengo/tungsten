@@ -1,0 +1,157 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MODULES: ./admin/... ./demo-app/... ./examples/shop/...
+
+jobs:
+  go:
+    name: Go (fmt, vet, test, lint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          # The newest 1.27 patch, so govulncheck sees the fixed standard library.
+          go-version: '1.27'
+          check-latest: true
+          cache-dependency-path: "**/go.sum"
+      - name: gofmt
+        run: |
+          out="$(gofmt -l admin demo-app examples/shop)"
+          if [ -n "$out" ]; then echo "gofmt needed:"; echo "$out"; exit 1; fi
+      - name: .env for the demo app
+        # Its tests read DATABASE_URL from .env, which is not committed;
+        # the example file points at SQLite, which tests run in memory.
+        run: |
+          cp demo-app/.env.example demo-app/.env
+      - name: go vet
+        run: go vet $MODULES
+      - name: go test
+        run: go test -race $MODULES
+      - name: Fuzz the list parameters (30 s)
+        working-directory: admin
+        run: go test -run '^$' -fuzz FuzzListParameters -fuzztime 30s .
+      - name: govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          for m in admin demo-app examples/shop; do (cd "$m" && govulncheck ./...); done
+      - name: golangci-lint
+        run: |
+          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+          for m in admin examples/shop; do (cd "$m" && golangci-lint run ./...); done
+
+  admin-ui:
+    name: Admin UI (build matches committed dist)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin/ui/package-lock.json
+      - run: npm ci
+        working-directory: admin/ui
+      - run: npm test
+        working-directory: admin/ui
+      - run: npm run build
+        working-directory: admin/ui
+      - name: admin/dist is up to date
+        run: |
+          if [ -n "$(git status --porcelain admin/dist)" ]; then
+            git status --short admin/dist
+            echo "admin/dist differs from a fresh build: run npm run build in admin/ui and commit admin/dist."
+            exit 1
+          fi
+
+  admin-databases:
+    name: Admin panel tests on ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: PostgreSQL
+            url: postgres://postgres:secret@127.0.0.1:5432/admin?sslmode=disable
+          - name: MySQL
+            url: mysql://root:secret@127.0.0.1:3306/admin
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: secret
+          MYSQL_DATABASE: admin
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -psecret" --health-interval 5s --health-timeout 5s --health-retries 20
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: admin
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          # The newest 1.27 patch, so govulncheck sees the fixed standard library.
+          go-version: '1.27'
+          check-latest: true
+          cache-dependency-path: "**/go.sum"
+      - name: go test (admin, demo app)
+        env:
+          ADMIN_TEST_DATABASE_URL: ${{ matrix.url }}
+          DATABASE_URL: ${{ matrix.url }}
+        # One package at a time: the tests share one server database.
+        run: go test -p 1 ./admin/... ./demo-app/...
+
+  admin-e2e:
+    name: Admin panel in a browser (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          # The newest 1.27 patch, so govulncheck sees the fixed standard library.
+          go-version: '1.27'
+          check-latest: true
+          cache-dependency-path: "**/go.sum"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin/ui/package-lock.json
+      - name: Start the demo app on a freshly seeded database
+        working-directory: demo-app
+        run: |
+          cp .env.example .env
+          go build -o app .
+          ./app key:generate --force
+          ./app migrate:fresh --seed --force
+          ./app > app.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8000/admin/login > /dev/null && exit 0; sleep 1; done
+          cat app.log; exit 1
+      - working-directory: admin/ui
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: admin/ui/test-results

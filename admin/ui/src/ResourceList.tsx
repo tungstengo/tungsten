@@ -1,0 +1,433 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, LoaderCircle, Plus, Search } from 'lucide-react';
+import { Fragment, useEffect, useState } from 'react';
+
+import { RowMenu, SelectionBar, useActionRunner } from './Actions';
+import { ErrorState } from './App';
+import { ImportButton } from './Import';
+import { InlineEdit, inlineTypes } from './InlineEdit';
+import { SavedViewTabs, sameQuery, viewQuery } from './Views';
+import { exportURL, fetchCounts, fetchList, fetchViews, takePrimedList, type ColumnSpec, type ResourceSchema, type Row } from './api';
+import { FilterBar } from './Filters';
+import { useLocalListState, useURLListState } from './listState';
+import { Cell } from './cells';
+import { formatMoney } from './money';
+import { locale, t } from './i18n';
+import { ColumnPicker, ExportLink, InlineToggle, PageSize, usePref } from './TableTools';
+import { RelatedForm } from './RelatedForm';
+
+interface Props {
+    path: string;
+    resource: ResourceSchema;
+    url: URL;
+    navigate: (to: string, replace?: boolean) => void;
+    notify: (message: string) => void;
+    // parent embeds the list on a parent record's detail page, showing only
+    // the rows whose foreign key holds the parent's id.
+    parent?: { slug: string; id: string; foreignKey: string; label: string };
+    // savedViews shows the user's saved views beside the tabs.
+    savedViews?: boolean;
+}
+
+const summaryFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+
+export function ResourceList({ path, resource, url, navigate, notify, parent, savedViews }: Props) {
+    const listURL = `${path}/r/${resource.slug}`;
+    const urlState = useURLListState(url, navigate, listURL);
+    const localState = useLocalListState();
+    const state = parent ? localState : urlState;
+    // Inside a parent the foreign key is the same on every row, so its column and filter only add noise.
+    const allColumns = parent ? resource.table.filter((c) => c.name !== parent.foreignKey) : resource.table;
+    const [hidden, setHidden] = usePref<string[]>(`admin:${resource.slug}:hidden`, resource.table.filter((c) => c.hidden).map((c) => c.name));
+    const columns = allColumns.filter((c) => !hidden.includes(c.name));
+    const [perPage, setPerPage] = usePref(`admin:${resource.slug}:perPage`, parent ? 10 : 25);
+    const filterSpecs = parent ? resource.filters.filter((f) => f.name !== parent.foreignKey) : resource.filters;
+    const { page, sort, search, filters } = state;
+    const tabs = parent ? [] : (resource.tabs ?? []);
+    const tab = tabs.some((x) => x.name === state.tab) ? state.tab : '';
+    // The trash is its own view of the list: same table, only trashed rows.
+    const trashed = !!resource.soft_deletes && !parent && state.trashed;
+    const setParams = state.set;
+    const setFilters = state.setFilters;
+
+    const [draft, setDraft] = useState(search);
+    useEffect(() => setDraft(search), [search]);
+
+    // Debounce typing into the search box...
+    useEffect(() => {
+        if (draft === search) return;
+        const id = setTimeout(() => setParams({ search: draft.trim(), page: 1 }, true), 250);
+        return () => clearTimeout(id);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [draft]);
+
+    const filterKey = JSON.stringify(Object.entries(filters).filter(([k]) => !k.endsWith('.label')));
+
+    const listKey = ['list', resource.slug, page, perPage, trashed, tab, sort, search, filterKey, parent?.slug, parent?.id];
+    const list = useQuery({
+        queryKey: listKey,
+        queryFn: () => fetchList(path, resource.slug, { page, perPage, trashed, tab, sort, search, filters, parent }),
+        // The page may have brought this answer along; then there is no wait.
+        initialData: () => takePrimedList(resource.slug, { page, perPage, trashed, tab, sort, search, filters, parent }),
+        placeholderData: keepPreviousData,
+    });
+    const activeSort = list.data?.sort ?? sort;
+    const toggleSort = (column: ColumnSpec) => {
+        const next = activeSort === column.name ? `-${column.name}` : activeSort === `-${column.name}` ? '' : column.name;
+        setParams({ sort: next, page: 1 });
+    };
+
+    const editable = resource.form.length > 0 && resource.can.update;
+    const creatable = resource.form.length > 0 && resource.can.create;
+    const allowed = resource.actions.filter((a) =>
+        a.name === 'delete' ? resource.can.delete : a.name === 'restore' ? resource.can.restore : a.name === 'force_delete' ? resource.can.force_delete : true)
+        .filter((a) => !!a.trash === trashed);
+    const counts = useQuery({
+        queryKey: ['list', resource.slug, 'counts'],
+        queryFn: () => fetchCounts(path, resource.slug),
+        enabled: (!!resource.soft_deletes || tabs.length > 0) && !parent,
+    });
+    // A saved view that matches the URL is the active tab, not the tab under it...
+    const saved = useQuery({ queryKey: ['views', resource.slug], queryFn: () => fetchViews(path, resource.slug), enabled: !!savedViews && !parent });
+    const viewOn = !!saved.data?.data.some((v) => sameQuery(v.query, viewQuery(url.searchParams)));
+    // The tab bar: All, each Tab, then the trash; each with its count.
+    const views = [
+        { key: '', label: tabs.length ? t.allTab : t.records_tab, count: tabs.length ? counts.data?.all : undefined, on: !trashed && !viewOn && tab === '', go: { trashed: false, tab: '', page: 1 } },
+        ...tabs.map((x) => ({ key: x.name, label: x.label, count: counts.data?.tabs[x.name], on: !trashed && !viewOn && tab === x.name, go: { trashed: false, tab: x.name, page: 1 } })),
+        ...(resource.soft_deletes ? [{ key: '#trash', label: t.trash, count: counts.data?.trash || undefined, on: trashed, go: { trashed: true, tab: '', page: 1 } }] : []),
+    ];
+    const go = (to: string) => (e: React.MouseEvent) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        navigate(to);
+    };
+    // A click anywhere on a row opens it, unless the user is selecting text...
+    const openRow = (id: Row['id']) => () => {
+        if (trashed || window.getSelection()?.toString()) return;
+        navigate(`${listURL}/${id}`);
+    };
+
+    // On a parent's page, New and Edit open the form over the page (a
+    // relation manager); a modified click still opens the full page...
+    const [related, setRelated] = useState<{ id?: string } | null>(null);
+    const inDialog = (target: { id?: string }, href: string) => (e: React.MouseEvent) => {
+        if (!parent) return go(href)(e);
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setRelated(target);
+    };
+
+    const data = list.data;
+    // From a parent's detail page, "New" starts with the parent picked and
+    // returns there after saving...
+    const newURL = parent
+        ? `${listURL}/new?${encodeURIComponent(parent.foreignKey)}=${encodeURIComponent(parent.id)}&back=${encodeURIComponent(window.location.pathname)}`
+        : `${listURL}/new`;
+    // The row link sits on the first column that names the record, not on a thumbnail...
+    const linkColumn = Math.max(0, columns.findIndex((c) => c.type !== 'image'));
+
+    // Selection covers rows on the current page and clears when the list changes...
+    const [selected, setSelected] = useState<Set<Row['id']>>(new Set());
+    useEffect(() => setSelected(new Set()), [resource.slug, page, sort, search, filterKey, trashed, tab]);
+    const pageIds = data?.data.map((r) => r.id) ?? [];
+    const toggle = (id: Row['id'], on: boolean) => {
+        const next = new Set(selected);
+        if (on) next.add(id);
+        else next.delete(id);
+        setSelected(next);
+    };
+    const selectable = allowed.some((a) => a.bulk);
+    const hasMenu = (editable && !trashed) || allowed.some((a) => a.row || a.name === 'delete');
+    const actions = useActionRunner(path, resource, notify, () => setSelected(new Set()));
+
+    // A Toggle column is a switch only when the form can write that field.
+    const inlineField = (c: ColumnSpec) =>
+        c.editable && editable ? resource.form.find((f) => f.name === c.name && inlineTypes.includes(f.type) && !f.read_only) : undefined;
+    const toggleable = (c: ColumnSpec) => editable && resource.form.some((f) => f.name === c.name && f.type === 'toggle');
+    const relationLabel = (c: ColumnSpec, row: Row) =>
+        (c.type === 'relation' || c.type === 'image') && row[c.name] != null ? data?.labels?.[c.name]?.[String(row[c.name])] : undefined;
+    const filtered = Object.keys(filters).length > 0;
+    const from = data && data.total > 0 ? (data.current_page - 1) * data.per_page + 1 : 0;
+    const to = data ? from + data.data.length - 1 : 0;
+
+    return (
+        <div className={parent ? '' : 'flex min-h-0 flex-1 flex-col'}>
+            <header className={`flex flex-wrap items-end justify-between gap-4 ${parent ? 'pb-3' : 'px-8 pt-8 pb-5 max-md:px-4 max-md:pt-5'}`}>
+                <div>
+                    {parent ? (
+                        <h2 className="text-base font-semibold">{parent.label}</h2>
+                    ) : (
+                        <h1 className="text-2xl font-semibold tracking-[-0.02em]">{resource.label}</h1>
+                    )}
+                    <p className="mt-0.5 text-sm text-ink-muted tabular-nums">{data ? t.records(data.total) : ' '}</p>
+                </div>
+                <div className="flex items-center gap-2 max-md:w-full">
+                {resource.searchable && (
+                    <label className="relative block w-72 max-md:flex-1">
+                        <span className="sr-only">{t.search}</span>
+                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-faint" />
+                        <input
+                            type="search"
+                            value={draft}
+                            onChange={(e) => setDraft(e.target.value)}
+                            placeholder={t.searchPlaceholder}
+                            className="h-9 w-full rounded-md border border-line-strong bg-surface pr-3 pl-9 text-sm placeholder:text-ink-faint focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
+                        />
+                    </label>
+                )}
+                {!trashed && !parent && resource.actions.filter((a) => a.header).map((a) => (
+                    <button
+                        key={a.name}
+                        type="button"
+                        disabled={actions.busy}
+                        onClick={() => actions.start(a, [])}
+                        className={`inline-flex h-9 shrink-0 items-center rounded-md border bg-surface px-3 text-sm font-medium shadow-card transition-colors disabled:opacity-60 ${
+                            a.destructive ? 'border-danger/40 text-danger hover:bg-danger-soft' : 'border-line-strong hover:bg-surface-sunken'
+                        }`}
+                    >
+                        {a.label}
+                    </button>
+                ))}
+                {creatable && !trashed && (
+                    <a
+                        href={newURL}
+                        onClick={inDialog({}, newURL)}
+                        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-ink px-3.5 text-sm font-medium text-canvas shadow-lift transition-opacity hover:opacity-90"
+                    >
+                        <Plus className="size-4" />
+                        {resource.singular ? t.create(resource.singular) : t.newRecord}
+                    </a>
+                )}
+                </div>
+            </header>
+
+            {(views.length > 1 || savedViews) && !parent && (
+                <nav aria-label={t.views} className="relative -mt-1 mb-4 flex gap-1 overflow-x-auto border-b border-line px-8 [scrollbar-width:none] max-md:px-4">
+                    {views.map((v) => (
+                        <Fragment key={v.key}>
+                        {v.key === '#trash' && savedViews && <SavedViewTabs path={path} slug={resource.slug} url={url} navigate={navigate} notify={notify} />}
+                        <button
+                            key={v.key}
+                            type="button"
+                            aria-current={v.on ? 'page' : undefined}
+                            onClick={() => setParams(v.go)}
+                            className={`-mb-px inline-flex h-9 shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-sm whitespace-nowrap ${
+                                v.on ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:border-line-strong hover:text-ink'
+                            } ${v.key === '#trash' && tabs.length ? 'ml-auto' : ''}`}
+                        >
+                            {v.label}
+                            {v.count !== undefined && (
+                                <span className={`rounded-full px-1.5 text-xs tabular-nums ${v.on ? 'bg-ink text-canvas' : 'bg-ink/[0.06] text-ink-muted'}`}>{v.count}</span>
+                            )}
+                        </button>
+                        </Fragment>
+                    ))}
+                    {!resource.soft_deletes && savedViews && <SavedViewTabs path={path} slug={resource.slug} url={url} navigate={navigate} notify={notify} />}
+                </nav>
+            )}
+            <div className={`flex flex-wrap items-start justify-between gap-2 ${parent ? 'pb-3' : 'px-8 pb-4 max-md:px-4'}`}>
+                <div className="min-w-0 flex-1 max-sm:basis-full">
+                    {filterSpecs.length > 0 && (
+                        <FilterBar filters={filterSpecs} values={filters} labels={{}} onChange={setFilters} path={path} slug={resource.slug} />
+                    )}
+                </div>
+                <div className="relative flex items-center gap-2 max-sm:w-full max-sm:overflow-x-auto max-sm:[scrollbar-width:none]">
+                    {resource.import && creatable && resource.can.import && !parent && !trashed && <ImportButton path={path} resource={resource} notify={notify} />}
+                    <ColumnPicker columns={allColumns} hidden={hidden} onChange={setHidden} />
+                    {data && data.total > 0 && resource.can.export && (
+                        <ExportLink href={exportURL(path, resource.slug, { page, trashed, tab, sort, search, filters, parent }, columns.map((c) => c.name))} />
+                    )}
+                </div>
+            </div>
+
+            <div className={parent ? 'relative' : 'relative min-h-0 flex-1 overflow-auto px-8 pb-8 max-md:px-4'}>
+                {list.isError && !data ? (
+                    <ErrorState error={list.error} onRetry={() => list.refetch()} />
+                ) : (
+                    <div className="overflow-hidden adm-card rounded-xl border border-line bg-surface shadow-card">
+                        <div className="relative overflow-x-auto">
+                            <table className="adm-table w-full text-sm">
+                                <thead>
+                                    <tr className="border-b border-line bg-surface-sunken/60">
+                                        {selectable && (
+                                            <th scope="col" className="w-10 pl-4">
+                                                <Checkbox
+                                                    label={t.selectAll}
+                                                    checked={pageIds.length > 0 && pageIds.every((id) => selected.has(id))}
+                                                    mixed={pageIds.some((id) => selected.has(id)) && !pageIds.every((id) => selected.has(id))}
+                                                    onChange={(on) => setSelected(on ? new Set([...selected, ...pageIds]) : new Set([...selected].filter((id) => !pageIds.includes(id))))}
+                                                />
+                                            </th>
+                                        )}
+                                        {columns.map((c) => (
+                                            <th key={c.name} scope="col" className={`h-10 text-left text-xs font-medium whitespace-nowrap text-ink-muted ${cellPad(c)} ${c.type === 'number' ? 'text-right' : ''}`}>
+                                                {c.sortable ? (
+                                                    <button onClick={() => toggleSort(c)} aria-label={t.sortBy(c.label)} className="-mx-1 inline-flex items-center gap-1 rounded px-1 py-0.5 hover:text-ink">
+                                                        {c.label}
+                                                        <SortIcon state={activeSort === c.name ? 'asc' : activeSort === `-${c.name}` ? 'desc' : 'none'} />
+                                                    </button>
+                                                ) : (
+                                                    c.label
+                                                )}
+                                            </th>
+                                        ))}
+                                        {hasMenu && <th scope="col" className="w-12"><span className="sr-only">{t.rowActions}</span></th>}
+                                    </tr>
+                                </thead>
+                                <tbody className={list.isFetching && list.isPlaceholderData ? 'opacity-60 transition-opacity' : ''}>
+                                    {data?.data.map((row) => (
+                                        <tr
+                                            key={String(row.id)}
+                                            onClick={openRow(row.id)}
+                                            aria-selected={selectable ? selected.has(row.id) : undefined}
+                                            className={`cursor-pointer border-b border-line transition-colors last:border-0 ${selected.has(row.id) ? 'bg-accent-soft/60' : 'hover:bg-surface-sunken/50'}`}
+                                        >
+                                            {selectable && (
+                                                <td className="w-10 pl-4" onClick={(e) => e.stopPropagation()}>
+                                                    <Checkbox label={t.selectRow} checked={selected.has(row.id)} onChange={(on) => toggle(row.id, on)} />
+                                                </td>
+                                            )}
+                                            {columns.map((c, i) => (
+                                                <td key={c.name} className={`h-11 whitespace-nowrap ${cellPad(c)} ${c.type === 'number' ? 'text-right' : ''}`}>
+                                                    {c.type === 'toggle' && toggleable(c) && !trashed ? (
+                                                        <InlineToggle path={path} slug={resource.slug} row={row} column={c} listKey={listKey} notify={notify} />
+                                                    ) : inlineField(c) && !trashed ? (
+                                                        <InlineEdit path={path} slug={resource.slug} row={row} column={c} field={inlineField(c)!} listKey={listKey} notify={notify} label={relationLabel(c, row)} />
+                                                    ) : i === linkColumn && !trashed ? (
+                                                        <a href={`${listURL}/${row.id}`} onClick={go(`${listURL}/${row.id}`)} className="font-medium hover:underline">
+                                                            <Cell column={c} value={row[c.name]} label={relationLabel(c, row)} names={data?.labels?.[c.name]} />
+                                                        </a>
+                                                    ) : (
+                                                        <Cell column={c} value={row[c.name]} label={relationLabel(c, row)} names={data?.labels?.[c.name]} />
+                                                    )}
+                                                </td>
+                                            ))}
+                                            {hasMenu && (
+                                                <td className="w-12 pr-2 text-right">
+                                                    <RowMenu
+                                                        actions={allowed}
+                                                        editHref={editable && !trashed ? `${listURL}/${row.id}/edit` : undefined}
+                                                        onEdit={inDialog({ id: String(row.id) }, `${listURL}/${row.id}/edit`)}
+                                                        onRun={(a) => actions.start(a, [row.id])}
+                                                    />
+                                                </td>
+                                            )}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                                {data && data.total > 0 && columns.some((c) => c.summary?.length) && (
+                                    <tfoot>
+                                        <tr className="border-t border-line-strong bg-surface-sunken/50 align-top text-[13px]">
+                                            {selectable && <td />}
+                                            {columns.map((c, i) => (
+                                                <td key={c.name} className={`py-2 tabular-nums ${cellPad(c)} ${c.type === 'number' ? 'text-right' : ''}`}>
+                                                    {c.summary?.length ? (
+                                                        <span className="flex flex-col gap-0.5">
+                                                            {c.summary.map((fn) => data.summary?.[c.name]?.[fn] !== undefined && (
+                                                                <span key={fn} className="whitespace-nowrap">
+                                                                    <span className="mr-1.5 text-xs text-ink-faint">{fn === 'sum' ? t.sum : t.avg}</span>
+                                                                    <span className="font-medium">{c.type === 'money' ? formatMoney(Math.round(data.summary![c.name][fn]!), c.currency) : summaryFormat.format(data.summary![c.name][fn]!)}</span>
+                                                                </span>
+                                                            ))}
+                                                        </span>
+                                                    ) : i === columns.findIndex((x) => x.type !== 'image') ? (
+                                                        <span className="text-xs whitespace-nowrap text-ink-faint">{t.allPages(data.total)}</span>
+                                                    ) : null}
+                                                </td>
+                                            ))}
+                                            {hasMenu && <td />}
+                                        </tr>
+                                    </tfoot>
+                                )}
+                            </table>
+                        </div>
+
+                        {list.isPending && (
+                            <div className="grid h-40 place-items-center"><LoaderCircle className="size-5 animate-spin text-ink-faint" /></div>
+                        )}
+                        {data && data.data.length === 0 && (
+                            <p className="px-4 py-12 text-center text-sm text-ink-muted">{search ? t.noResults : filtered ? t.noFilterResults : trashed ? t.trashEmpty : t.empty}</p>
+                        )}
+
+                        {data && data.total > 0 && (
+                            <footer className="flex items-center justify-between gap-4 border-t border-line px-4 py-2.5 text-sm text-ink-muted">
+                                <span className="tabular-nums">{t.showing(from, to, data.total)}</span>
+                                <div className="flex items-center gap-1">
+                                    <span className="mr-3"><PageSize value={perPage} onChange={(n) => { setPerPage(n); setParams({ page: 1 }); }} /></span>
+                                    <span className="mr-2 tabular-nums max-sm:hidden">{t.page(data.current_page, data.last_page)}</span>
+                                    <PageButton label={t.previous} disabled={data.current_page <= 1} onClick={() => setParams({ page: data.current_page - 1 })}>
+                                        <ChevronLeft className="size-4" />
+                                    </PageButton>
+                                    <PageButton label={t.next} disabled={data.current_page >= data.last_page} onClick={() => setParams({ page: data.current_page + 1 })}>
+                                        <ChevronRight className="size-4" />
+                                    </PageButton>
+                                </div>
+                            </footer>
+                        )}
+                    </div>
+                )}
+            </div>
+
+            <SelectionBar
+                actions={allowed}
+                count={selected.size}
+                onRun={(a) => actions.start(a, [...selected])}
+                onClear={() => setSelected(new Set())}
+            />
+            {actions.dialog}
+            {related && parent && (
+                <RelatedForm
+                    path={path}
+                    resource={resource}
+                    id={related.id}
+                    prefill={{ [parent.foreignKey]: parent.id }}
+                    navigate={navigate}
+                    notify={notify}
+                    onClose={() => setRelated(null)}
+                />
+            )}
+        </div>
+    );
+}
+
+export function Checkbox({ label, checked, mixed, onChange }: { label: string; checked: boolean; mixed?: boolean; onChange: (on: boolean) => void }) {
+    return (
+        <input
+            type="checkbox"
+            aria-label={label}
+            checked={checked}
+            ref={(el) => {
+                if (el) el.indeterminate = !!mixed;
+            }}
+            onChange={(e) => onChange(e.target.checked)}
+            className="size-4 cursor-pointer rounded border-line-strong accent-accent"
+        />
+    );
+}
+
+function SortIcon({ state }: { state: 'asc' | 'desc' | 'none' }) {
+    if (state === 'asc') return <ArrowUp className="size-3.5 text-ink" />;
+    if (state === 'desc') return <ArrowDown className="size-3.5 text-ink" />;
+    return <ChevronsUpDown className="size-3.5 text-ink-faint" />;
+}
+
+function PageButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
+    return (
+        <button
+            aria-label={label}
+            title={label}
+            disabled={disabled}
+            onClick={onClick}
+            className="grid size-8 place-items-center rounded-md border border-line-strong bg-surface text-ink hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-40"
+        >
+            {children}
+        </button>
+    );
+}
+
+// cellPad keeps image columns narrow and snug against the next column.
+function cellPad(c: ColumnSpec): string {
+    return c.type === 'image' ? 'w-12 pr-0 pl-4' : 'px-4';
+}

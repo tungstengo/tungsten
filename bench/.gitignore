@@ -1,0 +1,11 @@
+# Rebuilt by bench/make-db.py and the measure script.
+data/
+# The Filament app is set up by bench/README.md; only its own files are kept.
+filament/vendor/
+filament/node_modules/
+filament/storage/
+filament/bootstrap/cache/
+filament/public/storage
+filament/.env
+nginx/logs/
+nginx/temp/

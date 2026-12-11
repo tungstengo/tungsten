@@ -1,0 +1,54 @@
+package admin
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
+)
+
+type editableItems struct {
+	Base[item]
+	table []column.Column
+	form  []field.Field
+}
+
+func (editableItems) Meta() Meta               { return Meta{Slug: "items"} }
+func (e editableItems) Table() []column.Column { return e.table }
+func (e editableItems) Form() []field.Field    { return e.form }
+
+// readOnlyItems has no form at all.
+type readOnlyItems struct{ Base[item] }
+
+func (readOnlyItems) Meta() Meta { return Meta{Slug: "items"} }
+func (readOnlyItems) Table() []column.Column {
+	return []column.Column{column.Text("name").Editable()}
+}
+
+func TestEditableColumnsNeedAField(t *testing.T) {
+	name := []column.Column{column.Text("name").Editable()}
+	cases := map[string]struct {
+		res  Resource
+		want string
+	}{
+		"text field":   {editableItems{table: name, form: []field.Field{field.Text("name")}}, ""},
+		"select field": {editableItems{table: []column.Column{column.Text("city").Editable()}, form: []field.Field{field.Select("city").Options([]string{"A"})}}, ""},
+		"no form":      {readOnlyItems{}, "no field name"},
+		"other name":   {editableItems{table: name, form: []field.Field{field.Text("title")}}, "no field name"},
+		"markdown":     {editableItems{table: name, form: []field.Field{field.Markdown("name")}}, "its field is a markdown"},
+		"read-only":    {editableItems{table: name, form: []field.Field{field.Text("name").ReadOnly()}}, "read-only, conditional or create-only"},
+		"conditional":  {editableItems{table: name, form: []field.Field{field.Toggle("on"), field.Text("name").VisibleWhen("on", true)}}, "read-only, conditional or create-only"},
+		"create-only":  {editableItems{table: name, form: []field.Field{field.Text("name").OnlyOnCreate()}}, "read-only, conditional or create-only"},
+		"not editable": {editableItems{table: []column.Column{column.Text("name")}}, ""},
+	}
+	for label, c := range cases {
+		err := (&Panel{cfg: Config{Resources: []Resource{c.res}}}).checkForms()
+		switch {
+		case c.want == "" && err != nil:
+			t.Errorf("%s: %v", label, err)
+		case c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)):
+			t.Errorf("%s: got %v, want an error with %q", label, err, c.want)
+		}
+	}
+}

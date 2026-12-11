@@ -1,0 +1,16 @@
+# Binaries
+*.exe
+
+# Admin UI (dist/ is committed on purpose: the Go package embeds it)
+/admin/ui/node_modules/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local Claude Code settings
+.claude/
+.temp_files/
+acp-sessions/

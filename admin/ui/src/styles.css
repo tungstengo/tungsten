@@ -1,0 +1,272 @@
+@import 'tailwindcss';
+/* The built-in themes: classic (the tokens below), slate, contrast. */
+@import './themes.css';
+
+/* IBM Plex Sans, self-hosted as a variable font: one file per subset serves
+   every weight, and latin-ext carries Turkish (ğ, ş, ı, İ). Plex reads well in
+   dense tables and has tabular figures, without the stock look of the faces
+   every generated dashboard ships with... */
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('./fonts/ibm-plex-sans-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: 'IBM Plex Sans';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('./fonts/ibm-plex-sans-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* The tokens every component uses, never raw values. Each colour holds its
+   light and its dark value (light-dark()), picked by the mode: color-scheme
+   on <html>, from data-mode (system, light, dark). A theme (data-theme,
+   themes.css) redefines tokens; density (data-density) scales --spacing,
+   which every padding and height in the panel is computed from. */
+@theme {
+    --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-heading: var(--font-sans);
+    --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, monospace;
+
+    --color-canvas: light-dark(#f7f6f3, #141413);
+    --color-surface: light-dark(#ffffff, #1c1b1a);
+    --color-surface-sunken: light-dark(#f1efea, #252422);
+    --color-line: light-dark(#e5e2db, #302e2b);
+    --color-line-strong: light-dark(#d3cfc6, #423f3b);
+    --color-ink: light-dark(#1c1b19, #eceae5);
+    --color-ink-muted: light-dark(#625e56, #aaa59c);
+    --color-ink-faint: light-dark(#9b968c, #75706a);
+
+    --color-accent: light-dark(#3b5bdb, #8ea4ff);
+    --color-accent-soft: light-dark(#e8ecfc, #232a45);
+    /* Text and icons on an accent fill. */
+    --color-on-accent: light-dark(#ffffff, #10142a);
+    --color-positive: light-dark(#237a4b, #6cc893);
+    --color-positive-soft: light-dark(#e3f2e8, #1a2e22);
+    --color-warning: light-dark(#94590a, #e7b464);
+    --color-warning-soft: light-dark(#fbf0dc, #33291a);
+    --color-danger: light-dark(#b42318, #f28b82);
+    --color-danger-soft: light-dark(#fdecea, #3a1f1d);
+    --color-on-danger: light-dark(#ffffff, #2b0b08);
+    --color-sidebar: light-dark(#f2f1ed, #181817);
+    --color-positive-on-ink: light-dark(#7fd3a1, #1f6b42);
+
+    /* Depth: warm, layered shadows (a tight contact shadow under a soft
+       ambient one), never a flat halo. Dark mode deepens them below. */
+    --shadow-card: 0 1px 2px rgb(28 27 25 / 0.04), 0 1px 3px -1px rgb(28 27 25 / 0.05);
+    --shadow-lift: 0 1px 2px rgb(28 27 25 / 0.06), 0 2px 6px -2px rgb(28 27 25 / 0.08);
+    --shadow-pop: 0 2px 4px rgb(28 27 25 / 0.04), 0 12px 32px -8px rgb(28 27 25 / 0.18);
+
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --animate-pop: pop-in 180ms var(--ease-out-expo);
+    --animate-rise: rise-in 260ms var(--ease-out-expo);
+
+    @keyframes pop-in {
+        from {
+            opacity: 0;
+            transform: translateY(-3px) scale(0.98);
+        }
+    }
+    @keyframes rise-in {
+        from {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+    }
+}
+
+/* Mode: the system's choice unless the user picked one (data-mode).
+   Native controls, scrollbars and light-dark() all follow color-scheme. */
+:root {
+    color-scheme: light dark;
+}
+:root[data-mode='light'] {
+    color-scheme: light;
+}
+:root[data-mode='dark'] {
+    color-scheme: dark;
+}
+
+/* Shadows are not colours, so light-dark() cannot pick them. :where()
+   keeps these below any theme's own shadows. */
+@media (prefers-color-scheme: dark) {
+    :where(:root:not([data-mode='light'])) {
+        --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+        --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.35), 0 2px 8px -2px rgb(0 0 0 / 0.4);
+        --shadow-pop: 0 2px 4px rgb(0 0 0 / 0.3), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+    }
+}
+:where(:root[data-mode='dark']) {
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.35), 0 2px 8px -2px rgb(0 0 0 / 0.4);
+    --shadow-pop: 0 2px 4px rgb(0 0 0 / 0.3), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+}
+
+/* Density: compact tightens every padding, gap and control height at
+   once (Tailwind computes them from --spacing); type keeps its size. */
+:root[data-density='compact'] {
+    --spacing: 0.215rem;
+}
+
+html,
+body,
+#admin {
+    height: 100%;
+}
+
+body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    caret-color: var(--color-accent);
+    accent-color: var(--color-accent);
+    scrollbar-color: var(--color-line-strong) transparent;
+}
+
+/* Inherited text colour is resolved where it is set: a region a theme
+   turns dark (color-scheme: dark on the sidebar) sets its own, so text that
+   only inherits follows the region's mode, not the page's. */
+.adm-sidebar,
+.adm-main {
+    color: var(--color-ink);
+}
+
+::selection {
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+}
+
+/* One focus ring for every control: visible on keyboard focus, quiet on
+   mouse clicks... */
+:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+    outline: none;
+}
+
+a {
+    text-underline-offset: 3px;
+}
+
+/* A dark-theme logo (Config.LogoDark) swaps in with the theme. */
+.brand-logo-dark {
+    display: none;
+}
+:root[data-mode='dark'] .brand-logo-dark {
+    display: block;
+}
+:root[data-mode='dark'] .brand-logo-light {
+    display: none;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-mode='light']) .brand-logo-dark {
+        display: block;
+    }
+    :root:not([data-mode='light']) .brand-logo-light {
+        display: none;
+    }
+}
+
+h1,
+h2 {
+    text-wrap: balance;
+}
+
+/* Headings take the theme's heading face (the body face by default). */
+h1,
+h2,
+h3 {
+    font-family: var(--font-heading);
+}
+
+/* Figures in tables and stats line up in columns. */
+table,
+dl,
+.tabular {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Dialogs and the panels they open arrive, they do not pop in. */
+dialog[open] {
+    animation: pop-in 200ms var(--ease-out-expo);
+}
+dialog::backdrop {
+    background: rgb(20 19 18 / 0.36);
+    backdrop-filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after,
+    dialog[open] {
+        animation-duration: 1ms !important;
+        transition-duration: 1ms !important;
+    }
+}
+
+/* Native selects get the same box as text inputs; the chevron comes from
+   the wrapper in fields.tsx... */
+select {
+    appearance: none;
+}
+
+/* Rendered Markdown (previews and detail pages), sized for the panel's
+   14px body rather than an article. */
+.prose-admin {
+    line-height: 1.6;
+}
+.prose-admin > * + * {
+    margin-top: 0.6em;
+}
+.prose-admin :is(h2, h3, h4, h5) {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-top: 1em;
+}
+.prose-admin h2 {
+    font-size: 1.15em;
+}
+.prose-admin :is(ul, ol) {
+    padding-left: 1.25em;
+}
+.prose-admin ul {
+    list-style: disc;
+}
+.prose-admin ol {
+    list-style: decimal;
+}
+.prose-admin a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.prose-admin code {
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+    font-size: 0.9em;
+    background: var(--color-surface-sunken);
+    border-radius: 4px;
+    padding: 0.1em 0.35em;
+}
+.prose-admin pre {
+    background: var(--color-surface-sunken);
+    border-radius: 6px;
+    padding: 0.75em 1em;
+    overflow-x: auto;
+}
+.prose-admin pre code {
+    background: none;
+    padding: 0;
+}
+.prose-admin blockquote {
+    border-left: 3px solid var(--color-line-strong);
+    padding-left: 0.9em;
+    color: var(--color-ink-muted);
+}

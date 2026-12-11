@@ -1,0 +1,85 @@
+# Pages, settings and notifications
+
+Beyond resources, the panel has room for your own pages, app-wide settings, a notification bell and a record of who changed what.
+
+## Your own pages
+
+A page is built from blocks: numbers and charts, text, a table, a form that runs something.
+
+```go
+c.Pages = []page.Page{
+    page.New("reports", "Reports").Icon("chart-column").Group("Insights").
+        Description("This month at a glance").
+        Can(onlyManagers).
+        Blocks(
+            page.Widgets(widget.NewStat("Revenue", revenue).Currency("EUR")).Half(),
+            page.Markdown("Figures are **before tax**.").Half(),
+            page.Table("Top customers", topCustomers).With(
+                column.Text("name"), column.Money("spent").Currency("EUR"),
+            ),
+            page.Form("recalculate", "Recalculate totals", recalculate).
+                With(field.Date("since").Required()).
+                Submit("Recalculate").Confirm(),
+        ),
+}
+```
+
+Pages live at `/admin/p/{slug}`, in the menu after the resources.
+
+| Block | Shows |
+| --- | --- |
+| `page.Widgets(widgets...)` | Numbers and charts, as on the dashboard |
+| `page.Markdown(text)` | Fixed text |
+| `page.MarkdownFunc(fn)` | Text your function writes for the request |
+| `page.Table(label, fn).With(columns...)` | Rows your function returns, as `[]map[string]any`, with the columns you name |
+| `page.Form(name, label, fn).With(fields...)` | A form whose values pass the fields' rules, then your handler: the [action](../actions/) signature |
+
+`.Half()` puts two blocks side by side, `.Description` writes a line under a block's title, `.EmptyText` replaces a table's "nothing here". `page.Can(fn)` hides the page and refuses its forms for users it denies; with [roles](../roles/) on, a page without `Can` is for the super role only.
+
+## Settings
+
+App-wide values that admins edit on a Settings page, such as a shop's name or a feature switch:
+
+```go
+c.Settings = []field.Field{
+    field.Text("shop_name").Required(),
+    field.Toggle("orders_open").Default(true),
+    field.Number("free_shipping_over").Min(0),
+}
+c.CanSettings = onlyManagers
+```
+
+The fields are ordinary form fields, with their rules. Read a value anywhere in the app:
+
+```go
+name := admin.SettingString(ctx, "shop_name", "My shop")
+v, ok, err := admin.Setting(ctx, "orders_open") // decoded JSON: string, float64, bool...
+```
+
+`Default` only fills the form; until someone saves, `Setting` reports `ok == false` and your code picks the fallback. Run `go run . migrate` after adding settings.
+
+## Notifications
+
+`Config.Notifications = true` adds a bell with an unread count to the header. Send a user a notification from anywhere in the app:
+
+```go
+admin.Notify(ctx, order.OwnerID, admin.Notification{
+    Title: "Refund requested",
+    Body:  "Order #1042, €18.50",
+    URL:   "/admin/r/orders/1042",
+    Level: "warning", // info, success, warning, danger
+})
+```
+
+`Notify` joins the caller's transaction, so a notification about a write that rolls back is never sent.
+
+## Activity log
+
+`Config.ActivityLog = true` records every create, update, delete, restore and action made in the panel, with who made it and the fields it changed, before and after. Record pages show their history, and the activity page lists everything a user may see. Entries are filtered like the records: a reader sees only entries about records they may open, only fields they may see, and only their tenant's.
+
+## Saved views and the profile
+
+- `Config.SavedViews = true` lets each user save a list's filters, search and sort as a named view.
+- `Config.Profile = admin.Profile[models.User]()` adds a Profile page where each user edits their own name, email and password; changing the password asks for the current one.
+
+Each of these adds a table: run `go run . migrate` after switching it on.

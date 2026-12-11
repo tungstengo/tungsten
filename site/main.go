@@ -1,0 +1,344 @@
+// Command site is the landing page for Tungsten and parity. The page, its CSS,
+// script, fonts and screenshots are embedded, so the whole site is this one
+// binary:
+//
+//	go run .                    # serve on http://127.0.0.1:8090
+//	go run . -addr :8080        # another address
+//	go run . -dev               # read files from disk on each request
+//	go run . export             # write static files to ./dist
+//	go run . export -out public # or elsewhere
+//
+// The docs are docs/*.md, in the order docs.go lists them, at /docs/.
+package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"embed"
+	"encoding/hex"
+	"errors"
+	"flag"
+	"fmt"
+	"html/template"
+	"io/fs"
+	"log"
+	"net/http"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+//go:embed templates static docs
+var embedded embed.FS
+
+// files is where the page is read from: the embedded copy, or the folder
+// itself with -dev.
+var files fs.FS = embedded
+
+func main() {
+	log.SetFlags(0)
+	if len(os.Args) > 1 && os.Args[1] == "export" {
+		fl := flag.NewFlagSet("export", flag.ExitOnError)
+		out := fl.String("out", "dist", "folder to write the static site to")
+		_ = fl.Parse(os.Args[2:])
+		if err := export(*out); err != nil {
+			log.Fatal(err)
+		}
+		log.Printf("wrote %s", *out)
+		return
+	}
+	addr := flag.String("addr", "127.0.0.1:8090", "address to serve on")
+	dev := flag.Bool("dev", false, "read templates and static files from disk on every request (run in site/)")
+	flag.Parse()
+	if *dev {
+		files = os.DirFS(".")
+	}
+	h, err := handler(*dev)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("serving on http://%s", strings.Replace(*addr, "0.0.0.0", "127.0.0.1", 1))
+	srv := &http.Server{Addr: *addr, Handler: h, ReadHeaderTimeout: 5 * time.Second}
+	log.Fatal(srv.ListenAndServe())
+}
+
+// csp is sent as a header by the server and repeated in a meta tag for static
+// hosts. Nothing inline: the page practises what the panel does.
+const csp = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+
+// site holds the parsed templates, the docs and the content hashes of
+// static files.
+type site struct {
+	tmpl    *template.Template
+	static  fs.FS
+	version map[string]string
+	docs    *docSet
+}
+
+func load() (*site, error) {
+	static, err := fs.Sub(files, "static")
+	if err != nil {
+		return nil, err
+	}
+	s := &site{static: static, version: map[string]string{}}
+	err = fs.WalkDir(static, ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := fs.ReadFile(static, p)
+		if err != nil {
+			return err
+		}
+		sum := sha256.Sum256(b)
+		s.version[p] = hex.EncodeToString(sum[:4])
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	s.tmpl, err = template.New("index.html").Funcs(template.FuncMap{
+		"asset": func(p string) (string, error) {
+			v, ok := s.version[p]
+			if !ok {
+				return "", fmt.Errorf("asset %q is not in static/", p)
+			}
+			return "static/" + p + "?v=" + v, nil
+		},
+		"hl":    highlight,
+		"pct":   func(v, max float64) string { return fmt.Sprintf("%.1f", v/max*100) },
+		"num":   func(v float64) string { return fmt.Sprintf("%g", v) },
+		"ratio": func(a, b float64) string { return fmt.Sprintf("%.1f", b/a) },
+	}).ParseFS(files, "templates/index.html", "templates/docs.html")
+	if err != nil {
+		return nil, err
+	}
+	s.docs, err = loadDocs(files)
+	return s, err
+}
+
+// data is what the template reads.
+type data struct {
+	CSP           string
+	Repo          string
+	ParityRepo    string
+	Module        string
+	Year          int
+	Bench         []BenchRow
+	BenchMax      float64
+	Threats       []Threat
+	Tour          []Tour
+	HeroCode      string
+	InstallCode   string
+	BootCode      string
+	DemoCode      string
+	CSPHeaders    string
+	ParityRun     string
+	ParityInstall string
+}
+
+func pageData() data {
+	max := 0.0
+	for _, r := range bench {
+		max = maxf(max, maxf(r.Ours, r.Theirs))
+	}
+	return data{
+		CSP: csp, Repo: RepoURL, ParityRepo: ParityRepoURL, Module: modulePath(), Year: time.Now().Year(),
+		Bench: bench, BenchMax: max, Threats: threats, Tour: tour,
+		HeroCode: heroCode, InstallCode: installCode(), BootCode: bootCode, DemoCode: demoCode,
+		CSPHeaders: cspHeaders, ParityRun: parityRun, ParityInstall: parityInstall(),
+	}
+}
+
+func maxf(a, b float64) float64 {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func (s *site) render() ([]byte, error) {
+	var buf bytes.Buffer
+	err := s.tmpl.Execute(&buf, pageData())
+	return buf.Bytes(), err
+}
+
+func handler(dev bool) (http.Handler, error) {
+	s, err := load()
+	if err != nil {
+		return nil, err
+	}
+	page, err := s.render()
+	if err != nil {
+		return nil, err
+	}
+
+	mux := http.NewServeMux()
+	assets := http.StripPrefix("/static/", http.FileServerFS(s.static))
+	mux.Handle("GET /static/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if dev {
+			w.Header().Set("Cache-Control", "no-store")
+			http.StripPrefix("/static/", http.FileServerFS(must(fs.Sub(files, "static")))).ServeHTTP(w, r)
+			return
+		}
+		if r.URL.Query().Get("v") != "" {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "public, max-age=3600")
+		}
+		assets.ServeHTTP(w, r)
+	}))
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		page := page
+		if dev {
+			s2, err := load()
+			if err == nil {
+				page, err = s2.render()
+			}
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		_, _ = w.Write(page)
+	})
+	// The docs: /docs/ is the first page, /docs/<page>/ a page.
+	current := func() (*site, error) {
+		if dev {
+			return load()
+		}
+		return s, nil
+	}
+	mux.HandleFunc("GET /docs/{$}", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/docs/"+s.docs.Pages[0].Slug+"/", http.StatusFound)
+	})
+	mux.HandleFunc("GET /docs/{page}", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/docs/"+r.PathValue("page")+"/", http.StatusMovedPermanently)
+	})
+	mux.HandleFunc("GET /docs/{page}/{$}", func(w http.ResponseWriter, r *http.Request) {
+		cur, err := current()
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if cur.docs.bySlug[r.PathValue("page")] == nil {
+			http.NotFound(w, r)
+			return
+		}
+		page, err := cur.renderDoc(cur.docs, r.PathValue("page"))
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		_, _ = w.Write(page)
+	})
+	mux.HandleFunc("GET /llms-full.txt", func(w http.ResponseWriter, r *http.Request) {
+		cur, err := current()
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		_, _ = w.Write(cur.docs.llmsFull())
+	})
+	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/static/brand/icon.svg", http.StatusMovedPermanently)
+	})
+	return headers(mux), nil
+}
+
+// headers adds the security headers to every answer.
+func headers(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", csp+"; frame-ancestors 'none'")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		h.Set("X-Frame-Options", "DENY")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// export writes index.html, the docs, llms-full.txt and the static files to
+// out, for any static host.
+func export(out string) error {
+	s, err := load()
+	if err != nil {
+		return err
+	}
+	page, err := s.render()
+	if err != nil {
+		return err
+	}
+	if out == "" || out == "." || out == "/" {
+		return errors.New("export: give a folder of its own with -out")
+	}
+	if err := os.MkdirAll(out, 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(out, "index.html"), page, 0o644); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Join(out, "docs"), 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(out, "docs", "index.html"), docsRedirect(s.docs.Pages[0].Slug), 0o644); err != nil {
+		return err
+	}
+	for _, p := range s.docs.Pages {
+		html, err := s.renderDoc(s.docs, p.Slug)
+		if err != nil {
+			return err
+		}
+		dir := filepath.Join(out, "docs", p.Slug)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, "index.html"), html, 0o644); err != nil {
+			return err
+		}
+	}
+	if err := os.WriteFile(filepath.Join(out, "llms-full.txt"), s.docs.llmsFull(), 0o644); err != nil {
+		return err
+	}
+	// Static hosts that read _headers (Cloudflare Pages, Netlify) send the
+	// same security headers as this server; versioned assets are cached
+	// for a year.
+	hdrs := "/*\n" +
+		"  Content-Security-Policy: " + csp + "; frame-ancestors 'none'\n" +
+		"  X-Content-Type-Options: nosniff\n" +
+		"  Referrer-Policy: strict-origin-when-cross-origin\n" +
+		"  X-Frame-Options: DENY\n" +
+		"/static/*\n" +
+		"  Cache-Control: public, max-age=31536000, immutable\n"
+	if err := os.WriteFile(filepath.Join(out, "_headers"), []byte(hdrs), 0o644); err != nil {
+		return err
+	}
+	return fs.WalkDir(s.static, ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		dst := filepath.Join(out, "static", filepath.FromSlash(p))
+		if d.IsDir() {
+			return os.MkdirAll(dst, 0o755)
+		}
+		b, err := fs.ReadFile(s.static, path.Clean(p))
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(dst, b, 0o644)
+	})
+}
+
+func must[T any](v T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return v
+}

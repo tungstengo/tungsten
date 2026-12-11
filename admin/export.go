@@ -1,0 +1,368 @@
+package admin
+
+import (
+	"encoding/csv"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"go.laravel.com/date"
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
+)
+
+// exportLimit caps one CSV download; past it the file says so on its last
+// line instead of silently stopping. The download is streamed, so the cap
+// is about the time it takes, not the server's memory.
+const exportLimit = 1_000_000
+
+const exportChunk = 1000
+
+// export sends the rows the list would show, every page of them, as CSV:
+// same search, filters, sort and parent, and the table's columns in order
+// (?columns= narrows them to the ones the user has visible). Relation
+// columns hold the related record's label, badges their mapped text.
+func (p *Panel) export(r *web.Request) *web.Response {
+	res, ok := p.bySlug[r.PathValue("resource")]
+	if !ok {
+		return web.Abort(http.StatusNotFound)
+	}
+	q, resp := p.listQueryOf(r, res)
+	if resp != nil {
+		return resp
+	}
+	if err := res.permits(r, res, OpExport); err != nil {
+		return web.Fail(err)
+	}
+
+	table := exportColumns(tableFor(r, res), r.URL.Query().Get("columns"))
+	meta := metaFor(r, res)
+	// The rows' ids in the list's order, read once; then the rows by id in
+	// chunks, each written out as it comes, so neither the server's memory
+	// nor a deep OFFSET grows with the table.
+	ids, err := res.sortedIDs(r, res, q, table, meta, exportLimit+1)
+	if err != nil {
+		return failRecord(errors.Join(errors.New("admin: export"), err))
+	}
+
+	// A Repeater column is written with its form's sub-field order...
+	subs := map[string][]field.Field{}
+	for _, f := range formOf(res) {
+		if f.Spec().Type == repeaterType {
+			subs[f.Spec().Name] = f.Children()
+		}
+	}
+	names := columnNames(table)
+	translated := translatableNames(formOf(res))
+	// Times are written in the zone the list shows them in: the browser's,
+	// which the export link names, or else the app's.
+	zone := exportZone(r)
+	// rows sends every row, in chunks, to write; flush after each chunk.
+	rows := func(write func(cells []string, row map[string]any) error, flush func() error) error {
+		for start := 0; start < len(ids) && start < exportLimit; start += exportChunk {
+			chunk := ids[start:min(start+exportChunk, len(ids), exportLimit)]
+			rows, err := res.rowsByID(r, res, chunk, names)
+			if err != nil {
+				return err
+			}
+			labels, err := p.relationLabels(r, res, table, rows)
+			if err != nil {
+				return err
+			}
+			for _, row := range rows {
+				for _, c := range table {
+					if c.Type == "date" {
+						row[c.Name] = localTime(row[c.Name], zone)
+					}
+				}
+				for _, name := range translated {
+					if v, ok := row[name]; ok && deref(v) != nil {
+						row[name] = Translation(v, p.defaultLocale())
+					}
+				}
+				if err := write(exportRow(table, row, labels, subs), row); err != nil {
+					return err
+				}
+			}
+			if err := flush(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	header := make([]string, len(table))
+	for i, c := range table {
+		header[i] = c.Label
+	}
+	tooMany := fmt.Sprintf("… more than %d rows; narrow the list to export the rest", exportLimit)
+	base := fmt.Sprintf("%s-%s", res.Meta().Slug, time.Now().Format("2006-01-02"))
+
+	if r.URL.Query().Get("format") == "xlsx" {
+		return web.StreamDownload(base+".xlsx", func(out io.Writer) error {
+			x, err := newXLSX(out, res.Meta().Label)
+			if err != nil {
+				return err
+			}
+			head := make([]xlsxCell, len(header))
+			for i, h := range header {
+				head[i] = xlsxCell{Text: h, Style: xlsxHeader}
+			}
+			if err := x.Write(head); err != nil {
+				return err
+			}
+			err = rows(func(cells []string, row map[string]any) error {
+				return x.Write(xlsxCells(table, cells, row))
+			}, x.Flush)
+			if err != nil {
+				return err
+			}
+			if len(ids) > exportLimit {
+				if err := x.Write([]xlsxCell{{Text: tooMany}}); err != nil {
+					return err
+				}
+			}
+			return x.Close()
+		}).WithHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").WithHeader("Cache-Control", "no-store")
+	}
+
+	return web.StreamDownload(base+".csv", func(out io.Writer) error {
+		if _, err := io.WriteString(out, bom); err != nil { // so Excel reads the file as UTF-8 (ş, ğ, İ...)
+			return err
+		}
+		w := csv.NewWriter(out)
+		if err := w.Write(header); err != nil {
+			return err
+		}
+		err := rows(func(cells []string, _ map[string]any) error {
+			for i := range cells {
+				cells[i] = csvSafe(cells[i])
+			}
+			return w.Write(cells)
+		}, func() error { w.Flush(); return w.Error() })
+		if err != nil {
+			return err
+		}
+		if len(ids) > exportLimit {
+			_ = w.Write([]string{tooMany})
+		}
+		w.Flush()
+		return w.Error()
+	}).WithHeader("Cache-Control", "no-store")
+}
+
+// xlsxCells types a row for Excel: numbers and amounts as numbers it can
+// add up, dates as dates, the rest as the CSV's text.
+func xlsxCells(table []column.Spec, text []string, row map[string]any) []xlsxCell {
+	out := make([]xlsxCell, len(table))
+	for i, c := range table {
+		out[i] = xlsxCell{Text: text[i]}
+		v := deref(row[c.Name])
+		if v == nil {
+			continue
+		}
+		switch c.Type {
+		case "number":
+			if n, err := strconv.ParseFloat(fmt.Sprint(v), 64); err == nil && !math.IsInf(n, 0) && !math.IsNaN(n) {
+				out[i].Number = &n
+			}
+		case "money":
+			if n, err := strconv.ParseInt(fmt.Sprint(v), 10, 64); err == nil {
+				amount := float64(n) / math.Pow10(column.MinorDigits(c.Currency))
+				out[i] = xlsxCell{Number: &amount, Style: xlsxMoney}
+			}
+		case "date":
+			if t, ok := v.(time.Time); ok {
+				serial := excelDate(t)
+				style := xlsxDateTime
+				if serial == math.Trunc(serial) {
+					style = xlsxDate
+				}
+				out[i] = xlsxCell{Number: &serial, Style: style}
+			}
+		}
+	}
+	return out
+}
+
+// exportColumns drops image columns (a path is no use in a spreadsheet)
+// and, when the request names columns, the ones it leaves out.
+func exportColumns(table []column.Spec, only string) []column.Spec {
+	var names []string
+	if only != "" {
+		names = strings.Split(only, ",")
+	}
+	var out []column.Spec
+	for _, c := range table {
+		if c.Type == "image" || (names != nil && !slices.Contains(names, c.Name)) {
+			continue
+		}
+		if c.Label == "" {
+			c.Label = column.Humanize(c.Name)
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+func exportRow(table []column.Spec, row map[string]any, labels map[string]map[string]string, subs map[string][]field.Field) []string {
+	out := make([]string, len(table))
+	for i, c := range table {
+		v := row[c.Name]
+		var s string
+		switch {
+		case v == nil:
+		case c.Type == "relation":
+			s = labels[c.Name][fmt.Sprint(v)]
+			if s == "" {
+				s = fmt.Sprint(v)
+			}
+		case c.Type == manyType:
+			var names []string
+			for _, id := range v.([]string) {
+				names = append(names, labels[c.Name][id])
+			}
+			s = strings.Join(names, ", ")
+		case c.Type == mediaType:
+			s = mediaNames(v)
+		case c.Type == "money":
+			s = amountText(v, column.MinorDigits(c.Currency))
+		case c.Type == "tags":
+			s = strings.Join(tagValues(v, c.Map), ", ")
+		case c.Type == "key_value":
+			s = keyValueText(v)
+		case c.Type == repeaterType:
+			s = repeaterText(subs[c.Name], v)
+		case c.Type == "rich_text":
+			s = plainOf(fmt.Sprint(deref(v)))
+		case c.Type == "badge" && c.Map != nil:
+			s = c.Map[fmt.Sprint(v)]
+			if s == "" {
+				s = fmt.Sprint(v)
+			}
+		default:
+			if t, ok := v.(time.Time); ok {
+				s = t.Format("2006-01-02 15:04")
+				if dateOnly(t) {
+					s = t.Format("2006-01-02")
+				}
+			} else {
+				s = fmt.Sprint(v)
+			}
+		}
+		out[i] = s
+	}
+	return out
+}
+
+// csvSafe stops a spreadsheet from running a cell as a formula: a value a
+// user typed like "=HYPERLINK(...)" is kept as text.
+func csvSafe(s string) string {
+	// A number such as -5 or +3.2 stays a number; anything else a
+	// spreadsheet would read as a formula, even after leading spaces, does not...
+	if _, err := strconv.ParseFloat(s, 64); err == nil {
+		return s
+	}
+	if t := strings.TrimLeft(s, " "); t != "" && strings.ContainsRune("=+-@\t\r", rune(t[0])) {
+		return "'" + s
+	}
+	return s
+}
+
+// bom marks the CSV as UTF-8 for spreadsheet apps.
+const bom = "\xEF\xBB\xBF"
+
+// keyValueText writes a KeyValue column as "Monday: 09–18; Tuesday: 09–18".
+func keyValueText(v any) string {
+	raw := fmt.Sprint(deref(v))
+	var pairs keyValueList
+	if err := json.Unmarshal([]byte(raw), &pairs); err != nil {
+		return raw
+	}
+	parts := make([]string, len(pairs))
+	for i, p := range pairs {
+		parts[i] = p.Key + ": " + p.Value
+	}
+	return strings.Join(parts, "; ")
+}
+
+// amountText writes minor units as an amount a spreadsheet reads: 1250 as
+// "12.50", the currency left to the column's header.
+func amountText(v any, digits int) string {
+	n, err := strconv.ParseInt(fmt.Sprint(deref(v)), 10, 64)
+	if err != nil {
+		return fmt.Sprint(deref(v))
+	}
+	sign := ""
+	if n < 0 {
+		sign, n = "-", -n
+	}
+	text := strconv.FormatInt(n, 10)
+	if digits == 0 {
+		return sign + text
+	}
+	if len(text) <= digits {
+		text = strings.Repeat("0", digits-len(text)+1) + text
+	}
+	return sign + text[:len(text)-digits] + "." + text[len(text)-digits:]
+}
+
+// tagValues reads a Tags column: "a, b" or a CheckboxList's JSON array,
+// each value through the column's Map when it has one.
+func tagValues(v any, labels map[string]string) []string {
+	raw := strings.TrimSpace(fmt.Sprint(deref(v)))
+	var list []string
+	if !strings.HasPrefix(raw, "[") || json.Unmarshal([]byte(raw), &list) != nil {
+		list = nil
+		for _, part := range strings.Split(raw, ",") {
+			if part = strings.TrimSpace(part); part != "" {
+				list = append(list, part)
+			}
+		}
+	}
+	for i, item := range list {
+		if label, ok := labels[item]; ok {
+			list[i] = label
+		}
+	}
+	return list
+}
+
+// exportZone is the time zone an export writes times in: the tz the
+// browser sent ("Europe/Istanbul"), or the app's.
+func exportZone(r *web.Request) *time.Location {
+	if name := r.URL.Query().Get("tz"); name != "" && len(name) < 64 && !strings.Contains(name, "..") {
+		if loc, err := time.LoadLocation(name); err == nil {
+			return loc
+		}
+	}
+	return date.Now(r).Location()
+}
+
+// dateOnly reports whether t is a date without a time: a DATE column's
+// value, read as midnight UTC. It stays that day in every zone.
+func dateOnly(t time.Time) bool {
+	u := t.UTC()
+	return u.Hour() == 0 && u.Minute() == 0 && u.Second() == 0 && u.Nanosecond() == 0
+}
+
+// localTime is a date column's value in zone, a date without a time as it
+// is.
+func localTime(v any, zone *time.Location) any {
+	switch t := deref(v).(type) {
+	case time.Time:
+		if dateOnly(t) {
+			return t.UTC()
+		}
+		return t.In(zone)
+	}
+	return v
+}

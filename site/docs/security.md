@@ -1,0 +1,48 @@
+# Security
+
+The panel aims to be safe without configuration: each protection below is on by default and covered by tests. What you write, `CanAccess`, `Query` and `Can`, decides who may do what; the panel makes sure nothing gets around it.
+
+## Defaults
+
+| Threat | What the panel does |
+| --- | --- |
+| Anyone opening `/admin` | Closed until `CanAccess` allows; without it every request is denied |
+| Password guessing | 5 failed sign-ins per email and address a minute; optional two-factor codes, limited too |
+| Signing in around two-factor | A user with two-factor on gives a code in every session before the panel opens, however the session started: the panel's sign-in, your app's own login, a remember-me cookie |
+| A session left open | Turning two-factor off, new recovery codes, and changing the profile's email or password ask for the password |
+| Password reset abuse | The same answer whether or not an account exists, rate limits on requests and on wrong links, signed single-use links valid for an hour, every session ended after a reset |
+| Cross-site scripting | Rich text cleaned on the server, Markdown escaped, and a Content-Security-Policy with a per-request nonce: no `unsafe-inline`, no `unsafe-eval`, no frames |
+| Clickjacking, sniffing | `frame-ancestors 'self'`, `X-Frame-Options`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` |
+| Records in caches | `Cache-Control: no-store` on every API answer and the panel's page |
+| Cross-site requests | A CSRF token on every write |
+| Reaching records one may not | `Query` and `Can` on every read and write; `Can` on an update sees the record before and after the change |
+| Writing hidden columns | Only form fields are written; only declared filters filter, only sortable columns sort |
+| Malicious uploads | Type read from the bytes against a list of allowed kinds; HTML, SVG, XML, scripts and unknown binaries refused; random names; media uploads signed to their user and field |
+| Spreadsheet formulas | Exported CSV cells starting with `=`, `+`, `-` or `@` are escaped |
+
+## Two-factor sign-in
+
+```go
+c.TwoFactor = admin.TwoFactor[models.User]()
+```
+
+Users turn it on from their Security page with any authenticator app and get recovery codes. Secrets are stored encrypted with your app's key; recovery codes only as HMACs keyed with it and bound to their user, so a leaked table cannot be searched offline. Wrong codes are limited to 5 a minute and 30 a day at sign-in, and 5 a minute while turning it on; each code and recovery code works once.
+
+## Password reset
+
+```go
+c.PasswordReset = admin.PasswordReset[models.User]()
+```
+
+Adds "Forgot password?" to the sign-in page. The user model needs a `MailAddress()` method, and your app's mailer sends the link.
+
+## Writing safe rules
+
+- **Write `Can` as an allow list** that ends in a refusal, so an operation added later is denied until you decide.
+- **Use `VisibleTo`** for a column or field some users may not see, rather than leaving it out of one screen: it covers the list, the record, the form, exports, search, filters and the activity log at once.
+- **Narrow your own code.** Widgets, pages and action handlers run your queries: check the user and, under tenancy, the tenant.
+- **Keep `Scripts` your own.** Scripts in `Config.Scripts` run with the signed-in user's rights.
+
+## Reporting a vulnerability
+
+Please report it privately, through **Report a vulnerability** on the repository's [Security tab]({{repo}}/security), not in a public issue. The repository's `SECURITY.md` lists how each default is tested.

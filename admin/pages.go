@@ -1,0 +1,295 @@
+package admin
+
+import (
+	"fmt"
+	"log/slog"
+	"net/http"
+	"regexp"
+	"slices"
+	"sync"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin/action"
+	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/page"
+	"github.com/tungstengo/tungsten/admin/widget"
+)
+
+var pageSlug = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+
+// pageModel stands in for a model behind a page's form, as settingsModel
+// does for settings.
+type pageModel struct{}
+
+// Column and field types a page cannot show or take: they need a
+// resource's table, storage disk or options endpoint.
+var (
+	pageColumnRefused = []string{"relation", "belongs_to_many", "image", "section"}
+	pageFieldRefused  = []string{"belongs_to", manyType, "file", "tab", "step"}
+)
+
+// checkPages finds broken pages at startup: a bad or repeated slug, an
+// empty table, a form without a name, a function or allowed fields.
+func (p *Panel) checkPages() error {
+	seen := map[string]bool{}
+	for _, pg := range p.cfg.Pages {
+		slug := pg.Spec().Slug
+		if !pageSlug.MatchString(slug) {
+			return fmt.Errorf("admin: page slug %q must be lowercase letters, digits and dashes", slug)
+		}
+		if seen[slug] {
+			return fmt.Errorf("admin: two pages use the slug %q", slug)
+		}
+		seen[slug] = true
+		if pg.Spec().Label == "" {
+			return fmt.Errorf("admin: page %q has no label", slug)
+		}
+		forms := map[string]bool{}
+		for i, b := range pg.Content() {
+			if err := checkBlock(slug, i, b, forms); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func checkBlock(slug string, i int, b page.Block, forms map[string]bool) error {
+	s := b.Spec()
+	switch s.Type {
+	case "widgets":
+		if len(b.WidgetList()) == 0 {
+			return fmt.Errorf("admin: page %q, block %d: Widgets has no widgets", slug, i+1)
+		}
+	case "table":
+		if len(b.ColumnList()) == 0 {
+			return fmt.Errorf("admin: page %q, table %q has no Columns", slug, s.Label)
+		}
+		for _, c := range b.ColumnList() {
+			if t := c.Spec().Type; slices.Contains(pageColumnRefused, t) {
+				return fmt.Errorf("admin: page %q, table %q: a %s column needs a resource and cannot go on a page", slug, s.Label, t)
+			}
+		}
+	case "form":
+		if s.Name == "" {
+			return fmt.Errorf("admin: page %q, form %q has no name", slug, s.Label)
+		}
+		if forms[s.Name] {
+			return fmt.Errorf("admin: page %q has two forms named %q", slug, s.Name)
+		}
+		forms[s.Name] = true
+		if b.Handler() == nil {
+			return fmt.Errorf("admin: page %q, form %q has no function", slug, s.Name)
+		}
+		names := map[string]bool{}
+		for _, f := range b.FieldList() {
+			fs := f.Spec()
+			if slices.Contains(pageFieldRefused, fs.Type) {
+				return fmt.Errorf("admin: page %q, form %q: a %s field cannot go on a page form", slug, s.Name, fs.Type)
+			}
+			if fs.Rules.Unique != "" {
+				return fmt.Errorf("admin: page %q, form %q: field %s cannot be Unique", slug, s.Name, fs.Name)
+			}
+			if !f.IsInput() {
+				continue
+			}
+			if fs.Name == "" || names[fs.Name] {
+				return fmt.Errorf("admin: page %q, form %q: every field needs its own name (%q)", slug, s.Name, fs.Name)
+			}
+			names[fs.Name] = true
+			if fs.Type == repeaterType {
+				if err := checkRepeater("page "+slug, f); err != nil {
+					return err
+				}
+			}
+		}
+	case "markdown":
+	default:
+		return fmt.Errorf("admin: page %q, block %d has no type; build it with page.Widgets, Markdown, Table or Form", slug, i+1)
+	}
+	return nil
+}
+
+// pagesFor lists the pages the request's user may open, in menu order.
+func (p *Panel) pagesFor(r *web.Request) []page.Spec {
+	out := []page.Spec{}
+	for _, pg := range p.cfg.Pages {
+		if p.pageAllowed(r, pg) == nil {
+			out = append(out, pg.Spec())
+		}
+	}
+	return out
+}
+
+func (p *Panel) pageOf(r *web.Request) (page.Page, *web.Response) {
+	i := slices.IndexFunc(p.cfg.Pages, func(pg page.Page) bool { return pg.Spec().Slug == r.PathValue("page") })
+	if i < 0 {
+		return page.Page{}, web.Abort(http.StatusNotFound)
+	}
+	pg := p.cfg.Pages[i]
+	if err := p.pageAllowed(r, pg); err != nil {
+		return page.Page{}, web.Fail(err)
+	}
+	return pg, nil
+}
+
+// pageAllowed runs the page's Can; with a role matrix, a page without one is
+// the super role's, as nothing outside the matrix is given to other roles.
+func (p *Panel) pageAllowed(r *web.Request, pg page.Page) error {
+	if !pg.Guarded() && p.cfg.Roles != nil {
+		return superOnly(r)
+	}
+	return pg.Allowed(r)
+}
+
+type blockData struct {
+	page.BlockSpec
+	Widgets []widgetData     `json:"widgets,omitempty"`
+	Text    string           `json:"text,omitempty"`
+	Columns []column.Spec    `json:"columns,omitempty"`
+	Rows    []map[string]any `json:"rows,omitempty"`
+	Form    []field.Spec     `json:"form,omitempty"`
+	Values  map[string]any   `json:"values,omitempty"`
+	// Failed hides one broken block instead of failing the page.
+	Failed bool `json:"failed,omitempty"`
+}
+
+// showPage answers GET {path}/api/pages/{page}: the page and each block
+// with its data. A block whose function fails is logged and shown as
+// failed; the rest of the page still loads.
+func (p *Panel) showPage(r *web.Request) *web.Response {
+	pg, resp := p.pageOf(r)
+	if resp != nil {
+		return resp
+	}
+	blocks := make([]blockData, 0, len(pg.Content()))
+	for _, b := range pg.Content() {
+		d, err := blockOf(r, b)
+		if err != nil {
+			slog.ErrorContext(r, "admin: page block failed", "page", pg.Spec().Slug, "block", b.Spec().Label, "error", err)
+			d = blockData{BlockSpec: b.Spec(), Failed: true}
+		}
+		blocks = append(blocks, d)
+	}
+	return web.JSON(map[string]any{"page": pg.Spec(), "blocks": blocks})
+}
+
+func blockOf(r *web.Request, b page.Block) (blockData, error) {
+	d := blockData{BlockSpec: b.Spec()}
+	switch d.Type {
+	case "widgets":
+		d.Widgets = widgetsData(r, b.WidgetList())
+	case "markdown":
+		text, err := b.Text(r)
+		if err != nil {
+			return d, err
+		}
+		d.Text = text
+	case "table":
+		rows, err := b.Rows(r)
+		if err != nil {
+			return d, err
+		}
+		for _, c := range b.ColumnList() {
+			if s := c.Spec(); columnVisible(r, s) {
+				d.Columns = append(d.Columns, s)
+			}
+		}
+		// Only the visible columns' values reach the browser.
+		d.Rows = make([]map[string]any, len(rows))
+		for i, row := range rows {
+			kept := make(map[string]any, len(d.Columns))
+			for _, c := range d.Columns {
+				kept[c.Name] = row[c.Name]
+			}
+			d.Rows[i] = kept
+		}
+	case "form":
+		fields := visibleFields(r, b.FieldList())
+		d.Form = fieldSpecs(fields)
+		d.Values = map[string]any{}
+		for _, f := range fields {
+			if s := f.Spec(); f.IsInput() && s.Default != nil {
+				d.Values[s.Name] = s.Default
+			}
+		}
+	}
+	return d, nil
+}
+
+// runPageForm answers POST {path}/api/pages/{page}/forms/{form}: the
+// values go through the fields' rules, then the form's function runs.
+func (p *Panel) runPageForm(r *web.Request) *web.Response {
+	pg, resp := p.pageOf(r)
+	if resp != nil {
+		return resp
+	}
+	i := slices.IndexFunc(pg.Content(), func(b page.Block) bool {
+		return b.Spec().Type == "form" && b.Spec().Name == r.PathValue("form")
+	})
+	if i < 0 {
+		return web.Abort(http.StatusNotFound)
+	}
+	b := pg.Content()[i]
+	body, resp := readBody(r)
+	if resp != nil {
+		return resp
+	}
+	res := formOnly[pageModel]{slug: "page " + pg.Spec().Slug}
+	values, errs, err := p.formInput(r, res, visibleFields(r, b.FieldList()), body, "")
+	if err != nil {
+		return web.Fail(err)
+	}
+	if len(errs) > 0 {
+		return invalid(errs)
+	}
+	result, err := b.Handler()(r, action.Input{Values: values})
+	if err != nil {
+		return web.Fail(err)
+	}
+	return web.JSON(map[string]any{"message": result.Message})
+}
+
+// widgetsData runs each widget; a failing one is logged and marked failed.
+func widgetsData(r *web.Request, widgets []widget.Widget) []widgetData {
+	// The widgets run side by side: the dashboard waits for the slowest,
+	// not for all of them in turn.
+	var shown []widget.Widget
+	for _, w := range widgets {
+		if v := w.Spec().Visible; v == nil || v(r) {
+			shown = append(shown, w)
+		}
+	}
+	out := make([]widgetData, len(shown))
+	var wg sync.WaitGroup
+	for i, w := range shown {
+		wg.Go(func() {
+			data, err := widgetValue(r, i, w)
+			if err != nil {
+				slog.ErrorContext(r, "admin: widget failed", "widget", w.Spec().Label, "error", err)
+				out[i] = widgetData{Spec: w.Spec(), Failed: true}
+				return
+			}
+			out[i] = widgetData{Spec: w.Spec(), Data: data}
+		})
+	}
+	wg.Wait()
+	return out
+}
+
+// widgetValue runs a widget, or takes its kept value when it has CacheFor:
+// per user and tenant, since a widget may count only what they see.
+func widgetValue(r *web.Request, i int, w widget.Widget) (any, error) {
+	ttl := w.Spec().Cache
+	if ttl <= 0 {
+		return w.Data(r)
+	}
+	tenant := ""
+	if t, ok := CurrentTenant(r); ok {
+		tenant = fmt.Sprint(t.ID)
+	}
+	return rememberedFor(r, ttl, false, "widget", w.Spec().Label, fmt.Sprint(i), []any{auth.ID(r), tenant}, func() (any, error) { return w.Data(r) })
+}

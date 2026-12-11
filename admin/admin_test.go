@@ -1,0 +1,306 @@
+package admin_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/url"
+	"testing"
+	"time"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/auth"
+	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
+	"go.laravel.com/schema"
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin"
+	"github.com/tungstengo/tungsten/admin/action"
+	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/filter"
+)
+
+type Company struct {
+	ID           int64      `json:"id"`
+	CategoryID   *int64     `json:"category_id"`
+	Name         string     `json:"name"`
+	City         string     `json:"city"`
+	ContactEmail *string    `json:"contact_email"`
+	Password     string     `json:"-" db:"owner_password"`
+	Secret       string     `json:"-" db:"api_token"`
+	Published    bool       `json:"published"`
+	FoundedOn    *time.Time `json:"founded_on"`
+	Logo         *string    `json:"logo"`
+	Brochure     *string    `json:"brochure"`
+	Tags         *string    `json:"tags"`
+	Slug         *string    `json:"slug"`
+	Color        *string    `json:"color"`
+	Tier         *string    `json:"tier"`
+	Notes        *string    `json:"notes"`
+	DeletedAt    *time.Time `json:"deleted_at"`
+	CreatedAt    time.Time  `json:"created_at"`
+	UpdatedAt    time.Time  `json:"updated_at"`
+}
+
+type Category struct {
+	ID        int64     `json:"id"`
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// Categories has no Form, so the panel treats it as read-only.
+type Categories struct{ admin.Base[Category] }
+
+func (Categories) Meta() admin.Meta { return admin.Meta{Slug: "categories"} }
+
+func (Categories) Table() []column.Column { return []column.Column{column.Text("name")} }
+
+func (Categories) Relations() []admin.Relation {
+	return []admin.Relation{admin.HasMany("companies", "category_id")}
+}
+
+func (Companies) Form() []field.Field {
+	return []field.Field{
+		field.Text("name").Required().Max(40).Unique("companies", "name"),
+		field.Select("city").Options([]string{"Ankara", "İzmir", "Bursa"}).Required(),
+		field.Email("contact_email"),
+		field.BelongsTo("category_id", "categories"),
+		field.Password("owner_password"),
+		field.Toggle("published"),
+		field.Date("founded_on"),
+		field.File("logo").Image(),
+		field.File("brochure").MaxKB(1),
+		field.Section("Details"),
+		field.Tags("tags").Half(),
+		field.Slug("slug", "name").Half(),
+		field.Color("color"),
+		field.Radio("tier").Options([]string{"free", "pro"}),
+		field.Markdown("notes"),
+	}
+}
+
+type Companies struct{ admin.Base[Company] }
+
+func (Companies) Meta() admin.Meta {
+	return admin.Meta{Slug: "companies", Label: "Companies", Icon: "building", DefaultSort: "name"}
+}
+
+func (Companies) Table() []column.Column {
+	return []column.Column{
+		column.Text("name").Sortable().Searchable(),
+		column.Text("city").Sortable(),
+		column.Badge("published").Map(map[any]string{true: "Live", false: "Draft"}),
+		column.BelongsTo("category_id", "categories"),
+		column.Image("logo"),
+	}
+}
+
+func (Companies) Actions() []action.Action {
+	return []action.Action{
+		action.Bulk("publish", "Publish").Confirm().AlsoRow().Handle(func(r *web.Request, in action.Input) (action.Result, error) {
+			n, err := model.Query[Company]().WhereIn("id", in.IDs).Update(r, db.Values{"published": true})
+			return action.Message("%d published", n), err
+		}),
+		action.Row("fail", "Always fails").Handle(func(*web.Request, action.Input) (action.Result, error) {
+			return action.Result{}, errors.New("boom")
+		}),
+	}
+}
+
+func (Companies) Filters() []filter.Filter {
+	return []filter.Filter{
+		filter.Select("city").Options([]string{"Ankara", "İzmir", "Bursa"}),
+		filter.Boolean("published").Labels("Live", "Draft"),
+		filter.BelongsTo("category_id", "categories"),
+		filter.DateRange("created_at"),
+	}
+}
+
+func createCompanies(ctx context.Context) error {
+	err := schema.Create(ctx, "categories", func(table *schema.Blueprint) {
+		table.ID()
+		table.String("name")
+		table.Timestamps()
+	})
+	if err != nil {
+		return err
+	}
+	return schema.Create(ctx, "companies", func(table *schema.Blueprint) {
+		table.ID()
+		table.ForeignID("category_id").Nullable()
+		table.String("name")
+		table.String("city")
+		table.String("contact_email").Nullable()
+		table.String("owner_password")
+		table.String("api_token")
+		table.Boolean("published")
+		table.Date("founded_on").Nullable()
+		table.String("logo").Nullable()
+		table.String("brochure").Nullable()
+		table.String("tags").Nullable()
+		table.String("slug").Nullable()
+		table.String("color").Nullable()
+		table.String("tier").Nullable()
+		table.Text("notes").Nullable()
+		table.SoftDeletes()
+		table.Timestamps()
+	})
+}
+
+var allow = func(*web.Request) error { return nil }
+
+func newApp(t testing.TB, canAccess func(*web.Request) error, with ...laraveltest.Option) *laraveltest.Client {
+	t.Helper()
+
+	with = append([]laraveltest.Option{
+		laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL(), "ADMIN_BRAND": "Directory"}),
+		laraveltest.FakeDisk("public"),
+		laraveltest.RefreshDatabase,
+	}, with...)
+
+	return laraveltest.New(t, laravel.Options{
+		Drivers:    testDrivers,
+		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = canAccess
+			c.Resources = []admin.Resource{Companies{}, Categories{}}
+		})},
+	}, with...)
+}
+
+func seed(t *testing.T, client *laraveltest.Client, n int) {
+	t.Helper()
+	cities := []string{"Ankara", "İzmir", "Bursa"}
+	start := time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)
+	for i := range n {
+		c := Company{
+			Name:      fmt.Sprintf("Company %02d", i+1),
+			City:      cities[i%len(cities)],
+			Secret:    "tok_secret",
+			Published: i%2 == 0,
+			// Whole-minute steps: SQLite keeps timestamps as text, so rows
+			// created within one second can sort out of order...
+			CreatedAt: start.Add(time.Duration(i) * time.Minute),
+		}
+		if err := model.Create(client.Context(), &c); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestPanelIsLockedWithoutCanAccess(t *testing.T) {
+	client := newApp(t, nil)
+
+	// A guest is sent to sign in; the API answers 401...
+	client.Get("/admin").AssertRedirect("/admin/login?next=%2Fadmin")
+	client.GetJSON("/admin/api/schema").AssertUnauthorized()
+}
+
+func TestCanAccessDenies(t *testing.T) {
+	client := newApp(t, func(*web.Request) error { return auth.Allow(false) })
+
+	client.GetJSON("/admin/api/r/companies").AssertUnauthorized()
+}
+
+func TestShellPage(t *testing.T) {
+	client := newApp(t, allow)
+
+	client.Get("/admin").AssertOK().AssertSee(`data-brand="Directory"`).AssertSee("/admin/_assets/app.js?v=")
+	client.Get("/admin/r/companies?page=2").AssertOK()
+	client.Get("/admin/_assets/app.js").AssertOK()
+}
+
+func TestSchema(t *testing.T) {
+	client := newApp(t, allow)
+
+	client.GetJSON("/admin/api/schema").AssertOK().
+		AssertJSONPath("brand", "Directory").
+		AssertJSONPath("resources.0.slug", "companies").
+		AssertJSONPath("resources.0.searchable", true).
+		AssertJSONPath("resources.0.table.0.label", "Name").
+		AssertJSONPath("resources.0.table.2.map.true", "Live")
+}
+
+func TestListPaginatesAndSorts(t *testing.T) {
+	client := newApp(t, allow)
+	seed(t, client, 30)
+
+	client.GetJSON("/admin/api/r/companies").AssertOK().
+		AssertJSONCount("data", 25).
+		AssertJSONPath("total", 30).
+		AssertJSONPath("last_page", 2).
+		AssertJSONPath("sort", "name").
+		AssertJSONPath("data.0.name", "Company 01")
+
+	client.GetJSON("/admin/api/r/companies?page=2&per_page=10&sort=-name").AssertOK().
+		AssertJSONCount("data", 10).
+		AssertJSONPath("data.0.name", "Company 20")
+}
+
+func TestListOnlyReturnsTableColumns(t *testing.T) {
+	client := newApp(t, allow)
+	seed(t, client, 1)
+
+	client.GetJSON("/admin/api/r/companies").AssertOK().
+		AssertJSONPath("data.0", map[string]any{"id": 1, "name": "Company 01", "city": "Ankara", "published": true, "category_id": nil, "logo": nil})
+}
+
+func TestListSearch(t *testing.T) {
+	client := newApp(t, allow)
+	seed(t, client, 30)
+
+	client.GetJSON("/admin/api/r/companies?search=company%2012").AssertOK().
+		AssertJSONPath("total", 1).
+		AssertJSONPath("data.0.name", "Company 12")
+
+	// city is not searchable, so this finds nothing...
+	client.GetJSON("/admin/api/r/companies?search=Ankara").AssertOK().AssertJSONPath("total", 0)
+}
+
+func TestListSearchTakesWildcardsLiterally(t *testing.T) {
+	client := newApp(t, allow)
+	seed(t, client, 30)
+
+	// As LIKE wildcards, "_" would match the space in "Company 1x" and "%"
+	// anything; the user meant the characters themselves...
+	client.GetJSON("/admin/api/r/companies?search=company_1").AssertOK().AssertJSONPath("total", 0)
+	client.GetJSON("/admin/api/r/companies?search=company%25").AssertOK().AssertJSONPath("total", 0)
+	client.GetJSON("/admin/api/r/companies?search=y%200").AssertOK().AssertJSONPath("total", 9)
+}
+
+func TestListIgnoresUnsortableColumns(t *testing.T) {
+	client := newApp(t, allow)
+	seed(t, client, 3)
+
+	// published is not sortable and api_token is not a column; both fall back
+	// to the default sort instead of reaching SQL...
+	for _, sort := range []string{"published", "-api_token", "name;drop table companies"} {
+		client.GetJSON("/admin/api/r/companies?sort="+url.QueryEscape(sort)).AssertOK().AssertJSONPath("sort", "")
+	}
+}
+
+func TestDashboard(t *testing.T) {
+	client := newApp(t, allow)
+	seed(t, client, 7)
+
+	client.GetJSON("/admin/api/dashboard").AssertOK().
+		AssertJSONPath("resources.0.slug", "companies").
+		AssertJSONPath("resources.0.total", 7).
+		AssertJSONCount("resources.0.recent", 5).
+		// Newest first, whatever the resource's default sort...
+		AssertJSONPath("resources.0.recent.0.name", "Company 07").
+		AssertJSONPath("resources.0.recent.4.name", "Company 03").
+		AssertJSONPath("resources.1.total", 0)
+
+	newApp(t, nil).GetJSON("/admin/api/dashboard").AssertUnauthorized()
+}
+
+func TestUnknownResource(t *testing.T) {
+	client := newApp(t, allow)
+
+	client.GetJSON("/admin/api/r/nope").AssertNotFound()
+}

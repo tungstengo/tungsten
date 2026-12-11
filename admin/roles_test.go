@@ -1,0 +1,154 @@
+package admin_test
+
+import (
+	"encoding/json"
+	"slices"
+	"testing"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin"
+	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/page"
+	"github.com/tungstengo/tungsten/admin/widget"
+)
+
+// withRoles lets every signed-in user into the panel and leaves what they
+// may do to the matrix: admins are the super role, everyone else an editor
+// who starts with viewing and updating companies.
+func withRoles(c *admin.Config) {
+	c.CanAccess = func(r *web.Request) error { return auth.Allow(auth.User[User](r) != nil) }
+	c.ActivityLog = true
+	c.Roles = &admin.Roles{
+		Of: func(r *web.Request) string {
+			if auth.User[User](r).IsAdmin {
+				return "admin"
+			}
+			return "editor"
+		},
+		Super: "admin",
+		List:  []admin.Role{{Name: "editor", Label: "Editor", Grant: []string{"companies:view", "companies:update"}}},
+	}
+}
+
+func signIn(t *testing.T, client *laraveltest.Client, email string) {
+	t.Helper()
+	client.PostJSON("/admin/api/logout", nil)
+	client.PostJSON("/admin/api/login", map[string]any{"email": email, "password": "password"}).AssertOK()
+}
+
+type schemaCan struct {
+	Roles     bool `json:"roles"`
+	Resources []struct {
+		Slug string `json:"slug"`
+		Can  struct {
+			Create, Update, Delete bool
+		} `json:"can"`
+	} `json:"resources"`
+}
+
+func schemaOf(t *testing.T, client *laraveltest.Client) schemaCan {
+	t.Helper()
+	var s schemaCan
+	if err := json.Unmarshal([]byte(client.GetJSON("/admin/api/schema").AssertOK().Body), &s); err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func TestRoleMatrix(t *testing.T) {
+	client := newAuthApp(t, withRoles)
+	seed(t, client, 1)
+
+	// The editor's starting grants: companies, view and update only.
+	signIn(t, client, "user@example.com")
+	s := schemaOf(t, client)
+	if s.Roles || len(s.Resources) != 1 || s.Resources[0].Slug != "companies" || s.Resources[0].Can.Create || !s.Resources[0].Can.Update || s.Resources[0].Can.Delete {
+		t.Fatalf("editor schema = %+v", s)
+	}
+	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Acme", "city": "Rize"}).AssertForbidden()
+	client.GetJSON("/admin/api/r/categories").AssertForbidden()
+	client.GetJSON("/admin/api/roles").AssertForbidden()
+	client.PutJSON("/admin/api/roles", map[string]any{"editor": map[string]any{"companies": []any{"view", "create", "update", "delete"}}}).AssertForbidden()
+
+	// The super role sees and edits the matrix.
+	signIn(t, client, "admin@example.com")
+	if s := schemaOf(t, client); !s.Roles || len(s.Resources) != 2 {
+		t.Fatalf("super schema = %+v", s)
+	}
+	var m struct {
+		Roles []struct {
+			Name   string              `json:"name"`
+			Grants map[string][]string `json:"grants"`
+		} `json:"roles"`
+	}
+	if err := json.Unmarshal([]byte(client.GetJSON("/admin/api/roles").AssertOK().Body), &m); err != nil {
+		t.Fatal(err)
+	}
+	if g := m.Roles[0].Grants["companies"]; m.Roles[0].Name != "editor" || len(g) != 2 || !slices.Contains(g, "view") || !slices.Contains(g, "update") {
+		t.Fatalf("matrix = %+v", m)
+	}
+	client.PutJSON("/admin/api/roles", map[string]any{"ghost": map[string]any{}}).AssertUnprocessable()
+	client.PutJSON("/admin/api/roles", map[string]any{"editor": map[string]any{"nope": []any{"view"}}}).AssertUnprocessable()
+	client.PutJSON("/admin/api/roles", map[string]any{"editor": map[string]any{"companies": []any{"fly"}}}).AssertUnprocessable()
+	client.PutJSON("/admin/api/roles", map[string]any{"editor": map[string]any{
+		"companies":  []any{"view", "create"},
+		"categories": []any{"view"},
+	}}).AssertOK()
+	client.GetJSON("/admin/api/activity").AssertJSONPath("data.0.action", "roles")
+
+	// The change applies on the editor's next request.
+	signIn(t, client, "user@example.com")
+	s = schemaOf(t, client)
+	slugs := []string{}
+	for _, r := range s.Resources {
+		slugs = append(slugs, r.Slug)
+	}
+	if !slices.Equal(slugs, []string{"companies", "categories"}) || s.Resources[0].Can.Update || !s.Resources[0].Can.Create {
+		t.Fatalf("editor schema after the change = %+v", s)
+	}
+	client.PatchJSON("/admin/api/r/companies/1", map[string]any{"name": "Renamed"}).AssertForbidden()
+	// Nor may they read the edit form's values; the detail page is theirs.
+	client.GetJSON("/admin/api/r/companies/1").AssertForbidden()
+	client.GetJSON("/admin/api/view/companies/1").AssertOK()
+}
+
+func TestRoleOutsideTheMatrixMayDoNothing(t *testing.T) {
+	client := newAuthApp(t, withRoles, func(c *admin.Config) {
+		c.Roles.Of = func(*web.Request) string { return "intern" }
+	})
+	signIn(t, client, "user@example.com")
+	if s := schemaOf(t, client); len(s.Resources) != 0 {
+		t.Fatalf("an unknown role sees %+v", s.Resources)
+	}
+	client.GetJSON("/admin/api/r/companies").AssertForbidden()
+}
+
+// Outside the matrix's resources: the profile is every user's own; settings,
+// pages without Can and widgets meant for admins are the super role's.
+func TestRolesCoverThePanelsOwnPages(t *testing.T) {
+	client := newAuthApp(t, withRoles, func(c *admin.Config) {
+		c.Profile = admin.Profile[User]()
+		c.Settings = []field.Field{field.Toggle("maintenance")}
+		c.Pages = []page.Page{page.New("tools", "Tools").Blocks(page.Markdown("hi"))}
+		c.Widgets = []widget.Widget{
+			widget.CountStat("Companies", "companies"),
+			widget.CountStat("Users", "users").VisibleTo(func(r *web.Request) bool { return auth.User[User](r).IsAdmin }),
+		}
+	})
+	signIn(t, client, "user@example.com") // an editor
+	client.GetJSON("/admin/api/profile").AssertOK()
+	client.PatchJSON("/admin/api/profile", map[string]any{"name": "Can Editor"}).AssertOK()
+	client.GetJSON("/admin/api/settings").AssertForbidden()
+	client.PatchJSON("/admin/api/settings", map[string]any{"maintenance": true}).AssertForbidden()
+	client.GetJSON("/admin/api/pages/tools").AssertForbidden()
+	client.GetJSON("/admin/api/schema").AssertJSONPath("pages", []any{})
+	client.GetJSON("/admin/api/widgets").AssertJSONCount("widgets", 1).AssertJSONPath("widgets.0.label", "Companies")
+
+	signIn(t, client, "admin@example.com") // the super role
+	client.GetJSON("/admin/api/settings").AssertOK()
+	client.GetJSON("/admin/api/pages/tools").AssertOK()
+	client.GetJSON("/admin/api/widgets").AssertJSONCount("widgets", 2)
+}

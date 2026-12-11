@@ -1,0 +1,214 @@
+// Actions on list rows: the bar that appears when rows are selected, the
+// "⋯" menu at the end of each row, and the confirmation they share.
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Ellipsis, Pencil, Trash2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+
+import { ActionFormDialog } from './ActionForm';
+import { ApiError, runAction, type ActionSpec, type ResourceSchema, type Row } from './api';
+import { ConfirmDialog } from './ConfirmDialog';
+import { t } from './i18n';
+
+const builtinLabels: Record<string, () => string> = { delete: () => t.deleteSelected, restore: () => t.restore, force_delete: () => t.forceDelete };
+const labelOf = (a: ActionSpec) => a.label || builtinLabels[a.name]?.() || a.name;
+
+// useActionRunner runs an action, asking first when the action wants it, and
+// reports the result. It returns the function to start one and the dialog.
+export function useActionRunner(
+    path: string,
+    resource: ResourceSchema,
+    notify: (m: string) => void,
+    onDone: () => void,
+    onRan?: (action: ActionSpec) => void,
+) {
+    const queries = useQueryClient();
+    const [pending, setPending] = useState<{ action: ActionSpec; ids: Row['id'][] }>();
+
+    const [asking, setAsking] = useState<{ action: ActionSpec; ids: Row['id'][] }>();
+
+    const run = useMutation({
+        mutationFn: (p: { action: ActionSpec; ids: Row['id'][]; values?: Record<string, unknown> }) => runAction(path, resource.slug, p.action.name, p.ids, p.values),
+        onSuccess: async (res, p) => {
+            setPending(undefined);
+            setAsking(undefined);
+            await queries.invalidateQueries({ queryKey: ['list', resource.slug] });
+            await queries.invalidateQueries({ queryKey: ['dashboard'] });
+            await queries.invalidateQueries({ queryKey: ['view', resource.slug] });
+            await queries.invalidateQueries({ queryKey: ['activity'] });
+            notify(res.message || doneMessage(p.action.name, res.count, !!resource.soft_deletes));
+            onDone();
+            onRan?.(p.action);
+        },
+        onError: (err, p) => {
+            setPending(undefined);
+            // A form's field errors stay in its dialog...
+            if (p.values && err instanceof ApiError && err.status === 422) return;
+            setAsking(undefined);
+            notify(err.message);
+        },
+    });
+
+    const start = (action: ActionSpec, ids: Row['id'][]) => {
+        if (ids.length === 0 && !action.header) return;
+        if (action.form?.length) setAsking({ action, ids });
+        else if (action.confirm) setPending({ action, ids });
+        else run.mutate({ action, ids });
+    };
+
+    const p = pending;
+    const dialog = (
+        <>
+        {asking && (
+            <ActionFormDialog
+                path={path}
+                resource={resource}
+                action={asking.action}
+                count={asking.ids.length}
+                busy={run.isPending}
+                onCancel={() => setAsking(undefined)}
+                onSubmit={async (values) => {
+                    await run.mutateAsync({ ...asking, values });
+                }}
+            />
+        )}
+        <ConfirmDialog
+            open={!!p}
+            title={
+                !p ? '' : p.action.confirm && p.action.confirm !== 'default' ? p.action.confirm
+                : p.action.name === 'delete' ? (resource.soft_deletes ? t.confirmTrashMany(p.ids.length) : t.confirmDeleteMany(p.ids.length))
+                : p.action.name === 'force_delete' ? t.confirmForceMany(p.ids.length)
+                : p.action.header ? t.confirmHeaderAction(labelOf(p.action))
+                : t.confirmAction(labelOf(p.action), p.ids.length)
+            }
+            body={p?.action.name === 'delete' && resource.soft_deletes ? t.confirmTrashBody : p?.action.destructive ? t.confirmDeleteBody : undefined}
+            confirmLabel={p ? labelOf(p.action) : ''}
+            destructive={p?.action.destructive}
+            busy={run.isPending}
+            onCancel={() => setPending(undefined)}
+            onConfirm={() => p && run.mutate(p)}
+        />
+        </>
+    );
+
+    return { start, dialog, busy: run.isPending };
+}
+
+function doneMessage(action: string, n: number, softDeletes: boolean): string {
+    if (action === 'delete') return softDeletes ? t.trashedMany(n) : t.deletedMany(n);
+    if (action === 'restore') return t.restoredMany(n);
+    if (action === 'force_delete') return t.deletedMany(n);
+    return t.actionDone;
+}
+
+export function SelectionBar({ actions, count, onRun, onClear }: { actions: ActionSpec[]; count: number; onRun: (a: ActionSpec) => void; onClear: () => void }) {
+    if (count === 0) return null;
+    const bulk = actions.filter((a) => a.bulk);
+
+    return (
+        <div role="toolbar" aria-label={t.selected(count)} className="pointer-events-none fixed inset-x-0 bottom-6 z-20 flex justify-center px-4">
+            <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-line bg-ink py-1.5 pr-1.5 pl-4 text-sm text-canvas shadow-pop animate-pop">
+                <span className="mr-2 font-medium tabular-nums">{t.selected(count)}</span>
+                {bulk.filter((a) => !a.destructive).map((a) => (
+                    <button key={a.name} type="button" onClick={() => onRun(a)} className="h-8 rounded-lg px-3 font-medium hover:bg-white/10">
+                        {labelOf(a)}
+                    </button>
+                ))}
+                {bulk.filter((a) => a.destructive).map((a) => (
+                    <button key={a.name} type="button" onClick={() => onRun(a)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 font-medium text-red-300 hover:bg-white/10">
+                        <Trash2 className="size-4" />
+                        {labelOf(a)}
+                    </button>
+                ))}
+                <span className="mx-1 h-5 w-px bg-white/20" />
+                <button type="button" onClick={onClear} aria-label={t.clearSelection} title={t.clearSelection} className="grid size-8 place-items-center rounded-lg hover:bg-white/10">
+                    <X className="size-4" />
+                </button>
+            </div>
+        </div>
+    );
+}
+
+export function RowMenu({ actions, editHref, onEdit, onRun }: { actions: ActionSpec[]; editHref?: string; onEdit?: (e: React.MouseEvent) => void; onRun: (a: ActionSpec) => void }) {
+    const [open, setOpen] = useState(false);
+    const [pos, setPos] = useState<{ top: number; right: number; up: boolean }>();
+    const root = useRef<HTMLDivElement>(null);
+    const rowActions = actions.filter((a) => a.row || a.name === 'delete');
+
+    // The table scrolls, so the menu is placed against the viewport to never
+    // be clipped; near the bottom it opens upwards...
+    const toggleOpen = (button: HTMLElement) => {
+        if (open) return setOpen(false);
+        const r = button.getBoundingClientRect();
+        const up = window.innerHeight - r.bottom < 220;
+        setPos({ top: up ? r.top - 4 : r.bottom + 4, right: window.innerWidth - r.right, up });
+        setOpen(true);
+    };
+    useEffect(() => {
+        if (!open) return;
+        const close = () => setOpen(false);
+        window.addEventListener('scroll', close, true);
+        window.addEventListener('resize', close);
+        return () => {
+            window.removeEventListener('scroll', close, true);
+            window.removeEventListener('resize', close);
+        };
+    }, [open]);
+
+    useEffect(() => {
+        if (!open) return;
+        const close = (e: MouseEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
+        const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+        document.addEventListener('mousedown', close);
+        document.addEventListener('keydown', esc);
+        return () => {
+            document.removeEventListener('mousedown', close);
+            document.removeEventListener('keydown', esc);
+        };
+    }, [open]);
+
+    if (rowActions.length === 0 && !editHref) return null;
+
+    const item = 'flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-surface-sunken';
+    return (
+        <div ref={root} className="relative" onClick={(e) => e.stopPropagation()}>
+            <button
+                type="button"
+                aria-label={t.rowActions}
+                aria-haspopup="menu"
+                aria-expanded={open}
+                onClick={(e) => toggleOpen(e.currentTarget)}
+                className="grid size-8 place-items-center rounded-md text-ink-faint hover:bg-surface-sunken hover:text-ink"
+            >
+                <Ellipsis className="size-4" />
+            </button>
+            {open && pos && (
+                <div
+                    role="menu"
+                    style={{ top: pos.top, right: pos.right, transform: pos.up ? 'translateY(-100%)' : undefined }}
+                    className="fixed z-30 min-w-44 overflow-hidden rounded-lg border border-line bg-surface py-1 text-left shadow-pop animate-pop"
+                >
+                    {editHref && (
+                        <a role="menuitem" href={editHref} onClick={onEdit} className={item}>
+                            <Pencil className="size-4 text-ink-faint" />
+                            {t.edit}
+                        </a>
+                    )}
+                    {rowActions.filter((a) => !a.destructive).map((a) => (
+                        <button key={a.name} role="menuitem" type="button" onClick={() => { setOpen(false); onRun(a); }} className={item}>
+                            <span className="size-4" />
+                            {labelOf(a)}
+                        </button>
+                    ))}
+                    {rowActions.some((a) => a.destructive) && <div className="my-1 h-px bg-line" />}
+                    {rowActions.filter((a) => a.destructive).map((a) => (
+                        <button key={a.name} role="menuitem" type="button" onClick={() => { setOpen(false); onRun(a); }} className={`${item} text-danger`}>
+                            <Trash2 className="size-4" />
+                            {labelOf(a)}
+                        </button>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+}
