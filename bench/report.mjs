@@ -39,18 +39,23 @@ row(['First visit, empty cache', ...targets.map((t) => {
     return c ? `${c.ms} ms, ${c.kb} KB` : '';
 })]);
 
-lines.push('', '### Under load (pages served per second; list and edit page median / p99 ms)', '');
+const ms = (t) => (t ? `${Math.round(t.med)} / ${Math.round(t['p(99)'])}` : '–');
+const load = (t, v) => read(`${t}-load-${v}.json`)?.metrics;
+
+lines.push('', '### Under load: pages per second (saves per second)', '');
 head(['Users', ...targets.map((t) => names[t])]);
 for (const v of vus) {
     row([v, ...targets.map((t) => {
-        const m = read(`${t}-load-${v}.json`)?.metrics;
+        const m = load(t, v);
         if (!m) return '';
-        const rate = Math.round(m.pages_served?.rate ?? 0);
         const failed = m.pages_failed?.count ?? 0;
-        const list = m.page_list ?? {};
-        const edit = m.page_edit ?? {};
-        return `${rate}/s · ${Math.round(list.med)} / ${Math.round(list['p(99)'])} · ${Math.round(edit.med)} / ${Math.round(edit['p(99)'])}${failed ? ` · ${failed} failed` : ''}`;
+        return `${Math.round(m.pages_served?.rate ?? 0)}/s (${Math.round(m.saves?.rate ?? 0)}/s)${failed ? ` · ${failed} failed` : ''}`;
     })]);
+}
+for (const [step, metric] of [['open the list', 'page_list'], ['open a form', 'page_edit'], ['save a form', 'page_save']]) {
+    lines.push('', `### Under load: ${step}, median / 99th percentile ms`, '');
+    head(['Users', ...targets.map((t) => names[t])]);
+    for (const v of vus) row([v, ...targets.map((t) => ms(load(t, v)?.[metric]))]);
 }
 
 lines.push('', '### Memory after the load (Pss: memory shared between processes counted once)', '');

@@ -19,6 +19,9 @@ on:
       targets:
         description: Servers to measure
         default: "go filament octane"
+      users:
+        description: Users at once in the load test, one run each
+        default: "1 10 50 100"
 
 permissions:
   contents: read
@@ -64,6 +67,7 @@ jobs:
           RUNS: ${{ inputs.runs }}
           DURATION: ${{ inputs.duration }}
           TARGETS: ${{ inputs.targets }}
+          VUS: ${{ inputs.users }}
           # For gh, which downloads FrankenPHP for the Octane run.
           GH_TOKEN: ${{ github.token }}
         run: bash bench/linux/run.sh

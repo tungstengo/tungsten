@@ -62,7 +62,7 @@ measure() {
     node "$root/bench/measure.mjs" "$name"
     for vus in $vus_list; do
         echo "k6: $name, $vus users, $duration"
-        k6 run --quiet -e TARGET="$name" -e BASE="$base" -e COOKIES="$out/$name-cookies.txt" -e IDS="$ids" \
+        k6 run --quiet -e TARGET="$name" -e BASE="$base" -e IDS="$ids" \
             -e VUS="$vus" -e DURATION="$duration" --summary-export "$out/$name-load-$vus.json" "$root/bench/load.js" > /dev/null
     done
     local mb=0 pattern
@@ -78,9 +78,12 @@ mkdir -p "$root/bench/data"
 (cd "$root/demo-app" && go build -o "$app" .)
 (cd "$root/demo-app" && DATABASE_URL="$pg/go_bench?sslmode=disable" APP_ENV=local APP_KEY="$("$app" key:generate --show)" "$app" migrate:fresh --seed --force)
 psql "$pg/go_bench" -q -v target="$rows" -f "$root/bench/linux/grow.sql"
+# A user of its own for each user of the load test.
+max_vus=$(echo "$vus_list" | tr ' ' '\n' | sort -n | tail -1)
+psql "$pg/go_bench" -q -v count="$max_vus" -f "$root/bench/linux/users.sql"
 psql "$pg/postgres" -q -c "create database filament_bench template go_bench"
-# The edit pages the load test opens: live companies both panels show.
-ids=$(psql "$pg/go_bench" -tAc "select string_agg(id::text, ',') from (select id from companies where deleted_at is null order by id limit 20) s")
+# The edit pages the load test opens and saves: live companies both panels show.
+ids=$(psql "$pg/go_bench" -tAc "select string_agg(id::text, ',') from (select id from companies where deleted_at is null order by id limit 100) s")
 echo "{\"rows\": $rows, \"cpus\": $(nproc), \"duration\": \"$duration\", \"vus\": \"$vus_list\", \"go\": \"$(go version | awk '{print $3}')\", \"php\": \"$(php -r 'echo PHP_VERSION;')\"}" > "$out/setup.json"
 endgroup
 
