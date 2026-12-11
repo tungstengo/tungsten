@@ -9,8 +9,8 @@
 #   octane    Filament 4 on Laravel Octane with FrankenPHP
 #
 # GitHub Actions runs it from .github/workflows/bench.yml. Locally it needs
-# Go, PHP 8.5 with composer and php-fpm, nginx, Node, Chrome, k6, psql and a
-# PostgreSQL server:
+# Go, PHP 8.5 with composer, php-fpm and phpredis, nginx, Node, Chrome, k6,
+# psql, a PostgreSQL server and Redis:
 #
 #   PG=postgres://postgres:secret@127.0.0.1:5432 ROWS=5000 bench/linux/run.sh
 #
@@ -23,6 +23,8 @@ rows=${ROWS:-5000}
 vus_list=${VUS:-"1 10 50 100"}
 duration=${DURATION:-20s}
 pg=${PG:-postgres://postgres:secret@127.0.0.1:5432}
+# Sessions and caches of both panels, as most production apps keep them.
+redis=${REDIS:-127.0.0.1:6379}
 out=${BENCH_OUT:-$root/bench/data/linux}
 targets=${TARGETS:-"go filament octane"}
 export BENCH_OUT=$out RUNS=${RUNS:-15}
@@ -82,7 +84,8 @@ if [[ " $targets " == *" go "* ]]; then
     group "Tungsten"
     cd "$root/demo-app"
     env APP_ENV=production APP_DEBUG=false APP_KEY="$("$app" key:generate --show)" APP_URL=http://127.0.0.1:8001 \
-        SERVER_PORT=8001 DATABASE_URL="$pg/go_bench?sslmode=disable" SESSION_DRIVER=cookie LOG_LEVEL=warning \
+        SERVER_PORT=8001 DATABASE_URL="$pg/go_bench?sslmode=disable" SESSION_DRIVER=redis CACHE_STORE=redis \
+        REDIS_URL="redis://$redis" LOG_LEVEL=warning \
         "$app" > /tmp/bench-go.log 2>&1 &
     go_pid=$!
     wait_up http://127.0.0.1:8001/up
@@ -105,8 +108,11 @@ DB_PORT=5432
 DB_DATABASE=filament_bench
 DB_USERNAME=postgres
 DB_PASSWORD=$(echo "$pg" | sed -E 's#^[a-z]+://[^:]+:([^@]*)@.*#\1#')
-SESSION_DRIVER=cookie
-CACHE_STORE=file
+SESSION_DRIVER=redis
+CACHE_STORE=redis
+REDIS_CLIENT=phpredis
+REDIS_HOST=${redis%:*}
+REDIS_PORT=${redis#*:}
 QUEUE_CONNECTION=sync
 LOG_CHANNEL=single
 LOG_LEVEL=warning
