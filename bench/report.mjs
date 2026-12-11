@@ -53,9 +53,9 @@ for (const v of vus) {
     })]);
 }
 
-lines.push('', '### Memory after the load', '');
+lines.push('', '### Memory after the load (Pss: memory shared between processes counted once)', '');
 head(['', ...targets.map((t) => names[t])]);
-row(['Resident memory', ...targets.map((t) => `${read(`${t}-memory.json`)?.rss_mb ?? '?'} MB`)]);
+row(['Server processes', ...targets.map((t) => `${read(`${t}-memory.json`)?.rss_mb ?? '?'} MB`)]);
 
 const md = lines.join('\n') + '\n';
 process.stdout.write(md);

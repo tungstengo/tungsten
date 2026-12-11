@@ -33,13 +33,17 @@ mkdir -p "$out"
 group() { echo "::group::$*"; }
 endgroup() { echo "::endgroup::"; }
 
-# rss_mb prints the resident memory, in MB, of every process whose command
-# line matches $1.
+# rss_mb prints the memory, in MB, of every process whose command line
+# matches $1: the proportional set size (Pss), which counts memory shared
+# between processes, such as PHP-FPM workers' opcache, once in all rather
+# than once per process.
 rss_mb() {
-    local pids
-    pids=$(pgrep -f "$1" | tr '\n' ',' | sed 's/,$//')
-    if [ -z "$pids" ]; then echo 0; return; fi
-    ps -o rss= -p "$pids" | awk '{ s += $1 } END { print int(s / 1024) }'
+    local pid kb=0 pss
+    for pid in $(pgrep -f "$1"); do
+        pss=$(sudo awk '/^Pss:/ { print $2 }' "/proc/$pid/smaps_rollup" 2> /dev/null || echo 0)
+        kb=$((kb + ${pss:-0}))
+    done
+    echo $((kb / 1024))
 }
 
 wait_up() {
@@ -64,7 +68,7 @@ measure() {
     local mb=0 pattern
     for pattern in $processes; do mb=$((mb + $(rss_mb "$pattern"))); done
     echo "{\"rss_mb\": $mb}" > "$out/$name-memory.json"
-    echo "$name: $mb MB after the load"
+    echo "$name: $mb MB (Pss) after the load"
 }
 
 group "Data: $rows companies on PostgreSQL"
