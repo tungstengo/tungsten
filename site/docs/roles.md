@@ -30,6 +30,7 @@ The operations are `view`, `create`, `update`, `delete`, `restore`, `force_delet
 - **Nothing by default.** A user whose role is not in `List`, or who has none, may do nothing. A role added later starts with no permissions, and the matrix refuses anything it has no row for.
 - **Grants seed once.** The migration writes `Grant` into the table the first time; from then on the Roles page is the truth, and editing `Grant` in code changes nothing already stored.
 - **Pages and settings.** With roles on, a [page](../pages-and-settings/) without its own `Can`, and settings without `CanSettings`, are for the Super role only.
+- **Dashboard widgets.** A widget's numbers may come from any table, so with roles on a widget without `VisibleTo` is for the Super role only. Tie one to a resource with `admin.CanView`: `widget.CountStat("Orders", "orders").VisibleTo(admin.CanView("orders"))` shows it to every role that may view orders.
 
 ## Roles and the menu
 

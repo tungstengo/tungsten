@@ -52,3 +52,20 @@ func TestEditableColumnsNeedAField(t *testing.T) {
 		}
 	}
 }
+
+// A form may show the columns the panel keeps (id, timestamps, deleted_at)
+// but never write them: writing deleted_at would trash a record past
+// Can(OpDelete), writing id would move it.
+func TestFormsDoNotWriteKeptColumns(t *testing.T) {
+	name := []column.Column{column.Text("name")}
+	for _, col := range keptColumns {
+		bad := editableItems{table: name, form: []field.Field{field.Text("name"), field.Text(col)}}
+		if err := (&Panel{cfg: Config{Resources: []Resource{bad}}}).checkForms(); err == nil || !strings.Contains(err.Error(), "writes a column the panel keeps") {
+			t.Errorf("%s: got %v", col, err)
+		}
+		shown := editableItems{table: name, form: []field.Field{field.Text("name"), field.Text(col).ReadOnly()}}
+		if err := (&Panel{cfg: Config{Resources: []Resource{shown}}}).checkForms(); err != nil {
+			t.Errorf("%s ReadOnly: %v", col, err)
+		}
+	}
+}

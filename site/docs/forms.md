@@ -103,4 +103,4 @@ field.File("photos").Image().Multiple(8)
 field.Media("gallery").Image().Multiple(12)
 ```
 
-Every upload's type is read from its bytes, not its name or the browser's claim: HTML, SVG, scripts and unknown binaries are refused. Files are stored under random names. `File` keeps paths in a column of the model; `Media` keeps files in the panel's own table, with alt text, order and thumbnails, so any resource can have one without a schema change.
+Every upload's type is read from its bytes, not its name or the browser's claim: HTML, SVG, scripts and unknown binaries are refused. Files are stored under random names signed to the user and the field, and a save takes only the record's own files and uploads the same user made for that field: a request cannot point a record at another file on the disk. A file is 5 MB at most by default for `File`, 10 MB for `Media` (`MaxKB` changes it, up to 64 MB), and a user may upload 60 files a minute. `File` keeps paths in a column of the model; `Media` keeps files in the panel's own table, with alt text, order and thumbnails, so any resource can have one without a schema change.

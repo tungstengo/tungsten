@@ -66,3 +66,20 @@ func TestSavedViews(t *testing.T) {
 	client.DeleteJSON("/admin/api/views/1").AssertNotFound()
 	client.GetJSON("/admin/api/views?resource=companies").AssertJSONMissingPath("data.0")
 }
+
+// The bell opens a notification's link on a click, so only a path on this
+// site or an http(s) address is taken.
+func TestNotificationLinks(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Notifications = true })
+	ctx := client.Context()
+	for _, ok := range []string{"", "/admin/r/orders/9", "https://status.example.com/incident/1"} {
+		if err := admin.Notify(ctx, 1, admin.Notification{Title: "x", URL: ok}); err != nil {
+			t.Errorf("%q refused: %v", ok, err)
+		}
+	}
+	for _, bad := range []string{"javascript:alert(1)", "data:text/html,<p>x", "//evil.example/x", "/\\evil.example", "ftp://example.com/x", "evil.example"} {
+		if err := admin.Notify(ctx, 1, admin.Notification{Title: "x", URL: bad}); err == nil {
+			t.Errorf("%q taken", bad)
+		}
+	}
+}

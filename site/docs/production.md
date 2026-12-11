@@ -10,6 +10,8 @@ The panel's interface is built into the Go package, so it needs no Node step and
 go build -o app .
 ```
 
+Build with the newest patch of your Go version (1.27.5 or later at the time of writing): the panel is a library, so your binary carries your Go's standard library and its fixes. `govulncheck ./...` in your app says what applies.
+
 ## Migrations
 
 The panel creates its own tables, and only for the features you turn on: the activity log, settings, notifications, roles, two-factor sign-in, media, shared tags, user dashboards and saved views each add one. Run the migrations on every deploy, before the new version serves requests, so a feature you turn on finds its table:
@@ -45,6 +47,10 @@ Never set `Config.DemoAccounts` in a real app: it prints the passwords on the si
 - **Counts and totals.** Each server caches list counts, totals and widgets for 15 seconds and drops them after a write it serves. A write served by another server shows up there within those 15 seconds.
 - **Files.** Upload and media fields write to the disk you name with `.Disk(...)`, or the app's default disk. A local disk belongs to one server, and many hosts erase it on deploy: use a disk every server shares, such as an [S3-compatible disk](https://laravel.com/go/docs/filesystem#s3-compatible-disks).
 
+## HTTPS
+
+Serve the app over HTTPS only, with HSTS (`Strict-Transport-Security`) at the proxy or CDN, and mark session cookies `Secure` (`SESSION_SECURE_COOKIE=true`): the panel's sign-in, two-factor and password reset carry credentials.
+
 ## Behind a load balancer
 
 Trust your load balancer as the deployment guide shows (`m.Proxies`). The panel's rate limits count per visitor address, and without that every visitor has the load balancer's address, so one person's wrong passwords would lock out everyone.
@@ -57,5 +63,7 @@ The panel sends its own security headers, including a Content-Security-Policy wi
 - `./app migrate --force` in every deploy
 - `CACHE_STORE` and `SESSION_DRIVER` shared by every server
 - Upload and media fields on a shared disk
+- HTTPS with HSTS, and `SESSION_SECURE_COOKIE=true`
 - Trusted proxies set, and the panel's headers passed through
+- `ValidateCSRFToken` left in the web middleware group, `Config.CSP` left strict
 - No `DemoAccounts`

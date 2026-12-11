@@ -61,7 +61,8 @@ func TestPluginParts(t *testing.T) {
 	client.GetJSON("/admin/api/schema").AssertJSONPath("pages.0.slug", "blog-stats")
 	client.GetJSON("/admin/api/pages/blog-stats").AssertOK()
 	client.GetJSON("/admin/api/settings").AssertOK().AssertSee("blog_per_page").AssertSee("site_name")
-	client.GetJSON("/admin/plugins/blog/ping").AssertOK().AssertJSONPath("pong", "blog")
+	client.GetJSON("/admin/plugins/blog/ping").AssertOK().AssertJSONPath("pong", "blog").
+		AssertHeader("Cache-Control", "no-store") // like the panel's API
 	client.AssertDatabaseCount("blog_posts", 0) // its migration ran
 
 	shell := client.Get("/admin").AssertOK().Body

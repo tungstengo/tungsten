@@ -14,3 +14,11 @@ Thumbs.db
 .claude/
 .temp_files/
 acp-sessions/
+
+.wrongstack/
+/.wrongstack/*
+!/.wrongstack/
+!/.wrongstack/project.json
+
+# Secrets: every app keeps its own .env; none is ever committed.
+.env

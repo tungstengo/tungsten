@@ -1,8 +1,10 @@
 package admin_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
@@ -96,6 +98,50 @@ func TestTranslation(t *testing.T) {
 	} {
 		if got := admin.Translation(c.value, c.locales...); got != c.want {
 			t.Errorf("Translation(%v, %v) = %q, want %q", c.value, c.locales, got, c.want)
+		}
+	}
+}
+
+// RichGifts describe gifts in rich text, in English and Turkish.
+type RichGifts struct{ admin.Base[Gift] }
+
+func (RichGifts) Meta() admin.Meta { return admin.Meta{Slug: "gifts"} }
+func (RichGifts) Table() []column.Column {
+	return []column.Column{column.Text("id")}
+}
+func (RichGifts) Form() []field.Field {
+	return []field.Field{field.RichText("name").Translatable()}
+}
+func (RichGifts) Detail() []column.Column {
+	return []column.Column{column.RichText("name")}
+}
+
+// A translatable rich text written outside the panel (another app, a job,
+// old data) is cleaned per language on the way to the editor and the
+// record page, as plain rich text is.
+func TestTranslatableRichTextIsCleanedOnTheWayOut(t *testing.T) {
+	client := laraveltest.New(t, laravel.Options{
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.Resources = []admin.Resource{RichGifts{}}
+			c.Locales = []string{"en", "tr"}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+
+	stored := `{"en":"<p>Hi<img src=x onerror=alert(1)></p>","tr":"<p>Merhaba<script>alert(2)</script></p>"}`
+	now := time.Now()
+	id, err := db.Table("gifts").InsertGetID(client.Context(), db.Values{"name": stored, "created_at": now, "updated_at": now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{recordURL("gifts", id), fmt.Sprintf("/admin/api/view/gifts/%d", id)} {
+		body := client.GetJSON(path).AssertOK().
+			AssertJSONPath("data.name.en", "<p>Hi</p>").
+			AssertJSONPath("data.name.tr", "<p>Merhaba</p>").Body
+		if strings.Contains(body, "onerror") || strings.Contains(body, "<script") {
+			t.Errorf("%s returned markup it should have cleaned: %s", path, body)
 		}
 	}
 }

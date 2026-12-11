@@ -7,6 +7,8 @@ import (
 	"path"
 	"strings"
 
+	"go.laravel.com/auth"
+	"go.laravel.com/rate"
 	"go.laravel.com/storage"
 	"go.laravel.com/web"
 
@@ -33,6 +35,15 @@ func (p *Panel) upload(r *web.Request) *web.Response {
 	}
 	if res.permits(r, res, OpCreate) != nil && res.permits(r, res, OpUpdate) != nil {
 		return web.Fail(res.permits(r, res, OpUpdate))
+	}
+	// Each upload is written to disk before a save uses it: one user may
+	// not fill the disk by sending files in a loop.
+	who := auth.ID(r)
+	if who == "" {
+		who = r.IP()
+	}
+	if _, err := rate.Attempt(r, "admin-upload:"+who, uploadLimit); err != nil {
+		return web.Fail(err)
 	}
 
 	// The body is capped before it is read: a 2 GB request is refused at
@@ -66,25 +77,18 @@ func (p *Panel) upload(r *web.Request) *web.Response {
 		return invalid(errs)
 	}
 
+	// Only a file this user uploaded for this field may be put in a record
+	// by a save, File and Media alike: its name says so (uploadedHere).
 	disk := storage.Use(spec.Disk)
-	var stored string
-	var err error
-	if spec.Type == mediaType {
-		// Only a file this user uploaded for this field may be attached by
-		// a save: its name says so (uploadedHere).
-		var name string
-		name, err = signedUploadName(r, res.Meta().Slug, spec.Name)
-		if err != nil {
-			return web.Fail(err)
-		}
-		if ext := form.File.Extension(); ext != "" {
-			name += "." + ext
-		}
-		stored, err = form.File.StoreAs(r, disk, "admin/"+res.Meta().Slug, name)
-		if err != nil {
-			return web.Fail(err)
-		}
-	} else if stored, err = form.File.Store(r, disk, "admin/"+res.Meta().Slug); err != nil {
+	name, err := signedUploadName(r, res.Meta().Slug, spec.Name)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if ext := form.File.Extension(); ext != "" {
+		name += "." + ext
+	}
+	stored, err := form.File.StoreAs(r, disk, "admin/"+res.Meta().Slug, name)
+	if err != nil {
 		return web.Fail(err)
 	}
 	url, err := disk.URL(r, stored)
@@ -93,6 +97,40 @@ func (p *Panel) upload(r *web.Request) *web.Response {
 	}
 	return web.JSON(map[string]string{"path": stored, "url": url}).WithStatus(http.StatusCreated)
 }
+
+// filesAllowed reports whether every path a save gives a File field is the
+// record's already, or one this user uploaded for this field. Without it, a
+// user who may edit could point a record at any file on the disk, another
+// record's or the app's own, and open it from the panel.
+func (p *Panel) filesAllowed(r *web.Request, res Resource, spec field.Spec, value any, currentKey string) (bool, error) {
+	var paths []string
+	switch v := value.(type) {
+	case fileList:
+		paths = v
+	case string:
+		paths = []string{v}
+	}
+	kept := map[string]bool{}
+	if currentKey != "" && len(paths) > 0 {
+		current, err := res.find(r, res, currentKey, []string{spec.Name})
+		if err != nil {
+			return false, err
+		}
+		for _, f := range storedFiles(current[spec.Name]) {
+			kept[f] = true
+		}
+	}
+	for _, path := range paths {
+		if !kept[path] && !uploadedHere(r, res.Meta().Slug, spec.Name, path) {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+// uploadLimit is how many files one user may upload a minute: plenty for a
+// gallery dropped at once, slow for someone filling the disk.
+var uploadLimit = rate.PerMinute(60)
 
 // safePath reports whether a stored file path sent by a form is a plain
 // relative path, so a request cannot point a record at ../.env or /etc.

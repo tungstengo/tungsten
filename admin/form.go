@@ -182,6 +182,16 @@ func (p *Panel) formInput(ctx *web.Request, res Resource, fields []field.Field, 
 		} else if !ok {
 			continue
 		}
+		if spec.Type == "file" {
+			ok, err := p.filesAllowed(ctx, res, spec, value, currentKey)
+			if err != nil {
+				return nil, nil, err
+			}
+			if !ok {
+				errs.add(spec.Name, "file_path", nil)
+				continue
+			}
+		}
 
 		if spec.Type == "password" {
 			hashed, err := hash.Make(ctx, value.(string))
@@ -595,6 +605,9 @@ func isBlank(v any) bool {
 
 // checkForms finds VisibleWhen rules naming a field the form lacks, at
 // startup rather than as a field that silently never shows.
+// keptColumns are the columns a form may show but never write.
+var keptColumns = []string{"id", "created_at", "updated_at", "deleted_at"}
+
 func (p *Panel) checkForms() error {
 	for _, res := range p.cfg.Resources {
 		fields := formOf(res)
@@ -613,6 +626,13 @@ func (p *Panel) checkForms() error {
 		}
 		if err := p.checkTranslatable(res, fields); err != nil {
 			return err
+		}
+		for _, f := range fields {
+			// The panel keeps these itself: a form that writes them could
+			// move a record to another id or trash it past Can(OpDelete).
+			if s := f.Spec(); f.IsInput() && !s.ReadOnly && slices.Contains(keptColumns, s.Name) {
+				return fmt.Errorf("admin: field %s of %q writes a column the panel keeps itself (%s); show it ReadOnly, or leave it out", s.Name, res.Meta().Slug, strings.Join(keptColumns, ", "))
+			}
 		}
 		for _, f := range fields {
 			// Minor units in a float or text column would be read back as

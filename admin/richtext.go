@@ -27,6 +27,23 @@ var dropped = map[atom.Atom]bool{
 	atom.Textarea: true, atom.Select: true,
 }
 
+// cleanRichText cleans a rich text value on its way to a page: one HTML
+// string, or each language of a translatable field. A value another app or
+// a job wrote never reaches the editor or the record page as markup.
+func cleanRichText(v any) any {
+	switch t := deref(v).(type) {
+	case string:
+		return sanitizeHTML(t)
+	case translations:
+		out := make(translations, len(t))
+		for lang, html := range t {
+			out[lang] = sanitizeHTML(html)
+		}
+		return out
+	}
+	return v
+}
+
 // sanitizeHTML returns the allowed part of s, or "" when no text is left.
 func sanitizeHTML(s string) string {
 	nodes, err := html.ParseFragment(strings.NewReader(s), &html.Node{Type: html.ElementNode, Data: "div", DataAtom: atom.Div})

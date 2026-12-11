@@ -198,8 +198,15 @@ var panelMigrations = []string{ActivityMigration, SettingsMigration, Notificatio
 
 // pluginRouting mounts each plugin's endpoints behind the panel's guard.
 func (p *Panel) pluginRouting(route *routing.Router, base string) {
+	// A plugin's endpoints answer like the panel's API: from behind the
+	// guard, with no copy in a browser's or a proxy's cache. Its assets,
+	// served below without the guard, stay cacheable.
 	guard := web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
-		return p.guard(web.Handler(next))(r)
+		res := p.guard(web.Handler(next))(r)
+		if res != nil {
+			res = res.WithHeader("Cache-Control", "no-store")
+		}
+		return res
 	})
 	for _, pr := range p.pluginRoutes {
 		route.Prefix(base + "/plugins/" + pr.plugin).Middleware(guard).Group(pr.register)

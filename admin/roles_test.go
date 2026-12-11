@@ -134,8 +134,10 @@ func TestRolesCoverThePanelsOwnPages(t *testing.T) {
 		c.Settings = []field.Field{field.Toggle("maintenance")}
 		c.Pages = []page.Page{page.New("tools", "Tools").Blocks(page.Markdown("hi"))}
 		c.Widgets = []widget.Widget{
-			widget.CountStat("Companies", "companies"),
+			widget.CountStat("Companies", "companies").VisibleTo(admin.CanView("companies")),
 			widget.CountStat("Users", "users").VisibleTo(func(r *web.Request) bool { return auth.User[User](r).IsAdmin }),
+			// Saying nothing about who sees it, it is the super role's.
+			widget.CountStat("Sessions", "sessions"),
 		}
 	})
 	signIn(t, client, "user@example.com") // an editor
@@ -150,5 +152,5 @@ func TestRolesCoverThePanelsOwnPages(t *testing.T) {
 	signIn(t, client, "admin@example.com") // the super role
 	client.GetJSON("/admin/api/settings").AssertOK()
 	client.GetJSON("/admin/api/pages/tools").AssertOK()
-	client.GetJSON("/admin/api/widgets").AssertJSONCount("widgets", 2)
+	client.GetJSON("/admin/api/widgets").AssertJSONCount("widgets", 3)
 }

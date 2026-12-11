@@ -53,7 +53,7 @@ Charts have one series each, the clearest kind to read at a glance.
 | `.Description("...")` | A line under the title |
 | `.DownIsGood()` | A falling number shows as good: refunds, open tickets |
 | `.CacheFor(time.Minute)` | Keeps the value per user and tenant for that long |
-| `.VisibleTo(fn)` | Only for users `fn` allows |
+| `.VisibleTo(fn)` | Only for users `fn` allows. With [roles](../roles/) on, a widget without it is the Super role's; `admin.CanView("orders")` shows it to roles that may view orders |
 
 A widget whose function fails is left out and logged; the others still show. `CountStat` and `PerDay` are cached for a few seconds already; give `CacheFor` to a function that is slow.
 

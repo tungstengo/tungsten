@@ -7,6 +7,7 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/webtest"
 
 	"github.com/tungstengo/tungsten/admin"
 	"github.com/tungstengo/tungsten/admin/column"
@@ -36,23 +37,51 @@ func newRichApp(t *testing.T) *laraveltest.Client {
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.FakeDisk("public"), resetIDs, laraveltest.RefreshDatabase)
 }
 
+// brochure uploads a picture for the brochure field and returns its path.
+func brochure(t *testing.T, client *laraveltest.Client) string {
+	t.Helper()
+	res := client.Upload("/admin/api/upload?resource=companies&field=brochure", nil, webtest.FakeImage("file", "page.png", 8, 8)).AssertCreated()
+	return jsonField(t, res, "path")
+}
+
 func TestGallery(t *testing.T) {
 	client := newRichApp(t)
+	one, two, three := brochure(t, client), brochure(t, client), brochure(t, client)
 
-	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada", "brochure": []any{"a/1.png", "a/2.png", "a/1.png", ""}}).AssertCreated()
-	client.AssertDatabaseHas("companies", db.Values{"id": 1, "brochure": `["a/1.png","a/2.png"]`})
+	id := jsonID(t, client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada", "brochure": []any{one, two, one, ""}}).AssertCreated())
+	client.AssertDatabaseHas("companies", db.Values{"id": id, "brochure": `["` + one + `","` + two + `"]`})
 
-	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Bad", "brochure": []any{"a/1.png", "a/2.png", "a/3.png"}}).
+	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Bad", "brochure": []any{one, two, three}}).
 		AssertUnprocessable().AssertJSONPath("errors.brochure.0.rule", "max_items")
 	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Bad", "brochure": []any{"../.env"}}).
 		AssertUnprocessable().AssertJSONPath("errors.brochure.0.rule", "file_path")
 
-	client.GetJSON("/admin/api/r/companies/1").AssertOK().AssertJSONPath("urls", map[string]any{
-		"brochure|a/1.png": "http://example.com/storage/a/1.png", "brochure|a/2.png": "http://example.com/storage/a/2.png",
+	url := func(p string) string { return "http://example.com/storage/" + p }
+	client.GetJSON(recordURL("companies", id)).AssertOK().AssertJSONPath("urls", map[string]any{
+		"brochure|" + one: url(one), "brochure|" + two: url(two),
 	})
-	client.GetJSON("/admin/api/r/companies").AssertJSONPath("labels.brochure", map[string]any{
-		"a/1.png": "http://example.com/storage/a/1.png", "a/2.png": "http://example.com/storage/a/2.png",
-	})
+	client.GetJSON("/admin/api/r/companies").AssertJSONPath("labels.brochure", map[string]any{one: url(one), two: url(two)})
+}
+
+// A save may put in a File field only the record's own files and uploads
+// this user made for that field: never another path on the disk.
+func TestFileFieldsTakeOnlyOwnUploads(t *testing.T) {
+	client := newRichApp(t)
+	mine := brochure(t, client)
+	id := jsonID(t, client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada", "brochure": []any{mine}}).AssertCreated())
+
+	for name, path := range map[string]string{
+		"a path on the disk":         "private/contracts/2026.pdf",
+		"an upload's name, unsigned": "admin/companies/0123456789abcdef0123456789abcdef-0123456789abcdef0123456789abcdef.png",
+		"another field's upload":     strings.Replace(mine, "admin/companies/", "admin/products/", 1),
+	} {
+		t.Run(name, func(t *testing.T) {
+			client.PatchJSON(recordURL("companies", id), map[string]any{"brochure": []any{mine, path}}).
+				AssertUnprocessable().AssertJSONPath("errors.brochure.0.rule", "file_path")
+		})
+	}
+	// The record's own files stay valid in later saves.
+	client.PatchJSON(recordURL("companies", id), map[string]any{"name": "Ada Lovelace", "brochure": []any{mine}}).AssertOK()
 }
 
 func TestRichTextIsCleaned(t *testing.T) {

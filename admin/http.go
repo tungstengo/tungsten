@@ -380,11 +380,10 @@ func (p *Panel) show(r *web.Request) *web.Response {
 	// Rich text goes into the editor as HTML, so it is cleaned on the way
 	// out as on the detail page: a value written by another app or a job
 	// never reaches the panel's page as markup.
+	// A translatable field's value is its languages by now: each is cleaned.
 	for _, f := range fields {
-		if f.Spec().Type == "rich_text" {
-			if s, ok := deref(values[f.Spec().Name]).(string); ok {
-				values[f.Spec().Name] = sanitizeHTML(s)
-			}
+		if f.Spec().Type == "rich_text" && values[f.Spec().Name] != nil {
+			values[f.Spec().Name] = cleanRichText(values[f.Spec().Name])
 		}
 	}
 

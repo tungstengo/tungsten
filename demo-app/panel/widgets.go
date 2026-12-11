@@ -20,14 +20,17 @@ import (
 func Widgets() []widget.Widget {
 	// Counts over the whole directory need not be to the second: each is
 	// kept for a minute, so the dashboard opens at once on a large table.
+	// With roles on, each widget says whose it is: a role that may view
+	// companies sees the companies' numbers.
+	companies, categories := admin.CanView("companies"), admin.CanView("categories")
 	return []widget.Widget{
-		widget.NewStat("Companies", companyTotal).Description("last 30 days vs the 30 before").CacheFor(time.Minute),
-		widget.NewStat("Published", publishedShare).CacheFor(time.Minute),
-		widget.NewStat("Categories", categoryTotal).CacheFor(time.Minute),
-		widget.PerDay("New companies", "companies", "created_at", 30).Description("Last 30 days, per day").CacheFor(time.Minute),
-		widget.Bar("Companies by city", companiesByCity).Half().CacheFor(time.Minute),
-		widget.Bar("Companies by category", companiesByCategory).Half().CacheFor(time.Minute),
-		widget.Custom("Publishing status", "publish-ring", publishRing).Description("The app's own component: public/js/admin.js").Half().CacheFor(time.Minute),
+		widget.NewStat("Companies", companyTotal).Description("last 30 days vs the 30 before").CacheFor(time.Minute).VisibleTo(companies),
+		widget.NewStat("Published", publishedShare).CacheFor(time.Minute).VisibleTo(companies),
+		widget.NewStat("Categories", categoryTotal).CacheFor(time.Minute).VisibleTo(categories),
+		widget.PerDay("New companies", "companies", "created_at", 30).Description("Last 30 days, per day").CacheFor(time.Minute).VisibleTo(companies),
+		widget.Bar("Companies by city", companiesByCity).Half().CacheFor(time.Minute).VisibleTo(companies),
+		widget.Bar("Companies by category", companiesByCategory).Half().CacheFor(time.Minute).VisibleTo(companies),
+		widget.Custom("Publishing status", "publish-ring", publishRing).Description("The app's own component: public/js/admin.js").Half().CacheFor(time.Minute).VisibleTo(companies),
 	}
 }
 

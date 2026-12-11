@@ -108,14 +108,6 @@ func (p *Panel) view(r *web.Request) *web.Response {
 		return failRecord(err)
 	}
 
-	for _, c := range cols {
-		if c.Type == "rich_text" {
-			if s, ok := deref(values[c.Name]).(string); ok {
-				values[c.Name] = sanitizeHTML(s)
-			}
-		}
-	}
-
 	rows := []map[string]any{values}
 	labels, err := p.relationLabels(r, res, cols, rows)
 	if err != nil {
@@ -123,6 +115,14 @@ func (p *Panel) view(r *web.Request) *web.Response {
 	}
 	labels = imageURLs(r, cols, rows, labels)
 	p.expandTranslations(res, cols, rows)
+
+	// Rich text is cleaned after the translations are split, so each
+	// language is cleaned as HTML rather than the JSON that holds them.
+	for _, c := range cols {
+		if c.Type == "rich_text" && values[c.Name] != nil {
+			values[c.Name] = cleanRichText(values[c.Name])
+		}
+	}
 
 	return web.JSON(map[string]any{"data": values, "labels": labels, "columns": cols})
 }

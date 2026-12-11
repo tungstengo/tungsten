@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"go.laravel.com/auth"
@@ -61,6 +63,9 @@ func Notify(ctx context.Context, userID any, n Notification) error {
 	}
 	if n.Title == "" {
 		return fmt.Errorf("admin: a notification needs a title")
+	}
+	if !safeLink(n.URL) {
+		return fmt.Errorf("admin: notification URL %q is neither a path on this site nor an http(s) address", n.URL)
 	}
 	return db.Table(notificationsTable).Insert(ctx, db.Values{
 		"user_id":    fmt.Sprint(userID),
@@ -153,4 +158,19 @@ func (p *Panel) notificationUserID(r *web.Request) (string, *web.Response) {
 		return "", web.Abort(http.StatusUnauthorized)
 	}
 	return id, nil
+}
+
+// safeLink reports whether a notification may link to u: nothing, a path
+// on this site ("/admin/r/orders/9", not "//elsewhere"), or an http or https
+// address. The bell opens it on a click, so a javascript: or data: link
+// stored from user input never runs.
+func safeLink(u string) bool {
+	switch {
+	case u == "":
+		return true
+	case strings.HasPrefix(u, "/"):
+		return !strings.HasPrefix(u, "//") && !strings.HasPrefix(u, "/\\")
+	}
+	parsed, err := url.Parse(u)
+	return err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != ""
 }

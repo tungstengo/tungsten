@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/webtest"
@@ -107,4 +108,19 @@ func jsonField(t *testing.T, res *webtest.Response, key string) string {
 	}
 	s, _ := body[key].(string)
 	return s
+}
+
+// One user may not fill the disk by uploading in a loop.
+func TestUploadsAreRateLimited(t *testing.T) {
+	// The clock stands still, so the minute cannot turn in the middle.
+	client := newApp(t, allow).Freeze()
+	upload := func() *webtest.Response {
+		return client.Upload("/admin/api/upload?resource=companies&field=logo", nil, webtest.FakeImage("file", "logo.png", 4, 4))
+	}
+	for range 60 {
+		upload().AssertCreated()
+	}
+	upload().AssertTooManyRequests()
+	client.Travel(time.Minute)
+	upload().AssertCreated()
 }
