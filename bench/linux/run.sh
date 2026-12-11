@@ -150,8 +150,8 @@ fi
 
 if [[ " $targets " == *" octane "* ]]; then
     group "Filament on Octane (FrankenPHP)"
-    (cd "$filament" && composer require laravel/octane --update-no-dev --no-interaction --no-progress -q \
-        && php artisan octane:install --server=frankenphp --no-interaction -q)
+    (cd "$filament" && composer require laravel/octane --update-no-dev --no-interaction --no-progress \
+        && php artisan octane:install --server=frankenphp --no-interaction)
     filament_env 8003
     (cd "$filament" && php artisan octane:start --server=frankenphp --host=127.0.0.1 --port=8003 \
         --workers="$(nproc)" --max-requests=1000 > /tmp/bench-octane.log 2>&1) &
