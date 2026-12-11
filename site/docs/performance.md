@@ -4,18 +4,19 @@ The panel is a Go package in your app's binary: no PHP workers, no Node server, 
 
 ## Measured against Filament 4
 
-The same 5,000 companies from the same SQLite data, the same list and the same edit form, measured in a real headless browser from the user's action to the result on screen (median of 15, Windows 11 laptop, December 2026):
+The same 5,000 companies on PostgreSQL, the same list and the same edit form, on one GitHub Actions runner (Ubuntu, 4 CPUs, December 2026), against Filament 4.17 on Laravel Octane with FrankenPHP, its fastest setup. In a headless Chrome, from the user's action to the result on screen (median of 15):
 
-| | Tungsten | Filament 4.17 | |
+| | Tungsten | Filament on Octane | |
 | --- | ---: | ---: | --- |
-| Open the list (cache warm) | 394 ms | 461 ms | 15% faster |
-| First visit, empty cache | 320 ms, 258 KB | 508 ms, 423 KB | 1.6× faster |
-| Search, last keystroke to filtered rows | 380 ms | 948 ms | 2.5× faster |
-| Sort by name | 110 ms | 417 ms | 3.8× faster |
-| Open the edit form | 383 ms | 483 ms | 1.3× faster |
-| Server memory after the run | 46 MB | ~280 MB | 6× less |
+| Open the list (cache warm) | 143 ms | 171 ms | 1.2× faster |
+| First visit, empty cache | 57 ms, 282 KB | 177 ms, 368 KB | 3.1× faster |
+| Search, last keystroke to filtered rows | 312 ms | 689 ms | 2.2× faster |
+| Sort by name | 46 ms | 161 ms | 3.5× faster |
+| Open the edit form | 44 ms | 195 ms | 4.4× faster |
 
-The search figures include each panel's default debounce: 250 ms here, 500 ms in Filament. The method and scripts are in the repository's `bench/` folder, so you can run them yourself.
+Under load, with 100 users opening lists and forms at once, Tungsten serves 713 pages a second and Filament 56 (41 on PHP-FPM); after the load the server uses 80 MB against 375 MB (218 MB on PHP-FPM).
+
+The search figures include each panel's default debounce: 250 ms here, 500 ms in Filament. The method, the full tables (with PHP-FPM) and the workflow that runs it are in the repository's `bench/` folder; start "Benchmark" from the Actions tab to run it yourself.
 
 ## Large tables
 

@@ -34,14 +34,15 @@ type BenchRow struct {
 	Note     string
 }
 
-// bench is bench/README.md, "Results" (Windows 11 laptop, Edge 143,
-// 2026-12-06, median of 15, 90th percentile in brackets).
+// bench is bench/README.md, "Results on Linux": a GitHub runner, Chrome,
+// 2026-12-11, median of 15, 90th percentile in brackets, against Filament
+// on Octane, its fastest setup.
 var bench = []BenchRow{
-	{Label: "Open the list (cache warm)", Ours: 394, OursP90: "443", Theirs: 461, TheirP90: "507", Unit: "ms", Verdict: "15% faster"},
-	{Label: "First visit, empty cache", Ours: 320, Theirs: 508, Unit: "ms", Verdict: "1.6× faster", Note: "258 KB vs 423 KB downloaded"},
-	{Label: "Search, last keystroke to filtered rows", Ours: 380, OursP90: "422", Theirs: 948, TheirP90: "987", Unit: "ms", Verdict: "2.5× faster", Note: "includes default debounce: 250 ms vs 500 ms"},
-	{Label: "Sort by name, click to reordered rows", Ours: 110, OursP90: "142", Theirs: 417, TheirP90: "431", Unit: "ms", Verdict: "3.8× faster"},
-	{Label: "Open the edit form", Ours: 383, OursP90: "416", Theirs: 483, TheirP90: "718", Unit: "ms", Verdict: "1.3× faster"},
+	{Label: "Open the list (cache warm)", Ours: 143, OursP90: "154", Theirs: 171, TheirP90: "189", Unit: "ms", Verdict: "1.2× faster"},
+	{Label: "First visit, empty cache", Ours: 57, Theirs: 177, Unit: "ms", Verdict: "3.1× faster", Note: "282 KB vs 368 KB downloaded"},
+	{Label: "Search, last keystroke to filtered rows", Ours: 312, OursP90: "322", Theirs: 689, TheirP90: "706", Unit: "ms", Verdict: "2.2× faster", Note: "includes default debounce: 250 ms vs 500 ms"},
+	{Label: "Sort by name, click to reordered rows", Ours: 46, OursP90: "57", Theirs: 161, TheirP90: "166", Unit: "ms", Verdict: "3.5× faster"},
+	{Label: "Open the edit form", Ours: 44, OursP90: "48", Theirs: 195, TheirP90: "213", Unit: "ms", Verdict: "4.4× faster"},
 }
 
 // Threat is one row of SECURITY.md, "What the admin panel does by default",

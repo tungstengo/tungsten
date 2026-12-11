@@ -9,3 +9,4 @@ filament/public/storage
 filament/.env
 nginx/logs/
 nginx/temp/
+filament/frankenphp

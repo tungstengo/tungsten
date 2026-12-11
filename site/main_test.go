@@ -24,8 +24,8 @@ func TestPageRendersEveryClaimSection(t *testing.T) {
 	for _, want := range []string{
 		`id="panel"`, `id="speed"`, `id="deploy"`, `id="security"`, `id="parity"`, `id="start"`,
 		modulePath() + "/admin/cmd/install@latest",
-		"3.8×", "394", "461", "46&nbsp;MB",
-		"Windows is not where either would run in production",
+		"12.7×", "143", "171", "80&nbsp;MB", "Filament 4.17 on Octane",
+		"read the ratios rather than the milliseconds",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page is missing %q", want)

@@ -1,0 +1,23 @@
+{
+  "Open list (warm cache)": {
+    "median": 171,
+    "p90": 189
+  },
+  "Search \"Oak Dental\"": {
+    "median": 689,
+    "p90": 706
+  },
+  "Sort by name": {
+    "median": 161,
+    "p90": 166
+  },
+  "Open edit form": {
+    "median": 195,
+    "p90": 213
+  },
+  "cold": {
+    "ms": 177,
+    "kb": 368,
+    "requests": 17
+  }
+}

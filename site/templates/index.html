@@ -120,17 +120,17 @@
   <div class="wrap">
     <div class="section-head">
       <h2 id="speed-title">Faster than Filament 4 in every row we measured.</h2>
-      <p>Same 5,000 companies, the same list and four-tab form, timed in a real headless Edge from the action to the result on screen.</p>
+      <p>Same 5,000 companies on PostgreSQL, the same list and four-tab form, timed in a headless Chrome from the action to the result on screen, against Filament on Octane, its fastest setup.</p>
     </div>
     <div class="speed-grid">
       <div class="headline-figures">
-        <p class="figure"><span class="figure-n">3.8×</span><span class="figure-l">faster sorting</span></p>
-        <p class="figure"><span class="figure-n">2.5×</span><span class="figure-l">faster search</span></p>
-        <p class="figure"><span class="figure-n">46&nbsp;MB</span><span class="figure-l">server memory, one process, against about 280&nbsp;MB</span></p>
+        <p class="figure"><span class="figure-n">12.7×</span><span class="figure-l">the pages per second with 100 users at once</span></p>
+        <p class="figure"><span class="figure-n">4.4×</span><span class="figure-l">faster to open a form</span></p>
+        <p class="figure"><span class="figure-n">80&nbsp;MB</span><span class="figure-l">server memory after the load, one process, against 375&nbsp;MB</span></p>
       </div>
       <div class="chart" role="group" aria-labelledby="chart-title">
         <p class="chart-title" id="chart-title">Time to result, median of 15 runs, in milliseconds (shorter is better)</p>
-        <p class="chart-key"><span class="key key-ours">Tungsten</span> <span class="key key-theirs">Filament 4.17</span></p>
+        <p class="chart-key"><span class="key key-ours">Tungsten</span> <span class="key key-theirs">Filament 4.17 on Octane</span></p>
         {{range .Bench}}
         <div class="bar-row">
           <p class="bar-label">{{.Label}} <span class="bar-verdict">{{.Verdict}}</span></p>
@@ -149,18 +149,19 @@
       <summary>The full table, with 90th percentiles</summary>
       <div class="table-scroll">
       <table>
-        <thead><tr><th scope="col">Measure</th><th scope="col" class="n">Tungsten</th><th scope="col" class="n">Filament 4.17</th><th scope="col">Difference</th></tr></thead>
+        <thead><tr><th scope="col">Measure</th><th scope="col" class="n">Tungsten</th><th scope="col" class="n">Filament 4.17 on Octane</th><th scope="col">Difference</th></tr></thead>
         <tbody>
           {{range .Bench}}<tr><th scope="row">{{.Label}}</th><td class="n">{{num .Ours}} ms{{if .OursP90}} ({{.OursP90}}){{end}}</td><td class="n">{{num .Theirs}} ms{{if .TheirP90}} ({{.TheirP90}}){{end}}</td><td>{{.Verdict}}{{if .Note}}; {{.Note}}{{end}}</td></tr>
-          {{end}}<tr><th scope="row">Server memory after the run</th><td class="n">46 MB</td><td class="n">~280 MB</td><td>6× less; one process against 4 php-cgi workers and nginx</td></tr>
+          {{end}}<tr><th scope="row">Pages per second, 100 users at once</th><td class="n">713</td><td class="n">56</td><td>12.7× more; 41 on PHP-FPM</td></tr>
+          <tr><th scope="row">Server memory after the load</th><td class="n">80 MB</td><td class="n">375 MB</td><td>4.7× less; 218 MB on PHP-FPM</td></tr>
         </tbody>
       </table>
       </div>
     </details>
 
     <div class="caveat">
-      <p><strong>How to read this.</strong> One Windows 11 laptop, Edge 143, both panels in the same session on 2026-12-06. Windows is not where either would run in production, and PHP is slower on Windows than on Linux: the numbers compare the two on equal ground, they are not absolute. Search includes each panel’s default debounce, 250 ms here and 500 ms in Filament.</p>
-      <p class="source">From <a href="{{.Repo}}/blob/main/bench/README.md"><code>bench/README.md</code></a>, with the scripts to run it yourself.</p>
+      <p><strong>How to read this.</strong> One GitHub Actions runner (Ubuntu, 4 CPUs) on 2026-12-11, one server after another on the same PostgreSQL data, sessions in Redis on both sides. A shared runner is not a tuned server, so read the ratios rather than the milliseconds. Search includes each panel’s default debounce, 250 ms here and 500 ms in Filament. The README has Filament on PHP-FPM too, and the load test’s method.</p>
+      <p class="source">From <a href="{{.Repo}}/blob/main/bench/README.md"><code>bench/README.md</code></a>. Run it yourself from the repository’s Actions tab: the Benchmark workflow.</p>
     </div>
   </div>
 </section>
@@ -175,16 +176,16 @@
       <div class="deploy-col deploy-ours">
         <h3>Shipping Tungsten</h3>
         <div class="code"><pre><code>{{hl "sh" "# the panel and its interface are inside\ngo build -o app .\n./app   # your app and /admin"}}</code></pre></div>
-        <p>One process. 46 MB of memory after the benchmark run.</p>
+        <p>One process. 80 MB of memory after 100 users at once.</p>
       </div>
       <div class="deploy-col deploy-theirs">
         <h3>What the Filament side of the benchmark ran on</h3>
         <ul class="stack">
           <li>PHP 8.5 with opcache</li>
-          <li>Four <code>php-cgi</code> workers behind nginx</li>
+          <li>Laravel Octane on FrankenPHP, one worker per CPU</li>
           <li><code>php artisan optimize</code> and <code>filament:optimize</code></li>
         </ul>
-        <p>About 280 MB of memory after the same run.</p>
+        <p>375 MB of memory after the same load; 218 MB on PHP-FPM and nginx.</p>
       </div>
     </div>
     <div class="upgrade">
