@@ -34,13 +34,13 @@ func (MoveCompanies) Actions() []action.Action {
 func TestActionWithForm(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{MoveCompanies{}, Categories{}}
 			c.ActivityLog = true
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 	seed(t, client, 2)
 	cafe := category(t, client, "Cafe")
 

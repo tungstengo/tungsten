@@ -35,12 +35,12 @@ func newImportApp(t *testing.T) *laraveltest.Client {
 	t.Helper()
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{ImportCompanies{}, Categories{}}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 	category(t, client, "Cafe")
 	return client
 }

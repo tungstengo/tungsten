@@ -281,8 +281,8 @@ func (p *Panel) tagSuggestions(r *web.Request) *web.Response {
 	// shows. A resource they may not open, or rows a scope hides, never
 	// show their tag names.
 	type source struct {
-		slug, sql string
-		args      []any
+		slug string
+		ids  *db.Query
 	}
 	var sources []source
 	for _, other := range p.cfg.Resources {
@@ -292,11 +292,11 @@ func (p *Panel) tagSuggestions(r *web.Request) *web.Response {
 		}) && other.Meta().Slug != res.Meta().Slug {
 			continue
 		}
-		sql, args, err := other.scopedSQL(r, other, listQuery{})
+		ids, err := other.scopedIDs(r, other, listQuery{})
 		if err != nil {
 			continue // not theirs to see
 		}
-		sources = append(sources, source{other.Meta().Slug, sql, args})
+		sources = append(sources, source{other.Meta().Slug, ids})
 	}
 	if len(sources) == 0 {
 		return web.JSON(map[string]any{"data": []suggestion{}})
@@ -305,7 +305,7 @@ func (p *Panel) tagSuggestions(r *web.Request) *web.Response {
 		for _, src := range sources {
 			g = g.OrWhereGroup(func(one *db.Query) *db.Query {
 				return one.WhereEq(taggingsTable+".resource", src.slug).
-					WhereRaw(taggingsTable+".record_id IN ("+lg.TextIDs(r, src.sql)+")", src.args...)
+					WhereIn(taggingsTable+".record_id", db.TableSub(src.ids, "s").SelectRaw(lg.TextID(r, "s.id")))
 			})
 		}
 		return g

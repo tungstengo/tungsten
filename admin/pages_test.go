@@ -7,7 +7,6 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
-	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/web"
 
@@ -52,13 +51,13 @@ func TestCustomPage(t *testing.T) {
 	var got map[string]any
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{Companies{}}
 			c.Pages = []page.Page{reportsPage(&allowed, &got)}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 
 	client.GetJSON("/admin/api/schema").
 		AssertJSONPath("pages.0.slug", "reports").

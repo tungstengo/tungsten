@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	laravel "go.laravel.com"
-	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/web"
 
@@ -29,7 +28,7 @@ func (RatedCompanies) Form() []field.Field {
 func extensionsApp(t *testing.T) *laraveltest.Client {
 	return laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{RatedCompanies{}}
@@ -40,7 +39,7 @@ func extensionsApp(t *testing.T) *laraveltest.Client {
 				}).Half(),
 			}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 }
 
 func TestShellLoadsTheAppsScriptsAfterThePanel(t *testing.T) {

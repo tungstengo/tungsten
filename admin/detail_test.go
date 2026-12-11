@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	laravel "go.laravel.com"
-	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -28,12 +27,12 @@ func (SectionedCompanies) Detail() []column.Column {
 func TestDetailSections(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{SectionedCompanies{}}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 	seed(t, client, 1)
 
 	// The section travels to the page; the record's values do not include it.

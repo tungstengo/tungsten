@@ -5,7 +5,6 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
-	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/web"
 
@@ -17,7 +16,7 @@ func newSettingsApp(t *testing.T, can func(*web.Request) error) *laraveltest.Cli
 	t.Helper()
 	return laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{Companies{}, Categories{}}
@@ -28,7 +27,7 @@ func newSettingsApp(t *testing.T, can func(*web.Request) error) *laraveltest.Cli
 			}
 			c.CanSettings = can
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 }
 
 func TestSettings(t *testing.T) {

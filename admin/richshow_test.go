@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	laravel "go.laravel.com"
-	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
@@ -27,12 +26,12 @@ func (RichNotes) Form() []field.Field {
 func TestFormValuesOfRichTextAreCleaned(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{RichNotes{}}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 	evil := `<p>Hi</p><img src=x onerror=alert(1)><script>alert(2)</script><iframe srcdoc="<script>alert(3)</script>"></iframe><a href="javascript:alert(4)">x</a>`
 	c := Company{Name: "Acme", City: "Bursa", Notes: &evil}
 	if err := model.Create(client.Context(), &c); err != nil {

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/pagination"
 	"go.laravel.com/web"
@@ -47,6 +48,7 @@ type Resource interface {
 	typedMethods() []optionalMethod
 	countWhere(r *web.Request, self Resource, q listQuery) (int, error)
 	scopedSQL(r *web.Request, self Resource, q listQuery) (string, []any, error)
+	scopedIDs(r *web.Request, self Resource, q listQuery) (*db.Query, error)
 	sortedIDs(r *web.Request, self Resource, q listQuery, table []column.Spec, meta Meta, limit int) ([]any, error)
 	rowsByID(r *web.Request, self Resource, ids []any, names []string) ([]map[string]any, error)
 }
@@ -279,6 +281,20 @@ func (b Base[T]) scopedSQL(r *web.Request, self Resource, q listQuery) (string, 
 	return query.ToSQL(r)
 }
 
+// scopedIDs is a subquery of the ids of the rows a list query matches, the
+// same rows scopedSQL selects. Being a query, not SQL text, it goes inside
+// another query with its bindings numbered for the database.
+func (b Base[T]) scopedIDs(r *web.Request, self Resource, q listQuery) (*db.Query, error) {
+	if err := b.can(r, self, OpView, nil); err != nil {
+		return nil, err
+	}
+	query, err := b.filtered(r, self, q, nil, self.Meta())
+	if err != nil {
+		return nil, err
+	}
+	return query.Select("id"), nil
+}
+
 func (m Meta) defaultSortColumn() string {
 	return strings.TrimPrefix(m.DefaultSort, "-")
 }
@@ -347,6 +363,8 @@ func (b Base[T]) filtered(r *web.Request, self Resource, q listQuery, table []co
 			query = query.WhereRaw(sql, args...)
 		case "like":
 			query = query.WhereRaw(lg.Contains(r, c.Column, fmt.Sprint(c.Value)))
+		case noneOp:
+			query = query.WhereRaw("1 = 0")
 		case "null":
 			query = query.WhereNull(c.Column)
 		case "not_null":

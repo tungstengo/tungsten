@@ -23,12 +23,12 @@ func (QuickProducts) Table() []column.Column {
 func TestEditableCellSavesThroughTheForm(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_products", Run: createProducts}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{QuickProducts{}}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 	client.PostJSON("/admin/api/r/products", map[string]any{"name": "Tea", "price": 350, "opens": "08:00"}).AssertCreated()
 
 	client.GetJSON("/admin/api/schema").AssertOK().
@@ -63,12 +63,12 @@ func (HiddenPriceProducts) Form() []field.Field {
 func TestEditableCellNeedsAVisibleField(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_products", Run: createProducts}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{HiddenPriceProducts{}}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 	client.GetJSON("/admin/api/schema").AssertOK().
 		AssertJSONPath("resources.0.table.0.editable", true).
 		AssertJSONPath("resources.0.table.1.editable", false)

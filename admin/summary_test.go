@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	laravel "go.laravel.com"
-	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
@@ -25,12 +24,12 @@ func (SumCompanies) Filters() []filter.Filter { return []filter.Filter{filter.Te
 func TestColumnSummaries(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{SumCompanies{}}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 	n := func(v int64) *int64 { return &v }
 	for _, c := range []Company{
 		{Name: "Ada", City: "İzmir", CategoryID: n(10)},

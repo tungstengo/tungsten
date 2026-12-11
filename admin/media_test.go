@@ -1,7 +1,8 @@
 package admin_test
 
 import (
-	"context"
+	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -9,7 +10,6 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
-	"go.laravel.com/schema"
 	"go.laravel.com/storage"
 	"go.laravel.com/webtest"
 
@@ -39,19 +39,13 @@ func (Gifts) Form() []field.Field {
 func newGiftApp(t *testing.T) *laraveltest.Client {
 	t.Helper()
 	return laraveltest.New(t, laravel.Options{
-		Drivers: testDrivers,
-		Migrations: []db.Migration{{Name: "create_gifts", Run: func(ctx context.Context) error {
-			return schema.Create(ctx, "gifts", func(table *schema.Blueprint) {
-				table.ID()
-				table.String("name")
-				table.Timestamps()
-			})
-		}}},
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{Gifts{}}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.FakeDisk("public"), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.FakeDisk("public"), resetIDs, laraveltest.RefreshDatabase)
 }
 
 func uploadPhoto(t *testing.T, client *laraveltest.Client, w, h int) string {
@@ -66,15 +60,15 @@ func TestMediaLibrary(t *testing.T) {
 
 	// Files this session uploaded attach in the order sent, with alt text;
 	// a picture gets a thumbnail (and a preview when it is large).
-	client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Mug", "photos": []any{
+	mug := jsonID(t, client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Mug", "photos": []any{
 		map[string]any{"path": big, "name": "mug.png", "alt": "A blue mug"},
 		map[string]any{"path": small, "name": "box.png"},
-	}}).AssertCreated()
-	client.AssertDatabaseHas("admin_media", db.Values{"resource": "gifts", "record_id": "1", "collection": "photos", "path": big,
+	}}).AssertCreated())
+	client.AssertDatabaseHas("admin_media", db.Values{"resource": "gifts", "record_id": strconv.FormatInt(mug, 10), "collection": "photos", "path": big,
 		"name": "mug.png", "alt": "A blue mug", "position": 0, "width": 2000, "height": 1000, "mime": "image/png"})
 	client.AssertDatabaseHas("admin_media", db.Values{"path": small, "position": 1, "alt": nil})
 
-	items, err := admin.MediaOf(client.Context(), "gifts", 1, "photos")
+	items, err := admin.MediaOf(client.Context(), "gifts", mug, "photos")
 	if err != nil || len(items) != 2 {
 		t.Fatalf("MediaOf = %v, %v", items, err)
 	}
@@ -83,18 +77,18 @@ func TestMediaLibrary(t *testing.T) {
 	}
 
 	// The edit form, the list and the detail page read them.
-	client.GetJSON("/admin/api/r/gifts/1").AssertOK().
+	client.GetJSON(recordURL("gifts", mug)).AssertOK().
 		AssertJSONPath("data.photos.0.name", "mug.png").
 		AssertJSONPath("data.photos.0.alt", "A blue mug").
 		AssertJSONPath("data.photos.1.width", 200)
 	client.GetJSON("/admin/api/r/gifts").AssertOK().AssertJSONCount("data.0.photos", 2)
-	view := client.GetJSON("/admin/api/view/gifts/1").AssertOK().Body
+	view := client.GetJSON(fmt.Sprintf("/admin/api/view/gifts/%d", mug)).AssertOK().Body
 	if !strings.Contains(view, "/storage/admin/gifts/conversions/") || !strings.Contains(view, "-thumb.") {
 		t.Fatalf("the detail page has no thumbnails: %s", view)
 	}
 
 	// Reorder, retitle and drop one: the dropped file and its copies go.
-	client.PatchJSON("/admin/api/r/gifts/1", map[string]any{"photos": []any{
+	client.PatchJSON(recordURL("gifts", mug), map[string]any{"photos": []any{
 		map[string]any{"id": items[1].ID, "alt": "The box"},
 	}}).AssertOK()
 	client.AssertDatabaseHas("admin_media", db.Values{"id": items[1].ID, "position": 0, "alt": "The box"})
@@ -102,7 +96,7 @@ func TestMediaLibrary(t *testing.T) {
 	client.Disk("public").AssertMissing(big)
 
 	// Deleting the record for good takes its files along.
-	client.DeleteJSON("/admin/api/r/gifts/1").AssertSuccessful()
+	client.DeleteJSON(recordURL("gifts", mug)).AssertSuccessful()
 	client.AssertDatabaseCount("admin_media", 0)
 	client.Disk("public").AssertMissing(small)
 }
@@ -110,9 +104,9 @@ func TestMediaLibrary(t *testing.T) {
 func TestMediaRefusesFilesNotItsOwn(t *testing.T) {
 	client := newGiftApp(t)
 	mine := uploadPhoto(t, client, 50, 50)
-	client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Mug", "photos": []any{map[string]any{"path": mine}}}).AssertCreated()
-	client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Pen"}).AssertCreated()
-	items, _ := admin.MediaOf(client.Context(), "gifts", 1, "photos")
+	mug := jsonID(t, client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Mug", "photos": []any{map[string]any{"path": mine}}}).AssertCreated())
+	pen := jsonID(t, client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Pen"}).AssertCreated())
+	items, _ := admin.MediaOf(client.Context(), "gifts", mug, "photos")
 	twice := uploadPhoto(t, client, 20, 20)
 
 	for _, photos := range map[string]any{
@@ -126,7 +120,7 @@ func TestMediaRefusesFilesNotItsOwn(t *testing.T) {
 		"both an id and a path":              []any{map[string]any{"id": items[0].ID, "path": mine}},
 		"not a list":                         "photo.png",
 	} {
-		client.PatchJSON("/admin/api/r/gifts/2", map[string]any{"photos": photos}).
+		client.PatchJSON(recordURL("gifts", pen), map[string]any{"photos": photos}).
 			AssertUnprocessable().AssertJSONPath("errors.photos.0.rule", "file_path")
 	}
 
@@ -134,7 +128,7 @@ func TestMediaRefusesFilesNotItsOwn(t *testing.T) {
 	for range 4 {
 		four = append(four, map[string]any{"path": uploadPhoto(t, client, 10, 10)})
 	}
-	client.PatchJSON("/admin/api/r/gifts/2", map[string]any{"photos": four}).
+	client.PatchJSON(recordURL("gifts", pen), map[string]any{"photos": four}).
 		AssertUnprocessable().AssertJSONPath("errors.photos.0.rule", "max_items")
 	client.AssertDatabaseCount("admin_media", 1)
 
@@ -145,18 +139,18 @@ func TestMediaRefusesFilesNotItsOwn(t *testing.T) {
 
 func TestAddMediaFromCode(t *testing.T) {
 	client := newGiftApp(t)
-	client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Mug"}).AssertCreated()
+	mug := jsonID(t, client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Mug"}).AssertCreated())
 	ctx := client.Context()
 	img := webtest.FakeImage("file", "seed.png", 640, 480)
 	if err := storage.Use("public").Put(ctx, "seed/mug.png", img.Content); err != nil {
 		t.Fatal(err)
 	}
 	for _, alt := range []string{"Front", "Back"} {
-		if _, err := admin.AddMedia(ctx, admin.NewMedia{Resource: "gifts", RecordID: 1, Collection: "photos", Disk: "public", Path: "seed/mug.png", Alt: alt}); err != nil {
+		if _, err := admin.AddMedia(ctx, admin.NewMedia{Resource: "gifts", RecordID: mug, Collection: "photos", Disk: "public", Path: "seed/mug.png", Alt: alt}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	items, err := admin.MediaOf(ctx, "gifts", 1, "photos")
+	items, err := admin.MediaOf(ctx, "gifts", mug, "photos")
 	if err != nil || len(items) != 2 || items[1].Alt != "Back" || items[0].Name != "mug.png" || items[0].Width != 640 || items[0].Thumb == "" {
 		t.Fatalf("AddMedia: %+v, %v", items, err)
 	}

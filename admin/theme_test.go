@@ -5,7 +5,6 @@ import (
 	"testing/fstest"
 
 	laravel "go.laravel.com"
-	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -24,7 +23,7 @@ func (woodland) Register(r *admin.Registry) error {
 func TestThemesReachTheShellAndTheSchema(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{Companies{}, Categories{}}
@@ -33,7 +32,7 @@ func TestThemesReachTheShellAndTheSchema(t *testing.T) {
 			c.Density = "compact"
 			c.Plugins = []admin.Plugin{woodland{}}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 
 	// The defaults are on <html> before any script runs; every theme's
 	// stylesheet is linked, so a switch needs no reload.

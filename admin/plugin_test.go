@@ -41,14 +41,14 @@ func pluginApp(t *testing.T, access func(*web.Request) error, plugins ...admin.P
 	client := func() *laraveltest.Client {
 		return laraveltest.New(t, laravel.Options{
 			Drivers:    testDrivers,
-			Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+			Migrations: testMigrations,
 			Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 				c.CanAccess = access
 				c.Resources = []admin.Resource{Companies{}}
 				c.Settings = []field.Field{field.Text("site_name")}
 				c.Plugins = plugins
 			})},
-		}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+		}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 	}()
 	return client, nil
 }

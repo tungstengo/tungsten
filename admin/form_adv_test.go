@@ -34,12 +34,12 @@ func newRuleApp(t *testing.T) *laraveltest.Client {
 	t.Helper()
 	return laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{RuleCompanies{}}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 }
 
 func TestDefaultsReadOnlyAndCreateOnly(t *testing.T) {
@@ -92,12 +92,12 @@ func (numberCompanies) Form() []field.Field {
 func TestNumberIntoWholeNumberColumn(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{numberCompanies{}}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 
 	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada", "category_id": "2,5"}).
 		AssertUnprocessable().AssertJSONPath("errors.category_id.0.rule", "integer")
@@ -120,12 +120,12 @@ func (GatedCompanies) Form() []field.Field {
 func TestVisibleWhenIgnoresFieldsTheUserCannotWrite(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{GatedCompanies{}}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 
 	// Sending the read-only tier as "gold" must not unlock notes...
 	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada", "tier": "gold", "notes": "sneaky"}).AssertCreated()

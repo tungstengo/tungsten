@@ -50,13 +50,13 @@ func TestHeaderAction(t *testing.T) {
 	t.Cleanup(func() { allowActions = true })
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{RenameCompanies{}}
 			c.ActivityLog = true
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 	seed(t, client, 3) // Ankara, İzmir, Bursa
 
 	client.GetJSON("/admin/api/schema").AssertJSONPath("resources.0.actions.0.header", true)

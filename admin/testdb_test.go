@@ -1,12 +1,21 @@
 package admin_test
 
 import (
+	"context"
+	"encoding/json"
+	"fmt"
 	"os"
+	"strings"
+	"testing"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/db"
 	"go.laravel.com/db/mysql"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/db/sqlite"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/schema"
+	"go.laravel.com/webtest"
 )
 
 // The suite runs on SQLite in memory, or on the database
@@ -21,3 +30,87 @@ func testDatabaseURL() string {
 	}
 	return "sqlite::memory:"
 }
+
+// testMigrations are every table the suite's apps use. On PostgreSQL and
+// MySQL a test binary migrates one copy of the database once, with the
+// first test's migrations, so every test passes the same list.
+var testMigrations = []db.Migration{
+	{Name: "create_companies", Run: createCompanies},
+	{Name: "create_features", Run: createFeatures},
+	{Name: "create_gifts", Run: createGifts},
+	{Name: "create_products", Run: createProducts},
+	{Name: "create_users", Run: createUsers},
+}
+
+func createGifts(ctx context.Context) error {
+	return schema.Create(ctx, "gifts", func(table *schema.Blueprint) {
+		table.ID()
+		table.Text("name") // Text: translatable names keep one value per language as JSON
+		table.Timestamps()
+	})
+}
+
+// jsonID is the "id" of a JSON response, such as a record the API created.
+func jsonID(t *testing.T, res *webtest.Response) int64 {
+	t.Helper()
+	var body struct {
+		ID int64 `json:"id"`
+	}
+	if err := json.Unmarshal([]byte(res.Body), &body); err != nil || body.ID == 0 {
+		t.Fatalf("response has no id: %v\n%s", err, res.Body)
+	}
+	return body.ID
+}
+
+// recordURL is the API URL of one record of a resource.
+func recordURL(resource string, id int64) string {
+	return fmt.Sprintf("/admin/api/r/%s/%d", resource, id)
+}
+
+// resetIDs starts every table's IDs at 1 again once a test's transaction has
+// rolled back. Each test runs in a transaction that is never committed, and
+// on PostgreSQL and MySQL a rollback does not take back the IDs it used, so
+// without this a test's records would get IDs that depend on the tests
+// before it. It is installed before RefreshDatabase, so its cleanup runs
+// after the rollback; RefreshDatabase has set the copy's URL by then.
+var resetIDs = laraveltest.OptionFunc(func(t testing.TB, options *laravel.Options) {
+	t.Cleanup(func() {
+		url := options.Config.Database.URL
+		var tables, reset string
+		switch {
+		case strings.HasPrefix(url, "postgres"):
+			tables = `select table_name from information_schema.columns where table_schema = current_schema() and column_name = 'id' and column_default like 'nextval%'`
+			reset = `select setval(pg_get_serial_sequence('"%[1]s"', 'id'), coalesce((select max(id) from "%[1]s"), 0) + 1, false)`
+		case strings.HasPrefix(url, "mysql"):
+			tables = `select table_name from information_schema.tables where table_schema = database() and auto_increment is not null`
+			reset = "alter table `%s` auto_increment = 1" // InnoDB takes the max id + 1
+		default:
+			return // SQLite: every test has a new database
+		}
+		ctx := context.Background()
+		conn, err := db.Open(db.Config{URL: url}, testDrivers...)
+		if err != nil {
+			t.Errorf("resetIDs: %v", err)
+			return
+		}
+		defer func() { _ = conn.Close() }()
+		rows, err := conn.QueryContext(ctx, tables)
+		if err != nil {
+			t.Errorf("resetIDs: %v", err)
+			return
+		}
+		var names []string
+		for rows.Next() {
+			var name string
+			if err := rows.Scan(&name); err == nil {
+				names = append(names, name)
+			}
+		}
+		_ = rows.Close()
+		for _, name := range names {
+			if _, err := conn.Exec(ctx, fmt.Sprintf(reset, name)); err != nil {
+				t.Errorf("resetIDs: %s: %v", name, err)
+			}
+		}
+	})
+})

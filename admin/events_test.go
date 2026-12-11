@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	laravel "go.laravel.com"
-	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -39,13 +38,13 @@ func TestWritesDispatchRecordChanged(t *testing.T) {
 	heard := &changes{}
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Listeners:  []laravel.Listener{laravel.Listen(heard.hear)},
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{TrashCompanies{}}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 
 	// The activity log is off: listeners hear of writes all the same.
 	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada"}).AssertSuccessful()

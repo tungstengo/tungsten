@@ -23,6 +23,8 @@ First public release of the admin panel (`github.com/tungstengo/tungsten/admin`)
 - Media library: `field.Media` and `column.Media` attach files to any record in collections kept by the panel, with alt text, order and thumbnails made without extra packages; saves attach only files the session uploaded; `admin.MediaOf` and `admin.AddMedia` for app code.
 - Themes: an Appearance page where each user picks a theme, light or dark mode and density, applied at once with no build. Built in: Classic, Slate, Contrast. Apps add themes with `Config.Themes`, plugins with `Registry.Themes`; `Config.Theme` and `Config.Density` set the start. Badges take meaningful colours with `Tones`. Text on accent and danger fills now reads in dark mode too.
 - English and Turkish interface; light, dark and system themes.
+- Fixed on PostgreSQL: shared tag suggestions failed with a bindings error; a relation filter with a value that is not an id answered 500 and now matches nothing; a search with a NUL byte or invalid UTF-8 answered 500 and now searches for the rest of the text.
+- The test suite runs on PostgreSQL and MySQL as well as SQLite (`ADMIN_TEST_DATABASE_URL`), as CI does.
 
 ### Changed before the first release
 

@@ -159,12 +159,12 @@ func newApp(t testing.TB, canAccess func(*web.Request) error, with ...laraveltes
 	with = append([]laraveltest.Option{
 		laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL(), "ADMIN_BRAND": "Directory"}),
 		laraveltest.FakeDisk("public"),
-		laraveltest.RefreshDatabase,
+		resetIDs, laraveltest.RefreshDatabase,
 	}, with...)
 
 	return laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = canAccess
 			c.Resources = []admin.Resource{Companies{}, Categories{}}
@@ -172,8 +172,12 @@ func newApp(t testing.TB, canAccess func(*web.Request) error, with ...laraveltes
 	}, with...)
 }
 
-func seed(t *testing.T, client *laraveltest.Client, n int) {
+// seed creates n companies and returns their IDs in order. Tests use
+// these IDs, not 1, 2...: on PostgreSQL and MySQL the IDs keep counting
+// from one test to the next.
+func seed(t *testing.T, client *laraveltest.Client, n int) []int64 {
 	t.Helper()
+	ids := make([]int64, 0, n)
 	cities := []string{"Ankara", "İzmir", "Bursa"}
 	start := time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)
 	for i := range n {
@@ -189,7 +193,9 @@ func seed(t *testing.T, client *laraveltest.Client, n int) {
 		if err := model.Create(client.Context(), &c); err != nil {
 			t.Fatal(err)
 		}
+		ids = append(ids, c.ID)
 	}
+	return ids
 }
 
 func TestPanelIsLockedWithoutCanAccess(t *testing.T) {

@@ -1,6 +1,7 @@
 package admin_test
 
 import (
+	"strconv"
 	"testing"
 
 	"go.laravel.com/db"
@@ -23,40 +24,41 @@ func TestSchemaHasActions(t *testing.T) {
 
 func TestBulkPublish(t *testing.T) {
 	client := newApp(t, allow)
-	seed(t, client, 6) // odd ids are published, even ids (2, 4, 6) are drafts
+	ids := seed(t, client, 6) // the 1st, 3rd and 5th are published, the others drafts
 
-	client.PostJSON("/admin/api/r/companies/actions/publish", map[string]any{"ids": []any{2, "4"}}).AssertOK().
+	// An ID may come as a number or as a string...
+	client.PostJSON("/admin/api/r/companies/actions/publish", map[string]any{"ids": []any{ids[1], strconv.FormatInt(ids[3], 10)}}).AssertOK().
 		AssertJSONPath("message", "2 published").
 		AssertJSONPath("count", 2)
 
-	client.AssertDatabaseHas("companies", db.Values{"id": 2, "published": true})
-	client.AssertDatabaseHas("companies", db.Values{"id": 4, "published": true})
-	client.AssertDatabaseHas("companies", db.Values{"id": 6, "published": false})
+	client.AssertDatabaseHas("companies", db.Values{"id": ids[1], "published": true})
+	client.AssertDatabaseHas("companies", db.Values{"id": ids[3], "published": true})
+	client.AssertDatabaseHas("companies", db.Values{"id": ids[5], "published": false})
 }
 
 func TestBulkDelete(t *testing.T) {
 	client := newApp(t, allow)
-	seed(t, client, 3)
+	ids := seed(t, client, 3)
 
-	client.PostJSON("/admin/api/r/companies/actions/delete", map[string]any{"ids": []any{1, 3}}).AssertOK().
+	client.PostJSON("/admin/api/r/companies/actions/delete", map[string]any{"ids": []any{ids[0], ids[2]}}).AssertOK().
 		AssertJSONPath("count", 2)
 	client.AssertDatabaseCount("companies", 1)
-	client.AssertDatabaseHas("companies", db.Values{"id": 2})
+	client.AssertDatabaseHas("companies", db.Values{"id": ids[1]})
 
 	// Deleting a record that is already gone is a 404, not a silent success...
-	client.PostJSON("/admin/api/r/companies/actions/delete", map[string]any{"ids": []any{1}}).AssertNotFound()
+	client.PostJSON("/admin/api/r/companies/actions/delete", map[string]any{"ids": []any{ids[0]}}).AssertNotFound()
 }
 
 func TestActionErrors(t *testing.T) {
 	client := newApp(t, allow)
-	seed(t, client, 1)
+	id := seed(t, client, 1)[0]
 
-	client.PostJSON("/admin/api/r/companies/actions/nope", map[string]any{"ids": []any{1}}).AssertNotFound()
+	client.PostJSON("/admin/api/r/companies/actions/nope", map[string]any{"ids": []any{id}}).AssertNotFound()
 	client.PostJSON("/admin/api/r/companies/actions/publish", map[string]any{"ids": []any{}}).AssertUnprocessable()
 	client.PostJSON("/admin/api/r/companies/actions/publish", map[string]any{}).AssertUnprocessable()
 	client.PostJSON("/admin/api/r/companies/actions/publish", map[string]any{"ids": []any{"abc"}}).AssertUnprocessable()
-	client.PostJSON("/admin/api/r/companies/actions/fail", map[string]any{"ids": []any{1}}).AssertInternalServerError()
-	client.PostJSON("/admin/api/r/categories/actions/delete", map[string]any{"ids": []any{1}}).AssertNotFound()
+	client.PostJSON("/admin/api/r/companies/actions/fail", map[string]any{"ids": []any{id}}).AssertInternalServerError()
+	client.PostJSON("/admin/api/r/categories/actions/delete", map[string]any{"ids": []any{id}}).AssertNotFound()
 }
 
 func TestActionsAreGuarded(t *testing.T) {

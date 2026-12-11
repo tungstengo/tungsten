@@ -8,7 +8,6 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
-	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -43,18 +42,15 @@ func (DashProducts) Can(r *web.Request, op admin.Op, _ *Product) error {
 func newDashboardApp(t *testing.T) (*laraveltest.Client, User, User) {
 	t.Helper()
 	client := laraveltest.New(t, laravel.Options{
-		Drivers: testDrivers,
-		Migrations: []db.Migration{
-			{Name: "create_users", Run: createUsers},
-			{Name: "create_products", Run: createProducts},
-		},
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
 		Middleware: func(m *laravel.Middleware, _ *config.Config) { m.Web.Append(auth.Session[User]{}) },
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = func(r *web.Request) error { return auth.Allow(auth.User[User](r) != nil) }
 			c.Resources = []admin.Resource{DashProducts{}}
 			c.Dashboards = true
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 
 	ctx := client.Context()
 	owner := User{Name: "Ada", Email: "ada@example.com", Password: "x"}

@@ -58,10 +58,8 @@ func (ManyCompanies) Form() []field.Field {
 	}
 }
 
+// createFeatures runs after createCompanies (testMigrations).
 func createFeatures(ctx context.Context) error {
-	if err := createCompanies(ctx); err != nil {
-		return err
-	}
 	err := schema.Create(ctx, "features", func(table *schema.Blueprint) {
 		table.ID()
 		table.String("name")
@@ -81,13 +79,13 @@ func newManyApp(t *testing.T) *laraveltest.Client {
 	t.Helper()
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_features", Run: createFeatures}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{ManyCompanies{}, Features{}}
 			c.ActivityLog = true
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 
 	ctx := client.Context()
 	for _, f := range []Feature{{Name: "Wi-Fi"}, {Name: "Otopark"}, {Name: "Gizli", Secret: true}} {

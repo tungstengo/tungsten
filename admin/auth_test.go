@@ -9,7 +9,6 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
-	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
@@ -48,11 +47,8 @@ func createUsers(ctx context.Context) error {
 func newAuthApp(t *testing.T, extra ...func(*admin.Config)) *laraveltest.Client {
 	t.Helper()
 	client := laraveltest.New(t, laravel.Options{
-		Drivers: testDrivers,
-		Migrations: []db.Migration{
-			{Name: "create_users", Run: createUsers},
-			{Name: "create_companies", Run: createCompanies},
-		},
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
 			m.Web.Append(auth.Session[User]{})
 		},
@@ -83,7 +79,7 @@ func newAuthApp(t *testing.T, extra ...func(*admin.Config)) *laraveltest.Client 
 			}
 		})},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL(), "SESSION_DRIVER": "memory", "BCRYPT_ROUNDS": "4"}),
-		laraveltest.RefreshDatabase)
+		resetIDs, laraveltest.RefreshDatabase)
 
 	for _, u := range []User{
 		{Name: "Ayşe Admin", Email: "admin@example.com", IsAdmin: true},
@@ -166,8 +162,12 @@ func TestLoginRedirectStaysInPanel(t *testing.T) {
 		"/admin/r/companies?page=2":  "/admin/r/companies?page=2",
 		"":                           "/admin",
 	} {
-		client := newAuthApp(t)
-		client.PostJSON("/admin/api/login", map[string]any{"email": "admin@example.com", "password": "password", "next": next}).
-			AssertOK().AssertJSONPath("redirect", want)
+		// A subtest each: a client's transaction ends with its test, and
+		// clients that insert the same users must not overlap.
+		t.Run(next, func(t *testing.T) {
+			client := newAuthApp(t)
+			client.PostJSON("/admin/api/login", map[string]any{"email": "admin@example.com", "password": "password", "next": next}).
+				AssertOK().AssertJSONPath("redirect", want)
+		})
 	}
 }

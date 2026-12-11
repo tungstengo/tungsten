@@ -7,7 +7,6 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/date"
-	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -19,7 +18,7 @@ import (
 func TestWidgets(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{Companies{}, Categories{}}
@@ -29,7 +28,7 @@ func TestWidgets(t *testing.T) {
 				widget.Bar("Broken", func(*web.Request) (widget.Chart, error) { return widget.Chart{}, errors.New("boom") }),
 			}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 	// Yesterday noon stays yesterday at any hour of today; "26 hours ago"
 	// would be the day before shortly after midnight.
 	now := date.Now(client.Context())

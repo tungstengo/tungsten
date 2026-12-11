@@ -24,59 +24,61 @@ func (TrashCompanies) Table() []column.Column { return []column.Column{column.Te
 
 func (TrashCompanies) Form() []field.Field { return []field.Field{field.Text("name")} }
 
-func newTrashApp(t *testing.T) *laraveltest.Client {
+// newTrashApp returns the client and the IDs of Ada and Bora.
+func newTrashApp(t *testing.T) (*laraveltest.Client, int64, int64) {
 	t.Helper()
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{TrashCompanies{}}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
-	for _, name := range []string{"Ada", "Bora"} {
-		if err := model.Create(client.Context(), &Company{Name: name, City: "İzmir"}); err != nil {
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+	ada, bora := Company{Name: "Ada", City: "İzmir"}, Company{Name: "Bora", City: "İzmir"}
+	for _, c := range []*Company{&ada, &bora} {
+		if err := model.Create(client.Context(), c); err != nil {
 			t.Fatal(err)
 		}
 	}
-	return client
+	return client, ada.ID, bora.ID
 }
 
 func TestDeleteMovesToTrash(t *testing.T) {
-	client := newTrashApp(t)
+	client, ada, _ := newTrashApp(t)
 
 	client.GetJSON("/admin/api/schema").AssertOK().
 		AssertJSONPath("resources.0.soft_deletes", true).
 		AssertJSONPath("resources.0.actions.1.name", "restore").
 		AssertJSONPath("resources.0.actions.1.trash", true)
 
-	client.DeleteJSON("/admin/api/r/companies/1").AssertSuccessful()
-	client.AssertDatabaseHas("companies", db.Values{"id": 1, "name": "Ada"}) // still there, in the trash
+	client.DeleteJSON(recordURL("companies", ada)).AssertSuccessful()
+	client.AssertDatabaseHas("companies", db.Values{"id": ada, "name": "Ada"}) // still there, in the trash
 
 	client.GetJSON("/admin/api/r/companies").AssertOK().AssertJSONPath("total", 1).AssertJSONPath("data.0.name", "Bora")
 	client.GetJSON("/admin/api/r/companies?trashed=1").AssertOK().AssertJSONPath("total", 1).AssertJSONPath("data.0.name", "Ada")
-	client.GetJSON("/admin/api/r/companies/1").AssertNotFound()
+	client.GetJSON(recordURL("companies", ada)).AssertNotFound()
 }
 
 func TestRestoreAndForceDelete(t *testing.T) {
-	client := newTrashApp(t)
-	client.PostJSON("/admin/api/r/companies/actions/delete", map[string]any{"ids": []any{1, 2}}).AssertOK()
+	client, ada, bora := newTrashApp(t)
+	client.PostJSON("/admin/api/r/companies/actions/delete", map[string]any{"ids": []any{ada, bora}}).AssertOK()
 
 	// Restore works only on trashed records, force delete too.
-	client.PostJSON("/admin/api/r/companies/actions/restore", map[string]any{"ids": []any{1}}).AssertOK()
+	client.PostJSON("/admin/api/r/companies/actions/restore", map[string]any{"ids": []any{ada}}).AssertOK()
 	client.GetJSON("/admin/api/r/companies").AssertJSONPath("total", 1).AssertJSONPath("data.0.name", "Ada")
-	client.PostJSON("/admin/api/r/companies/actions/force_delete", map[string]any{"ids": []any{1}}).AssertNotFound()
+	client.PostJSON("/admin/api/r/companies/actions/force_delete", map[string]any{"ids": []any{ada}}).AssertNotFound()
 
-	client.PostJSON("/admin/api/r/companies/actions/force_delete", map[string]any{"ids": []any{2}}).AssertOK()
-	client.AssertDatabaseMissing("companies", db.Values{"id": 2})
+	client.PostJSON("/admin/api/r/companies/actions/force_delete", map[string]any{"ids": []any{bora}}).AssertOK()
+	client.AssertDatabaseMissing("companies", db.Values{"id": bora})
 	client.GetJSON("/admin/api/r/companies?trashed=1").AssertJSONPath("total", 0)
 }
 
 func TestNoTrashWithoutSoftDeletes(t *testing.T) {
 	client := newApp(t, allow)
-	seed(t, client, 2)
+	ids := seed(t, client, 2)
 
-	client.PostJSON("/admin/api/r/companies/actions/restore", map[string]any{"ids": []any{1}}).AssertNotFound()
+	client.PostJSON("/admin/api/r/companies/actions/restore", map[string]any{"ids": []any{ids[0]}}).AssertNotFound()
 	client.GetJSON("/admin/api/r/companies?trashed=1").AssertJSONPath("total", 2)
 }
 
@@ -97,17 +99,20 @@ func (GuardedCompanies) Can(_ *web.Request, op admin.Op, c *Company) error {
 func TestBulkDeleteIsAllOrNothing(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{GuardedCompanies{}}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+	var ids []any
 	for _, name := range []string{"Ada", "Bora", "Cem"} {
-		if err := model.Create(client.Context(), &Company{Name: name}); err != nil {
+		c := Company{Name: name}
+		if err := model.Create(client.Context(), &c); err != nil {
 			t.Fatal(err)
 		}
+		ids = append(ids, c.ID)
 	}
-	client.PostJSON("/admin/api/r/companies/actions/delete", map[string]any{"ids": []any{1, 2, 3}}).AssertForbidden()
+	client.PostJSON("/admin/api/r/companies/actions/delete", map[string]any{"ids": ids}).AssertForbidden()
 	client.AssertDatabaseCount("companies", 3)
 }

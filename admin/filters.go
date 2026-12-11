@@ -75,8 +75,15 @@ func conditions(params url.Values, specs []filter.Spec) []condition {
 				out = append(out, condition{f.Name, taggedOp, tagFilterValue{f.Shared, slug}})
 			}
 		case "belongs_to":
+			// Record ids are integers: anything else matches no record,
+			// rather than reaching an integer column as text (an error on
+			// PostgreSQL).
 			if v := strings.TrimSpace(params.Get(key)); v != "" {
-				out = append(out, condition{f.Name, "=", v})
+				if id, err := strconv.ParseInt(v, 10, 64); err == nil {
+					out = append(out, condition{f.Name, "=", id})
+				} else {
+					out = append(out, condition{f.Name, noneOp, nil})
+				}
 			}
 		case "date_range":
 			if from, ok := day(params.Get(key + "[from]")); ok {
@@ -89,6 +96,10 @@ func conditions(params url.Values, specs []filter.Spec) []condition {
 	}
 	return out
 }
+
+// noneOp is a filter condition no record matches, such as an id that is
+// not a number.
+const noneOp = "none"
 
 func day(s string) (time.Time, bool) {
 	t, err := time.Parse("2006-01-02", strings.TrimSpace(s))

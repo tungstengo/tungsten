@@ -42,7 +42,14 @@ func ILike(ctx context.Context, column, pattern string) (string, any) {
 
 // Contains is ILike for "column holds term somewhere".
 func Contains(ctx context.Context, column, term string) (string, any) {
-	return ILike(ctx, column, "%"+EscapeLike(term)+"%")
+	return ILike(ctx, column, "%"+EscapeLike(CleanText(term))+"%")
+}
+
+// CleanText makes text from a request safe to bind on every database: it
+// drops NUL bytes and invalid UTF-8, which PostgreSQL refuses in a text
+// value.
+func CleanText(s string) string {
+	return strings.ReplaceAll(strings.ToValidUTF8(s, ""), "\x00", "")
 }
 
 func quote(dialect db.Dialect, column string) string {
@@ -73,13 +80,13 @@ func TaggedWith(ctx context.Context, idColumn, resource, tagType, slug string) (
 	return sql, []any{resource, tagType, slug}
 }
 
-// TextIDs is a subquery of the ids of the rows sql selects, cast to text as
-// the panel's link tables keep them.
-func TextIDs(ctx context.Context, sql string) string {
+// TextID casts column, an id, to text as the panel's link tables keep
+// ids, for a subquery's select list.
+func TextID(ctx context.Context, column string) string {
 	dialect := db.From(ctx).Dialect()
 	text := "TEXT"
 	if dialect == db.MySQL || dialect == db.MariaDB {
 		text = "CHAR"
 	}
-	return "SELECT CAST(" + quote(dialect, "s.id") + " AS " + text + ") FROM (" + sql + ") " + quote(dialect, "s")
+	return "CAST(" + quote(dialect, column) + " AS " + text + ")"
 }

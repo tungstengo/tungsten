@@ -1,14 +1,12 @@
 package admin_test
 
 import (
-	"context"
 	"strings"
 	"testing"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
-	"go.laravel.com/schema"
 
 	"github.com/tungstengo/tungsten/admin"
 	"github.com/tungstengo/tungsten/admin/column"
@@ -29,20 +27,14 @@ func (WorldGifts) Form() []field.Field {
 func newWorldApp(t *testing.T) *laraveltest.Client {
 	t.Helper()
 	return laraveltest.New(t, laravel.Options{
-		Drivers: testDrivers,
-		Migrations: []db.Migration{{Name: "create_gifts", Run: func(ctx context.Context) error {
-			return schema.Create(ctx, "gifts", func(table *schema.Blueprint) {
-				table.ID()
-				table.Text("name")
-				table.Timestamps()
-			})
-		}}},
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{WorldGifts{}}
 			c.Locales = []string{"en", "tr"}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 }
 
 func TestTranslatableFields(t *testing.T) {

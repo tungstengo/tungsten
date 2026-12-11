@@ -1,6 +1,7 @@
 package admin_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -36,7 +37,7 @@ func TestCreate(t *testing.T) {
 	client := newApp(t, allow)
 	cat := category(t, client, "Cafe")
 
-	client.PostJSON("/admin/api/r/companies", map[string]any{
+	res := client.PostJSON("/admin/api/r/companies", map[string]any{
 		"name":           "  Mavi Kahve  ",
 		"city":           "İzmir",
 		"contact_email":  "info@mavi.test",
@@ -45,14 +46,15 @@ func TestCreate(t *testing.T) {
 		"published":      true,
 		"founded_on":     "2020-05-17",
 		"api_token":      "injected", // not a form field: must be ignored
-	}).AssertCreated().AssertJSONPath("id", 1)
+	}).AssertCreated()
+	id := jsonID(t, res)
 
 	client.AssertDatabaseHas("companies", db.Values{
 		"name": "Mavi Kahve", "city": "İzmir", "contact_email": "info@mavi.test",
 		"category_id": cat, "published": true, "api_token": "",
 	})
 
-	saved, err := model.Find[Company](client.Context(), int64(1))
+	saved, err := model.Find[Company](client.Context(), id)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,46 +99,48 @@ func TestCreateValidation(t *testing.T) {
 func TestShowEditValues(t *testing.T) {
 	client := newApp(t, allow)
 	cat := category(t, client, "Cafe")
-	client.PostJSON("/admin/api/r/companies", map[string]any{
+	id := jsonID(t, client.PostJSON("/admin/api/r/companies", map[string]any{
 		"name": "Mavi", "city": "Bursa", "category_id": cat, "owner_password": "pw",
-	}).AssertCreated()
+	}).AssertCreated())
 
-	client.GetJSON("/admin/api/r/companies/1").AssertOK().
+	client.GetJSON(fmt.Sprintf("/admin/api/r/companies/%d", id)).AssertOK().
 		AssertJSONPath("data.name", "Mavi").
 		AssertJSONPath("data.category_id", cat).
 		AssertJSONPath("labels.category_id", "Cafe").
 		AssertDontSee("owner_password").
 		AssertDontSee("api_token")
 
-	client.GetJSON("/admin/api/r/companies/999").AssertNotFound()
+	client.GetJSON(fmt.Sprintf("/admin/api/r/companies/%d", id+999)).AssertNotFound()
 	client.GetJSON("/admin/api/r/companies/abc").AssertNotFound()
 }
 
 func TestUpdate(t *testing.T) {
 	client := newApp(t, allow)
-	seed(t, client, 2)
+	ids := seed(t, client, 2)
+	first, second := fmt.Sprintf("/admin/api/r/companies/%d", ids[0]), fmt.Sprintf("/admin/api/r/companies/%d", ids[1])
 
 	// Keeping its own name passes the unique rule; taking another's fails...
-	client.PatchJSON("/admin/api/r/companies/1", map[string]any{"name": "Company 01", "city": "Bursa"}).AssertOK()
-	client.PatchJSON("/admin/api/r/companies/1", map[string]any{"name": "Company 02"}).
+	client.PatchJSON(first, map[string]any{"name": "Company 01", "city": "Bursa"}).AssertOK()
+	client.PatchJSON(first, map[string]any{"name": "Company 02"}).
 		AssertUnprocessable().AssertJSONPath("errors.name.0.rule", "unique")
 
 	// Fields left out keep their values; an empty password keeps the old one...
-	client.PatchJSON("/admin/api/r/companies/2", map[string]any{"published": false, "owner_password": ""}).AssertOK()
-	client.AssertDatabaseHas("companies", db.Values{"id": 1, "name": "Company 01", "city": "Bursa"})
-	client.AssertDatabaseHas("companies", db.Values{"id": 2, "name": "Company 02", "published": false, "api_token": "tok_secret"})
+	client.PatchJSON(second, map[string]any{"published": false, "owner_password": ""}).AssertOK()
+	client.AssertDatabaseHas("companies", db.Values{"id": ids[0], "name": "Company 01", "city": "Bursa"})
+	client.AssertDatabaseHas("companies", db.Values{"id": ids[1], "name": "Company 02", "published": false, "api_token": "tok_secret"})
 
-	client.PatchJSON("/admin/api/r/companies/999", map[string]any{"name": "x"}).AssertNotFound()
+	client.PatchJSON(fmt.Sprintf("/admin/api/r/companies/%d", ids[1]+999), map[string]any{"name": "x"}).AssertNotFound()
 }
 
 func TestDelete(t *testing.T) {
 	client := newApp(t, allow)
-	seed(t, client, 2)
+	ids := seed(t, client, 2)
+	first := fmt.Sprintf("/admin/api/r/companies/%d", ids[0])
 
-	client.DeleteJSON("/admin/api/r/companies/1").AssertNoContent()
-	client.AssertDatabaseMissing("companies", db.Values{"id": 1})
+	client.DeleteJSON(first).AssertNoContent()
+	client.AssertDatabaseMissing("companies", db.Values{"id": ids[0]})
 	client.AssertDatabaseCount("companies", 1)
-	client.DeleteJSON("/admin/api/r/companies/1").AssertNotFound()
+	client.DeleteJSON(first).AssertNotFound()
 }
 
 func TestReadOnlyResource(t *testing.T) {
@@ -150,8 +154,11 @@ func TestReadOnlyResource(t *testing.T) {
 
 func TestBelongsToOptions(t *testing.T) {
 	client := newApp(t, allow)
+	var restaurant int64
 	for _, name := range []string{"Cafe", "Restaurant", "Car service"} {
-		category(t, client, name)
+		if id := category(t, client, name); name == "Restaurant" {
+			restaurant = id
+		}
 	}
 
 	client.GetJSON("/admin/api/r/companies/options/category_id?q=ca").AssertOK().
@@ -159,9 +166,9 @@ func TestBelongsToOptions(t *testing.T) {
 		AssertJSONPath("data.0.label", "Cafe").
 		AssertJSONPath("data.1.label", "Car service")
 
-	client.GetJSON("/admin/api/r/companies/options/category_id?ids=2").AssertOK().
+	client.GetJSON(fmt.Sprintf("/admin/api/r/companies/options/category_id?ids=%d", restaurant)).AssertOK().
 		AssertJSONCount("data", 1).
-		AssertJSONPath("data.0.value", 2)
+		AssertJSONPath("data.0.value", restaurant)
 
 	client.GetJSON("/admin/api/r/companies/options/name").AssertNotFound()
 }

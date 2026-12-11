@@ -1,14 +1,12 @@
 package admin_test
 
 import (
-	"context"
 	"testing"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
-	"go.laravel.com/schema"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -50,19 +48,13 @@ func (JoinedGifts) Query(_ *web.Request, q *model.Builder[Gift]) *model.Builder[
 
 func TestSharedTags(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
-		Drivers: testDrivers,
-		Migrations: []db.Migration{{Name: "create_gifts", Run: func(ctx context.Context) error {
-			return schema.Create(ctx, "gifts", func(table *schema.Blueprint) {
-				table.ID()
-				table.String("name")
-				table.Timestamps()
-			})
-		}}},
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{TaggedGifts{}, PensOnly{}, JoinedGifts{}}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 
 	// "Vegan" and " vegan " are one tag; the first spelling names it.
 	client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Mug", "topics": []any{"Vegan", " vegan ", "Gift  idea"}}).AssertCreated()

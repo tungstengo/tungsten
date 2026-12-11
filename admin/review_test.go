@@ -5,7 +5,6 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
-	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/web"
 
@@ -26,12 +25,12 @@ func (HiddenCategories) Can(*web.Request, admin.Op, *Category) error {
 func TestPickersRespectTheRelatedResourcesCan(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{Companies{}, HiddenCategories{}}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 	cat := category(t, client, "Secret")
 
 	client.GetJSON("/admin/api/r/companies/options/category_id?q=sec").AssertOK().AssertJSONMissingPath("data.0")
@@ -42,7 +41,7 @@ func TestPickersRespectTheRelatedResourcesCan(t *testing.T) {
 func TestSettingsPartialSaveAndVisibleTo(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{Companies{}, Categories{}}
@@ -52,7 +51,7 @@ func TestSettingsPartialSaveAndVisibleTo(t *testing.T) {
 				field.Text("api_note").VisibleTo(func(r *web.Request) bool { return r.URL.Query().Get("boss") == "1" }),
 			}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 
 	client.PatchJSON("/admin/api/settings?boss=1", map[string]any{"site_name": "A", "maintenance": true, "api_note": "x"}).AssertOK()
 

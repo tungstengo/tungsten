@@ -40,13 +40,13 @@ func (SecretCompanies) Filters() []filter.Filter {
 func TestVisibleTo(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
-		Migrations: []db.Migration{{Name: "create_companies", Run: createCompanies}},
+		Migrations: testMigrations,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{SecretCompanies{}}
 			c.ActivityLog = true
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 	gold := "gold"
 	for _, c := range []Company{{Name: "Ada", Tier: &gold}, {Name: "Bora"}} {
 		if err := model.Create(client.Context(), &c); err != nil {
