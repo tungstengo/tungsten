@@ -69,12 +69,8 @@ func quote(dialect db.Dialect, column string) string {
 // row's id is cast to text, in the dialect's own spelling.
 func TaggedWith(ctx context.Context, idColumn, resource, tagType, slug string) (string, []any) {
 	dialect := db.From(ctx).Dialect()
-	text := "TEXT"
-	if dialect == db.MySQL || dialect == db.MariaDB {
-		text = "CHAR"
-	}
 	q := func(s string) string { return quote(dialect, s) }
-	sql := "CAST(" + q(idColumn) + " AS " + text + ") IN (SELECT " + q("g.record_id") + " FROM " + q("admin_taggables") + " " + q("g") +
+	sql := TextID(ctx, idColumn) + " IN (SELECT " + q("g.record_id") + " FROM " + q("admin_taggables") + " " + q("g") +
 		" JOIN " + q("admin_tags") + " " + q("t") + " ON " + q("t.id") + " = " + q("g.tag_id") +
 		" WHERE " + q("g.resource") + " = ? AND " + q("t.type") + " = ? AND " + q("t.slug") + " = ?)"
 	return sql, []any{resource, tagType, slug}
@@ -82,11 +78,15 @@ func TaggedWith(ctx context.Context, idColumn, resource, tagType, slug string) (
 
 // TextID casts column, an id, to text as the panel's link tables keep
 // ids, for a subquery's select list.
+//
+// On MySQL and MariaDB a cast takes the connection's collation, which may
+// differ from the link table's, and comparing the two is an error ("Illegal
+// mix of collations"). The cast names its collation instead: an explicit
+// one wins over the column's, and binary compares digits exactly.
 func TextID(ctx context.Context, column string) string {
 	dialect := db.From(ctx).Dialect()
-	text := "TEXT"
 	if dialect == db.MySQL || dialect == db.MariaDB {
-		text = "CHAR"
+		return "CAST(" + quote(dialect, column) + " AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_bin"
 	}
-	return "CAST(" + quote(dialect, column) + " AS " + text + ")"
+	return "CAST(" + quote(dialect, column) + " AS TEXT)"
 }
