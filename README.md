@@ -25,7 +25,7 @@ It writes a resource for each model, registers the panel in `bootstrap/app.go`, 
 
 ## Try the demo
 
-[`demo-app/`](demo-app) is a Laravel for Go app that uses the panel on a business-directory dataset; [`examples/shop`](examples/shop) is a shop's back office.
+[`demo-app/`](demo-app) is a Laravel for Go app that uses the panel on a business-directory dataset; [`examples/shop`](examples/shop) is a shop's back office; [`examples/gallery`](examples/gallery) is a car dealership whose public site and back office are one binary.
 
 ```sh
 cd demo-app && cp .env.example .env
@@ -41,8 +41,8 @@ Moving a Laravel PHP app to Go? [**parity**](https://github.com/tungstengo/parit
 
 ```sh
 cp demo-app/.env.example demo-app/.env     # once: the demo app's tests read DATABASE_URL from .env
-go test ./admin/... ./demo-app/... ./examples/shop/...
-golangci-lint run ./...                    # in admin/ and examples/shop/; config in .golangci.yml
+go test ./admin/... ./demo-app/... ./examples/shop/... ./examples/gallery/...
+golangci-lint run ./...                    # in admin/, examples/shop/ and examples/gallery/; config in .golangci.yml
 cd admin/ui && npm ci && npm test && npm run build   # the panel's UI; commit admin/dist
 ```
 

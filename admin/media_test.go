@@ -154,6 +154,12 @@ func TestAddMediaFromCode(t *testing.T) {
 	if err != nil || len(items) != 2 || items[1].Alt != "Back" || items[0].Name != "mug.png" || items[0].Width != 640 || items[0].Thumb == "" {
 		t.Fatalf("AddMedia: %+v, %v", items, err)
 	}
+	// A page of records reads every record's files in one call.
+	pen := jsonID(t, client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Pen"}).AssertCreated())
+	all, err := admin.MediaOfMany(ctx, "gifts", []int64{mug, pen}, "photos")
+	if err != nil || len(all[strconv.FormatInt(mug, 10)]) != 2 || len(all) != 1 {
+		t.Fatalf("MediaOfMany: %+v, %v", all, err)
+	}
 }
 
 func TestMediaFieldsAreLeftOutOfImports(t *testing.T) {

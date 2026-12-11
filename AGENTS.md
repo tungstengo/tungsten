@@ -15,9 +15,10 @@ Tungsten, the admin panel for Laravel for Go, as Go modules joined by `go.work` 
 
 ## Commands
 
-- Test everything: `go test ./admin/... ./demo-app/... ./examples/shop/...`
+- Test everything: `go test ./admin/... ./demo-app/... ./examples/shop/... ./examples/gallery/...`
 - Admin UI unit tests (Node's own runner, no dependency): `cd admin/ui; npm test`; CI runs them before the build
 - Admin tests on PostgreSQL or MySQL (CI's `admin-databases` job): set `ADMIN_TEST_DATABASE_URL` and `DATABASE_URL` to the server, e.g. `postgres://postgres:secret@127.0.0.1:5432/admin?sslmode=disable`, then `go test -p 1 ./admin/... ./demo-app/...`
+- Car dealership example (a public site and its panel): `scripts/gallery-demo.ps1`, http://127.0.0.1:8020 and /admin, dealer@example.com / password
 - Shop example (Go only, no Node): `scripts/shop-demo.ps1` (`-Fresh` reseeds), http://127.0.0.1:8010/admin, manager@ or clerk@example.com / password
 - Run the demo app: `scripts/admin-demo.ps1` (`-Fresh` reseeds; SQLite by default, see `demo-app/.env`), or `cd demo-app; laravel dev`
 - README GIF: `node scripts/admin-gif.mjs` while the demo runs (headless local Edge/Chrome, ffmpeg) rewrites `admin/docs/demo.gif`

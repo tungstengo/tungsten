@@ -15,6 +15,10 @@ First public release of the admin panel (`github.com/tungstengo/tungsten/admin`)
 - Money (integer cents, formatted by currency), Time and CheckboxList fields; the activity log shows them readably and no longer reports JSON values that only differ in key order as changes.
 - Editable table cells (`column.X(...).Editable()`), saved through the form field with its rules and permissions.
 - Excel export next to CSV: a streamed workbook with numbers, amounts and dates as real values and the header frozen; 100,000 rows in 9 s with the server at 48 MB.
+- `examples/gallery`: a car dealership whose public site (a listing with filters, a page per car, a question form) and back office are one binary on the same tables; a question sent from the site lands under the staff's bell.
+- `admin.MediaOfMany` reads the files of a page of records in one query, for an app's own list pages.
+- The dashboard's latest records lead with a Media column's first picture, as with an Image column, instead of showing the media as the title.
+- A Linux benchmark against Filament on PHP-FPM and on Octane, in the browser and under load, that anyone can run from the Actions tab (`bench/README.md`).
 - `examples/shop`: an online shop's back office (orders, products, customers, coupons, a sales dashboard and report) built only from the panel and Go, with no Node; its rules (only paid orders ship, managers refund and the stock comes back, clerks never see prices) are tested.
 - Widgets take `.Currency("EUR")`; tabs take `WhereLt`, `WhereLe`, `WhereGe`; one `Option` type serves fields and filters; a BelongsTo without `Display` shows the related row's name, title, label, number, code or email; each resource's table, form, filters, actions and tabs are built once at startup, so a mistake in them stops the app with the resource's name instead of failing a page; 60 more menu icons.
 - User dashboards: `Config.Dashboards` lets each user build dashboards (numbers, line and bar charts, tables) from the resources they may see and share them; every widget runs the resource's own query with the viewer's rights.

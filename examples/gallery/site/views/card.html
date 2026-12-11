@@ -1,0 +1,13 @@
+<a class="card{{if eq .Status "sold"}} sold{{end}}" href="{{.URL}}">
+    <div class="photo">
+        {{with .Cover.Thumb}}<img src="{{.}}" alt="{{$.Cover.Alt}}" loading="lazy" width="320" height="200">{{end}}
+        {{if eq .Status "sold"}}<span class="badge sold">Sold</span>
+        {{else if eq .Status "reserved"}}<span class="badge reserved">Reserved</span>
+        {{else if .Featured}}<span class="badge featured">Featured</span>{{end}}
+    </div>
+    <div class="body">
+        <span class="name">{{.Year}} {{.Make}} {{.Model}}</span>
+        <span class="specs">{{.KM}} km · {{.Fuel}} · {{.Gearbox}}</span>
+        <span class="price">{{.Price}}</span>
+    </div>
+</a>

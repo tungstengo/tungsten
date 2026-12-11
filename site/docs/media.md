@@ -38,6 +38,13 @@ for _, it := range items {
 }
 ```
 
+For a page of records, such as the cover photos of a product list, `MediaOfMany` reads them all in one query, keyed by each record's id as text:
+
+```go
+photos, err := admin.MediaOfMany(ctx, "products", ids, "photos")
+cover := photos[strconv.FormatInt(p.ID, 10)] // empty when the product has none
+```
+
 To attach a file that is already on a disk, from a seeder or an import:
 
 ```go

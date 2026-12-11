@@ -1,0 +1,57 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<h1>Used cars, checked and guaranteed</h1>
+<p class="lead">Every car on our lot is inspected, serviced and sold with a 12-month warranty. Ask about any of them and we answer within a working day.</p>
+
+{{if and .Featured (not .Filtered)}}
+<h2>This week's picks</h2>
+<div class="picks">
+    {{range .Featured}}{{template "card" .}}{{end}}
+</div>
+{{end}}
+
+<h2>All cars</h2>
+<form class="filters" method="get" action="/">
+    <label class="f">Make
+        <select name="make">
+            <option value="">Any make</option>
+            {{range .Makes}}<option value="{{.ID}}"{{if eq .ID $.Filters.Make}} selected{{end}}>{{.Name}}</option>{{end}}
+        </select>
+    </label>
+    <label class="f">Body
+        <select name="body">
+            <option value="">Any body</option>
+            {{range .Bodies}}<option{{if eq . $.Filters.Body}} selected{{end}}>{{.}}</option>{{end}}
+        </select>
+    </label>
+    <label class="f">Fuel
+        <select name="fuel">
+            <option value="">Any fuel</option>
+            {{range .Fuels}}<option{{if eq . $.Filters.Fuel}} selected{{end}}>{{.}}</option>{{end}}
+        </select>
+    </label>
+    <label class="f">Price up to
+        <select name="max">
+            <option value="">Any price</option>
+            {{range .Prices}}<option value="{{.Value}}"{{if eq .Value $.Filters.Max}} selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+    </label>
+    <label class="f">Sort
+        <select name="sort">
+            {{range .Sorts}}<option value="{{.Value}}"{{if eq .Value $.Filters.Sort}} selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+    </label>
+    <button class="btn" type="submit">Show cars</button>
+    {{if .Filtered}}<a class="btn quiet" href="/">Clear</a>{{end}}
+</form>
+
+{{if .Cars}}
+<p class="count">{{len .Cars}} {{if eq (len .Cars) 1}}car{{else}}cars{{end}}</p>
+<div class="grid">
+    {{range .Cars}}{{template "card" .}}{{end}}
+</div>
+{{else}}
+<div class="empty">No car matches these filters. <a href="/">See every car</a>.</div>
+{{end}}
+{{end}}

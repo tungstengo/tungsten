@@ -108,6 +108,20 @@ func MediaOf(ctx context.Context, resource string, recordID any, collection stri
 	return all[key], err
 }
 
+// MediaOfMany returns the files in a collection of each of several
+// records, in one query, keyed by the record's id as text: the cover
+// photos of a page of products, say. A record without files has no key.
+//
+//	photos, err := admin.MediaOfMany(ctx, "products", ids, "photos")
+//	cover := photos[strconv.FormatInt(p.ID, 10)]
+func MediaOfMany[ID any](ctx context.Context, resource string, recordIDs []ID, collection string) (map[string][]MediaItem, error) {
+	keys := make([]string, len(recordIDs))
+	for i, id := range recordIDs {
+		keys[i] = fmt.Sprint(id)
+	}
+	return mediaFor(ctx, resource, keys, collection)
+}
+
 // mediaFor reads the collection of each record, keyed by record id.
 func mediaFor(ctx context.Context, resource string, keys []string, collection string) (map[string][]MediaItem, error) {
 	out := map[string][]MediaItem{}

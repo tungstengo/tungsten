@@ -12,6 +12,7 @@ Laravel for Go is not Laravel PHP: never guess its APIs from PHP. Read the docs 
 - [admin/.agents/skills/admin-panel/SKILL.md](admin/.agents/skills/admin-panel/SKILL.md): how to add and change resources, pages, roles, tenants, plugins and tests; copy it into an app with `laravel admin:skills`
 - [SECURITY.md](SECURITY.md): what the panel does by default (CSRF, CSP, rate limits, two-factor, upload checks, tenant isolation) and how each is tested
 - [bench/README.md](bench/README.md): measured against Filament 4 on the same data, and on 100,000 and 1,000,000 rows
+- [examples/gallery/README.md](examples/gallery/README.md): a car dealership: a public site (listing, filters, a page per car, a question form) and its back office in one binary, sharing the same tables
 - [examples/shop/README.md](examples/shop/README.md): a shop's back office (orders, products, refunds, a sales dashboard) built only from the panel and Go, with its rules tested
 
 Key facts:

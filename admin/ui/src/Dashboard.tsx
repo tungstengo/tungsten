@@ -69,8 +69,11 @@ function ResourceSection({ path, resource, total, rows, labels, go }: {
     const canOpen = resource.form.length > 0 && resource.can.update;
     const canCreate = resource.form.length > 0 && resource.can.create;
 
-    const thumb = resource.table.find((c) => c.type === 'image');
-    const main = resource.table.find((c) => c.type !== 'image');
+    // A picture, an image column or a media library's first file, leads
+    // each line; the title is the first column that is not a picture.
+    const isPicture = (c: ColumnSpec) => c.type === 'image' || c.type === 'media';
+    const thumb = resource.table.find(isPicture);
+    const main = resource.table.find((c) => !isPicture(c));
     const rest = resource.table.filter((c) => c !== main && c !== thumb);
     // A second value gives each line context: a relation, else a badge...
     const secondary = rest.find((c) => c.type === 'relation') ?? rest.find((c) => c.type === 'badge');
