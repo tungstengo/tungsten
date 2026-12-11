@@ -61,7 +61,7 @@ function snapshot(html, component) {
 
 // livewire calls a method of a component on the page, as Livewire's script
 // does, and returns the component's new snapshot.
-function livewire(page, component, updates, method, params) {
+function livewire(page, component, updates, method, opts) {
     const snap = snapshot(page.body, component);
     const uri = attr(page.body, 'data-update-uri');
     const token = attr(page.body, 'data-csrf');
@@ -69,32 +69,45 @@ function livewire(page, component, updates, method, params) {
     const res = http.post(origin + unescape(uri), JSON.stringify({
         _token: token,
         components: [{ snapshot: snap, updates, calls: [{ path: '', method, params: [] }] }],
-    }), { ...params, headers: { ...params.headers, 'Content-Type': 'application/json', 'X-Livewire': 'true' } });
+    }), { ...opts, headers: { ...opts.headers, 'Content-Type': 'application/json', 'X-Livewire': 'true' } });
     if (res.status !== 200) return { res };
     return { res, snap: JSON.parse(JSON.parse(res.body).components[0].snapshot) };
 }
 
-// signIn signs user n in with a jar of their own and returns its cookies.
+// Cookies are kept by hand, not in k6's jar: in production the panels mark
+// them Secure, and the jar does not send those over plain HTTP, as a
+// browser does for 127.0.0.1.
+const cookieHeader = (cookies) => Object.entries(cookies).map(([k, v]) => `${k}=${v}`).join('; ');
+const keep = (cookies, res) => {
+    for (const [name, list] of Object.entries(res.cookies ?? {})) if (list.length) cookies[name] = list[list.length - 1].value;
+    return res;
+};
+// params gives a request the user's cookies and a jar of its own, so k6
+// adds none.
+const params = (cookies, extra = {}) => ({ ...extra, jar: new http.CookieJar(), redirects: 0, headers: { ...extra.headers, Cookie: cookieHeader(cookies) } });
+
+// signIn signs user n in and returns the session's cookies.
 function signIn(n) {
-    const jar = new http.CookieJar();
+    const cookies = {};
     const email = `bench${n}@example.com`;
     // Each user comes from an address of their own, as real visitors do:
     // Filament limits sign-ins per address (the benchmark app trusts the
     // header); Tungsten per email and address.
     const headers = { 'X-Forwarded-For': `10.${(n >> 16) & 255}.${(n >> 8) & 255}.${n & 255}` };
+    const page = keep(cookies, http.get(`${base}/login`, params(cookies, { headers })));
     if (filament) {
-        const page = http.get(`${base}/login`, { jar, headers });
-        const out = livewire(page, 'login', { 'data.email': email, 'data.password': 'password' }, 'authenticate', { jar, headers });
+        const out = livewire(page, 'login', { 'data.email': email, 'data.password': 'password' }, 'authenticate', params(cookies, { headers }));
+        if (out?.res) keep(cookies, out.res);
         if (!out?.snap || Object.keys(out.snap.memo.errors ?? {}).length) throw new Error(`${email} could not sign in to Filament: ${out?.res?.status}`);
     } else {
-        const page = http.get(`${base}/login`, { jar, headers });
-        const res = http.post(`${base}/api/login`, JSON.stringify({ email, password: 'password' }), {
-            jar, headers: { ...headers, 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': meta(page.body, 'csrf-token') },
-        });
+        const res = keep(cookies, http.post(`${base}/api/login`, JSON.stringify({ email, password: 'password' }), params(cookies, {
+            headers: { ...headers, 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': meta(page.body, 'csrf-token') },
+        })));
         if (res.status !== 200) throw new Error(`${email} could not sign in to Tungsten: ${res.status} ${res.body}`);
     }
-    const cookies = {};
-    for (const [name, values] of Object.entries(jar.cookiesForURL(base))) cookies[name] = values[0];
+    // The session answers as signed in, or the run stops here.
+    const probe = http.get(filament ? `${base}/companies` : `${base}/r/companies`, params(cookies));
+    if (probe.status !== 200) throw new Error(`${email}: signed in, but the list answers ${probe.status} ${probe.headers.Location ?? ''}`);
     return cookies;
 }
 
@@ -112,20 +125,22 @@ function timed(trend, fn) {
     return ok;
 }
 
+let session = {};
+let reported = 0;
+
 const get = (path, name, accept = 'text/html') => {
-    const res = http.get(base + path, { headers: { Accept: accept }, redirects: 0, tags: { page: name } });
-    check(res, { [`${name} 200`]: (r) => r.status === 200 });
+    const res = http.get(base + path, params(session, { headers: { Accept: accept }, tags: { page: name } }));
+    if (!check(res, { [`${name} 200`]: (r) => r.status === 200 }) && reported++ < 3) {
+        console.warn(`VU ${__VU}: ${name} ${path} answered ${res.status} ${res.headers.Location ?? ''}`);
+    }
     return res;
 };
 
 let iteration = 0;
 
 export default function (data) {
-    if (iteration === 0) {
-        // This user's own session, signed in during setup.
-        const jar = http.cookieJar();
-        for (const [name, value] of Object.entries(data.sessions[__VU - 1])) jar.set(origin, name, value);
-    }
+    // This user's own session, signed in during setup.
+    session = data.sessions[__VU - 1];
     iteration++;
     const id = ids[Math.floor(Math.random() * ids.length)];
 
@@ -142,13 +157,13 @@ export default function (data) {
     const phone = `+44 20 555 ${1000 + Math.floor(Math.random() * 9000)}`;
     const ok = timed(savePage, () => {
         if (filament) {
-            const out = livewire(edit, 'edit-company', { 'data.phone': phone }, 'save', { tags: { page: 'save' } });
+            const out = livewire(edit, 'edit-company', { 'data.phone': phone }, 'save', params(session, { tags: { page: 'save' } }));
             return check(out?.res, { 'save 200': (r) => r?.status === 200 }) && Object.keys(out.snap?.memo.errors ?? {}).length === 0;
         }
-        const res = http.patch(`${base}/api/r/companies/${id}`, JSON.stringify({ phone }), {
+        const res = http.patch(`${base}/api/r/companies/${id}`, JSON.stringify({ phone }), params(session, {
             headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': meta(edit.body, 'csrf-token') },
             tags: { page: 'save' },
-        });
+        }));
         return check(res, { 'save 200': (r) => r.status === 200 });
     });
     if (ok) saves.add(1);
