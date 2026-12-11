@@ -124,9 +124,9 @@
     </div>
     <div class="speed-grid">
       <div class="headline-figures">
-        <p class="figure"><span class="figure-n">12.7×</span><span class="figure-l">the pages per second with 100 users at once</span></p>
-        <p class="figure"><span class="figure-n">4.4×</span><span class="figure-l">faster to open a form</span></p>
-        <p class="figure"><span class="figure-n">80&nbsp;MB</span><span class="figure-l">server memory after the load, one process, against 375&nbsp;MB</span></p>
+        <p class="figure"><span class="figure-n">10×</span><span class="figure-l">the pages per second with 100 users signed in at once, saves included</span></p>
+        <p class="figure"><span class="figure-n">3.7×</span><span class="figure-l">faster to open a form</span></p>
+        <p class="figure"><span class="figure-n">74&nbsp;MB</span><span class="figure-l">server memory after the load, one process, against 370&nbsp;MB</span></p>
       </div>
       <div class="chart" role="group" aria-labelledby="chart-title">
         <p class="chart-title" id="chart-title">Time to result, median of 15 runs, in milliseconds (shorter is better)</p>
@@ -152,15 +152,17 @@
         <thead><tr><th scope="col">Measure</th><th scope="col" class="n">Tungsten</th><th scope="col" class="n">Filament 4.17 on Octane</th><th scope="col">Difference</th></tr></thead>
         <tbody>
           {{range .Bench}}<tr><th scope="row">{{.Label}}</th><td class="n">{{num .Ours}} ms{{if .OursP90}} ({{.OursP90}}){{end}}</td><td class="n">{{num .Theirs}} ms{{if .TheirP90}} ({{.TheirP90}}){{end}}</td><td>{{.Verdict}}{{if .Note}}; {{.Note}}{{end}}</td></tr>
-          {{end}}<tr><th scope="row">Pages per second, 100 users at once</th><td class="n">713</td><td class="n">56</td><td>12.7× more; 41 on PHP-FPM</td></tr>
-          <tr><th scope="row">Server memory after the load</th><td class="n">80 MB</td><td class="n">375 MB</td><td>4.7× less; 218 MB on PHP-FPM</td></tr>
+          {{end}}<tr><th scope="row">Pages per second, 100 users signed in, saves included</th><td class="n">587</td><td class="n">57</td><td>10.3× more; 45 on PHP-FPM</td></tr>
+          <tr><th scope="row">Form saves per second, 100 users</th><td class="n">64</td><td class="n">5</td><td>13× more</td></tr>
+          <tr><th scope="row">Slowest 1% of saves, 100 users</th><td class="n">331 ms</td><td class="n">1646 ms</td><td>5× faster</td></tr>
+          <tr><th scope="row">Server memory after the load</th><td class="n">74 MB</td><td class="n">370 MB</td><td>5× less; 223 MB on PHP-FPM</td></tr>
         </tbody>
       </table>
       </div>
     </details>
 
     <div class="caveat">
-      <p><strong>How to read this.</strong> One GitHub Actions runner (Ubuntu, 4 CPUs) on 2026-12-11, one server after another on the same PostgreSQL data, sessions in Redis on both sides. A shared runner is not a tuned server, so read the ratios rather than the milliseconds. Search includes each panel’s default debounce, 250 ms here and 500 ms in Filament. The README has Filament on PHP-FPM too, and the load test’s method.</p>
+      <p><strong>How to read this.</strong> One GitHub Actions runner (Ubuntu, 4 CPUs) on 2026-12-11, one server after another on the same PostgreSQL data, sessions in Redis on both sides. Under load each of the 100 users signs in as someone of their own and saves a form one time in four. A shared runner is not a tuned server, so read the ratios rather than the milliseconds. Search includes each panel’s default debounce, 250 ms here and 500 ms in Filament. The README has Filament on PHP-FPM too, and the load test’s method.</p>
       <p class="source">From <a href="{{.Repo}}/blob/main/bench/README.md"><code>bench/README.md</code></a>. Run it yourself from the repository’s Actions tab: the Benchmark workflow.</p>
     </div>
   </div>
@@ -176,7 +178,7 @@
       <div class="deploy-col deploy-ours">
         <h3>Shipping Tungsten</h3>
         <div class="code"><pre><code>{{hl "sh" "# the panel and its interface are inside\ngo build -o app .\n./app   # your app and /admin"}}</code></pre></div>
-        <p>One process. 80 MB of memory after 100 users at once.</p>
+        <p>One process. 74 MB of memory after 100 users at once.</p>
       </div>
       <div class="deploy-col deploy-theirs">
         <h3>What the Filament side of the benchmark ran on</h3>
@@ -185,7 +187,7 @@
           <li>Laravel Octane on FrankenPHP, one worker per CPU</li>
           <li><code>php artisan optimize</code> and <code>filament:optimize</code></li>
         </ul>
-        <p>375 MB of memory after the same load; 218 MB on PHP-FPM and nginx.</p>
+        <p>370 MB of memory after the same load; 223 MB on PHP-FPM and nginx.</p>
       </div>
     </div>
     <div class="upgrade">

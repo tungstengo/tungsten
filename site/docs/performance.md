@@ -8,13 +8,13 @@ The same 5,000 companies on PostgreSQL, the same list and the same edit form, on
 
 | | Tungsten | Filament on Octane | |
 | --- | ---: | ---: | --- |
-| Open the list (cache warm) | 143 ms | 171 ms | 1.2× faster |
-| First visit, empty cache | 57 ms, 282 KB | 177 ms, 368 KB | 3.1× faster |
-| Search, last keystroke to filtered rows | 312 ms | 689 ms | 2.2× faster |
-| Sort by name | 46 ms | 161 ms | 3.5× faster |
-| Open the edit form | 44 ms | 195 ms | 4.4× faster |
+| Open the list (cache warm) | 148 ms | 159 ms | 1.1× faster |
+| First visit, empty cache | 78 ms, 282 KB | 191 ms, 368 KB | 2.4× faster |
+| Search, last keystroke to filtered rows | 315 ms | 704 ms | 2.2× faster |
+| Sort by name | 53 ms | 169 ms | 3.2× faster |
+| Open the edit form | 54 ms | 199 ms | 3.7× faster |
 
-Under load, with 100 users opening lists and forms at once, Tungsten serves 713 pages a second and Filament 56 (41 on PHP-FPM); after the load the server uses 80 MB against 375 MB (218 MB on PHP-FPM).
+Under load, with 100 users signed in at once, each as a user of their own, opening lists and forms and saving one form in four, Tungsten serves 587 pages a second and saves 64 forms; Filament serves 57 and saves 5 (45 pages on PHP-FPM). The slowest 1% of saves take 331 ms against 1.6 s. After the load the server uses 74 MB against 370 MB (223 MB on PHP-FPM).
 
 The search figures include each panel's default debounce: 250 ms here, 500 ms in Filament. The method, the full tables (with PHP-FPM) and the workflow that runs it are in the repository's `bench/` folder; start "Benchmark" from the Actions tab to run it yourself.
 

@@ -38,11 +38,11 @@ type BenchRow struct {
 // 2026-12-11, median of 15, 90th percentile in brackets, against Filament
 // on Octane, its fastest setup.
 var bench = []BenchRow{
-	{Label: "Open the list (cache warm)", Ours: 143, OursP90: "154", Theirs: 171, TheirP90: "189", Unit: "ms", Verdict: "1.2× faster"},
-	{Label: "First visit, empty cache", Ours: 57, Theirs: 177, Unit: "ms", Verdict: "3.1× faster", Note: "282 KB vs 368 KB downloaded"},
-	{Label: "Search, last keystroke to filtered rows", Ours: 312, OursP90: "322", Theirs: 689, TheirP90: "706", Unit: "ms", Verdict: "2.2× faster", Note: "includes default debounce: 250 ms vs 500 ms"},
-	{Label: "Sort by name, click to reordered rows", Ours: 46, OursP90: "57", Theirs: 161, TheirP90: "166", Unit: "ms", Verdict: "3.5× faster"},
-	{Label: "Open the edit form", Ours: 44, OursP90: "48", Theirs: 195, TheirP90: "213", Unit: "ms", Verdict: "4.4× faster"},
+	{Label: "Open the list (cache warm)", Ours: 148, OursP90: "165", Theirs: 159, TheirP90: "264", Unit: "ms", Verdict: "1.1× faster"},
+	{Label: "First visit, empty cache", Ours: 78, Theirs: 191, Unit: "ms", Verdict: "2.4× faster", Note: "282 KB vs 368 KB downloaded"},
+	{Label: "Search, last keystroke to filtered rows", Ours: 315, OursP90: "325", Theirs: 704, TheirP90: "715", Unit: "ms", Verdict: "2.2× faster", Note: "includes default debounce: 250 ms vs 500 ms"},
+	{Label: "Sort by name, click to reordered rows", Ours: 53, OursP90: "66", Theirs: 169, TheirP90: "190", Unit: "ms", Verdict: "3.2× faster"},
+	{Label: "Open the edit form", Ours: 54, OursP90: "76", Theirs: 199, TheirP90: "214", Unit: "ms", Verdict: "3.7× faster"},
 }
 
 // Threat is one row of SECURITY.md, "What the admin panel does by default",

@@ -18,26 +18,38 @@ Headless Chrome, median of 15 in milliseconds, 90th percentile in brackets; lowe
 
 | | Tungsten | Filament (FPM) | Filament (Octane) | Against Octane |
 | --- | ---: | ---: | ---: | --- |
-| Open the list (cache warm) | 143 (154) | 278 (336) | 171 (189) | 1.2× faster |
-| First visit, empty cache | 57, 282 KB | 201, 423 KB | 177, 368 KB | 3.1× faster, 23% less to download |
-| Search, last keystroke to filtered rows¹ | 312 (322) | 687 (702) | 689 (706) | 2.2× faster |
-| Sort by name, click to reordered rows | 46 (57) | 176 (186) | 161 (166) | 3.5× faster |
-| Open the edit form | 44 (48) | 231 (268) | 195 (213) | 4.4× faster |
+| Open the list (cache warm) | 148 (165) | 225 (342) | 159 (264) | 1.1× faster |
+| First visit, empty cache | 78, 282 KB | 217, 423 KB | 191, 368 KB | 2.4× faster, 23% less to download |
+| Search, last keystroke to filtered rows¹ | 315 (325) | 704 (714) | 704 (715) | 2.2× faster |
+| Sort by name, click to reordered rows | 53 (66) | 187 (201) | 169 (190) | 3.2× faster |
+| Open the edit form | 54 (76) | 214 (246) | 199 (214) | 3.7× faster |
 
 ¹ Includes each panel's default search debounce: 250 ms here, 500 ms in Filament.
 
 ### Under load
 
-k6 with 1 to 100 users at once, each opening the company list and an edit form again and again for 20 seconds, signed in. A page counts when every request it needs answers 200: for Tungsten the list's page (which carries its first rows) and, for the form, its page and the record's JSON; for Filament each page rendered by Livewire. Static files are left out: both serve them cached for a year. Pages per second; list and form median / 99th percentile in milliseconds.
+k6 with 1 to 100 users at once for 20 seconds. Each signs in as a user of their own (`bench/linux/users.sql` adds them, `bench1@example.com` and on), the way the panel's sign-in page does it: Tungsten's sign-in API with the page's CSRF token, Filament's Livewire login. Then each opens the company list and an edit form again and again, and one time in four saves the form with a new phone number: a `PATCH` with the CSRF token for Tungsten, Livewire's `save` call for Filament. Every user comes from an address of their own (`X-Forwarded-For`, which the Filament app trusts for this), so per-address limits apply per user as for real visitors.
+
+A step counts when every request it needs answers 200 and a save passes validation. For Tungsten the list is one request (the page carries its first rows) and the form two (its page and the record's JSON); for Filament each is one page Livewire renders on the server. Static files are left out: both serve them cached for a year. No step failed in any run. The load script is [`load.js`](load.js).
+
+**Pages per second, saves included** (saves per second in brackets):
 
 | Users | Tungsten | Filament (FPM) | Filament (Octane) |
 | ---: | ---: | ---: | ---: |
-| 1 | 257/s · 4 / 5 · 4 / 5 | 14/s · 85 / 93 · 53 / 63 | 18/s · 70 / 79 · 40 / 47 |
-| 10 | 674/s · 14 / 23 · 15 / 26 | 40/s · 300 / 398 · 204 / 285 | 51/s · 215 / 293 · 171 / 238 |
-| 50 | 710/s · 58 / 105 · 79 / 133 | 40/s · 1265 / 1605 · 1182 / 1485 | 52/s · 983 / 1254 · 946 / 1209 |
-| 100 | 713/s · 113 / 227 · 157 / 283 | 41/s · 2415 / 3078 · 2383 / 2974 | 56/s · 1726 / 2369 · 1747 / 2413 |
+| 1 | 185 (21) | 15 (2) | 18 (2) |
+| 10 | 554 (61) | 40 (4) | 48 (5) |
+| 50 | 581 (64) | 45 (5) | 52 (5) |
+| 100 | 587 (64) | 45 (5) | 57 (5) |
 
-At 100 users Tungsten serves 12.7 times the pages Octane does, with the list's 99th percentile at 227 ms against 2.4 s.
+**Median / 99th percentile in milliseconds, with 100 users:**
+
+| Step | Tungsten | Filament (FPM) | Filament (Octane) |
+| --- | ---: | ---: | ---: |
+| Open the list | 154 / 305 | 2553 / 3272 | 1888 / 2534 |
+| Open a form | 174 / 318 | 2543 / 3151 | 1863 / 2486 |
+| Save a form | 182 / 331 | 2246 / 2342 | 1554 / 1646 |
+
+With 100 users Tungsten serves 10.3 times the pages Filament on Octane does and saves 13 times as many forms, with every step's 99th percentile under a third of a second against two and a half. Each save also writes Tungsten's activity log and drops its cached counts; Filament keeps no activity log. The tables for 1, 10 and 50 users are in the [raw results](results/2026-12-11-linux/report.md).
 
 ### Memory after the load
 
@@ -45,7 +57,7 @@ Proportional set size (Pss), which counts memory that processes share, such as P
 
 | Tungsten | Filament (FPM) | Filament (Octane) |
 | ---: | ---: | ---: |
-| 80 MB, one process | 218 MB, 8 workers and nginx | 375 MB, FrankenPHP and its workers |
+| 74 MB, one process | 223 MB, 8 workers and nginx | 370 MB, FrankenPHP and its workers |
 
 ## Earlier results: a Windows laptop
 
