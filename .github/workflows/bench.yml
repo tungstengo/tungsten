@@ -64,6 +64,8 @@ jobs:
           RUNS: ${{ inputs.runs }}
           DURATION: ${{ inputs.duration }}
           TARGETS: ${{ inputs.targets }}
+          # For gh, which downloads FrankenPHP for the Octane run.
+          GH_TOKEN: ${{ github.token }}
         run: bash bench/linux/run.sh
       - uses: actions/upload-artifact@v4
         if: always()

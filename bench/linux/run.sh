@@ -154,6 +154,13 @@ fi
 
 if [[ " $targets " == *" octane "* ]]; then
     group "Filament on Octane (FrankenPHP)"
+    # Octane downloads FrankenPHP from GitHub's API, which limits requests
+    # without a token; with gh and a token the binary comes first, and
+    # octane:install finds it.
+    if command -v gh > /dev/null && [ -n "${GH_TOKEN:-}" ]; then
+        gh release download --repo php/frankenphp --pattern 'frankenphp-linux-x86_64' --output "$filament/frankenphp" --clobber
+        chmod +x "$filament/frankenphp"
+    fi
     (cd "$filament" && composer require laravel/octane --update-no-dev --no-interaction --no-progress \
         && php artisan octane:install --server=frankenphp --no-interaction)
     filament_env 8003
