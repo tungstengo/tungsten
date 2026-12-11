@@ -87,15 +87,18 @@ process.on('unhandledRejection', (e) => {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let ws;
-for (let i = 0; i < 50 && !ws; i++) {
+// A busy machine may take a while to start the browser.
+for (let i = 0; i < 150 && !ws; i++) {
     try {
         const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
         const page = pages.find((p) => p.type === 'page');
         if (page) ws = new WebSocket(page.webSocketDebuggerUrl);
     } catch {
-        await sleep(200);
+        // not listening yet
     }
+    if (!ws) await sleep(200);
 }
+if (!ws) throw new Error(`the browser (${exe}) did not open its debugging port in 30 s`);
 await new Promise((r) => ws.addEventListener('open', r));
 let id = 0;
 const pending = new Map();
