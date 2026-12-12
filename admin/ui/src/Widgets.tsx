@@ -271,6 +271,9 @@ export function BarChart({ data, label, currency }: { data: ChartData; label: st
     const bar = Math.min(18, band * 0.5);
     const cx = (i: number) => LEFT + 8 + band * i + band / 2;
     const r = 4;
+    // Labels that would touch are thinned, as on a line: about one in 48px,
+    // with the last and the hovered one always shown.
+    const every = Math.max(1, Math.ceil(48 / Math.max(band, 1)));
 
     // A column with a rounded top and a square base on the baseline.
     const column = (i: number) => {
@@ -289,9 +292,11 @@ export function BarChart({ data, label, currency }: { data: ChartData; label: st
                         {/* The hit area is the whole band, not just the thin column. */}
                         <rect x={cx(i) - band / 2} y={TOP} width={band} height={H - TOP - BOTTOM} fill={hover === i ? 'var(--color-surface-sunken)' : 'transparent'} opacity={0.6} />
                         <path d={column(i)} fill="var(--color-accent)" opacity={hover === undefined || hover === i ? 0.9 : 0.4} className="transition-opacity duration-200" />
-                        <text x={cx(i)} y={H - 6} textAnchor="middle" className={`text-[11px] ${hover === i ? 'fill-ink' : 'fill-ink-faint'}`}>
-                            {truncate(labelText(data.labels[i]), Math.max(4, Math.floor(band / 7)))}
-                        </text>
+                        {(i % every === 0 || i === n - 1 || hover === i) && (
+                            <text x={cx(i)} y={H - 6} textAnchor="middle" className={`text-[11px] ${hover === i ? 'fill-ink' : 'fill-ink-faint'}`}>
+                                {truncate(labelText(data.labels[i]), Math.max(4, Math.floor((band * every) / 7)))}
+                            </text>
+                        )}
                     </g>
                 ))}
             </svg>

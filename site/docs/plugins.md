@@ -6,6 +6,16 @@ A plugin adds a part someone else wrote: a blog, a shop's orders, an audit repor
 c.Plugins = []admin.Plugin{blog.New()}
 ```
 
+## Official plugins
+
+| Plugin | What it adds |
+| --- | --- |
+| [Queue monitor](https://github.com/tungstengo/tungsten/tree/main/plugins/queue) | Jobs pending, delayed and running; failed jobs with Retry; jobs per hour; the scheduler's heartbeat and each task's runs |
+
+```shell
+go get github.com/tungstengo/tungsten/plugins/queue
+```
+
 ## Writing one
 
 A plugin has a name and a `Register` method that adds its parts through the `Registry` it is given:
@@ -41,6 +51,7 @@ func (*Plugin) Register(r *admin.Registry) error {
 | `Assets(fs.FS)` | Files served at `{path}/plugins/{name}/assets/` |
 | `Script(file)` | One of its Assets loaded as a script, for [custom components](../custom-components/) |
 | `Themes(...)` | Themes whose stylesheets are files of its Assets |
+| `App()` | The app's own Laravel for Go registrar, for event listeners, scheduled tasks, commands and jobs; name them after the plugin |
 
 ## Rules
 

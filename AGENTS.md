@@ -3,6 +3,7 @@
 Tungsten, the admin panel for Laravel for Go, as Go modules joined by `go.work` (github.com/tungstengo/tungsten). Its sibling parity lives in github.com/tungstengo/parity (locally `C:\parity`).
 
 - `admin/`: admin panel package for Laravel for Go (main product, v0.1 target ~2027-01-29).
+- `plugins/`: official plugins, each a Go module of its own (`plugins/queue`: the queue and scheduler monitor).
 - `demo-app/`: a Laravel for Go app (`laravel new demo-app --go`) that uses the panel. Its own `AGENTS.md` and `.agents/skills/` apply inside that folder.
 
 ## Rules
@@ -15,7 +16,7 @@ Tungsten, the admin panel for Laravel for Go, as Go modules joined by `go.work` 
 
 ## Commands
 
-- Test everything: `go test ./admin/... ./demo-app/... ./examples/shop/... ./examples/gallery/...`
+- Test everything: `go test ./admin/... ./demo-app/... ./examples/shop/... ./examples/gallery/... ./plugins/queue/...`
 - Admin UI unit tests (Node's own runner, no dependency): `cd admin/ui; npm test`; CI runs them before the build
 - Admin tests on PostgreSQL or MySQL (CI's `admin-databases` job): set `ADMIN_TEST_DATABASE_URL` and `DATABASE_URL` to the server, e.g. `postgres://postgres:secret@127.0.0.1:5432/admin?sslmode=disable`, then `go test -p 1 ./admin/... ./demo-app/...`
 - Car dealership example (a public site and its panel): `scripts/gallery-demo.ps1`, http://127.0.0.1:8020 and /admin, dealer@example.com / password

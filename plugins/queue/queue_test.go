@@ -1,0 +1,113 @@
+package queuepanel_test
+
+import (
+	"errors"
+	"net/http"
+	"testing"
+	"time"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/db"
+	"go.laravel.com/db/sqlite"
+	"go.laravel.com/event"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/queue"
+	"go.laravel.com/schedule"
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin"
+
+	queuepanel "github.com/tungstengo/tungsten/plugins/queue"
+)
+
+func allow(*web.Request) error { return nil }
+
+func newApp(t *testing.T) *laraveltest.Client {
+	t.Helper()
+	return laraveltest.New(t, laravel.Options{
+		Drivers:    []db.Driver{sqlite.Driver},
+		Migrations: []db.Migration{{Name: "0001_create_jobs_table", Run: queue.CreateTables}},
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.Plugins = []admin.Plugin{queuepanel.New()}
+		})},
+	}, laraveltest.Env(map[string]string{
+		"DATABASE_URL":     "sqlite::memory:",
+		"QUEUE_CONNECTION": "database",
+		"APP_KEY":          "base64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+	}), laraveltest.RefreshDatabase)
+}
+
+// The overview answers with the default queue's counts, the failed jobs
+// and the scheduler's heartbeat, and its tables.
+func TestTheQueuePage(t *testing.T) {
+	client := newApp(t)
+	client.GetJSON("/admin/api/pages/queue").AssertOK().
+		AssertJSONPath("blocks.0.widgets.0.label", "Pending").
+		AssertJSONPath("blocks.0.widgets.4.label", "Scheduler")
+}
+
+// A failed job's Retry puts it back on its queue and out of failed_jobs.
+func TestRetryAFailedJob(t *testing.T) {
+	client := newApp(t)
+	payload := `{"version":1,"id":"0190a1b2-0000-7000-8000-000000000001","job":"SendWelcome","data":{},"dispatched_at":1}`
+	if err := db.Table("failed_jobs").Insert(client.Context(), db.Values{
+		"job_id": "0190a1b2-0000-7000-8000-000000000001", "connection": "database", "queue": "default",
+		"payload": payload, "error": "smtp: connection refused", "failed_at": time.Now().UTC(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	client.GetJSON("/admin/api/r/failed-jobs").AssertOK().AssertJSONPath("data.0.error", "smtp: connection refused")
+	id, err := db.Table("failed_jobs").Value[int64](client.Context(), "id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.PostJSON("/admin/api/r/failed-jobs/actions/retry", map[string]any{"ids": []any{id}}).AssertOK()
+	client.AssertDatabaseCount("failed_jobs", 0)
+	client.AssertDatabaseCount("jobs", 1)
+
+	// Failed jobs are not written from the panel: there is no form to.
+	client.PostJSON("/admin/api/r/failed-jobs", map[string]any{"queue": "x"}).AssertStatus(http.StatusMethodNotAllowed)
+}
+
+// Scheduled tasks' runs and jobs' attempts are recorded from the
+// framework's own events; the heartbeat is not a run.
+func TestRunsAndJobsAreRecorded(t *testing.T) {
+	client := newApp(t)
+	ctx := client.Context()
+	dispatch := func(e any) {
+		t.Helper()
+		if err := event.Dispatch(ctx, e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dispatch(schedule.TaskFinished{Result: schedule.Result{Task: schedule.TaskInfo{Name: "send-digest", Expression: "0 8 * * *"}, Duration: 1500 * time.Millisecond}})
+	dispatch(schedule.TaskFinished{Result: schedule.Result{Task: schedule.TaskInfo{Name: "sync-invoices", Expression: "0 * * * *"}, Err: errors.New("billing: timeout")}})
+	dispatch(schedule.TaskFinished{Result: schedule.Result{Task: schedule.TaskInfo{Name: "queue-panel-heartbeat"}}})
+	client.AssertDatabaseCount("queue_panel_runs", 2)
+	client.AssertDatabaseHas("queue_panel_runs", db.Values{"task": "sync-invoices", "status": "failed", "error": "billing: timeout"})
+
+	job := queue.JobInfo{Name: "SendWelcome", Queue: "default"}
+	dispatch(queue.JobProcessed{Job: job, Outcome: queue.Succeeded, Duration: 20 * time.Millisecond})
+	dispatch(queue.JobProcessed{Job: job, Outcome: queue.Failed, Duration: 40 * time.Millisecond})
+	dispatch(queue.JobProcessed{Job: job, Outcome: queue.Released})
+	client.AssertDatabaseHas("queue_panel_jobs", db.Values{"job": "SendWelcome", "processed": 2, "failed": 1, "total_ms": 60})
+
+	client.GetJSON("/admin/api/pages/queue").AssertOK().
+		AssertJSONPath("blocks.2.rows.0.job", "SendWelcome").AssertJSONPath("blocks.2.rows.0.avg_ms", 30)
+	// The runs are read-only.
+	client.GetJSON("/admin/api/r/task-runs").AssertOK().AssertJSONCount("data", 2)
+}
+
+// The scheduler's stat says when it last ran: never, then just now.
+func TestSchedulerHeartbeat(t *testing.T) {
+	client := newApp(t).Freeze()
+	client.GetJSON("/admin/api/pages/queue").AssertOK().
+		AssertJSONPath("blocks.0.widgets.4.data.hint", "has never run: add schedule:run to cron, every minute")
+	client.Command("schedule:run").AssertSuccessful()
+	client.GetJSON("/admin/api/pages/queue").AssertOK().
+		AssertJSONPath("blocks.0.widgets.4.data.hint", "last ran just now")
+	client.Travel(10 * time.Minute)
+	client.GetJSON("/admin/api/pages/queue").AssertOK().
+		AssertJSONPath("blocks.0.widgets.4.data.value", 10)
+}

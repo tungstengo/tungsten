@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/db"
 	"go.laravel.com/event"
 	"go.laravel.com/routing"
@@ -44,7 +45,14 @@ type Plugin interface {
 type Registry struct {
 	panel  *Panel
 	plugin string
+	app    *laravel.Registrar
 }
+
+// App is the app's own Laravel for Go registrar, for what a plugin brings
+// beyond the panel: event listeners, scheduled tasks, console commands,
+// queued jobs, a log handler. Name what it adds after the plugin
+// ("queue-panel-heartbeat"), as the app's own names share it.
+func (r *Registry) App() *laravel.Registrar { return r.app }
 
 // Resources adds resources to the menu and the role matrix, after the
 // app's own.
@@ -134,7 +142,7 @@ var pluginName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
 // registerPlugins runs each plugin's Register after the app's own
 // configuration, then checks that no two parts claim one name.
-func (p *Panel) registerPlugins() error {
+func (p *Panel) registerPlugins(app *laravel.Registrar) error {
 	// Register may run more than once (a test boots the app again), so
 	// start each time from what the app itself configured.
 	p.owners = map[string][]string{}
@@ -166,7 +174,7 @@ func (p *Panel) registerPlugins() error {
 		}
 		seen[name] = true
 		settingsBefore := len(p.cfg.Settings)
-		if err := plugin.Register(&Registry{panel: p, plugin: name}); err != nil {
+		if err := plugin.Register(&Registry{panel: p, plugin: name, app: app}); err != nil {
 			return fmt.Errorf("admin: plugin %s: %w", name, err)
 		}
 		prefix := strings.ReplaceAll(name, "-", "_") + "_"

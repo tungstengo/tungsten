@@ -58,7 +58,7 @@ func TestPluginNamesMustBeFree(t *testing.T) {
 			Settings:  []field.Field{field.Text("site_name")},
 			Plugins:   c.plugins,
 		}}
-		err := p.registerPlugins()
+		err := p.registerPlugins(nil)
 		switch {
 		case c.want == "" && err != nil:
 			t.Errorf("%s: %v", name, err)

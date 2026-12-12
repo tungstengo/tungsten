@@ -209,7 +209,7 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 	if p.cfg.Locale == "" {
 		p.cfg.Locale = "en"
 	}
-	if err := p.registerPlugins(); err != nil {
+	if err := p.registerPlugins(app); err != nil {
 		return err
 	}
 	p.pluginAssetSets = map[string]map[string]*asset{}

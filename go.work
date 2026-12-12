@@ -5,4 +5,5 @@ use (
 	./demo-app
 	./examples/gallery
 	./examples/shop
+	./plugins/queue
 )
