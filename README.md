@@ -15,6 +15,37 @@ The admin panel for [Laravel for Go](https://laravel.com/go). Describe a model i
 
 **Docs: [tungstengo.com/docs](https://tungstengo.com/docs/)** · Status: before v0.1 (January 2027) · Go 1.27+ · MIT
 
+## Why
+
+- **One Go binary.** The panel and its interface compile into your app: no Node, no PHP, no asset step to deploy.
+- **Fast under load.** With 100 users signed in at once, ten times the pages per second of Filament 4 on Octane, at 74 MB of memory against 370 ([bench/README.md](bench/README.md), and a workflow to run it yourself).
+- **Safe before you configure anything.** Closed until you say who may enter, a strict CSP, rich text cleaned on the server, uploads checked by their bytes ([SECURITY.md](SECURITY.md)).
+
+## A resource
+
+```go
+type Companies struct{ admin.Base[models.Company] }
+
+func (Companies) Table() []column.Column {
+    return []column.Column{
+        column.Text("name").Sortable().Searchable(),
+        column.BelongsTo("category_id", "categories"),
+        column.Toggle("published"),
+        column.Date("created_at").Since().Sortable(),
+    }
+}
+
+func (Companies) Form() []field.Field {
+    return []field.Field{
+        field.Text("name").Required().Max(160),
+        field.BelongsTo("category_id", "categories").Required(),
+        field.Toggle("published"),
+    }
+}
+```
+
+That is a list with search, sorting and toggles that save in place, a validated form and a detail page. A trash, filters, tabs, actions, roles and dashboards are one method or `Config` field each.
+
 ## Install
 
 In your Laravel for Go app's root:
@@ -25,7 +56,7 @@ go run github.com/tungstengo/tungsten/admin/cmd/install@latest
 
 It writes a resource for each model, registers the panel in `bootstrap/app.go`, adds `ADMIN_EMAILS` to `.env` and copies the panel's agent skill, and never overwrites your files. Then put your email in `ADMIN_EMAILS`, run `go run . migrate` and open `/admin`. [admin/README.md](admin/README.md) has the whole guide.
 
-## Try the demo
+## Run the examples locally
 
 [`demo-app/`](demo-app) is a Laravel for Go app that uses the panel on a business-directory dataset; [`examples/shop`](examples/shop) is a shop's back office; [`examples/gallery`](examples/gallery) is a car dealership whose public site and back office are one binary.
 

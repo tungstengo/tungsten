@@ -166,14 +166,15 @@ func seedInquiries(ctx context.Context, rng *rand.Rand, cars []models.Car) error
 		"What would the monthly payment be over 48 months?",
 		"Can I book a test drive this week?",
 	}
-	for i := range 14 {
+	// About one a day over the last four weeks, the newest still to answer.
+	for i := range 40 {
 		c := cars[rng.IntN(len(cars))]
 		p := people[i%len(people)]
 		status := models.InquiryAnswered
 		if i < 5 {
 			status = models.InquiryNew
 		}
-		at := time.Now().Add(-time.Duration(i*9+rng.IntN(8)) * time.Hour)
+		at := time.Now().Add(-time.Duration(i*16+rng.IntN(12)) * time.Hour)
 		q := models.Inquiry{CarID: c.ID, Name: p.name, Email: p.email, Message: questions[i%len(questions)], Status: status, CreatedAt: at, UpdatedAt: at}
 		if err := model.Create(ctx, &q); err != nil {
 			return err

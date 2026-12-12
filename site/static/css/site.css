@@ -177,7 +177,11 @@ button:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed;
 .hero h1 { font-size: var(--text-hero); letter-spacing: -0.035em; line-height: 1.02; }
 .lede { margin-top: var(--space-m); font-size: var(--text-lg); color: var(--color-muted); max-width: 30ch; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-s); margin-top: var(--space-l); }
-.hero-meta { margin-top: var(--space-l); font-size: var(--text-sm); color: var(--color-muted); max-width: 40ch; }
+.hero-proof { margin-top: var(--space-l); max-width: 36ch; }
+.hero-proof a { text-decoration: none; color: inherit; }
+.hero-proof a:hover { text-decoration: underline; }
+.hero-proof strong { color: var(--color-accent-text); }
+.hero-meta { margin-top: var(--space-m); font-size: var(--text-sm); color: var(--color-muted); max-width: 40ch; }
 .hero-figure { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto auto auto; }
 .shot { border-radius: var(--radius-m); overflow: hidden; border: 1px solid var(--color-line); background: var(--color-surface); }
 .shot-hero { border-color: transparent; box-shadow: 0 1px 3px var(--color-shadow), 0 18px 48px -18px var(--color-shadow); }
