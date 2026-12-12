@@ -51,7 +51,7 @@ type Threat struct{ Threat, Default string }
 
 var threats = []Threat{
 	{"Anyone opening /admin", "Closed until the app sets CanAccess."},
-	{"Password guessing", "5 failed sign-ins per email and address a minute; optional TOTP two-factor with single-use recovery codes."},
+	{"Password guessing", "Failed sign-ins limited per email and address, per address and per account; optional TOTP two-factor with single-use recovery codes."},
 	{"Cross-site scripting", "Rich text cleaned on the server, Markdown escaped, a nonce CSP with no unsafe-inline or unsafe-eval."},
 	{"Reaching records one may not", "Role matrix, then Can and Query, on every read and write."},
 	{"Writing hidden columns", "Only form fields are written; only declared filters filter, only sortable columns sort."},

@@ -11,6 +11,8 @@ import (
 	"go.laravel.com/rate"
 	"go.laravel.com/vite"
 	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
 // The panel locks its own pages down without the app having to: every
@@ -22,7 +24,9 @@ import (
 // secure adds the panel's security headers to a handler's response.
 func (p *Panel) secure(next web.Handler) web.Handler {
 	return func(r *web.Request) *web.Response {
-		res := next(r)
+		// Every write checks the CSRF token itself, whatever the app's
+		// web group holds (GET and HEAD always pass).
+		res := lg.CheckCSRF(r, next)
 		if res == nil {
 			return nil
 		}

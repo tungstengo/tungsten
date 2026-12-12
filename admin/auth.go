@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"go.laravel.com/auth"
@@ -21,9 +22,40 @@ type UserInfo struct {
 	Avatar string `json:"avatar,omitempty"`
 }
 
-// loginLimit is how many failed logins one email and address may make per
-// minute before the panel makes them wait.
-var loginLimit = rate.PerMinute(5)
+// Failed sign-ins are counted three ways, and the first that is full makes
+// the next try wait: one email from one address (a person mistyping), one
+// address whatever the email (guesses spread over many accounts), and one
+// account whatever the address (guesses spread over many addresses). The
+// last is generous, as anyone may fill it to keep the owner out for a while.
+var (
+	loginLimit        = rate.PerMinute(5)
+	loginAddressLimit = rate.PerMinute(20)
+	loginAccountLimit = rate.PerHour(30)
+)
+
+type loginBucket struct {
+	key   string
+	limit rate.Limit
+	// cleared by the right password; an address keeps its count, as an
+	// office shares one.
+	cleared bool
+}
+
+// loginBuckets are the counts a sign-in as email from r's address fills. A
+// demo account's password is on the sign-in page, so guessing it means
+// nothing: it has no account count, which anyone could fill to keep every
+// visitor of a public demo out.
+func (p *Panel) loginBuckets(r *web.Request, email string) []loginBucket {
+	email = strings.ToLower(email)
+	buckets := []loginBucket{
+		{"admin-login:" + email + "|" + r.IP(), loginLimit, true},
+		{"admin-login-address:" + r.IP(), loginAddressLimit, false},
+	}
+	if !slices.ContainsFunc(p.cfg.DemoAccounts, func(d DemoAccount) bool { return strings.EqualFold(d.Email, email) }) {
+		buckets = append(buckets, loginBucket{"admin-login-account:" + email, loginAccountLimit, true})
+	}
+	return buckets
+}
 
 // guard runs CanAccess before every panel request. A guest who is denied is
 // sent to the login page (an API call gets 401); a signed-in user who is
@@ -133,28 +165,37 @@ func (p *Panel) login(r *web.Request) (resp *web.Response) {
 		return invalid(errs)
 	}
 
-	key := "admin-login:" + strings.ToLower(email) + "|" + r.IP()
-	if _, err := rate.Check(r, key, loginLimit); err != nil {
-		if tooMany, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
-			errs.add("email", "throttled", int(tooMany.RetryAfter.Seconds()+0.999))
-			return invalid(errs)
+	buckets := p.loginBuckets(r, email)
+	for _, b := range buckets {
+		if _, err := rate.Check(r, b.key, b.limit); err != nil {
+			if tooMany, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
+				errs.add("email", "throttled", int(tooMany.RetryAfter.Seconds()+0.999))
+				return invalid(errs)
+			}
+			return web.Fail(err)
 		}
-		return web.Fail(err)
 	}
 
 	twoStep, err := p.signIn(r, email, password, remember)
 	if err != nil {
 		if _, failed := errors.AsType[*web.InputError](err); failed {
-			if hitErr := rate.Hit(r, key, loginLimit); hitErr != nil {
-				return web.Fail(hitErr)
+			for _, b := range buckets {
+				if hitErr := rate.Hit(r, b.key, b.limit); hitErr != nil {
+					return web.Fail(hitErr)
+				}
 			}
 			errs.add("email", "credentials", nil)
 			return invalid(errs)
 		}
 		return web.Fail(err)
 	}
-	if err := rate.Clear(r, key); err != nil {
-		return web.Fail(err)
+	for _, b := range buckets {
+		if !b.cleared {
+			continue
+		}
+		if err := rate.Clear(r, b.key); err != nil {
+			return web.Fail(err)
+		}
 	}
 	// The password was right; the code is the second step.
 	if twoStep {

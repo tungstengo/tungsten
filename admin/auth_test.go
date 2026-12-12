@@ -3,6 +3,7 @@ package admin_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strconv"
 	"testing"
 	"time"
@@ -153,6 +154,46 @@ func TestLoginThrottle(t *testing.T) {
 	// Even the right password waits until the minute is over...
 	client.PostJSON("/admin/api/login", map[string]any{"email": "admin@example.com", "password": "password"}).
 		AssertJSONPath("errors.email.0.rule", "throttled")
+}
+
+// Guesses spread over many emails from one address stop at 20 a minute.
+func TestLoginThrottlePerAddress(t *testing.T) {
+	client := newAuthApp(t).WithIP("203.0.113.7")
+	for i := range 20 {
+		client.PostJSON("/admin/api/login", map[string]any{"email": fmt.Sprintf("guess%d@example.com", i), "password": "nope"}).
+			AssertJSONPath("errors.email.0.rule", "credentials")
+	}
+	client.PostJSON("/admin/api/login", map[string]any{"email": "admin@example.com", "password": "password"}).
+		AssertUnprocessable().AssertJSONPath("errors.email.0.rule", "throttled")
+	// Another address is not held back.
+	client.WithIP("198.51.100.9").PostJSON("/admin/api/login", map[string]any{"email": "admin@example.com", "password": "password"}).AssertOK()
+}
+
+// Guesses at one account spread over many addresses stop at 30 an hour.
+func TestLoginThrottlePerAccount(t *testing.T) {
+	client := newAuthApp(t)
+	wrong := map[string]any{"email": "admin@example.com", "password": "nope"}
+	for i := range 30 {
+		client.WithIP(fmt.Sprintf("192.0.2.%d", i+1)).PostJSON("/admin/api/login", wrong).AssertJSONPath("errors.email.0.rule", "credentials")
+	}
+	client.WithIP("192.0.2.200").PostJSON("/admin/api/login", map[string]any{"email": "admin@example.com", "password": "password"}).
+		AssertUnprocessable().AssertJSONPath("errors.email.0.rule", "throttled")
+	// Another account is not held back.
+	client.WithIP("192.0.2.200").PostJSON("/admin/api/login", map[string]any{"email": "user@example.com", "password": "nope"}).
+		AssertJSONPath("errors.email.0.rule", "credentials")
+}
+
+// A demo account's password is on the sign-in page: it has no account
+// count, so no one can keep a public demo's visitors out.
+func TestLoginDemoAccountHasNoAccountLimit(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.DemoAccounts = []admin.DemoAccount{{Label: "Admin", Email: "admin@example.com", Password: "password"}}
+	})
+	wrong := map[string]any{"email": "admin@example.com", "password": "nope"}
+	for i := range 40 {
+		client.WithIP(fmt.Sprintf("192.0.2.%d", i+1)).PostJSON("/admin/api/login", wrong).AssertJSONPath("errors.email.0.rule", "credentials")
+	}
+	client.WithIP("192.0.2.200").PostJSON("/admin/api/login", map[string]any{"email": "admin@example.com", "password": "password"}).AssertOK()
 }
 
 func TestLoginWithoutPanelAccess(t *testing.T) {

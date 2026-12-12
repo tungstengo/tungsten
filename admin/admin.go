@@ -54,7 +54,9 @@ type Config struct {
 	Locale string
 	// DemoAccounts are shown on the sign-in page, each a button that fills
 	// the form: for a public demo, whose visitors should not guess. Never
-	// set it in a real app; it prints the passwords on the page.
+	// set it in a real app; it prints the passwords on the page. These
+	// accounts have no per-account sign-in limit, so no visitor can lock
+	// the others out by guessing wrong on purpose.
 	DemoAccounts []DemoAccount
 	// Dashboards lets each user build dashboards of their own from the
 	// resources they may see, and share them (adds a migration).

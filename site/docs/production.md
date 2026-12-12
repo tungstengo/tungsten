@@ -65,5 +65,5 @@ The panel sends its own security headers, including a Content-Security-Policy wi
 - Upload and media fields on a shared disk
 - HTTPS with HSTS, and `SESSION_SECURE_COOKIE=true`
 - Trusted proxies set, and the panel's headers passed through
-- `ValidateCSRFToken` left in the web middleware group, `Config.CSP` left strict
+- `Config.CSP` left strict
 - No `DemoAccounts`
