@@ -204,7 +204,12 @@ func Resource(m Model, opts Options) ([]byte, error) {
 			if required {
 				input += ".Required()"
 			}
-			data.Fields = append(data.Fields, fmt.Sprintf(input, f.Column))
+			input = fmt.Sprintf(input, f.Column)
+			// A user's email signs them in: two accounts may not share it.
+			if m.Name == "User" && f.Column == "email" {
+				input += fmt.Sprintf(".Unique(%q, %q)", data.Slug, f.Column)
+			}
+			data.Fields = append(data.Fields, input)
 		}
 		if filter != "" {
 			data.Filters = append(data.Filters, fmt.Sprintf(filter, f.Column))
@@ -274,7 +279,10 @@ func classify(f Field) kind {
 		return kind{column: `column.Number(%q).Sortable()`, field: `field.Number(%q)`, required: true}
 	case typ == "string":
 		switch {
-		case has("password", "secret", "token"):
+		case has("password"):
+			// Asked for on create; an edit left blank keeps the stored one.
+			return kind{field: `field.Password(%q).Min(8)`, required: true}
+		case has("secret", "token"):
 			return kind{field: `field.Password(%q)`}
 		case has("email"):
 			return kind{column: `column.Text(%q)`, field: `field.Email(%q)`, required: true}

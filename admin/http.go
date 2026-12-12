@@ -473,6 +473,9 @@ func (p *Panel) store(r *web.Request) *web.Response {
 	})
 	if err != nil {
 		discardPrepared(r, fields, media)
+		if resp := brokeUnique(err, fields); resp != nil {
+			return resp
+		}
 		return failRecord(err)
 	}
 	logged := loggedValues(fields, values)
@@ -554,6 +557,9 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 	}
 	if errors.Is(err, errStale) {
 		return p.conflict(r, res, key, p.version(r, res, key))
+	}
+	if resp := brokeUnique(err, fields); resp != nil {
+		return resp
 	}
 	if err != nil {
 		return failRecord(err)
@@ -685,6 +691,29 @@ func readBody(r *web.Request) (map[string]any, *web.Response) {
 func invalid(errs fieldErrors) *web.Response {
 	return web.JSON(map[string]any{"message": "The given data was invalid.", "errors": errs}).
 		WithStatus(http.StatusUnprocessableEntity)
+}
+
+// brokeUnique answers a write that broke a unique index as the form's own
+// error, never with the database's message (which quotes the SQL): on the
+// field whose index it was when the message names one (users_email_unique,
+// users.email), else above the form. Nil for any other error.
+func brokeUnique(err error, fields []field.Field) *web.Response {
+	if err == nil || !lg.IsUniqueViolation(err) {
+		return nil
+	}
+	msg := err.Error()
+	errs := fieldErrors{}
+	for _, f := range fields {
+		name := f.Spec().Name
+		// PostgreSQL and MySQL name the index (users_email_unique), SQLite
+		// the column (users.email).
+		q := regexp.QuoteMeta(name)
+		if f.IsInput() && regexp.MustCompile(`_`+q+`_unique\b|\.`+q+`\b`).MatchString(msg) {
+			errs.add(name, "unique", nil)
+			return invalid(errs)
+		}
+	}
+	return web.JSON(map[string]any{"message": "A record with these values already exists."}).WithStatus(http.StatusUnprocessableEntity)
 }
 
 // failRecord answers 404 for a missing record and passes other errors on.

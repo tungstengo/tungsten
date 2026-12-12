@@ -81,6 +81,8 @@ Next:
   1. Put your email in ADMIN_EMAILS in .env (comma-separated for more).
   2. go run . migrate        (the panel's tables)
   3. go run . serve, then open /admin and sign in.
+No user yet? A new app's seeder makes test@example.com with the password
+"password": go run . db:seed, and put that email in ADMIN_EMAILS.
 Review the guessed fields in panel/*.go; the README covers the rest.
 `)
 	return nil

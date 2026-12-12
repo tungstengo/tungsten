@@ -36,7 +36,7 @@ go run . migrate
 go run . serve
 ```
 
-Open `/admin` and sign in with that user's password. Until you write a rule of your own, only signed-in users listed in `ADMIN_EMAILS` get in; with the list empty, the panel stays locked. See [Sign-in and access](../access/).
+Open `/admin` and sign in with that user's password. A new app has no users yet: its seeder makes `test@example.com` with the password `password` (`go run . db:seed`), so put that email in `ADMIN_EMAILS` to look around, then add your own account in the panel's Users and take the test one out. Until you write a rule of your own, only signed-in users listed in `ADMIN_EMAILS` get in; with the list empty, the panel stays locked. See [Sign-in and access](../access/).
 
 Then read the generated files in `panel/`. The generator guesses: a `logo` string becomes an image upload, a `category_id` becomes a picker of categories, an `email` gets the email rule. Change what it got wrong; each guess is one line.
 

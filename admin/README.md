@@ -22,7 +22,7 @@ go run . migrate
 go run . serve      # open /admin and sign in
 ```
 
-Only signed-in users listed in `ADMIN_EMAILS` get in until you write your own rule in `panel/panel.go`.
+Only signed-in users listed in `ADMIN_EMAILS` get in until you write your own rule in `panel/panel.go`. A new app has no users yet: `go run . db:seed` makes `test@example.com` with the password `password`.
 
 ### By hand
 

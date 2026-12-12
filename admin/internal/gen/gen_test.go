@@ -122,3 +122,25 @@ func TestPlural(t *testing.T) {
 		}
 	}
 }
+
+// A user's email is unique and their password is asked for on create, at
+// least 8 characters; an edit left blank keeps the stored one.
+func TestUserResource(t *testing.T) {
+	m := Model{Name: "User", Fields: []Field{
+		{Column: "name", GoType: "string"},
+		{Column: "email", GoType: "string"},
+		{Column: "password", GoType: "string"},
+	}}
+	src, err := Resource(m, Options{Package: "panel", ModelsImport: "app/models"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`field.Email("email").Required().Unique("users", "email")`,
+		`field.Password("password").Min(8).Required()`,
+	} {
+		if !strings.Contains(string(src), want) {
+			t.Errorf("generated code is missing %s\n%s", want, src)
+		}
+	}
+}

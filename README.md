@@ -54,7 +54,7 @@ In your Laravel for Go app's root:
 go run github.com/tungstengo/tungsten/admin/cmd/install@latest
 ```
 
-It writes a resource for each model, registers the panel in `bootstrap/app.go`, adds `ADMIN_EMAILS` to `.env` and copies the panel's agent skill, and never overwrites your files. Then put your email in `ADMIN_EMAILS`, run `go run . migrate` and open `/admin`. [admin/README.md](admin/README.md) has the whole guide.
+It writes a resource for each model, registers the panel in `bootstrap/app.go`, adds `ADMIN_EMAILS` to `.env` and copies the panel's agent skill, and never overwrites your files. Then put your email in `ADMIN_EMAILS`, run `go run . migrate` and open `/admin` (a new app has no users yet: `go run . db:seed` makes `test@example.com` / `password`). [admin/README.md](admin/README.md) has the whole guide.
 
 ## Run the examples locally
 
