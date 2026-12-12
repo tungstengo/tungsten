@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"fmt"
 	"reflect"
 	"strings"
@@ -64,6 +65,9 @@ type (
 )
 
 func (Base[T]) modelType() reflect.Type { return reflect.TypeFor[T]() }
+
+// tableName is the model's table, or "" if it cannot be told.
+func (Base[T]) tableName(ctx context.Context) string { return lg.Table[T](ctx) }
 
 // typedMethods are the optional methods typed on the model, for the
 // startup signature check (methods.go).

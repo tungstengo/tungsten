@@ -381,6 +381,7 @@ const en = {
             case 'throttled': return `Too many attempts. Try again in ${value} seconds.`;
             case 'image': return 'Choose an image file.';
             case 'max_size': return `The file must be at most ${value} KB.`;
+            case 'upload_quota': return `You have uploaded ${value} MB today, the most allowed. Try again tomorrow.`;
             case 'file_path': return 'This file path is not allowed.';
             default: return 'This value is not valid.';
         }
@@ -767,6 +768,7 @@ const tr: typeof en = {
             case 'throttled': return `Çok fazla deneme. ${value} saniye sonra tekrar deneyin.`;
             case 'image': return 'Bir görsel dosyası seçin.';
             case 'max_size': return `Dosya en fazla ${value} KB olabilir.`;
+            case 'upload_quota': return `Bugün ${value} MB yüklediniz, izin verilen en fazla bu. Yarın tekrar deneyin.`;
             case 'file_path': return 'Bu dosya yoluna izin verilmiyor.';
             default: return 'Bu değer geçerli değil.';
         }

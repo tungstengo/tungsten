@@ -14,7 +14,7 @@ Build with the newest patch of your Go version (1.27.5 or later at the time of w
 
 ## Migrations
 
-The panel creates its own tables, and only for the features you turn on: the activity log, settings, notifications, roles, two-factor sign-in, media, shared tags, user dashboards and saved views each add one. Run the migrations on every deploy, before the new version serves requests, so a feature you turn on finds its table:
+The panel creates its own tables, and only for the features you turn on: the activity log, settings, notifications, roles, two-factor sign-in, media, shared tags, user dashboards and saved views each add one, and a File or Media field adds `admin_uploads`, its note of each upload. Run the migrations on every deploy, before the new version serves requests, so a feature you turn on finds its table:
 
 ```shell
 ./app migrate --force
@@ -41,6 +41,16 @@ ADMIN_EMAILS=you@example.com
 
 Never set `Config.DemoAccounts` in a real app: it prints the passwords on the sign-in page.
 
+## The scheduler
+
+A file is uploaded when it is picked, before its form is saved, and a form may never be saved. The panel notes each upload, marks it when a save puts it in a record, and deletes those no save used for 24 hours, every hour through Laravel's scheduler. Run the scheduler as Laravel for Go's [scheduling guide](https://laravel.com/go/docs/scheduling#running-the-scheduler) says: one cron entry, every minute.
+
+```cron
+* * * * * cd /path/to/app && ./app schedule:run >> /dev/null 2>&1
+```
+
+Without it, nothing is deleted: `./app admin:prune-uploads` does the same by hand. Before deleting a file the panel looks for its path in every File field and in the media table, and files uploaded before it kept this note are never touched. One user may upload 500 MB a day (`ADMIN_UPLOAD_QUOTA_MB`).
+
 ## More than one server
 
 - **Rate limits and sessions.** Sign-in, two-factor and password-reset limits are kept in the app's cache store. The default `memory` store is per process and empties on every restart, so set `CACHE_STORE=database` or `redis`, and `SESSION_DRIVER=database` or `redis`, so every server shares them.
@@ -61,6 +71,7 @@ The panel sends its own security headers, including a Content-Security-Policy wi
 
 - `APP_DEBUG=false`, a production `APP_KEY`, `APP_URL` with `https://`
 - `./app migrate --force` in every deploy
+- The scheduler running (`schedule:run` every minute), if a form takes files
 - `CACHE_STORE` and `SESSION_DRIVER` shared by every server
 - Upload and media fields on a shared disk
 - HTTPS with HSTS, and `SESSION_SECURE_COOKIE=true`

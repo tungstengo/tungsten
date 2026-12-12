@@ -28,7 +28,7 @@ func TestSharedDatabaseHasEveryTable(t *testing.T) {
 		c.Resources = append(c.Resources, TaggedGifts{}, PensOnly{}, albums{})
 		c.Plugins = []admin.Plugin{blogPlugin{name: "blog", setting: "blog_per_page"}}
 	})
-	for _, table := range []string{"admin_activity", "admin_settings", "admin_notifications", "admin_two_factor", "admin_media", "admin_tags", "admin_taggables", "admin_dashboards", "admin_views", "blog_posts"} {
+	for _, table := range []string{"admin_activity", "admin_settings", "admin_notifications", "admin_two_factor", "admin_media", "admin_tags", "admin_taggables", "admin_dashboards", "admin_views", "admin_uploads", "blog_posts"} {
 		client.AssertDatabaseCount(table, 0)
 	}
 	client.AssertDatabaseCount("admin_permissions", 2) // the roles' own rows

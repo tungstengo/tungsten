@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"fmt"
 	"reflect"
 	"slices"
@@ -44,6 +45,7 @@ type Resource interface {
 	byLabel(r *web.Request, self Resource, display, label string) ([]field.Option, error)
 	lockedVersion(r *web.Request, self Resource, key string) (string, error)
 	modelType() reflect.Type
+	tableName(ctx context.Context) string
 	rowScoped(self Resource) bool
 	typedMethods() []optionalMethod
 	countWhere(r *web.Request, self Resource, q listQuery) (int, error)

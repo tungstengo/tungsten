@@ -50,6 +50,12 @@ func TestGallery(t *testing.T) {
 
 	id := jsonID(t, client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada", "brochure": []any{one, two, one, ""}}).AssertCreated())
 	client.AssertDatabaseHas("companies", db.Values{"id": id, "brochure": `["` + one + `","` + two + `"]`})
+	// A gallery's files are claimed by the save; the one left out is not.
+	for path, want := range map[string]int{one: 1, two: 1, three: 0} {
+		if n, err := db.Table("admin_uploads").WhereEq("path", path).WhereNotNull("claimed_at").Count(client.Context()); err != nil || n != want {
+			t.Errorf("%s claimed %d (%v), want %d", path, n, err, want)
+		}
+	}
 
 	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Bad", "brochure": []any{one, two, three}}).
 		AssertUnprocessable().AssertJSONPath("errors.brochure.0.rule", "max_items")

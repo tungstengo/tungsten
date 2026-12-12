@@ -17,7 +17,7 @@ The panel aims to be safe without configuration: each protection below is on by 
 | Cross-site requests | A CSRF token on every write, checked by the panel itself, whatever the app's web middleware group holds |
 | Reaching records one may not | `Query` narrows every read (lists, counts, exports, search, pickers, dashboards); `Can` decides every operation and sees the record when one is named; on an update it sees it before and after the change |
 | Writing hidden columns | Only form fields are written; a form that would write `id`, timestamps or `deleted_at` stops the app at startup; only declared filters filter, only sortable columns sort |
-| Malicious uploads | Type read from the bytes against a list of allowed kinds; HTML, SVG, XML, scripts and unknown binaries refused; names signed to their user and field, so a save takes only the record's own files and its user's uploads; 60 uploads a user a minute |
+| Malicious uploads | Type read from the bytes against a list of allowed kinds; HTML, SVG, XML, scripts and unknown binaries refused; names signed to their user and field, so a save takes only the record's own files and its user's uploads; 60 uploads a user a minute and 500 MB a day; uploads no save used are deleted after a day ([Production](../production/#the-scheduler)) |
 | Keeping the server busy | Exports and imports (10 a minute each), dashboards and pages (60 a minute) and uploads (60 a minute) are limited per user and address |
 | Spreadsheet formulas | Exported CSV cells starting with `=`, `+`, `-` or `@` are escaped |
 | Links in notifications | Only a path on the site or an http(s) address |

@@ -458,7 +458,7 @@ func (p *Panel) store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	var id any
-	err = p.inTransaction(r, len(picked) > 0 || len(media) > 0 || len(tags) > 0, func(tr *web.Request) error {
+	err = p.inTransaction(r, len(picked) > 0 || len(media) > 0 || len(tags) > 0 || hasUploads(res), func(tr *web.Request) error {
 		var err error
 		if id, err = res.create(tr, res, values); err != nil {
 			return err
@@ -469,7 +469,10 @@ func (p *Panel) store(r *web.Request) *web.Response {
 		if err := p.syncTags(tr, res, fields, fmt.Sprint(id), tags); err != nil {
 			return err
 		}
-		return p.syncMany(tr, res, fields, fmt.Sprint(id), picked)
+		if err := p.syncMany(tr, res, fields, fmt.Sprint(id), picked); err != nil {
+			return err
+		}
+		return claimUploads(tr, fields, values, media)
 	})
 	if err != nil {
 		discardPrepared(r, fields, media)
@@ -531,7 +534,7 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 	}
 	// The version is checked again with the row locked: an edit saved since
 	// the check above is not overwritten...
-	err = p.inTransaction(r, len(picked) > 0 || len(media) > 0 || len(tags) > 0 || seen != "", func(tr *web.Request) error {
+	err = p.inTransaction(r, len(picked) > 0 || len(media) > 0 || len(tags) > 0 || seen != "" || hasUploads(res), func(tr *web.Request) error {
 		if seen != "" {
 			current, err := res.lockedVersion(tr, res, key)
 			if err != nil {
@@ -550,7 +553,10 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 		if err := p.syncTags(tr, res, fields, key, tags); err != nil {
 			return err
 		}
-		return p.syncMany(tr, res, fields, key, picked)
+		if err := p.syncMany(tr, res, fields, key, picked); err != nil {
+			return err
+		}
+		return claimUploads(tr, fields, values, media)
 	})
 	if err != nil {
 		discardPrepared(r, fields, media)

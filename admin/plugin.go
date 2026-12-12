@@ -194,7 +194,7 @@ func (p *Panel) registerPlugins() error {
 
 // panelMigrations are the panel's own migration names, which a plugin's
 // must not reuse.
-var panelMigrations = []string{ActivityMigration, SettingsMigration, NotificationsMigration, ViewsMigration, RolesMigration, TwoFactorMigration, ActivityTenantMigration, MediaMigration, TagsMigration, DashboardsMigration}
+var panelMigrations = []string{ActivityMigration, SettingsMigration, NotificationsMigration, ViewsMigration, RolesMigration, TwoFactorMigration, ActivityTenantMigration, MediaMigration, TagsMigration, DashboardsMigration, UploadsMigration}
 
 // pluginRouting mounts each plugin's endpoints behind the panel's guard.
 func (p *Panel) pluginRouting(route *routing.Router, base string) {

@@ -76,6 +76,14 @@ func (p *Panel) upload(r *web.Request) *web.Response {
 	if len(errs) > 0 {
 		return invalid(errs)
 	}
+	// The rate above slows a loop down; the quota caps what a day of one
+	// adds to the disk.
+	if over, quota, err := p.overQuota(r, form.File.Size); err != nil {
+		return web.Fail(err)
+	} else if over {
+		errs.add("file", "upload_quota", quota)
+		return invalid(errs)
+	}
 
 	// Only a file this user uploaded for this field may be put in a record
 	// by a save, File and Media alike: its name says so (uploadedHere).
@@ -89,6 +97,10 @@ func (p *Panel) upload(r *web.Request) *web.Response {
 	}
 	stored, err := form.File.StoreAs(r, disk, "admin/"+res.Meta().Slug, name)
 	if err != nil {
+		return web.Fail(err)
+	}
+	if err := noteUpload(r, spec.Disk, stored, form.File.Size); err != nil {
+		_ = disk.Delete(r, stored)
 		return web.Fail(err)
 	}
 	url, err := disk.URL(r, stored)

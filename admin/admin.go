@@ -13,6 +13,7 @@
 package admin
 
 import (
+	"context"
 	"embed"
 	"fmt"
 	"io/fs"
@@ -21,6 +22,7 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
+	"go.laravel.com/schedule"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/field"
@@ -52,6 +54,10 @@ type Config struct {
 	// the user menu: "en" (the default), "tr", or "auto" for the browser's
 	// language when the panel speaks it, else English. ADMIN_LOCALE sets it.
 	Locale string
+	// UploadQuotaMB is how many megabytes of files one user may upload in
+	// 24 hours, counted over every File and Media field; 0 means 500.
+	// ADMIN_UPLOAD_QUOTA_MB sets it.
+	UploadQuotaMB int
 	// DemoAccounts are shown on the sign-in page, each a button that fills
 	// the form: for a public demo, whose visitors should not guess. Never
 	// set it in a real app; it prints the passwords on the page. These
@@ -193,7 +199,8 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 		Theme:   env.String("ADMIN_THEME", ""),
 		Density: env.String("ADMIN_DENSITY", ""),
 
-		AdminEmails: env.List("ADMIN_EMAILS"),
+		AdminEmails:   env.List("ADMIN_EMAILS"),
+		UploadQuotaMB: env.Int("ADMIN_UPLOAD_QUOTA_MB", 0),
 	}
 	for _, change := range p.configure {
 		change(&p.cfg)
@@ -324,7 +331,19 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 	if p.cfg.SavedViews {
 		app.Migrations(db.Migration{Name: ViewsMigration, Run: createViewsTable})
 	}
+	if p.usesUploads() {
+		app.Migrations(db.Migration{Name: UploadsMigration, Run: createUploadsTable})
+		app.Schedule(func(_ context.Context, s *schedule.Schedule) {
+			s.Call("admin-prune-uploads", func(ctx context.Context) error {
+				_, err := p.pruneUploads(ctx)
+				return err
+			}).Hourly()
+		})
+	}
 	app.Web(p.routes)
 	app.Commands(&resourceCommand{}, &skillsCommand{})
+	if p.usesUploads() {
+		app.Commands(&pruneCommand{p: p})
+	}
 	return nil
 }
