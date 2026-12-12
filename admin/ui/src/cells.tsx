@@ -11,7 +11,8 @@ import { locale, t } from './i18n';
 import { renderMarkdown } from './markdown';
 import { formatMoney } from './money';
 import { isTranslations, pick, useContentLocale } from './contentLocale';
-import { fileSize, mediaOf } from './fields-media';
+import { fileSize, mediaOf, type MediaValue } from './fields-media';
+import { useLightbox } from './Lightbox';
 import { Boundary, useExtension } from './extensions';
 
 const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
@@ -50,11 +51,7 @@ function BuiltinCell({ column, value, label, names, full, sub }: CellProps) {
     if (column.type === 'image' && typeof value === 'string' && value.startsWith('[')) {
         const files = filesOf(value).filter((p) => names?.[p]);
         if (full && files.length > 0) {
-            return (
-                <span className="flex flex-wrap gap-2">
-                    {files.map((p) => <a key={p} href={names![p]} target="_blank" rel="noreferrer"><img src={names![p]} alt="" loading="lazy" className="size-24 rounded-md border border-line object-cover" /></a>)}
-                </span>
-            );
+            return <PictureList urls={files.map((p) => names![p])} />;
         }
         if (files.length > 0) {
             return (
@@ -104,22 +101,7 @@ function BuiltinCell({ column, value, label, names, full, sub }: CellProps) {
                 </span>
             );
         }
-        return (
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2">
-                {items.map((m) => (
-                    <li key={m.id}>
-                        <a href={m.url} target="_blank" rel="noopener noreferrer" className="group block overflow-hidden rounded-md border border-line bg-surface-sunken">
-                            {m.thumb ? (
-                                <img src={m.thumb} alt={m.alt ?? ''} loading="lazy" className="aspect-[4/3] w-full object-cover transition-opacity group-hover:opacity-90" />
-                            ) : (
-                                <span className="flex aspect-[4/3] items-center justify-center p-2 text-center text-xs break-all text-ink-muted">{m.name}</span>
-                            )}
-                        </a>
-                        <span className="mt-1 block truncate text-xs text-ink-muted" title={m.alt || m.name}>{m.alt || m.name}{m.size ? ` · ${fileSize(m.size)}` : ''}</span>
-                    </li>
-                ))}
-            </ul>
-        );
+        return <MediaList items={items} />;
     }
 
     if (column.type === 'rich_text') {
@@ -305,4 +287,70 @@ function subText(f: FieldSpec, v: unknown): React.ReactNode {
     if (f.type === 'toggle') return v ? t.yes : t.no;
     const option = f.options?.find((o) => String(o.value) === String(v));
     return option ? option.label : String(v);
+}
+
+// PictureList is a gallery column's pictures on a record page; a click
+// opens them large over the page.
+function PictureList({ urls }: { urls: string[] }) {
+    const { open, lightbox } = useLightbox(urls.map((src) => ({ src, alt: '' })));
+    return (
+        <span className="flex flex-wrap gap-2">
+            {urls.map((src, i) => (
+                <a
+                    key={src}
+                    href={src}
+                    onClick={(e) => {
+                        e.preventDefault();
+                        open(i);
+                    }}
+                    className="cursor-zoom-in"
+                >
+                    <img src={src} alt="" loading="lazy" className="size-24 rounded-md border border-line object-cover" />
+                </a>
+            ))}
+            {lightbox}
+        </span>
+    );
+}
+
+// MediaList is a Media column's files on a record page. Pictures open large
+// over the page, the arrows stepping through them; other files open as the
+// browser opens them.
+function MediaList({ items }: { items: MediaValue[] }) {
+    const pictures = items.filter((m) => m.thumb && m.url);
+    const { open, lightbox } = useLightbox(pictures.map((m) => ({ src: m.url!, alt: m.alt ?? '', caption: m.alt || m.name })));
+    return (
+        <>
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2">
+                {items.map((m) => (
+                    <li key={m.id}>
+                        <a
+                            href={m.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => {
+                                const i = pictures.indexOf(m);
+                                if (i >= 0) {
+                                    e.preventDefault();
+                                    open(i);
+                                }
+                            }}
+                            className={`group block overflow-hidden rounded-md border border-line bg-surface-sunken ${m.thumb ? 'cursor-zoom-in' : ''}`}
+                        >
+                            {m.thumb ? (
+                                <img src={m.thumb} alt={m.alt ?? ''} loading="lazy" className="aspect-[4/3] w-full object-cover transition-opacity group-hover:opacity-90" />
+                            ) : (
+                                <span className="flex aspect-[4/3] items-center justify-center p-2 text-center text-xs break-all text-ink-muted">{m.name}</span>
+                            )}
+                        </a>
+                        <span className="mt-1 block truncate text-xs text-ink-muted" title={m.alt || m.name}>
+                            {m.alt || m.name}
+                            {m.size ? ` · ${fileSize(m.size)}` : ''}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+            {lightbox}
+        </>
+    );
 }

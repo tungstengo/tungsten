@@ -201,6 +201,11 @@ dialog::backdrop {
     background: rgb(20 19 18 / 0.36);
     backdrop-filter: blur(2px);
 }
+/* A photo is looked at on near black, whatever the theme. */
+dialog.lightbox::backdrop {
+    background: rgb(10 10 10 / 0.88);
+    backdrop-filter: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
     *,
