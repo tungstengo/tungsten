@@ -53,10 +53,13 @@ select:focus, input:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .count { color: var(--muted); font-size: 0.9375rem; margin: 0 0 12px; }
 footer.bottom { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; padding: 24px 0 40px; }
 footer.bottom .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.demo-strip { background: var(--ink); color: #f6f4ef; font-size: 0.875rem; padding: 8px 0; }
+.demo-strip a { color: inherit; }
 @media (max-width: 640px) { nav.top a:not(:last-child) { display: none; } main { padding-top: 20px; } }
 </style>
 </head>
 <body>
+{{if demo}}<div class="demo-strip" role="note"><div class="wrap">A public demo of <a href="https://tungstengo.com">Tungsten</a>: visitors share this site and its <a href="/admin">panel</a>, and everything resets every hour. Please don't enter real names or email addresses.</div></div>{{end}}
 <header class="top">
     <div class="wrap">
         <a class="brand" href="/"><span>HM</span> Harbour Motors</a>

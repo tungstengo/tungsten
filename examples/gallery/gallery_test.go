@@ -126,3 +126,13 @@ func TestThePanel(t *testing.T) {
 	// Questions come from the site, never from the panel.
 	staff.PostJSON("/admin/api/r/inquiries", map[string]any{"name": "x"}).AssertForbidden()
 }
+
+// The hosted demo (DEMO=true) says above every page that visitors share
+// the content; the app itself says nothing of the kind.
+func TestTheDemoStrip(t *testing.T) {
+	client := newGallery(t)
+	client.Get("/").AssertOK().AssertDontSee("A public demo of")
+	t.Setenv("DEMO", "true")
+	client.Get("/").AssertOK().AssertSee("A public demo of").AssertSee("resets every hour")
+	client.Get("/cars/" + car(t, client, models.Available).Slug).AssertOK().AssertSee("A public demo of")
+}

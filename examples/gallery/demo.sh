@@ -10,6 +10,6 @@ cp .env.example .env
 mkdir -p storage
 ./gallery key:generate
 ./gallery migrate:fresh --seed --force
-export SERVER_HOST=0.0.0.0
+export SERVER_HOST=0.0.0.0 DEMO=true
 export SERVER_PORT="${PORT:-8020}"
 exec timeout -s TERM "${DEMO_RESET_SECONDS:-3600}" ./gallery

@@ -10,6 +10,8 @@
 package main
 
 import (
+	"context"
+	"html/template"
 	"os"
 
 	laravel "go.laravel.com"
@@ -47,7 +49,12 @@ func Options() laravel.Options {
 		Migrations: database.Migrations,
 		Seeders:    database.Seeders,
 		Views:      site.Views,
-		Routes:     laravel.Routes{Web: site.Routes},
+		// demo is true on the hosted demo, where a strip above every page
+		// says that visitors share the content.
+		ViewFuncs: func(context.Context) template.FuncMap {
+			return template.FuncMap{"demo": func() bool { return os.Getenv("DEMO") == "true" }}
+		},
+		Routes: laravel.Routes{Web: site.Routes},
 		Packages: []laravel.Package{
 			admin.New(func(c *admin.Config) {
 				c.Brand = "Harbour Motors"
