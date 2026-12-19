@@ -3,6 +3,17 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.28
+2026-12-20
+
+What a first look at the demos found, fixed, and a quick start. Nothing to do when you upgrade.
+
+- A [Quick start](/docs/quick-start/): a complete CRUD on one page, every file whole, to copy or to give to your AI agent.
+- Record pickers work from the keyboard. A `Searchable()` BelongsTo column finds a record by its related record's name: a reservation by its guest.
+- Actions can have an [icon](/docs/actions/). The search tells records of one name apart. Lists work on a phone, with a search button in the top bar.
+- A list's total always agrees with its rows, and a record made a moment ago reads "now".
+- On your own machine, a sign-in refused while `ADMIN_EMAILS` is empty says why.
+
 ## admin/v0.1.0-alpha.27
 2026-12-19
 
