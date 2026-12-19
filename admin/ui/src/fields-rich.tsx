@@ -1,7 +1,7 @@
 // A gallery for File fields that hold many images, and the rich text editor.
 
 import { useMutation } from '@tanstack/react-query';
-import { Bold, ChevronLeft, ChevronRight, Heading2, ImagePlus, Italic, Link2, List, ListOrdered, LoaderCircle, Quote, RemoveFormatting, X } from 'lucide-react';
+import { type LucideIcon, Bold, ChevronLeft, ChevronRight, Heading2, ImagePlus, Italic, Link2, List, ListOrdered, LoaderCircle, Quote, RemoveFormatting, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { ApiError, uploadFile, type FieldSpec } from './api';
@@ -153,23 +153,23 @@ export function RichText({ field, id, value, onChange, onBlur, invalid, describe
         const url = window.prompt(t.linkPrompt, 'https://');
         if (url && /^(https?:|mailto:)/i.test(url)) run('createLink', url);
     };
-    const tools: [string, React.ReactNode, () => void][] = [
-        [t.bold, <Bold className="size-4" />, () => run('bold')],
-        [t.italic, <Italic className="size-4" />, () => run('italic')],
-        [t.heading, <Heading2 className="size-4" />, () => run('formatBlock', 'h2')],
-        [t.list, <List className="size-4" />, () => run('insertUnorderedList')],
-        [t.numberedList, <ListOrdered className="size-4" />, () => run('insertOrderedList')],
-        [t.quote, <Quote className="size-4" />, () => run('formatBlock', 'blockquote')],
-        [t.link, <Link2 className="size-4" />, link],
-        [t.clearFormat, <RemoveFormatting className="size-4" />, () => { run('removeFormat'); run('formatBlock', 'p'); }],
+    const tools: [string, LucideIcon, () => void][] = [
+        [t.bold, Bold, () => run('bold')],
+        [t.italic, Italic, () => run('italic')],
+        [t.heading, Heading2, () => run('formatBlock', 'h2')],
+        [t.list, List, () => run('insertUnorderedList')],
+        [t.numberedList, ListOrdered, () => run('insertOrderedList')],
+        [t.quote, Quote, () => run('formatBlock', 'blockquote')],
+        [t.link, Link2, link],
+        [t.clearFormat, RemoveFormatting, () => { run('removeFormat'); run('formatBlock', 'p'); }],
     ];
 
     return (
         <div className={`overflow-hidden rounded-md border bg-surface focus-within:ring-2 ${invalid ? 'border-danger focus-within:ring-danger/20' : 'border-line-strong focus-within:border-accent focus-within:ring-accent/20'}`}>
             <div role="toolbar" aria-label={t.formatting} className="flex flex-wrap gap-0.5 border-b border-line bg-surface-sunken/50 p-1">
-                {tools.map(([label, icon, action]) => (
+                {tools.map(([label, Icon, action]) => (
                     <button key={label} type="button" aria-label={label} title={label} onMouseDown={(e) => e.preventDefault()} onClick={action} className="grid size-7 place-items-center rounded text-ink-muted hover:bg-surface hover:text-ink">
-                        {icon}
+                        <Icon className="size-4" />
                     </button>
                 ))}
             </div>

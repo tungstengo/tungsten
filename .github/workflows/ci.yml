@@ -102,6 +102,9 @@ jobs:
       - name: npm audit (what ships in the panel)
         run: npm audit --omit=dev --audit-level=high
         working-directory: admin/ui
+      - name: lint (React's hook rules and correctness)
+        run: npm run lint
+        working-directory: admin/ui
       - run: npm test
         working-directory: admin/ui
       - run: npm run build

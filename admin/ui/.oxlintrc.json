@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // Lint for bugs, not style: the correctness rules and React's hook rules.
+  "plugins": ["react", "typescript", "unicorn", "oxc"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    // The JSX transform needs no React in scope since React 17.
+    "react/react-in-jsx-scope": "off",
+    // Resetting state when a prop changes costs one more render, not a bug.
+    "react/set-state-in-effect": "off",
+    // Refs are read in handlers the render builds, which this rule takes for reads during render.
+    "react/refs": "off",
+    // Icons and custom components are looked up from a fixed registry, not created per render.
+    "react/static-components": "off"
+  },
+  "ignorePatterns": ["dist", "e2e", "test"]
+}

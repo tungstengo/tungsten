@@ -18,6 +18,7 @@ Tungsten, the admin panel for Laravel for Go, as Go modules joined by `go.work` 
 
 - Test everything: `go test ./admin/... ./demo-app/... ./examples/shop/... ./examples/gallery/... ./examples/hotel/... ./examples/plugin-starter/... ./plugins/backup/... ./plugins/health/... ./plugins/impersonate/... ./plugins/logs/... ./plugins/queue/...`
 - Admin UI unit tests (Node's own runner): `cd admin/ui; npm ci; npm test` (`npm ci` once per clone: one module imports React); CI runs them before the build
+- Admin UI lint: `cd admin/ui; npm run lint` (oxlint: React's hook rules and correctness; `.oxlintrc.json` says why each rule left off is off). Mark a rare exception on its line with `// eslint-disable-next-line <rule> -- <why>`
 - Admin UI browser tests: start the demo with `TRUST_PROXY=true` (else a fast run meets the rate limits), then `cd admin/ui; npx playwright test` (`E2E_CHANNEL=msedge` uses the installed Edge). With `E2E_COVERAGE=1`, `node e2e/coverage.mjs --lines` then lists the UI lines no test ran; CI fails below 80%. They write to the demo's database: `scripts/admin-demo.ps1 -Fresh` brings it back
 - The site (its own `go.work`): `cd site; go test ./...`
 - Admin tests on PostgreSQL or MySQL (CI's `admin-databases` job): set `ADMIN_TEST_DATABASE_URL` and `DATABASE_URL` to the server, e.g. `postgres://postgres:secret@127.0.0.1:5432/admin?sslmode=disable`, then `go test -p 1 ./admin/... ./demo-app/...`

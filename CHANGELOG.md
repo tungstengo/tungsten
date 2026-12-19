@@ -6,6 +6,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- The panel's UI is linted in CI with oxlint: React's hook rules and the correctness rules (`npm run lint` in `admin/ui`). ESLint's TypeScript parser does not support TypeScript 7 yet; oxlint runs the same hook rules without it. It found no bugs; the few exceptions are marked on their lines with the reason.
+
 - Docs: [Quick start](https://tungstengo.com/docs/quick-start/), a complete CRUD on one page (migration, model, resource, `Can`, factory and tests), every file whole, to copy or to give to an AI agent. Its code was run in a new app first; an AI agent given only the page built the same CRUD, tests included, and passed every check.
 
 ## admin/v0.1.0-alpha.27 (2026-12-19)

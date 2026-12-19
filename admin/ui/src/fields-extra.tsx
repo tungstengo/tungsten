@@ -146,6 +146,7 @@ export function MoneyInput({ field, id, value, onChange, onBlur, invalid, descri
     // A value set from outside (a reset, a default) replaces the draft.
     useEffect(() => {
         if (typeof value !== 'string' && toMinor(text, currency) !== (value ?? null)) setText(amountText(value, currency));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a value from outside replaces the draft, not the user's own typing
     }, [value, currency]);
     return (
         <div className="relative">

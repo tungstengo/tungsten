@@ -42,6 +42,7 @@ export function useURLListState(url: URL, navigate: (to: string, replace?: boole
         },
         setFilters: (next) => {
             const params = new URLSearchParams(url.search);
+            // eslint-disable-next-line unicorn/no-useless-spread -- the copy is needed: deleting while iterating params.keys() skips keys
             for (const key of [...params.keys()]) if (key.startsWith('filter[')) params.delete(key);
             for (const [k, v] of Object.entries(next)) params.set(filterParam(k), v);
             params.delete('page');

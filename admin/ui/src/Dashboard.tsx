@@ -30,6 +30,7 @@ export function Dashboard({ path, resources, go }: Props) {
             <div className="mx-auto max-w-6xl px-8 pt-8 pb-16 max-md:px-4 max-md:pt-5">
                 <header className="mb-7 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <h1 className="text-2xl font-semibold tracking-[-0.02em]">{t.overview}</h1>
+                    {/* eslint-disable-next-line react/purity -- today's date, read when the page draws */}
                     <p className="text-sm text-ink-muted">{today.format(new Date())}</p>
                 </header>
                 <Widgets path={path} />

@@ -12,7 +12,7 @@ import { ApiError, confirmTwoFactor, disableTwoFactor, enableTwoFactor, fetchTwo
 import { t } from './i18n';
 import { authInput } from './PasswordPages';
 
-type Step = { kind: 'idle' } | { kind: 'password'; then: 'enable' | 'disable' | 'recovery' } | { kind: 'scan'; secret: string; uri: string } | { kind: 'codes'; codes: string[] };
+type Step = { kind: 'idle' } | { kind: 'password'; after: 'enable' | 'disable' | 'recovery' } | { kind: 'scan'; secret: string; uri: string } | { kind: 'codes'; codes: string[] };
 
 const errorOf = (error: unknown, name: string) => {
     const first = error instanceof ApiError ? error.errors[name]?.[0] : undefined;
@@ -50,27 +50,27 @@ export function SecurityPage({ path, notify }: { path: string; notify: (msg: str
                             <h2 className="text-[15px] font-semibold tracking-tight">{t.twoFactor}</h2>
                             <p className="mt-0.5 text-sm text-ink-muted">{on ? t.twoFactorOn(status.data.recovery_left) : t.twoFactorOff}</p>
                         </div>
-                        {step.kind === 'idle' && !on && <button type="button" className={primary} onClick={() => setStep({ kind: 'password', then: 'enable' })}>{t.turnOn}</button>}
+                        {step.kind === 'idle' && !on && <button type="button" className={primary} onClick={() => setStep({ kind: 'password', after: 'enable' })}>{t.turnOn}</button>}
                     </header>
 
                     {step.kind === 'idle' && on && (
                         <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">
-                            <button type="button" className={secondary} onClick={() => setStep({ kind: 'password', then: 'recovery' })}>
+                            <button type="button" className={secondary} onClick={() => setStep({ kind: 'password', after: 'recovery' })}>
                                 <KeyRound className="size-4" />
                                 {t.newRecoveryCodes}
                             </button>
-                            <button type="button" className={`${secondary} text-danger`} onClick={() => setStep({ kind: 'password', then: 'disable' })}>{t.turnOff}</button>
+                            <button type="button" className={`${secondary} text-danger`} onClick={() => setStep({ kind: 'password', after: 'disable' })}>{t.turnOff}</button>
                         </footer>
                     )}
 
                     {step.kind === 'password' && (
                         <PasswordStep
                             path={path}
-                            then={step.then}
+                            after={step.after}
                             onCancel={() => setStep({ kind: 'idle' })}
                             onDone={async (result) => {
-                                if (step.then === 'enable') setStep({ kind: 'scan', ...(result as { secret: string; uri: string }) });
-                                else if (step.then === 'recovery') setStep({ kind: 'codes', codes: (result as { recovery_codes: string[] }).recovery_codes });
+                                if (step.after === 'enable') setStep({ kind: 'scan', ...(result as { secret: string; uri: string }) });
+                                else if (step.after === 'recovery') setStep({ kind: 'codes', codes: (result as { recovery_codes: string[] }).recovery_codes });
                                 else {
                                     setStep({ kind: 'idle' });
                                     await done(t.twoFactorTurnedOff);
@@ -105,10 +105,10 @@ export function SecurityPage({ path, notify }: { path: string; notify: (msg: str
     );
 }
 
-function PasswordStep({ path, then, onCancel, onDone }: { path: string; then: 'enable' | 'disable' | 'recovery'; onCancel: () => void; onDone: (result: unknown) => void }) {
+function PasswordStep({ path, after, onCancel, onDone }: { path: string; after: 'enable' | 'disable' | 'recovery'; onCancel: () => void; onDone: (result: unknown) => void }) {
     const [password, setPassword] = useState('');
     const run = useMutation({
-        mutationFn: () => (then === 'enable' ? enableTwoFactor(path, password) : then === 'disable' ? disableTwoFactor(path, password) : newRecoveryCodes(path, password)),
+        mutationFn: () => (after === 'enable' ? enableTwoFactor(path, password) : after === 'disable' ? disableTwoFactor(path, password) : newRecoveryCodes(path, password)),
         onSuccess: onDone,
     });
     const error = errorOf(run.error, 'password');
@@ -127,9 +127,9 @@ function PasswordStep({ path, then, onCancel, onDone }: { path: string; then: 'e
             {run.error && !error && <p role="alert" className="text-sm text-danger">{run.error.message}</p>}
             <div className="flex justify-end gap-2">
                 <button type="button" className={secondary} onClick={onCancel}>{t.cancel}</button>
-                <button type="submit" disabled={run.isPending} className={then === 'disable' ? `${primary} bg-danger` : primary}>
+                <button type="submit" disabled={run.isPending} className={after === 'disable' ? `${primary} bg-danger` : primary}>
                     {run.isPending && <LoaderCircle className="size-4 animate-spin" />}
-                    {then === 'disable' ? t.turnOff : t.continue}
+                    {after === 'disable' ? t.turnOff : t.continue}
                 </button>
             </div>
         </form>

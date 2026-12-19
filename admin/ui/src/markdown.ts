@@ -23,6 +23,7 @@ function inline(s: string): string {
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
         .replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, '$1<em>$2</em>')
         .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, text: string, href: string) => (safeHref(href.replace(/&amp;/g, '&')) ? `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>` : text));
+    // eslint-disable-next-line no-control-regex -- \u0000 marks where code spans go back
     return out.replace(/\u0000(\d+)\u0000/g, (_, i: string) => codes[Number(i)]);
 }
 
