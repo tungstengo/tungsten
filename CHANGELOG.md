@@ -6,6 +6,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.27 (2026-12-19)
+
 - Dashboards pass their date range to the database as arguments; no value is written into the SQL as text any more. The column names were already checked against what the user may see.
 - A `field.Media` on a page form stops the app at startup, as the docs said; it was accepted and could not work, since its files belong to a record. The page form's doc comment no longer says `BelongsTo` is refused: an AI agent read that and gave a "restock a product" form an ID box instead of a picker.
 - The history marks the reader's own changes: "Maud Keeper (you) created". Changes made while someone was signed in as them are not marked. A tester signed in to a demo read "Maud Keeper created" as a stranger's change.

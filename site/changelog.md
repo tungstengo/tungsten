@@ -3,6 +3,15 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.27
+2026-12-19
+
+The history says which changes are yours. Nothing to do when you upgrade, unless a page form has a Media field.
+
+- The [history](/docs/detail-and-relations/#history) writes "(you)" after your own changes.
+- A Media field on a [page form](/docs/pages-and-settings/) stops the app at startup, as the docs said; it never saved its files. [Upgrading](/docs/upgrading/) has the line.
+- Dashboards send their date range to the database as query arguments.
+
 ## admin/v0.1.0-alpha.26
 2026-12-18
 

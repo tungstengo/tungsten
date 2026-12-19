@@ -35,7 +35,7 @@ The panel needs Laravel for Go v0.4.0 since alpha.20, so updating the panel upda
 
 ### Mistakes that now stop the app
 
-*Coming from alpha.16 or before.*
+*Coming from alpha.26 or before.*
 
 Each of these used to start and then fail, or do nothing, when someone opened the screen. The app now refuses to start and names the place:
 
@@ -49,6 +49,7 @@ Each of these used to start and then fail, or do nothing, when someone opened th
 | A typo in `DefaultSort`, `Search`, a Slug's source, a Repeater's `ItemLabel`, or the column of a `Count` or `CountPerDay` widget | alpha.14 | Fix the name |
 | Fields that are `VisibleWhen` each other, in a circle | alpha.22 | Take one of the conditions out; none of them was ever shown |
 | A Media, password or shared tags field in `Config.Settings` | alpha.17 | Take it out; keep secrets in `.env` |
+| A Media field on a page form | alpha.27 | Take it out; a page form has no record for the files to belong to, so it never saved them |
 
 ### Things only you can check
 
