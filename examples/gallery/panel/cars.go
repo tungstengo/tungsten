@@ -28,7 +28,7 @@ var (
 	}
 	fuels     = options("Petrol", "Diesel", "Hybrid", "Electric")
 	gearboxes = options("Automatic", "Manual")
-	bodies    = options("Hatchback", "Sedan", "Estate", "SUV", "Coupe")
+	bodies    = options("Hatchback", "Sedan", "Estate", "SUV", "Coupe", "Convertible")
 	colors    = options("White", "Black", "Silver", "Grey", "Blue", "Red", "Green", "Beige")
 )
 

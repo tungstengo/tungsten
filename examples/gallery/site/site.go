@@ -135,7 +135,7 @@ func home(r *web.Request) *web.Response {
 	filtered := f.Make > 0 || f.Fuel != "" || f.Body != "" || f.Max > 0
 	return web.View("home", map[string]any{
 		"Cars": cards, "Featured": featured, "Filtered": filtered, "Filters": f, "Makes": makes,
-		"Fuels": []string{"Petrol", "Diesel", "Hybrid", "Electric"}, "Bodies": []string{"Hatchback", "Sedan", "Estate", "SUV", "Coupe"},
+		"Fuels": []string{"Petrol", "Diesel", "Hybrid", "Electric"}, "Bodies": []string{"Hatchback", "Sedan", "Estate", "SUV", "Coupe", "Convertible"},
 		"Sorts": sorts, "Prices": prices,
 	})
 }

@@ -39,8 +39,74 @@ func carPhoto(body, paint string, view int) []byte {
 	return b
 }
 
-// drawCar draws a showroom backdrop, a floor and a car: a body whose roof
-// line depends on the style, a window band and two wheels.
+// pt is a point of a car's side outline: u along its length from the front
+// (0) to the back (1), h in pixels above the floor.
+type pt struct{ u, h float64 }
+
+// style is how a body style looks from the side.
+type style struct {
+	length float64 // in pixels
+	wheelR float64
+	body   []pt      // the outline, roof included (a roadster has none)
+	glass  []pt      // the side windows
+	posts  []float64 // the pillars between the windows, as u
+	screen []pt      // a roadster's windscreen, standing above the body
+	seat   []pt      // a roadster's headrest
+}
+
+// styles are the body styles' outlines, front on the left. A saloon has
+// three boxes; a hatchback is short with a steep tail; an estate carries its
+// roof to the back; an SUV stands taller on bigger wheels; a coupe has a
+// long bonnet and a sloping back; a convertible has no roof at all.
+var styles = map[string]style{
+	"Sedan": {length: 660, wheelR: 50,
+		body:  []pt{{0, 30}, {0, 62}, {0.04, 80}, {0.27, 90}, {0.42, 148}, {0.63, 150}, {0.77, 98}, {0.96, 94}, {1, 80}, {1, 34}, {0.97, 24}, {0.03, 24}},
+		glass: []pt{{0.30, 96}, {0.43, 140}, {0.62, 142}, {0.74, 100}}, posts: []float64{0.53}},
+	"Hatchback": {length: 560, wheelR: 48,
+		body:  []pt{{0, 30}, {0, 62}, {0.05, 80}, {0.26, 92}, {0.40, 148}, {0.80, 148}, {0.95, 122}, {1, 86}, {1, 34}, {0.97, 24}, {0.03, 24}},
+		glass: []pt{{0.29, 98}, {0.41, 140}, {0.79, 140}, {0.90, 104}}, posts: []float64{0.59}},
+	"Estate": {length: 700, wheelR: 50,
+		body:  []pt{{0, 30}, {0, 62}, {0.04, 80}, {0.24, 90}, {0.36, 148}, {0.94, 148}, {0.99, 124}, {1, 84}, {1, 34}, {0.97, 24}, {0.03, 24}},
+		glass: []pt{{0.27, 96}, {0.37, 140}, {0.92, 140}, {0.96, 102}}, posts: []float64{0.56, 0.78}},
+	"SUV": {length: 660, wheelR: 62,
+		body:  []pt{{0, 44}, {0, 88}, {0.04, 108}, {0.22, 118}, {0.34, 192}, {0.92, 194}, {0.99, 162}, {1, 110}, {1, 48}, {0.97, 38}, {0.03, 38}},
+		glass: []pt{{0.26, 126}, {0.36, 184}, {0.90, 186}, {0.955, 130}}, posts: []float64{0.56, 0.77}},
+	"Coupe": {length: 650, wheelR: 50,
+		body:  []pt{{0, 28}, {0, 56}, {0.05, 72}, {0.36, 84}, {0.50, 132}, {0.64, 134}, {0.90, 88}, {1, 78}, {1, 32}, {0.97, 22}, {0.03, 22}},
+		glass: []pt{{0.39, 90}, {0.51, 126}, {0.63, 127}, {0.80, 92}}, posts: []float64{0.645}},
+	"Convertible": {length: 580, wheelR: 48,
+		body:   []pt{{0, 28}, {0, 56}, {0.05, 70}, {0.40, 82}, {0.94, 84}, {1, 76}, {1, 32}, {0.97, 22}, {0.03, 22}},
+		screen: []pt{{0.385, 70}, {0.425, 70}, {0.52, 122}, {0.495, 122}},
+		seat:   []pt{{0.60, 70}, {0.605, 112}, {0.625, 116}, {0.655, 116}, {0.67, 110}, {0.67, 70}}},
+}
+
+// chaikin rounds a closed outline's corners.
+func chaikin(p []pt, times int) []pt {
+	for range times {
+		out := make([]pt, 0, 2*len(p))
+		for i, a := range p {
+			b := p[(i+1)%len(p)]
+			out = append(out, pt{0.75*a.u + 0.25*b.u, 0.75*a.h + 0.25*b.h}, pt{0.25*a.u + 0.75*b.u, 0.25*a.h + 0.75*b.h})
+		}
+		p = out
+	}
+	return p
+}
+
+// inside says whether (x, y) is inside the polygon, given in pixels.
+func inside(poly [][2]float64, x, y float64) bool {
+	in := false
+	for i, j := 0, len(poly)-1; i < len(poly); j, i = i, i+1 {
+		a, b := poly[i], poly[j]
+		if (a[1] > y) != (b[1] > y) && x < (b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0] {
+			in = !in
+		}
+	}
+	return in
+}
+
+// drawCar draws a showroom backdrop, a floor and a car of the body style,
+// from the side.
 func drawCar(body string, paint color.RGBA, view int) []byte {
 	const w, h = 960, 600
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
@@ -48,80 +114,88 @@ func drawCar(body string, paint color.RGBA, view int) []byte {
 	if view == 1 {
 		sky = [2]color.RGBA{{0xe9, 0xd9, 0xc6, 255}, {0x9d, 0xa9, 0xb8, 255}}
 	}
-	floorY := 430.0
-	// The car's outline, in units of its length (0..1) and height (0..1).
-	length, left := 640.0, 160.0
-	height, roof := 150.0, 0.55 // body height in px, the cabin's share of it
-	cabinFrom, cabinTo := 0.28, 0.78
-	switch body {
-	case "SUV":
-		height, roof, cabinFrom, cabinTo = 190, 0.5, 0.22, 0.86
-	case "Estate":
-		cabinFrom, cabinTo = 0.25, 0.92
-	case "Hatchback":
-		length, left, cabinTo = 560, 200, 0.9
-	case "Coupe":
-		height, roof, cabinFrom, cabinTo = 130, 0.5, 0.33, 0.72
+	const floorY = 440.0
+	const scale = 1.3 // the outlines' heights to pixels
+	s, ok := styles[body]
+	if !ok {
+		s = styles["Sedan"]
 	}
-	bottom := floorY - 34
-	top := bottom - height
-	wheelR := 52.0
-	if body == "SUV" {
-		wheelR = 60
+	left := (w - s.length) / 2
+	px := func(p []pt, round int) [][2]float64 {
+		if round > 0 {
+			p = chaikin(p, round)
+		}
+		out := make([][2]float64, len(p))
+		for i, q := range p {
+			out[i] = [2]float64{left + q.u*s.length, floorY - q.h*scale}
+		}
+		return out
 	}
-	wheels := [2]float64{left + length*0.18, left + length*0.8}
-	glass := color.RGBA{0x2a, 0x33, 0x3d, 255}
+	outline, glass, screen, seat := px(s.body, 2), px(s.glass, 2), px(s.screen, 1), px(s.seat, 2)
+	top := floorY
+	for _, q := range outline {
+		top = math.Min(top, q[1])
+	}
+	wheelY := floorY - s.wheelR
+	wheels := [2]float64{left + s.length*0.17, left + s.length*0.81}
+	glassC := color.RGBA{0x2a, 0x33, 0x3d, 255}
+	dark := color.RGBA{0x1c, 0x1c, 0x1e, 255}
 	for y := range h {
 		for x := range w {
-			fx, fy := float64(x), float64(y)
+			fx, fy := float64(x)+0.5, float64(y)+0.5
 			c := mix(sky[0], sky[1], fy/floorY)
 			if fy > floorY {
 				c = mix(color.RGBA{0xc9, 0xc6, 0xbf, 255}, color.RGBA{0xa8, 0xa4, 0x9c, 255}, (fy-floorY)/(h-floorY))
 				// The car's shadow on the floor.
-				if d := math.Hypot((fx-(left+length/2))/(length*0.56), (fy-floorY-6)/16); d < 1 {
+				if d := math.Hypot((fx-w/2)/(s.length*0.56), (fy-floorY-6)/16); d < 1 {
 					c = mix(c, color.RGBA{0x40, 0x3c, 0x38, 255}, 0.5*(1-d))
 				}
 			}
-			u := (fx - left) / length
-			if u >= 0 && u <= 1 {
-				// The lower body: a box whose four corners are rounded.
-				lowTop := top + height*roof
-				end := math.Min(u, 1-u) * length
-				const r = 26.0
-				inset := 0.0
-				if end < r {
-					inset = r - math.Sqrt(r*r-(r-end)*(r-end))
+			u := (fx - left) / s.length
+			if len(screen) > 0 && inside(screen, fx, fy) {
+				c = mix(glassC, sky[0], 0.55)
+			}
+			if len(seat) > 0 && inside(seat, fx, fy) {
+				c = mix(dark, paint, 0.15)
+			}
+			if inside(outline, fx, fy) {
+				// Darker towards the sills, with a highlight along the waist.
+				c = mix(paint, color.RGBA{0, 0, 0, 255}, 0.18*(fy-top)/(floorY-top))
+				if hh := (floorY - fy) / scale; hh > 68 && hh < 72 && s.screen == nil || len(s.screen) > 0 && hh > 60 && hh < 63 {
+					c = mix(paint, color.RGBA{255, 255, 255, 255}, 0.3)
 				}
-				if fy >= lowTop+inset && fy <= bottom-inset*0.6 {
-					shade := 0.15 * (fy - lowTop) / (bottom - lowTop)
-					c = mix(paint, color.RGBA{0, 0, 0, 255}, shade)
-					if fy > lowTop+4 && fy < lowTop+8 {
-						c = mix(paint, color.RGBA{255, 255, 255, 255}, 0.35) // a highlight along the side
+				if len(glass) > 0 && inside(glass, fx, fy) {
+					k := (fy - top) / 60
+					c = mix(glassC, color.RGBA{0x9f, 0xb4, 0xc8, 255}, 0.3*(1-k))
+				}
+				for _, p := range s.posts {
+					if math.Abs(u-p) < 5/s.length {
+						c = mix(paint, color.RGBA{0, 0, 0, 255}, 0.1)
 					}
 				}
-				// The cabin: a trapezoid between cabinFrom and cabinTo.
-				if u >= cabinFrom && u <= cabinTo && fy >= top && fy < lowTop {
-					k := (fy - top) / (lowTop - top) // 0 at the roof, 1 at the waist
-					a := cabinFrom + (1-k)*0.06
-					b := cabinTo - (1-k)*0.08
-					if u >= a && u <= b {
-						c = paint
-						if fy > top+10 && u > a+0.02 && u < b-0.02 {
-							c = mix(glass, color.RGBA{0x9f, 0xb4, 0xc8, 255}, 0.25*(1-k))
-							if math.Abs(u-(a+b)/2) < 0.006 {
-								c = paint // the pillar between the windows
-							}
-						}
-					}
+				// A door's edge, the lights at either end.
+				if hh := (floorY - fy) / scale; hh < 100 && hh > 30 && len(s.posts) > 0 && math.Abs(u-s.posts[0]) < 1/s.length {
+					c = mix(paint, color.RGBA{0, 0, 0, 255}, 0.35)
+				}
+				if hh := (floorY - fy) / scale; u < 0.025 && hh > 0.75*heightAt(s.body, 0) && hh < 0.95*heightAt(s.body, 0)+14 {
+					c = color.RGBA{0xf3, 0xee, 0xd8, 255}
+				}
+				if hh := (floorY - fy) / scale; u > 0.98 && hh > 0.62*heightAt(s.body, 1) && hh < heightAt(s.body, 1)-2 {
+					c = color.RGBA{0xb0, 0x1e, 0x1e, 255}
 				}
 			}
 			for _, cx := range wheels {
-				d := math.Hypot(fx-cx, fy-bottom)
+				d := math.Hypot(fx-cx, fy-wheelY)
 				switch {
-				case d < wheelR*0.45:
+				case d < s.wheelR*0.42:
 					c = color.RGBA{0xc4, 0xc8, 0xcc, 255}
-				case d < wheelR:
-					c = color.RGBA{0x1c, 0x1c, 0x1e, 255}
+					if d < s.wheelR*0.12 {
+						c = color.RGBA{0x8a, 0x8e, 0x94, 255}
+					}
+				case d < s.wheelR:
+					c = dark
+				case d < s.wheelR+7 && fy < wheelY+s.wheelR*0.35 && inside(outline, fx, fy):
+					c = color.RGBA{0x14, 0x14, 0x16, 255} // the wheel arch
 				}
 			}
 			o := y*img.Stride + x*4
@@ -131,6 +205,18 @@ func drawCar(body string, paint color.RGBA, view int) []byte {
 	var buf bytes.Buffer
 	_ = (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(&buf, img)
 	return buf.Bytes()
+}
+
+// heightAt is the outline's highest point at the front (end 0) or the
+// back (end 1).
+func heightAt(p []pt, end float64) float64 {
+	best := 0.0
+	for _, q := range p {
+		if q.u == end {
+			best = math.Max(best, q.h)
+		}
+	}
+	return best
 }
 
 func mix(a, b color.RGBA, k float64) color.RGBA {

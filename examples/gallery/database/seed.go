@@ -54,7 +54,7 @@ var catalogue = []struct {
 	{"Hyundai", "South Korea", []line{{"i30", "Hatchback", 19000, petrolDiesel}, {"Tucson", "SUV", 30000, petrolHybrid}, {"Kona Electric", "SUV", 35000, []string{"Electric"}}}},
 	{"Skoda", "Czechia", []line{{"Octavia", "Estate", 24000, petrolDiesel}, {"Kodiaq", "SUV", 36000, petrolDiesel}}},
 	{"Peugeot", "France", []line{{"308", "Hatchback", 22000, anyButEV}, {"3008", "SUV", 31000, anyButEV}}},
-	{"Mazda", "Japan", []line{{"MX-5", "Coupe", 30000, petrol}, {"CX-5", "SUV", 32000, petrolDiesel}}},
+	{"Mazda", "Japan", []line{{"MX-5", "Convertible", 30000, petrol}, {"CX-5", "SUV", 32000, petrolDiesel}}},
 }
 
 var (
