@@ -8,6 +8,7 @@ Generated from the site's sources (`site/docs`) by `go run . module-docs` in `si
 
 - [Introduction](introduction.md): Tungsten is an admin panel package for Laravel for Go.
 - [Installation](installation.md): Tungsten needs Go 1.27 or later and a Laravel for Go v0.4 app (laravel new myapp --go).
+- [Quick start: a complete CRUD](quick-start.md): One page, top to bottom, for a products table: the migration, the model, the resource, who may do what, and tests.
 - [Your first resource](first-resource.md): This page builds a resource for a Company model by hand, one method at a time, so you know what each part does.
 - [Building with AI agents](ai-agents.md): Most new panel code is now written by asking an agent:
 - [Sign-in and access](access.md): The panel has its own sign-in page at /admin/login, which checks your app's users with your app's session guard.

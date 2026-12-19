@@ -6,6 +6,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- Docs: [Quick start](https://tungstengo.com/docs/quick-start/), a complete CRUD on one page (migration, model, resource, `Can`, factory and tests), every file whole, to copy or to give to an AI agent. Its code was run in a new app first; an AI agent given only the page built the same CRUD, tests included, and passed every check.
+
 ## admin/v0.1.0-alpha.27 (2026-12-19)
 
 - Dashboards pass their date range to the database as arguments; no value is written into the SQL as text any more. The column names were already checked against what the user may see.

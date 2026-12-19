@@ -43,7 +43,8 @@ That is a complete, working screen: a sortable, searchable list, a create and ed
 ## Where to go next
 
 1. [Install the panel](../installation/) into your app with one command.
-2. [Write your first resource](../first-resource/) by hand to see each part.
-3. [Decide who may sign in](../access/).
+2. [Build a complete CRUD](../quick-start/) on one page: migration, model, resource, permissions and tests.
+3. [Write your first resource](../first-resource/) by hand to see each part.
+4. [Decide who may sign in](../access/).
 
 > Laravel for Go is not Laravel PHP. Its APIs differ, so read the docs that come with the version you have installed (`go list -m -f '{{.Dir}}' go.laravel.com`, then `docs/`) rather than guessing from PHP.
