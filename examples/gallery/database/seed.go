@@ -26,28 +26,39 @@ var Seeders = []laravel.Seeder{{Name: "gallery", Run: seed}}
 type line struct {
 	name, body string
 	price      int64
+	// fuels are those the line is sold with: no diesel roadster, no
+	// electric Clio.
+	fuels []string
 }
+
+// The fuels a line comes with.
+var (
+	petrol       = []string{"Petrol"}
+	petrolDiesel = []string{"Petrol", "Petrol", "Diesel"}
+	petrolHybrid = []string{"Petrol", "Hybrid"}
+	dieselHybrid = []string{"Diesel", "Hybrid"}
+	anyButEV     = []string{"Petrol", "Petrol", "Diesel", "Hybrid"}
+)
 
 // catalogue is what the lot carries: each make and its lines.
 var catalogue = []struct {
 	make, country string
 	models        []line
 }{
-	{"Toyota", "Japan", []line{{"Corolla", "Hatchback", 21000}, {"RAV4", "SUV", 33000}, {"Camry", "Sedan", 29000}}},
-	{"Volkswagen", "Germany", []line{{"Golf", "Hatchback", 23000}, {"Passat", "Estate", 30000}, {"Tiguan", "SUV", 34000}}},
-	{"Volvo", "Sweden", []line{{"V60", "Estate", 38000}, {"XC60", "SUV", 45000}}},
-	{"BMW", "Germany", []line{{"3 Series", "Sedan", 41000}, {"X3", "SUV", 48000}, {"M240i", "Coupe", 52000}}},
-	{"Renault", "France", []line{{"Clio", "Hatchback", 16000}, {"Mégane", "Hatchback", 21000}}},
-	{"Ford", "United States", []line{{"Focus", "Estate", 20000}, {"Kuga", "SUV", 29000}, {"Mustang", "Coupe", 46000}}},
-	{"Hyundai", "South Korea", []line{{"i30", "Hatchback", 19000}, {"Tucson", "SUV", 30000}}},
-	{"Skoda", "Czechia", []line{{"Octavia", "Estate", 24000}, {"Kodiaq", "SUV", 36000}}},
-	{"Peugeot", "France", []line{{"308", "Hatchback", 22000}, {"3008", "SUV", 31000}}},
-	{"Mazda", "Japan", []line{{"MX-5", "Coupe", 30000}, {"CX-5", "SUV", 32000}}},
+	{"Toyota", "Japan", []line{{"Corolla", "Hatchback", 21000, petrolHybrid}, {"RAV4", "SUV", 33000, []string{"Hybrid"}}, {"Camry", "Sedan", 29000, []string{"Hybrid"}}}},
+	{"Volkswagen", "Germany", []line{{"Golf", "Hatchback", 23000, anyButEV}, {"Passat", "Estate", 30000, petrolDiesel}, {"Tiguan", "SUV", 34000, petrolDiesel}, {"ID.3", "Hatchback", 33000, []string{"Electric"}}}},
+	{"Volvo", "Sweden", []line{{"V60", "Estate", 38000, dieselHybrid}, {"XC60", "SUV", 45000, dieselHybrid}}},
+	{"BMW", "Germany", []line{{"3 Series", "Sedan", 41000, anyButEV}, {"X3", "SUV", 48000, petrolDiesel}, {"M240i", "Coupe", 52000, petrol}}},
+	{"Renault", "France", []line{{"Clio", "Hatchback", 16000, petrolHybrid}, {"Mégane E-Tech", "Hatchback", 34000, []string{"Electric"}}}},
+	{"Ford", "United States", []line{{"Focus", "Estate", 20000, petrolDiesel}, {"Kuga", "SUV", 29000, petrolHybrid}, {"Mustang", "Coupe", 46000, petrol}}},
+	{"Hyundai", "South Korea", []line{{"i30", "Hatchback", 19000, petrolDiesel}, {"Tucson", "SUV", 30000, petrolHybrid}, {"Kona Electric", "SUV", 35000, []string{"Electric"}}}},
+	{"Skoda", "Czechia", []line{{"Octavia", "Estate", 24000, petrolDiesel}, {"Kodiaq", "SUV", 36000, petrolDiesel}}},
+	{"Peugeot", "France", []line{{"308", "Hatchback", 22000, anyButEV}, {"3008", "SUV", 31000, anyButEV}}},
+	{"Mazda", "Japan", []line{{"MX-5", "Coupe", 30000, petrol}, {"CX-5", "SUV", 32000, petrolDiesel}}},
 }
 
 var (
 	colors = []string{"White", "Black", "Silver", "Grey", "Blue", "Red", "Green", "Beige"}
-	fuels  = []string{"Petrol", "Petrol", "Diesel", "Hybrid", "Electric"}
 )
 
 func seed(ctx context.Context) error {
@@ -86,7 +97,7 @@ func seed(ctx context.Context) error {
 				if rng.IntN(3) == 0 && m.body != "SUV" {
 					gearbox = "Manual"
 				}
-				fuel := fuels[rng.IntN(len(fuels))]
+				fuel := m.fuels[rng.IntN(len(m.fuels))]
 				if fuel == "Electric" {
 					gearbox = "Automatic"
 				}
@@ -158,6 +169,10 @@ func seedInquiries(ctx context.Context, rng *rand.Rand, cars []models.Car) error
 		{"Alex Morgan", "alex@example.com"}, {"Priya Shah", "priya@example.com"},
 		{"Jonas Berg", "jonas@example.com"}, {"Lea Martin", "lea@example.com"},
 		{"Omar Haddad", "omar@example.com"}, {"Mia Novak", "mia@example.com"},
+		{"Tom Becker", "tom@example.com"}, {"Sara Lindqvist", "sara@example.com"},
+		{"Diego Ruiz", "diego@example.com"}, {"Hannah Weiss", "hannah@example.com"},
+		{"Kenji Sato", "kenji@example.com"}, {"Chloé Dubois", "chloe@example.com"},
+		{"Liam O'Brien", "liam@example.com"}, {"Ana Costa", "ana@example.com"},
 	}
 	questions := []string{
 		"Is the car still available? I could come by on Saturday.",
@@ -165,19 +180,29 @@ func seedInquiries(ctx context.Context, rng *rand.Rand, cars []models.Car) error
 		"Has the cambelt been changed? Could I see the service book?",
 		"What would the monthly payment be over 48 months?",
 		"Can I book a test drive this week?",
+		"Does it come with two keys and the spare wheel?",
+		"Is the price negotiable if I pay in cash?",
+		"Could you send a few more photos of the interior?",
+		"Has it ever been in an accident?",
+		"How long is left on the warranty?",
+		"Do you deliver to Hamburg? I can't come in person.",
+		"When was the last service done, and at what mileage?",
 	}
-	// About one a day over the last four weeks, the newest still to answer.
-	for i := range 40 {
-		c := cars[rng.IntN(len(cars))]
-		p := people[i%len(people)]
-		status := models.InquiryAnswered
-		if i < 5 {
-			status = models.InquiryNew
-		}
-		at := time.Now().Add(-time.Duration(i*16+rng.IntN(12)) * time.Hour)
-		q := models.Inquiry{CarID: c.ID, Name: p.name, Email: p.email, Message: questions[i%len(questions)], Status: status, CreatedAt: at, UpdatedAt: at}
-		if err := model.Create(ctx, &q); err != nil {
-			return err
+	// Some days bring none, a few bring four: over the last four weeks,
+	// the newest still to answer.
+	for day := range 28 {
+		for range []int{0, 0, 1, 1, 1, 2, 2, 3, 4}[rng.IntN(9)] {
+			c := cars[rng.IntN(len(cars))]
+			p := people[rng.IntN(len(people))]
+			status := models.InquiryAnswered
+			if day < 2 || (day < 5 && rng.IntN(2) == 0) {
+				status = models.InquiryNew
+			}
+			at := time.Now().Add(-time.Duration(day*24+rng.IntN(10)) * time.Hour)
+			q := models.Inquiry{CarID: c.ID, Name: p.name, Email: p.email, Message: questions[rng.IntN(len(questions))], Status: status, CreatedAt: at, UpdatedAt: at}
+			if err := model.Create(ctx, &q); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

@@ -2,7 +2,8 @@
 // "⋯" menu at the end of each row, and the confirmation they share.
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Ellipsis, Pencil, Trash2, X } from 'lucide-react';
+import { Dot, Ellipsis, Pencil, Trash2, X } from 'lucide-react';
+import { iconFor } from './icons';
 import { useEffect, useRef, useState } from 'react';
 
 import { ActionFormDialog } from './ActionForm';
@@ -222,12 +223,17 @@ export function RowMenu({ actions, editHref, onEdit, onRun }: { actions: ActionS
                             {t.edit}
                         </a>
                     )}
-                    {rowActions.filter((a) => !a.destructive).map((a) => (
-                        <button key={a.name} role="menuitem" type="button" onClick={() => { setOpen(false); onRun(a); }} className={item}>
-                            <span className="size-4" />
-                            {labelOf(a)}
-                        </button>
-                    ))}
+                    {rowActions.filter((a) => !a.destructive).map((a) => {
+                        // An action names its icon; one that names none gets a plain
+                        // mark, so the labels line up under Edit's.
+                        const Icon = a.icon ? iconFor(a.icon) : Dot;
+                        return (
+                            <button key={a.name} role="menuitem" type="button" onClick={() => { setOpen(false); onRun(a); }} className={item}>
+                                <Icon className="size-4 text-ink-faint" />
+                                {labelOf(a)}
+                            </button>
+                        );
+                    })}
                     {rowActions.some((a) => a.destructive) && <div className="my-1 h-px bg-line" />}
                     {rowActions.filter((a) => a.destructive).map((a) => (
                         <button key={a.name} role="menuitem" type="button" onClick={() => { setOpen(false); onRun(a); }} className={`${item} text-danger`}>

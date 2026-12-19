@@ -6,6 +6,9 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- `action.Icon("tag")` shows one of the panel's icons beside an action in the row menu; an action without one gets a plain mark, so the labels line up under Edit's. `admin:doctor` names an icon the panel does not carry.
+- The search (Ctrl+K) shows a record's resource icon when it has no picture, and describes a record by its relation and its second text column ("Volkswagen · 2021"), so records of one name can be told apart.
+- On a phone, a list's search box takes the whole width and the tools above the table wrap instead of running off the screen; a search button in the top bar opens what Ctrl+K opens.
 - A record picker works from the keyboard: the arrow keys move through the matches, Enter picks one (waiting for the search typed just before it) and never submits the form, Escape closes, and each opening starts with an empty search.
 - A `Searchable()` BelongsTo column matches the related record's shown name: a reservation is found by its guest's name. Only records of that resource the user may see count, and not by a name column hidden from them.
 - A list's total agrees with the rows it shows. Counts are remembered for 15 seconds; a table written often, like the log viewer's, could read "1 record" over two rows.

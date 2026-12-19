@@ -95,9 +95,9 @@ func (Reviews) Filters() []filter.Filter {
 
 func (Reviews) Actions() []action.Action {
 	return []action.Action{
-		action.Bulk("publish", "Show on the site").AlsoRow().When("state", models.ReviewWaiting, models.ReviewHidden).Handle(onReviews("On the site.", reviews.Publish)),
-		action.Bulk("hide", "Hide").AlsoRow().When("state", models.ReviewWaiting, models.ReviewPublished).Handle(onReviews("Hidden from the site.", reviews.Hide)),
-		action.Row("answer", "Answer").FromRecord().Form(
+		action.Bulk("publish", "Show on the site").AlsoRow().Icon("globe").When("state", models.ReviewWaiting, models.ReviewHidden).Handle(onReviews("On the site.", reviews.Publish)),
+		action.Bulk("hide", "Hide").AlsoRow().Icon("lock").When("state", models.ReviewWaiting, models.ReviewPublished).Handle(onReviews("Hidden from the site.", reviews.Hide)),
+		action.Row("answer", "Answer").Icon("message").FromRecord().Form(
 			field.Text("title").Label("They wrote").ReadOnly(),
 			field.Textarea("text").Label("Review").ReadOnly(),
 			field.Textarea("reply").Label("Your answer").Max(1500).Help("Shown under the review on the site, signed by the house. Leave empty to take an answer away."),
@@ -194,11 +194,11 @@ func (Inquiries) Tabs() []admin.Tab {
 
 func (Inquiries) Actions() []action.Action {
 	return []action.Action{
-		action.Row("answered", "Answered").When("state", models.InquiryNew).FromRecord().Form(
+		action.Row("answered", "Answered").Icon("message-square").When("state", models.InquiryNew).FromRecord().Form(
 			field.Textarea("message").Label("Their question").ReadOnly(),
 			field.Textarea("answer").Label("What you told them").Required().Max(2000).Help("For whoever reads this next. Write to them by email or phone."),
 		).Handle(answered),
-		action.Row("book", "Book a room for them").Handle(bookFor),
+		action.Row("book", "Book a room for them").Icon("calendar-check").Handle(bookFor),
 	}
 }
 

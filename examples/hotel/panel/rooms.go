@@ -86,7 +86,7 @@ func (Rooms) Table() []column.Column {
 // Actions: housekeeping reports from the room it stands in.
 func (Rooms) Actions() []action.Action {
 	return []action.Action{
-		action.Row("report", "Report a fault").Form(faultForm(false)...).Handle(func(r *web.Request, in action.Input) (action.Result, error) {
+		action.Row("report", "Report a fault").Icon("tool").Form(faultForm(false)...).Handle(func(r *web.Request, in action.Input) (action.Result, error) {
 			id, err := one(in)
 			if err != nil {
 				return action.Result{}, err

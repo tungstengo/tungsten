@@ -101,8 +101,8 @@ func (Cleanings) Tabs() []admin.Tab {
 
 func (Cleanings) Actions() []action.Action {
 	return []action.Action{
-		action.Row("start", "Start").When("state", models.CleaningToDo).Handle(button("It is yours.", func(r *web.Request, id int64) error { return desk.StartCleaning(r, id, me(r)) })),
-		action.Row("finish", "Done").When("state", models.CleaningToDo, models.CleaningUnderWay).Handle(button("Done. The desk sees it.", func(r *web.Request, id int64) error { return desk.FinishCleaning(r, id, me(r)) })),
+		action.Row("start", "Start").Icon("sparkles").When("state", models.CleaningToDo).Handle(button("It is yours.", func(r *web.Request, id int64) error { return desk.StartCleaning(r, id, me(r)) })),
+		action.Row("finish", "Done").Icon("list-checks").When("state", models.CleaningToDo, models.CleaningUnderWay).Handle(button("Done. The desk sees it.", func(r *web.Request, id int64) error { return desk.FinishCleaning(r, id, me(r)) })),
 	}
 }
 
@@ -170,7 +170,7 @@ func (Faults) Actions() []action.Action {
 			}
 			return report(r, in, room)
 		}),
-		action.Row("repaired", "It is repaired").When("state", models.FaultOpen).Confirm("Is it repaired? A closed room goes to housekeeping first.").
+		action.Row("repaired", "It is repaired").Icon("wrench").When("state", models.FaultOpen).Confirm("Is it repaired? A closed room goes to housekeeping first.").
 			Handle(button("Repaired.", func(r *web.Request, id int64) error { return desk.Repair(r, id) })),
 	}
 }

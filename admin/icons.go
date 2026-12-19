@@ -22,7 +22,7 @@ var iconNames = []string{
 	"truck", "user", "users", "utensils", "video", "wallet", "warehouse", "wrench",
 }
 
-// strangeIcons lists the menu entries whose icon the interface lacks, for
+// strangeIcons lists the menu entries and actions whose icon the interface lacks, for
 // admin:doctor: the menu works all the same, with a circle in its place.
 func (p *Panel) strangeIcons() []doctorProblem {
 	var out []doctorProblem
@@ -41,6 +41,11 @@ func (p *Panel) strangeIcons() []doctorProblem {
 	}
 	for _, pg := range p.cfg.Pages {
 		check("page", pg.Spec().Slug, pg.Spec().Icon)
+	}
+	for _, res := range p.cfg.Resources {
+		for _, a := range actionsOf(res) {
+			check("action", res.Meta().Slug+"/"+a.Spec().Name, a.Spec().Icon)
+		}
 	}
 	return out
 }

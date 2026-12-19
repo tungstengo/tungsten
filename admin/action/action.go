@@ -132,6 +132,8 @@ type Spec struct {
 	Form []field.Spec `json:"form,omitempty"`
 	// FromRecord opens the Form on one record with that record's values.
 	FromRecord bool `json:"from_record,omitempty"`
+	// Icon names one of the panel's icons, shown beside the action's label.
+	Icon string `json:"icon,omitempty"`
 }
 
 // Header is a button above the list, beside New, run on the resource as a
@@ -161,6 +163,14 @@ func (a Action) Confirm(question ...string) Action {
 	if len(question) > 0 && question[0] != "" {
 		a.spec.Confirm = question[0]
 	}
+	return a
+}
+
+// Icon shows one of the panel's icons beside the action in a menu, by its
+// name, as Meta.Icon does ("tag", "mail", "wallet"). admin:doctor names one
+// the panel does not carry; the menu then shows a circle.
+func (a Action) Icon(name string) Action {
+	a.spec.Icon = name
 	return a
 }
 

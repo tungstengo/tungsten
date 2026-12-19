@@ -139,20 +139,20 @@ func (Reservations) Actions() []action.Action {
 			field.Select("source").Label("Booked by").Options(sources[:2]).Default(models.FromPhone).Required(),
 			field.Textarea("note").Label("Note").Max(1000),
 		).Handle(book),
-		action.Row("check_in", "Check in").When("status", models.Confirmed).Handle(button("Checked in.", func(r *web.Request, id int64) error { return desk.CheckIn(r, id) })),
-		action.Row("pay", "Take a payment").When("status", models.Confirmed, models.InHouse, models.Departed).Form(
+		action.Row("check_in", "Check in").Icon("door-open").When("status", models.Confirmed).Handle(button("Checked in.", func(r *web.Request, id int64) error { return desk.CheckIn(r, id) })),
+		action.Row("pay", "Take a payment").Icon("credit-card").When("status", models.Confirmed, models.InHouse, models.Departed).Form(
 			field.Money("amount").Label("Amount").Currency(currency).Min(0).Help("Leave empty for all that is left to pay."),
 			field.Select("method").Label("How").Options(methods).Default(models.ByCard).Required(),
 			field.Text("reference").Label("Reference").Max(60).Help("The number on the terminal's slip."),
 		).Handle(pay),
-		action.Row("check_out", "Check out").When("status", models.InHouse).Handle(checkOut),
-		action.Row("add_extra", "Add an extra").When("status", models.Confirmed, models.InHouse).Form(
+		action.Row("check_out", "Check out").Icon("door").When("status", models.InHouse).Handle(checkOut),
+		action.Row("add_extra", "Add an extra").Icon("gift").When("status", models.Confirmed, models.InHouse).Form(
 			field.BelongsTo("extra_id", "extras").Label("Extra").Display("name").Required(),
 		).Handle(addExtra),
-		action.Row("move", "Move to another room").When("status", models.Confirmed, models.InHouse).Form(
+		action.Row("move", "Move to another room").Icon("bed").When("status", models.Confirmed, models.InHouse).Form(
 			field.BelongsTo("room_id", "rooms").Label("Room").Display("number").Required().Help("For the nights that are left. The price stays."),
 		).Handle(moveRoom),
-		action.Row("refund", "Give money back").Form(
+		action.Row("refund", "Give money back").Icon("wallet").Form(
 			field.Money("amount").Label("Amount").Currency(currency).Required().Min(0),
 			field.Select("method").Label("How").Options(methods).Default(models.ByCard).Required(),
 			field.Text("why").Label("Why").Required().Max(120),

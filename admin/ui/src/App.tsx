@@ -202,7 +202,7 @@ export function App({ path, brand }: { path: string; brand: string }) {
             </aside>
 
             <main className="adm-main flex min-w-0 flex-1 flex-col overflow-hidden">
-                <MobileMenu brand={schema.data?.brand ?? brand} resources={resources} current={current} path={path} navigate={navigate} bell={!!schema.data?.notifications} profile={!!schema.data?.profile} security={!!schema.data?.two_factor} activity={!!schema.data?.activity} dashboards={!!schema.data?.dashboards} settings={!!schema.data?.settings} roles={!!schema.data?.roles} pages={pages} page={url.pathname} />
+                <MobileMenu brand={schema.data?.brand ?? brand} resources={resources} current={current} path={path} navigate={navigate} bell={!!schema.data?.notifications} profile={!!schema.data?.profile} security={!!schema.data?.two_factor} activity={!!schema.data?.activity} dashboards={!!schema.data?.dashboards} settings={!!schema.data?.settings} roles={!!schema.data?.roles} pages={pages} page={url.pathname} onSearch={() => setPalette(true)} />
                 {schema.data?.tenant && schema.data.tenants && <TenantPicker compact path={path} tenant={schema.data.tenant} tenants={schema.data.tenants} label={schema.data.tenant_label} />}
                 {schema.data?.banners?.map((b, i) => <BannerBar key={i} banner={b} notify={notify} />)}
                 {schema.isPending && <Centered><LoaderCircle className="size-5 animate-spin text-ink-faint" /></Centered>}
@@ -299,8 +299,9 @@ function MenuLink({ label, icon, count, href, active, onClick }: { label: string
 
 // MobileMenu replaces the sidebar on narrow screens: the brand, then one
 // picker for every page.
-function MobileMenu({ brand, resources, current, path, navigate, bell, profile, security, activity, dashboards, settings, roles, pages, page }: {
+function MobileMenu({ brand, resources, current, path, navigate, bell, profile, security, activity, dashboards, settings, roles, pages, page, onSearch }: {
     brand: string;
+    onSearch: () => void;
     resources: ResourceSchema[];
     current?: ResourceSchema;
     path: string;
@@ -337,6 +338,10 @@ function MobileMenu({ brand, resources, current, path, navigate, bell, profile, 
                 </select>
                 <ChevronsUpDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ink-faint" />
             </div>
+            {/* The search Ctrl+K opens, for a phone that has no keyboard to press it. */}
+            <button type="button" onClick={onSearch} aria-label={t.search} title={t.search} className="grid size-9 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-surface-sunken hover:text-ink">
+                <Search className="size-[18px]" />
+            </button>
             {bell && <Bell path={path} navigate={navigate} align="right" />}
             <UserMenu path={path} compact onAppearance={() => navigate(`${path}/appearance`)} onProfile={profile ? () => navigate(`${path}/profile`) : undefined} onSecurity={security ? () => navigate(`${path}/security`) : undefined} />
         </div>

@@ -76,7 +76,7 @@ func (Inquiries) Filters() []filter.Filter {
 
 func (Inquiries) Actions() []action.Action {
 	return []action.Action{
-		action.Bulk("answered", "Mark as answered").AlsoRow().Handle(func(r *web.Request, in action.Input) (action.Result, error) {
+		action.Bulk("answered", "Mark as answered").AlsoRow().Icon("mail").Handle(func(r *web.Request, in action.Input) (action.Result, error) {
 			n, err := model.Query[models.Inquiry]().WhereIn("id", in.IDs).Update(r, db.Values{"status": models.InquiryAnswered})
 			return action.Message("%d %s marked as answered.", n, plural(n, "question", "questions")), err
 		}),

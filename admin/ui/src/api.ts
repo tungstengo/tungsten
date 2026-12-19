@@ -137,6 +137,8 @@ export interface ActionSpec {
     form?: FieldSpec[];
     // header actions are buttons above the list, run on no record.
     header?: boolean;
+    // One of the panel's icons, beside the label in a menu.
+    icon?: string;
     // The user may not run it: no button, but the log still names it.
     denied?: boolean;
     // from_record opens the form, on one record, with that record's values.

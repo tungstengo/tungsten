@@ -78,9 +78,11 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
             for (const g of search.data?.groups ?? []) {
                 const r = resources.find((x) => x.slug === g.slug);
                 if (!r) continue;
+                // A record without a picture of its own shows its resource's icon.
+                const Icon = iconFor(r.icon);
                 out.push({
                     title: r.label,
-                    items: g.hits.map((h) => ({ key: `h:${g.slug}:${h.id}`, label: h.title, hint: h.subtitle, image: h.image, href: `${path}/r/${g.slug}/${h.id}` })),
+                    items: g.hits.map((h) => ({ key: `h:${g.slug}:${h.id}`, label: h.title, hint: h.subtitle, image: h.image, icon: <Icon className="size-4" />, href: `${path}/r/${g.slug}/${h.id}` })),
                     more: g.total > g.hits.length ? { label: t.allResults(g.total), href: `${path}/r/${g.slug}?search=${encodeURIComponent(debounced)}` } : undefined,
                 });
             }

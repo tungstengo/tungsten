@@ -34,6 +34,7 @@ func publish(r *web.Request, in action.Input) (action.Result, error) {
 | `.Handle(fn)` | The handler. An action without one stops the app at startup. |
 | `.Confirm("Question?")` | Asks before running; without text, a general question |
 | `.Destructive()` | Shows the action in red and its confirmation as a warning |
+| `.Icon("tag")` | One of the panel's [icons](resources.md#icons) beside the action in the row menu; without one, a plain mark |
 | `.Form(fields...)` | Asks for input first; see below |
 | `.FromRecord()` | Opens the form on one record with its values; see [Starting from the record](#starting-from-the-record) |
 | `.When("status", "draft")` | Offers the action only on records whose column holds one of the values; see [Only where it applies](#only-where-it-applies) |

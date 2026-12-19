@@ -194,9 +194,9 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                     )}
                     <p className="mt-0.5 text-sm text-ink-muted tabular-nums">{data ? t.records(data.total) : ' '}</p>
                 </div>
-                <div className="flex items-center gap-2 max-md:w-full">
+                <div className="flex items-center gap-2 max-md:w-full max-md:flex-wrap">
                 {resource.searchable && (
-                    <label className="relative block w-72 max-md:flex-1">
+                    <label className="relative block w-72 max-md:w-full max-md:basis-full">
                         <span className="sr-only">{t.search}</span>
                         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-faint" />
                         <input
@@ -264,7 +264,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                         <FilterBar filters={filterSpecs} values={filters} labels={{}} onChange={setFilters} path={path} slug={resource.slug} />
                     )}
                 </div>
-                <div className="relative flex items-center gap-2 max-sm:w-full max-sm:overflow-x-auto max-sm:[scrollbar-width:none]">
+                <div className="relative flex items-center gap-2 whitespace-nowrap max-sm:w-full max-sm:flex-wrap [&>*]:shrink-0">
                     {resource.import && creatable && resource.can.import && !parent && !trashed && <ImportButton path={path} resource={resource} notify={notify} />}
                     <ColumnPicker columns={allColumns} hidden={hidden} onChange={setHidden} />
                     {data && data.total > 0 && resource.can.export && (

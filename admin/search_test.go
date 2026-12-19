@@ -20,8 +20,8 @@ func TestGlobalSearch(t *testing.T) {
 		AssertJSONPath("groups.0.slug", "companies").
 		AssertJSONPath("groups.0.total", 3).
 		AssertJSONPath("groups.0.hits.0.title", "Company 10").
-		AssertJSONPath("groups.0.hits.0.subtitle", "Ankara"). // second text column
-		AssertJSONPath("groups.0.hits.1.subtitle", "Cafe")    // relation label wins
+		AssertJSONPath("groups.0.hits.0.subtitle", "Ankara").      // second text column
+		AssertJSONPath("groups.0.hits.1.subtitle", "Cafe · İzmir") // the relation, then the second text
 }
 
 func TestGlobalSearchNeedsTwoCharacters(t *testing.T) {

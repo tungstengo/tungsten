@@ -127,9 +127,9 @@ func (Cars) Filters() []filter.Filter {
 // Actions record when a car sold, which the dashboard counts by.
 func (Cars) Actions() []action.Action {
 	return []action.Action{
-		action.Bulk("sold", "Mark as sold").AlsoRow().Confirm("Mark the selected cars as sold?").Handle(markSold),
-		action.Bulk("reserve", "Reserve").AlsoRow().Handle(setStatus(models.Reserved, "reserved")),
-		action.Bulk("for_sale", "Back on sale").AlsoRow().Handle(setStatus(models.Available, "back on sale")),
+		action.Bulk("sold", "Mark as sold").AlsoRow().Icon("banknote").When("status", models.Available, models.Reserved).Confirm("Mark the selected cars as sold?").Handle(markSold),
+		action.Bulk("reserve", "Reserve").AlsoRow().Icon("bookmark").When("status", models.Available).Handle(setStatus(models.Reserved, "reserved")),
+		action.Bulk("for_sale", "Back on sale").AlsoRow().Icon("tag").When("status", models.Reserved, models.Sold).Handle(setStatus(models.Available, "back on sale")),
 		action.Bulk("publish", "Show on the site").Handle(setPublished(true)),
 		action.Bulk("unpublish", "Take off the site").Handle(setPublished(false)),
 	}

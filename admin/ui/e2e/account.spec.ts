@@ -273,6 +273,14 @@ test('on a phone the menu is a picker', async ({ page }) => {
     await expect(rows(page).first()).toBeVisible();
     // The page itself never scrolls sideways; the table does, in its box.
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    // The search box gets the width, and every tool above the table fits on screen.
+    expect((await page.getByRole('searchbox', { name: 'Search' }).boundingBox())!.width).toBeGreaterThan(300);
+    const right = await page.getByRole('link', { name: /Excel/ }).evaluate((el) => el.getBoundingClientRect().right);
+    expect(right).toBeLessThanOrEqual(390);
+    // Ctrl+K's search, from a button, as a phone has no keys to press it.
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page.getByRole('dialog').getByRole('combobox')).toBeVisible();
+    await page.keyboard.press('Escape');
     await picker.selectOption({ label: 'Reports' });
     await expect(page.getByRole('heading', { name: 'Reports', level: 1 })).toBeVisible();
 });

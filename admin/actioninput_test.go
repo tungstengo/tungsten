@@ -134,3 +134,25 @@ func TestTheIconNamesAgree(t *testing.T) {
 		}
 	}
 }
+
+// IconActions has one action with an icon the panel carries and one
+// with an icon it does not.
+type IconActions struct{ Companies }
+
+func (IconActions) Actions() []action.Action {
+	run := func(*web.Request, action.Input) (action.Result, error) { return action.Message("Done."), nil }
+	return []action.Action{
+		action.Row("tag", "Tag it").Icon("tag").Handle(run),
+		action.Row("odd", "Odd").Icon("no-such-icon").Handle(run),
+	}
+}
+
+// An action's icon reaches the menu, and admin:doctor names one the panel
+// does not carry.
+func TestAnActionHasAnIcon(t *testing.T) {
+	client := askApp(t, Askers{}, IconActions{})
+	client.GetJSON("/admin/api/schema").AssertOK().
+		AssertJSONFragment(map[string]any{"name": "tag", "label": "Tag it", "icon": "tag"})
+	client.Command("admin:doctor").AssertSuccessful().
+		AssertErrorOutputContains(`The action "companies/odd" has the icon "no-such-icon", which the panel does not carry`)
+}

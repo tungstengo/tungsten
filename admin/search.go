@@ -63,7 +63,8 @@ func (p *Panel) search(r *web.Request) *web.Response {
 }
 
 // hitOf names a row by its first text column, describes it by its first
-// relation (or second text) column, and shows its first image.
+// relation and its second text column ("Volkswagen · 2021", so that four
+// Golfs can be told apart), and shows its first image.
 func hitOf(ctx context.Context, table []column.Spec, row map[string]any, labels map[string]map[string]string) searchHit {
 	hit := searchHit{ID: row["id"]}
 	var texts []string
@@ -90,8 +91,12 @@ func hitOf(ctx context.Context, table []column.Spec, row map[string]any, labels 
 	} else {
 		hit.Title = fmt.Sprintf("#%v", row["id"])
 	}
-	if hit.Subtitle == "" && len(texts) > 1 {
-		hit.Subtitle = texts[1]
+	if len(texts) > 1 && texts[1] != "" {
+		if hit.Subtitle == "" {
+			hit.Subtitle = texts[1]
+		} else {
+			hit.Subtitle += " · " + texts[1]
+		}
 	}
 	return hit
 }
