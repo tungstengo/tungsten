@@ -71,6 +71,29 @@ test('number, date, text and looked-up filters', async ({ page }) => {
     await expect(page).not.toHaveURL(/employees/);
 });
 
+test('a list with nothing to choose between has no tab bar', async ({ page }) => {
+    await page.goto('r/categories');
+    await expect(rows(page).first()).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Views' })).toHaveCount(0);
+    // A search can still be saved, from beside the list's tools.
+    await page.goto('r/categories?search=caf');
+    await expect(page.getByRole('button', { name: 'Save view' })).toBeVisible();
+    await page.goto('r/companies');
+    await expect(page.getByRole('navigation', { name: 'Views' })).toBeVisible();
+});
+
+test('an empty list offers its first record', async ({ page }) => {
+    await page.route('**/api/r/categories?**', (route) =>
+        route.fulfill({ json: { data: [], current_page: 1, last_page: 1, per_page: 25, total: 0, sort: 'name' } }));
+    // Opened from the menu: the first page's own list comes with it, unasked.
+    await page.goto('r/companies');
+    await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: /Categories/ }).click();
+    await expect(page.getByText('No records yet.')).toBeVisible();
+    await expect(page.locator('main').getByRole('link', { name: 'New category' })).toHaveCount(2);
+    await page.locator('main').getByRole('link', { name: 'New category' }).last().click();
+    await expect(page).toHaveURL(/categories\/new$/);
+});
+
 test('saves the list as a view, opens it again and deletes it', async ({ page }) => {
     await page.goto('r/companies?sort=name&filter%5Bcity%5D=Paris');
     await page.getByRole('button', { name: 'Save view' }).click();

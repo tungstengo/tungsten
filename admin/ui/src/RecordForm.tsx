@@ -12,6 +12,7 @@ import { FieldInput } from './fields';
 import { pairsOf, slugify } from './fields-extra';
 import { repeaterItems, RepeaterInput } from './fields-repeater';
 import { locale, t } from './i18n';
+import { ErrorBanner } from './ErrorBanner';
 import { setContentLocale, textOf, useContentLocale } from './contentLocale';
 import { setLeaveGuard, useUnsavedGuard } from './router';
 
@@ -217,12 +218,7 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
                 )}
 
                 <form noValidate onSubmit={lastStep ? handleSubmit((values) => save.mutate({ values })) : (e) => { e.preventDefault(); nextStep(); }} className={embedded ? '' : 'adm-card rounded-xl border border-line bg-surface shadow-card'}>
-                    {Object.keys(formState.errors).length > 0 && (
-                        <p role="alert" className="flex items-center gap-2 border-b border-line bg-danger-soft px-5 py-3 text-sm text-danger">
-                            <TriangleAlert className="size-4" />
-                            {t.fixErrors}
-                        </p>
-                    )}
+                    <ErrorBanner errors={Object.keys(formState.errors).length} submits={formState.submitCount} />
                     {failed && (
                         <FormFailed message={failed.message} />
                     )}

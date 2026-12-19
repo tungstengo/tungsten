@@ -63,3 +63,9 @@ test('formatMoney writes the currency, and nothing for no amount', () => {
     // A code Intl refuses still shows the amount, with two decimals.
     assert.equal(formatMoney(1250, 'EURO'), '12.50');
 });
+
+test('formatMoney rounds to whole amounts when asked', () => {
+    assert.equal(formatMoney(2500000, 'EUR', true), formatMoney(2500000, 'EUR').replace(/[.,]00(?=\D*$)/, ''));
+    assert.ok(!/[.,]\d\d\D*$/.test(formatMoney(2500049, 'EUR', true)));
+    assert.equal(formatMoney(2500050, 'EUR', true), formatMoney(2500100, 'EUR', true));
+});

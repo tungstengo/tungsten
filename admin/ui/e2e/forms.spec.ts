@@ -145,6 +145,15 @@ test('a missing field opens its tab and marks it', async ({ page }) => {
     // What was typed on the other tab is still there.
     await tab(page, 'General').click();
     await expect(field(page, 'name')).toHaveValue('Half done');
+
+    // Fixing the last error keeps the banner's place, so Save does not move
+    // up under the pointer: it says all is fixed until the next save.
+    await tab(page, 'Contact and media').click();
+    const banner = page.locator('form > p').first();
+    const before = await banner.boundingBox();
+    await field(page, 'phone').fill('+44 20 7946 0000');
+    await expect(banner).toHaveText('All fixed: save when ready.');
+    expect((await banner.boundingBox())?.height).toBe(before?.height);
 });
 
 test('a record picker works from the keyboard', async ({ page }) => {

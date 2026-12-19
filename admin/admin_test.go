@@ -247,6 +247,20 @@ func TestListPaginatesAndSorts(t *testing.T) {
 		AssertJSONPath("data.0.name", "Company 20")
 }
 
+// Text sorts ignoring case on every database: SQLite compares bytes, and
+// put "CX-5" before "Camry".
+func TestListSortsTextIgnoringCase(t *testing.T) {
+	client := newApp(t, allow)
+	for _, name := range []string{"CX-5", "Camry", "beetle"} {
+		if err := model.Create(client.Context(), &Company{Name: name, City: "Ankara", Secret: "x"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	client.GetJSON("/admin/api/r/companies?sort=name").AssertOK().
+		AssertJSONPath("data.0.name", "beetle").AssertJSONPath("data.1.name", "Camry").AssertJSONPath("data.2.name", "CX-5")
+	client.GetJSON("/admin/api/r/companies?sort=-name").AssertOK().AssertJSONPath("data.0.name", "CX-5")
+}
+
 func TestListOnlyReturnsTableColumns(t *testing.T) {
 	client := newApp(t, allow)
 	seed(t, client, 1)

@@ -6,15 +6,17 @@ import { locale } from './i18n';
 
 const formats = new Map<string, Intl.NumberFormat>();
 
-function formatOf(currency: string): Intl.NumberFormat {
-    let f = formats.get(currency);
+function formatOf(currency: string, whole = false): Intl.NumberFormat {
+    const key = whole ? `${currency}/whole` : currency;
+    let f = formats.get(key);
     if (!f) {
+        const digits = whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {};
         try {
-            f = new Intl.NumberFormat(locale, { style: 'currency', currency });
+            f = new Intl.NumberFormat(locale, { style: 'currency', currency, ...digits });
         } catch {
-            f = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            f = new Intl.NumberFormat(locale, whole ? digits : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
-        formats.set(currency, f);
+        formats.set(key, f);
     }
     return f;
 }
@@ -23,11 +25,12 @@ export function minorDigits(currency: string): number {
     return formatOf(currency).resolvedOptions().maximumFractionDigits ?? 2;
 }
 
-// formatMoney writes minor units as the currency does: "€12.50".
-export function formatMoney(minor: unknown, currency = 'USD'): string {
+// formatMoney writes minor units as the currency does: "€12.50"; whole,
+// rounded to whole amounts: "€13".
+export function formatMoney(minor: unknown, currency = 'USD', whole = false): string {
     const n = Number(minor);
     if (minor === null || minor === undefined || minor === '' || Number.isNaN(n)) return '';
-    return formatOf(currency).format(n / 10 ** minorDigits(currency));
+    return formatOf(currency, whole).format(n / 10 ** minorDigits(currency));
 }
 
 // amountText is minor units as an editable amount, "12.50", with the

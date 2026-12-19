@@ -10,6 +10,14 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - The full demo has work for its plugins: every minute its scheduler queues a listing check, which warns about what a listing lacks, and two map lookups, which a stand-in maps service sometimes times out on, so the queue monitor, failed jobs and log viewer are no longer empty. Its admin shares a "Directory overview" dashboard.
 - The car dealership demo draws each body style apart: a saloon's three boxes, a short hatchback, an estate's long roof, a taller SUV on bigger wheels, a coupe's sloping back, and the MX-5 as a convertible without a roof (a new body style).
 - The hotel demo's wording: its sign-in accounts name the house ("Front desk of the Pilot Station"), money is "Room revenue", not nights sold, the reviews' average is "Review score", and open repairs say how many keep a room closed.
+- Lists sort text ignoring case on SQLite too: "Camry" before "CX-5". PostgreSQL and MySQL already did, by their collation, and keep their indexes.
+- `column.Money(name).Whole()` shows whole amounts, "€25,000" rather than "€25,000.00"; its totals too. The car dealership demo's prices use it.
+- A list with nothing to choose between (no tab, trash or saved view) has no tab bar with a lone "Records" in it; "Save view" sits with the list's tools until a view is saved. An empty list offers its first record ("New car") under "No records yet."
+- A form's "Check the highlighted fields" banner stays until the next save and says "All fixed: save when ready." once every field is fixed, so the form and its Save button no longer move up under the pointer as the last error goes.
+- Bar charts of names (cities, categories) write every name, aslant when they do not fit across, where some were left out and the last two could overlap; counts step by whole numbers on the y-axis, never 0.5.
+- The menu has no scrollbar of its own beside the page's; a thin one shows while the pointer is on it, when the menu is longer than the window.
+- A new app's panel, with no resource yet, opens on a short welcome that links to the Quick start instead of a line of text.
+- The hotel demo's room chart has a legend of what its colours mean, and a short stay's bar shows the guest's last name or initials rather than a name cut off mid-letter.
 - System health says "1 CPU", and a quick database query took "under a millisecond", not "0s".
 
 ## admin/v0.1.0-alpha.28 (2026-12-20)

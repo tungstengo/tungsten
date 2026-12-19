@@ -108,6 +108,9 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
         ...tabs.map((x) => ({ key: x.name, label: x.label, count: counts.data?.tabs[x.name], on: !trashed && !viewOn && tab === x.name, go: { trashed: false, tab: x.name, page: 1 } })),
         ...(resource.soft_deletes ? [{ key: '#trash', label: t.trash, count: counts.data?.trash || undefined, on: trashed, go: { trashed: true, tab: '', page: 1 } }] : []),
     ];
+    // With nothing but the list itself to choose (no tab, trash or saved
+    // view), there is no tab bar: "Save view" sits with the list's tools.
+    const loneTab = views.length === 1 && !saved.data?.data.length;
     const go = (to: string) => (e: React.MouseEvent) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();
@@ -234,7 +237,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                 </div>
             </header>
 
-            {(views.length > 1 || savedViews) && !parent && (
+            {(views.length > 1 || (savedViews && !loneTab)) && !parent && (
                 <nav aria-label={t.views} className="relative -mt-1 mb-4 flex gap-1 overflow-x-auto border-b border-line px-8 [scrollbar-width:none] max-md:px-4">
                     {views.map((v) => (
                         <Fragment key={v.key}>
@@ -265,6 +268,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                     )}
                 </div>
                 <div className="relative flex items-center gap-2 whitespace-nowrap max-sm:w-full max-sm:flex-wrap [&>*]:shrink-0">
+                    {savedViews && loneTab && !parent && saved.isSuccess && <SavedViewTabs path={path} slug={resource.slug} url={url} navigate={navigate} notify={notify} />}
                     {resource.import && creatable && resource.can.import && !parent && !trashed && <ImportButton path={path} resource={resource} notify={notify} />}
                     <ColumnPicker columns={allColumns} hidden={hidden} onChange={setHidden} />
                     {data && data.total > 0 && resource.can.export && (
@@ -359,7 +363,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                                             {c.summary.map((fn) => data.summary?.[c.name]?.[fn] !== undefined && (
                                                                 <span key={fn} className="whitespace-nowrap">
                                                                     <span className="mr-1.5 text-xs text-ink-faint">{fn === 'sum' ? t.sum : t.avg}</span>
-                                                                    <span className="font-medium">{c.type === 'money' ? formatMoney(Math.round(data.summary![c.name][fn]!), c.currency) : summaryFormat.format(data.summary![c.name][fn]!)}</span>
+                                                                    <span className="font-medium">{c.type === 'money' ? formatMoney(Math.round(data.summary![c.name][fn]!), c.currency, c.whole) : summaryFormat.format(data.summary![c.name][fn]!)}</span>
                                                                 </span>
                                                             ))}
                                                         </span>
@@ -379,7 +383,20 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                             <div className="grid h-40 place-items-center"><LoaderCircle className="size-5 animate-spin text-ink-faint" /></div>
                         )}
                         {data && data.data.length === 0 && (
-                            <p className="px-4 py-12 text-center text-sm text-ink-muted">{search ? t.noResults : filtered ? t.noFilterResults : trashed ? t.trashEmpty : t.empty}</p>
+                            <div className="px-4 py-12 text-center text-sm text-ink-muted">
+                                <p>{search ? t.noResults : filtered ? t.noFilterResults : trashed ? t.trashEmpty : t.empty}</p>
+                                {/* An empty list offers its first record where the eye already is. */}
+                                {!search && !filtered && !trashed && creatable && (
+                                    <a
+                                        href={newURL}
+                                        onClick={inDialog({}, newURL)}
+                                        className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink shadow-card hover:bg-surface-sunken"
+                                    >
+                                        <Plus className="size-4" />
+                                        {resource.singular ? t.create(resource.singular) : t.newRecord}
+                                    </a>
+                                )}
+                            </div>
                         )}
 
                         {data && data.total > 0 && (

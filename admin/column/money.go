@@ -14,6 +14,10 @@ func Money(name string) Column {
 // Currency sets a Money column's ISO 4217 code, "USD" by default.
 func (c Column) Currency(code string) Column { c.spec.Currency = strings.ToUpper(code); return c }
 
+// Whole shows a Money column in whole amounts, rounded: "€25,000" for a
+// price where "€25,000.00" says nothing more. Its totals too.
+func (c Column) Whole() Column { c.spec.Whole = true; return c }
+
 // MinorDigits is how many digits a currency has after the point: 2 for
 // most, 0 for currencies such as JPY, 3 for such as KWD. An amount in
 // minor units is the amount times 10^MinorDigits.

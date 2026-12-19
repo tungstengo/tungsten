@@ -21,7 +21,7 @@ func (Companies) Table() []column.Column {
 | --- | --- |
 | `column.Text(name)` | Text, cut to one line in the list |
 | `column.Number(name)` | A number in the user's locale |
-| `column.Money(name)` | An integer of minor units (cents) as an amount: `.Currency("EUR")` |
+| `column.Money(name)` | An integer of minor units (cents) as an amount: `.Currency("EUR")`; `.Whole()` rounds to whole amounts, "€25,000" for a price |
 | `column.Badge(name)` | A coloured label; `.Map` names values, `.Tones` colours them |
 | `column.Boolean(name)` | A check or a dash |
 | `column.Toggle(name)` | A switch that saves in the row; needs a `field.Toggle` of the same name |
@@ -41,7 +41,7 @@ func (Companies) Table() []column.Column {
 | Option | What it does |
 | --- | --- |
 | `.Label("Company name")` | The header; by default the name, humanized |
-| `.Sortable()` | Lets the user sort by it. Nothing else sorts. |
+| `.Sortable()` | Lets the user sort by it. Nothing else sorts. Text sorts ignoring case on every database ("Camry" before "CX-5"). |
 | `.Searchable()` | The search box matches it. On a `BelongsTo` column it matches the related record's shown name, among the records of that resource the user may see: a reservation is found by its guest's name |
 | `.HiddenByDefault()` | Off until the user turns it on in the column picker |
 | `.Editable()` | Edit the value in the row; see below |

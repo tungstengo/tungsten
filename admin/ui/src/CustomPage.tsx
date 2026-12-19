@@ -12,6 +12,7 @@ import { Cell } from './cells';
 import { ConfirmDialog } from './ConfirmDialog';
 import { FieldInput } from './fields';
 import { t } from './i18n';
+import { ErrorBanner } from './ErrorBanner';
 import { renderMarkdown } from './markdown';
 import { conditionsOf } from './conditions';
 import { cellClass, FieldRow, gridClass, initialValues, missingRequired, sectionsOf, ShownWhen, type Values } from './RecordForm';
@@ -164,12 +165,7 @@ function FormBlock({ path, slug, block, notify }: { path: string; slug: string; 
     return (
         <Card block={block}>
             <form noValidate onSubmit={submit} className={block.label || block.description ? 'border-t border-line' : ''}>
-                {Object.keys(formState.errors).length > 0 && (
-                    <p role="alert" className="flex items-center gap-2 border-b border-line bg-danger-soft px-5 py-3 text-sm text-danger">
-                        <TriangleAlert className="size-4" />
-                        {t.fixErrors}
-                    </p>
-                )}
+                <ErrorBanner errors={Object.keys(formState.errors).length} submits={formState.submitCount} />
                 {failed && <p role="alert" className="border-b border-line bg-danger-soft px-5 py-3 text-sm text-danger">{failed.message}</p>}
                 {sectionsOf(form).map((section, i) => (
                     <section key={i} className={i > 0 ? 'border-t border-line' : ''}>

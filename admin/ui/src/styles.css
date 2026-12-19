@@ -141,6 +141,17 @@ body {
     scrollbar-color: var(--color-line-strong) transparent;
 }
 
+/* The menu scrolls when it is longer than the window, without a scrollbar
+   of its own beside the page's: a thin one shows while the pointer is on it. */
+.adm-menu {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+}
+.adm-menu:hover,
+.adm-menu:focus-within {
+    scrollbar-color: var(--color-line-strong) transparent;
+}
+
 /* Inherited text colour is resolved where it is set: a region a theme
    turns dark (color-scheme: dark on the sidebar) sets its own, so text that
    only inherits follows the region's mode, not the page's. */

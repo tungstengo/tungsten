@@ -66,7 +66,7 @@ func (Cars) Table() []column.Column {
 		column.BelongsTo("make_id", "makes").Label("Make"),
 		column.Text("year").Label("Year").Sortable(),
 		column.Number("mileage").Label("km").Sortable(),
-		column.Money("price").Label("Price").Currency(currency).Sortable().Editable().Sum(),
+		column.Money("price").Label("Price").Currency(currency).Whole().Sortable().Editable().Sum(),
 		column.Badge("status").Label("Status").Map(labels(statuses)).Tones(map[any]string{
 			models.Available: "positive", models.Reserved: "warning", models.Sold: "neutral",
 		}),

@@ -6,6 +6,8 @@ export interface ColumnSpec {
     type: 'text' | 'number' | 'money' | 'media' | 'badge' | 'boolean' | 'toggle' | 'date' | 'relation' | 'image' | 'tags' | 'color' | 'markdown' | 'belongs_to_many' | 'key_value' | 'rich_text' | 'section' | 'repeater';
     // currency is a Money column's ISO 4217 code.
     currency?: string;
+    // whole shows a Money column in whole amounts: "€25,000".
+    whole?: boolean;
     // tones colour a Badge's values by meaning: neutral, accent, positive,
     // warning or danger.
     tones?: Record<string, 'neutral' | 'accent' | 'positive' | 'warning' | 'danger'>;

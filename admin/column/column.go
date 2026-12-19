@@ -51,6 +51,8 @@ type Spec struct {
 	Shared string `json:"shared,omitempty"`
 	// Currency is a Money column's ISO 4217 code.
 	Currency string `json:"currency,omitempty"`
+	// Whole rounds a Money column to whole amounts; see Whole.
+	Whole bool `json:"whole,omitempty"`
 	// Hidden columns start unticked in the table's column picker.
 	Hidden bool `json:"hidden,omitempty"`
 	// Help is a Section's line under its title.

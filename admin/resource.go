@@ -168,7 +168,7 @@ func (b Base[T]) list(r *web.Request, self Resource, q listQuery, table []column
 		if total = len(few); total == 0 {
 			return listPage{Data: []map[string]any{}, CurrentPage: page, LastPage: 1, PerPage: per, Sort: sort, matched: []any{}}, nil
 		}
-		query, _ = b.ordered(model.Query[T]().WhereIn("id", few), q, table, meta)
+		query, _ = b.ordered(r, model.Query[T]().WhereIn("id", few), q, table, meta)
 	} else if total, err = b.count(r, self, unordered); err != nil {
 		return listPage{}, fmt.Errorf("counting: %w", err)
 	}
@@ -259,12 +259,12 @@ func (b Base[T]) sorted(r *web.Request, self Resource, q listQuery, table []colu
 	}
 
 	unordered = query
-	query, sort = b.ordered(unordered, q, table, meta)
+	query, sort = b.ordered(r, unordered, q, table, meta)
 	return query, unordered, sort, nil
 }
 
 // ordered puts a list query in the order sorted describes, and names it.
-func (b Base[T]) ordered(query *model.Builder[T], q listQuery, table []column.Spec, meta Meta) (*model.Builder[T], string) {
+func (b Base[T]) ordered(ctx context.Context, query *model.Builder[T], q listQuery, table []column.Spec, meta Meta) (*model.Builder[T], string) {
 	sort := q.Sort
 	if sort == "" {
 		sort = meta.DefaultSort
@@ -279,8 +279,12 @@ func (b Base[T]) ordered(query *model.Builder[T], q listQuery, table []column.Sp
 		sort = q.Order
 		col, desc = strings.CutPrefix(q.Order, "-")
 	}
+	var zero T
 	if col != "" {
-		if desc {
+		// Text sorts as people read it: "Camry" before "CX-5".
+		if term, ok := lg.OrderText(ctx, col, desc); ok && lg.IsText(reflect.TypeOf(zero), col) {
+			query = query.OrderByRaw(term)
+		} else if desc {
 			query = query.OrderByDesc(col)
 		} else {
 			query = query.OrderBy(col)
@@ -289,7 +293,6 @@ func (b Base[T]) ordered(query *model.Builder[T], q listQuery, table []column.Sp
 	// A unique tie-breaker keeps rows on the same page between requests.
 	// It runs the same way as the sort, so an index on the sort column
 	// (which holds the id too) serves both, instead of a sort of the table.
-	var zero T
 	if col != "id" && lg.HasColumn(reflect.TypeOf(zero), "id") {
 		if desc {
 			query = query.OrderByDesc("id")

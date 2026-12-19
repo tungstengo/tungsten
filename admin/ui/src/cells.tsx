@@ -176,7 +176,7 @@ function BuiltinCell({ column, value, label, names, full, sub }: CellProps) {
                 <span className="text-ink-faint">—</span>
             );
         case 'money':
-            return <span className="tabular-nums">{formatMoney(value, column.currency)}</span>;
+            return <span className="tabular-nums">{formatMoney(value, column.currency, column.whole)}</span>;
         case 'number':
             return <span className="tabular-nums">{typeof value === 'number' ? numberFormat.format(value) : String(value)}</span>;
         case 'boolean':

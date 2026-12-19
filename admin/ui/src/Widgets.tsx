@@ -11,6 +11,7 @@ import { fetchWidgets, type ChartData, type StatData, type WidgetData } from './
 import { Boundary, useExtension } from './extensions';
 import { locale, t } from './i18n';
 import { formatMoney, minorDigits } from './money';
+import { niceTicks } from './ticks';
 
 const full = new Intl.NumberFormat(locale);
 const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
@@ -151,18 +152,6 @@ function Sparkline({ values }: { values: number[] }) {
     );
 }
 
-// niceTicks picks 3–5 round y-axis steps from 0 to at least max.
-function niceTicks(max: number): number[] {
-    if (max <= 0) return [0, 1];
-    const raw = max / 4;
-    const mag = 10 ** Math.floor(Math.log10(raw));
-    const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
-    const ticks: number[] = [];
-    for (let v = 0; v <= max + step * 0.001; v += step) ticks.push(v);
-    if (ticks[ticks.length - 1] < max) ticks.push(ticks[ticks.length - 1] + step);
-    return ticks;
-}
-
 const H = 220, LEFT = 40, BOTTOM = 24, TOP = 8;
 
 function useWidth() {
@@ -280,6 +269,8 @@ function DataTable({ labels, runs, label, currency }: { labels: string[]; runs: 
 }
 
 const highest = (runs: Run[]) => Math.max(0, ...runs.flatMap((r) => r.values));
+// whole says every value is a whole number, as counts are.
+const whole = (runs: Run[]) => runs.every((r) => r.values.every(Number.isInteger));
 
 export function LineChart({ data, label, currency }: { data: ChartData; label: string; currency?: string }) {
     const fmt = formatterFor(currency);
@@ -288,7 +279,7 @@ export function LineChart({ data, label, currency }: { data: ChartData; label: s
     const gradient = useId();
     const runs = runsOf(data, label);
     const n = data.labels.length;
-    const ticks = niceTicks(highest(runs));
+    const ticks = niceTicks(highest(runs), whole(runs));
     const top = ticks[ticks.length - 1] || 1;
     const axis = axisFormatterFor(currency);
     const LEFT = leftFor(ticks, axis);
@@ -354,7 +345,7 @@ export function BarChart({ data, label, currency }: { data: ChartData; label: st
     const [hover, setHover] = useState<number>();
     const runs = runsOf(data, label);
     const n = data.labels.length;
-    const ticks = niceTicks(highest(runs));
+    const ticks = niceTicks(highest(runs), whole(runs));
     const top = ticks[ticks.length - 1] || 1;
     const axis = axisFormatterFor(currency);
     const LEFT = leftFor(ticks, axis);
@@ -367,9 +358,16 @@ export function BarChart({ data, label, currency }: { data: ChartData; label: st
     const group = bar * k + gap * (k - 1);
     const cx = (i: number) => LEFT + 8 + band * i + band / 2;
     const r = 4;
-    // Labels that would touch are thinned, as on a line: about one in 48px,
-    // with the last and the hovered one always shown.
-    const every = Math.max(1, Math.ceil(48 / Math.max(band, 1)));
+    // Names (cities, categories) that do not fit across their band are all
+    // written aslant below it, none left out; dates and long runs are
+    // thinned as on a line, about one in 48px, with the hovered one shown.
+    const texts = data.labels.map(labelText);
+    const longest = Math.max(0, ...texts.map((s) => Math.min(s.length, SLANT_MAX)));
+    const slant = n <= 24 && !data.labels.some((l) => /^\d{4}-\d{2}-\d{2}$/.test(l)) && longest * 6.5 > band - 4;
+    const every = slant ? 1 : Math.max(1, Math.ceil(48 / Math.max(band, 1)));
+    const extra = slant ? Math.ceil(longest * 6.5 * Math.sin(Math.PI / 4)) - 8 : 0;
+    // The last label shows unless it would touch the one before it.
+    const shows = (i: number) => i % every === 0 || hover === i || (i === n - 1 && (n - 1) % every >= every / 2);
 
     // A column with a rounded top and a square base on the baseline.
     const column = (i: number, j: number) => {
@@ -383,7 +381,7 @@ export function BarChart({ data, label, currency }: { data: ChartData; label: st
         <div>
             <Legend runs={runs} mark="bar" />
             <div ref={attach} className="relative">
-                <svg width="100%" height={H} role="img" aria-label={label}>
+                <svg width="100%" height={H + extra} role="img" aria-label={label}>
                     <Frame fmt={axis} left={LEFT} ticks={ticks} width={width} scaleY={y} />
                     {data.labels.map((_, i) => (
                         <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(undefined)}>
@@ -392,9 +390,13 @@ export function BarChart({ data, label, currency }: { data: ChartData; label: st
                             {runs.map((run, j) => (
                                 <path key={run.name} d={column(i, j)} fill={run.color} opacity={hover === undefined || hover === i ? 0.9 : 0.4} className="transition-opacity duration-200" />
                             ))}
-                            {(i % every === 0 || i === n - 1 || hover === i) && (
+                            {slant ? (
+                                <text x={cx(i) + 3} y={H - BOTTOM + 12} textAnchor="end" transform={`rotate(-45 ${cx(i) + 3} ${H - BOTTOM + 12})`} className={`text-[11px] ${hover === i ? 'fill-ink' : 'fill-ink-faint'}`}>
+                                    {truncate(texts[i], SLANT_MAX)}
+                                </text>
+                            ) : shows(i) && (
                                 <text x={cx(i)} y={H - 6} textAnchor="middle" className={`text-[11px] ${hover === i ? 'fill-ink' : 'fill-ink-faint'}`}>
-                                    {truncate(labelText(data.labels[i]), Math.max(4, Math.floor((band * every) / 7)))}
+                                    {truncate(texts[i], Math.max(4, Math.floor((band * every) / 7)))}
                                 </text>
                             )}
                         </g>
@@ -407,4 +409,7 @@ export function BarChart({ data, label, currency }: { data: ChartData; label: st
     );
 }
 
+// SLANT_MAX is the most characters of a name written aslant; the tooltip
+// and the table under the chart have it whole.
+const SLANT_MAX = 16;
 const truncate = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);

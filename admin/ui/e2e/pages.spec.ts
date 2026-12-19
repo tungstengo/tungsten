@@ -175,6 +175,31 @@ test('numbers that do not load say so, and load again', async ({ page }) => {
     await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+test('a bar chart of names writes every one, aslant when they do not fit', async ({ page }) => {
+    const labels = ['Amsterdam', 'Berlin', 'Lisbon', 'London', 'Madrid', 'Paris', 'Prague', 'Vienna', 'Copenhagen', 'Barcelona'];
+    await page.route('**/api/widgets', (route) => route.fulfill({ json: { widgets: [{ type: 'bar', label: 'By city', half: true, data: { labels, values: [5, 4, 3, 2, 2, 1, 1, 1, 1, 1] } }] } }));
+    await page.goto('');
+    const svg = page.locator('section').filter({ has: page.getByRole('heading', { name: 'By city' }) }).locator('svg');
+    await expect(svg.locator('text[transform]')).toHaveText(labels);
+    // Counts step by whole numbers: no 0.5 on the axis.
+    await expect(svg.locator('text', { hasText: /\./ })).toHaveCount(0);
+});
+
+test('a panel without resources welcomes and points to the Quick start', async ({ page }) => {
+    await page.route('**/api/schema', async (route) => {
+        const schema = await (await route.fetch()).json();
+        route.fulfill({ json: { ...schema, resources: [] } });
+    });
+    // Without the schema the page carries, the panel asks for it.
+    await page.route((url) => url.pathname.replace(/\/$/, '').endsWith('/admin'), async (route) => {
+        const html = await (await route.fetch()).text();
+        route.fulfill({ body: html.replace(/ data-boot="[^"]*"/, ''), contentType: 'text/html' });
+    });
+    await page.goto('');
+    await expect(page.getByRole('heading', { name: 'Your panel is ready' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open the Quick start' })).toHaveAttribute('href', 'https://tungstengo.com/docs/quick-start/');
+});
+
 test('a chart of several series names them, and reads each out', async ({ page }) => {
     const series = [{ name: 'This year', values: [120, 340, 260] }, { name: 'Last year', values: [90, 300, 310] }];
     const chart = (type: string, label: string) => ({ type, label, data: { labels: ['Jan', 'Feb', 'Mar'], values: [], series }, currency: 'EUR' });

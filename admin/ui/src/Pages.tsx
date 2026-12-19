@@ -2,13 +2,14 @@
 // settings. Both load a form spec and its values, and save with PATCH.
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, LoaderCircle, TriangleAlert } from 'lucide-react';
+import { KeyRound, LoaderCircle } from 'lucide-react';
 import { Controller, useForm, useWatch, type Control } from 'react-hook-form';
 
 import { Centered, ErrorState } from './App';
 import { ApiError, fetchProfile, fetchSettings, saveProfile, saveSettings, type PageForm } from './api';
 import { FieldInput } from './fields';
 import { t } from './i18n';
+import { ErrorBanner } from './ErrorBanner';
 import { useUnsavedGuard } from './router';
 import { conditionsOf } from './conditions';
 import { cellClass, FieldRow, FormFailed, gridClass, initialValues, sectionsOf, ShownWhen, type Values } from './RecordForm';
@@ -120,12 +121,7 @@ function PageEditor({ path, notify, queryKey, title, intro, page, save, withCurr
                 <h1 className="text-2xl font-semibold tracking-[-0.02em]">{title}</h1>
                 <p className="mt-0.5 mb-6 text-sm text-ink-muted">{intro}</p>
                 <form noValidate onSubmit={handleSubmit((v) => mutation.mutate(v))} className="adm-card rounded-xl border border-line bg-surface shadow-card">
-                    {Object.keys(formState.errors).length > 0 && (
-                        <p role="alert" className="flex items-center gap-2 border-b border-line bg-danger-soft px-5 py-3 text-sm text-danger">
-                            <TriangleAlert className="size-4" />
-                            {t.fixErrors}
-                        </p>
-                    )}
+                    <ErrorBanner errors={Object.keys(formState.errors).length} submits={formState.submitCount} />
                     {failed && <FormFailed message={failed.message} />}
                     {sectionsOf(page.form).map((section, i) => (
                         <section key={i} className={i > 0 ? 'border-t border-line' : ''}>

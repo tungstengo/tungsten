@@ -34,6 +34,7 @@ export function Dashboard({ path, resources, go }: Props) {
                     <p className="text-sm text-ink-muted">{today.format(new Date())}</p>
                 </header>
                 <Widgets path={path} />
+                {resources.length === 0 && <Welcome />}
                 <div className="grid items-start gap-5 lg:grid-cols-2">
                     {resources.map((r) => {
                         const stats = bySlug.get(r.slug);
@@ -52,6 +53,26 @@ export function Dashboard({ path, resources, go }: Props) {
                 </div>
             </div>
         </div>
+    );
+}
+
+// Welcome is the home of a panel without a resource yet, a new app's: what
+// will be here, and where to start, rather than an empty page.
+function Welcome() {
+    return (
+        <section className="adm-card max-w-2xl rounded-xl border border-line bg-surface p-6 shadow-card">
+            <h2 className="text-base font-semibold">{t.welcomeTitle}</h2>
+            <p className="mt-1.5 text-sm text-ink-muted">{t.welcomeBody}</p>
+            <a
+                href="https://tungstengo.com/docs/quick-start/"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-md bg-ink px-3.5 text-sm font-medium text-canvas shadow-lift hover:opacity-90"
+            >
+                {t.quickStart}
+                <ArrowRight className="size-4" />
+            </a>
+        </section>
     );
 }
 
