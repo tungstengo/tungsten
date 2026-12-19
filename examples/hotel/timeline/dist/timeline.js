@@ -202,7 +202,7 @@ function Timeline({ data: given }) {
                 className: ['tl-b1', b.tone, a < 0 && 'cut-l', z > n && 'cut-r', mine && 'held', busy === b.id && 'busy'].filter(Boolean).join(' '),
                 style: { left: left * w + 1, width: (right - left) * w - 2, transform: mine ? `translateY(${held.dy}px)` : undefined },
                 draggable: false, onPointerDown: grab(b),
-            }, b.label);
+            }, fit(b.label, (right - left) * w - 18));
         });
         const shown = pick?.row === row.id && h('div', { key: 'pick', className: 'tl-pick', style: { left: (pick.a + half) * w + 1, width: (pick.b - pick.a + 1) * w - 2 } },
             h('a', { href: addURL(row) }, words.add(pick.b - pick.a + 1)));
@@ -220,6 +220,7 @@ function Timeline({ data: given }) {
             h('button', { type: 'button', className: 'tl-b', onClick: () => go(today - 2) }, words.today),
             h('button', { type: 'button', className: 'tl-b tl-sq', 'aria-label': words.on, onClick: () => go(from + 7) }, '›'),
             [14, 21, 42].map((d) => h('button', { key: d, type: 'button', className: 'tl-b', 'aria-pressed': d === n, onClick: () => go(from, d) }, words.weeks(d / 7)))),
+        data.legend?.length > 0 && h('ul', { className: 'tl-key' }, data.legend.map((k) => h('li', { key: k.tone }, h('i', { className: `tl-b1 ${k.tone}`, 'aria-hidden': true }), k.label))),
         data.rows.length === 0 ? h('p', null, words.empty) : h('div', { className: 'tl-scroll', ref: scroll, tabIndex: 0, role: 'group', 'aria-label': month.format(at(from)) },
             h('div', { className: 'tl-grid' },
                 h('div', { className: 'tl-days' }, h('div', { className: 'tl-name' }),
@@ -234,6 +235,17 @@ function Timeline({ data: given }) {
                             lane(row)));
                 }))),
         h('p', { className: `tl-say${say?.bad ? ' bad' : ''}`, role: 'status' }, say?.text));
+}
+
+// fit shortens a name to the room a bar has: the whole name, else the last
+// word of it ("Jensen"), else its initials ("MJ"). The hover says it all.
+function fit(label, px) {
+    const room = Math.floor(px / 7);
+    if (label.length <= room) return label;
+    const words = label.trim().split(/\s+/);
+    const last = words[words.length - 1];
+    if (words.length > 1 && last.length <= room) return last;
+    return words.map((x) => x[0]).join('').slice(0, Math.max(1, room));
 }
 
 register('widget', 'timeline', Timeline);

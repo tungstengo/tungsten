@@ -39,6 +39,16 @@ func TestTheChartIsTheNightsSold(t *testing.T) {
 	if len(d.Rows) != 34 || d.Days != 40 || d.From != from {
 		t.Fatalf("%d rooms, %d days from %s", len(d.Rows), d.Days, d.From)
 	}
+	// Each tone a bar can have is in the legend.
+	keys := map[string]bool{}
+	for _, k := range d.Legend {
+		keys[k.Tone] = true
+	}
+	for _, b := range d.Bars {
+		if tone := b.Tone; !keys[tone] && (tone != "" || !keys["neutral"]) {
+			t.Errorf("no legend for a %q bar", tone)
+		}
+	}
 	drawn := map[string]int64{}
 	for _, b := range d.Bars {
 		for day := b.From; day.Before(b.To); day = day.AddDays(1) {

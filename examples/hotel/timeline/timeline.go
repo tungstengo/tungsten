@@ -55,6 +55,12 @@ type Bar struct {
 	Fixed bool      `json:"fixed,omitempty"`
 }
 
+// Key says what a bar's tone means, in the legend above the chart.
+type Key struct {
+	Tone  string `json:"tone"` // neutral, accent, positive, warning or danger
+	Label string `json:"label"`
+}
+
 // Fields name the fields of the Adds action that take the chosen days.
 type Fields struct{ From, To string }
 
@@ -65,6 +71,7 @@ type Plugin struct {
 	bars                     func(r *web.Request, from, to date.Date) ([]Bar, error)
 	can                      func(*web.Request) error
 	overnight                bool
+	legend                   []Key
 	days                     int
 	move, add                *button
 }
@@ -102,6 +109,9 @@ func (p *Plugin) Bars(fn func(r *web.Request, from, to date.Date) ([]Bar, error)
 // Overnight draws a booking from the middle of its first day to the middle
 // of its last, so that one who leaves and one who comes share a day.
 func (p *Plugin) Overnight() *Plugin { p.overnight = true; return p }
+
+// Legend says above the chart what the bars' tones mean.
+func (p *Plugin) Legend(keys ...Key) *Plugin { p.legend = keys; return p }
 
 // Days is how many days show at first, 21 unless said.
 func (p *Plugin) Days(n int) *Plugin { p.days = min(max(n, 7), maxDays); return p }
@@ -171,6 +181,7 @@ type Data struct {
 	Bars      []Bar     `json:"bars"`
 	Move      *button   `json:"move,omitempty"`
 	Add       *button   `json:"add,omitempty"`
+	Legend    []Key     `json:"legend,omitempty"`
 }
 
 // data reads the days asked for with ?from=2027-01-02&days=28. Anything
@@ -179,7 +190,7 @@ func (p *Plugin) data(r *web.Request, base string) (Data, error) {
 	today := date.Today(r)
 	q := r.URL.Query()
 	d := Data{Source: base + "/plugins/" + url.PathEscape(p.Name()) + "/data", Path: base, Today: today, From: today.AddDays(-2), Days: p.days,
-		Overnight: p.overnight, Rows: []Row{}, Bars: []Bar{}, Move: p.move, Add: p.add}
+		Overnight: p.overnight, Rows: []Row{}, Bars: []Bar{}, Move: p.move, Add: p.add, Legend: p.legend}
 	// A day further than ten years either way is left out: no hotel plans
 	// that far, and a database may not hold the day before 0001-01-01.
 	if from, err := date.Parse(strings.TrimSpace(q.Get("from"))); err == nil && !from.Before(today.AddYears(-10)) && !from.After(today.AddYears(10)) {

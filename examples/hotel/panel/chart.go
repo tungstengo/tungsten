@@ -20,6 +20,8 @@ func Chart() *timeline.Plugin {
 	return timeline.New("chart", "Room chart").Group("Front desk").Overnight().
 		Can(func(r *web.Request) error { return auth.Allow(admin.CanView("reservations")(r)) }).
 		Rows(chartRooms).Bars(chartStays).
+		Legend(timeline.Key{Tone: "accent", Label: "Booked"}, timeline.Key{Tone: "positive", Label: "In house"},
+			timeline.Key{Tone: "warning", Label: "No-show"}, timeline.Key{Tone: "neutral", Label: "Left"}).
 		Moves("reservations", "move", "room_id").
 		Adds("reservations", "book", timeline.Fields{From: "arrival", To: "departure"})
 }
