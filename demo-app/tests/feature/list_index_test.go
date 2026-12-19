@@ -46,15 +46,16 @@ func TestTheListWalksAnIndex(t *testing.T) {
 
 	dialect := db.From(ctx).Dialect()
 	// MySQL's ANALYZE TABLE commits the test's transaction, so its rows
-	// would stay for the tests after it: they go when it ends.
+	// would stay for the tests after it: they go as it ends, while its
+	// context is still open (a Cleanup would run after it is cancelled).
 	if dialect == db.MySQL || dialect == db.MariaDB {
-		t.Cleanup(func() {
+		defer func() {
 			for _, sql := range []string{"delete from companies where category_id = 1 and phone = '1'", "delete from categories where id = 1 and name = 'Cafe'"} {
 				if _, err := db.Exec(ctx, sql); err != nil {
 					t.Error(err)
 				}
 			}
-		})
+		}()
 	}
 	analyze, explain := "analyze", "explain query plan "
 	switch dialect {
