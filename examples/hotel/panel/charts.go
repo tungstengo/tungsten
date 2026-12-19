@@ -102,7 +102,7 @@ func Charts() []widget.Widget {
 		widget.NewStat("Rooms full this month, %", fullNow).Description("Booked so far").VisibleTo(money),
 		widget.NewStat("Average night this month", rateNow).Currency(currency).Description("After offer codes").VisibleTo(money),
 		widget.Line("Rooms full, last 12 months (%)", fullByMonth).Half().VisibleTo(money),
-		widget.Bar("Nights sold, last 12 months", paidByMonth).Currency(currency).Half().VisibleTo(money),
+		widget.Bar("Room revenue, last 12 months", paidByMonth).Currency(currency).Half().VisibleTo(money),
 		widget.Bar("How guests booked, last 90 days", bookedBy).Half().VisibleTo(money),
 		widget.Bar("How far ahead, last 90 days", bookedAhead).Half().VisibleTo(money),
 	}

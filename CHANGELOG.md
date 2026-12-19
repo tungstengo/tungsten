@@ -9,6 +9,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - `admin.CreateDashboard` saves a user dashboard from Go, shared or not: a seeder's way to give a new app a dashboard to open. Its widgets are checked when someone opens it, against that person's rights, as the editor's are.
 - The full demo has work for its plugins: every minute its scheduler queues a listing check, which warns about what a listing lacks, and two map lookups, which a stand-in maps service sometimes times out on, so the queue monitor, failed jobs and log viewer are no longer empty. Its admin shares a "Directory overview" dashboard.
 - The car dealership demo draws each body style apart: a saloon's three boxes, a short hatchback, an estate's long roof, a taller SUV on bigger wheels, a coupe's sloping back, and the MX-5 as a convertible without a roof (a new body style).
+- The hotel demo's wording: its sign-in accounts name the house ("Front desk of the Pilot Station"), money is "Room revenue", not nights sold, the reviews' average is "Review score", and open repairs say how many keep a room closed.
+- System health says "1 CPU", and a quick database query took "under a millisecond", not "0s".
 
 ## admin/v0.1.0-alpha.28 (2026-12-20)
 

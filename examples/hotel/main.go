@@ -81,8 +81,8 @@ func Options() laravel.Options {
 				c.DemoAccounts = []admin.DemoAccount{
 					{Label: "Director: every house", Email: "director@example.com", Password: "password"},
 					{Label: "Manager of the Pilot Station", Email: "manager@example.com", Password: "password"},
-					{Label: "Its front desk", Email: "desk@example.com", Password: "password"},
-					{Label: "Its housekeeping", Email: "rooms@example.com", Password: "password"},
+					{Label: "Front desk of the Pilot Station", Email: "desk@example.com", Password: "password"},
+					{Label: "Housekeeping of the Pilot Station", Email: "rooms@example.com", Password: "password"},
 				}
 			}),
 		},

@@ -94,7 +94,7 @@ func (p *Plugin) checkRows(r *web.Request) ([]map[string]any, error) {
 func runtimeRows(*web.Request) ([]map[string]any, error) {
 	rows := []map[string]any{
 		{"name": "Go", "value": runtime.Version()},
-		{"name": "System", "value": runtime.GOOS + "/" + runtime.GOARCH + fmt.Sprintf(", %d CPUs", runtime.NumCPU())},
+		{"name": "System", "value": runtime.GOOS + "/" + runtime.GOARCH + ", " + cpus(runtime.NumCPU())},
 		{"name": "Started", "value": started.Format(time.RFC3339)},
 	}
 	info, ok := debug.ReadBuildInfo()
@@ -120,4 +120,11 @@ func runtimeRows(*web.Request) ([]map[string]any, error) {
 		}
 	}
 	return rows, nil
+}
+
+func cpus(n int) string {
+	if n == 1 {
+		return "1 CPU"
+	}
+	return fmt.Sprintf("%d CPUs", n)
 }

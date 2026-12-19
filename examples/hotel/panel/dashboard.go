@@ -29,8 +29,8 @@ func Widgets() []widget.Widget {
 		widget.NewStat("Rooms taken tonight", tonight).VisibleTo(admin.CanView("rooms")),
 		widget.NewStat("Rooms to do", toDo).DownIsGood().VisibleTo(admin.CanView("cleanings")),
 		widget.NewStat("Open repairs", broken).DownIsGood().VisibleTo(admin.CanView("faults")),
-		widget.NewStat("Nights sold this month", month).Currency(currency).VisibleTo(admin.CanView("seasons")),
-		widget.NewStat("Guests' mark", mark).VisibleTo(admin.CanView("reviews")),
+		widget.NewStat("Room revenue this month", month).Currency(currency).VisibleTo(admin.CanView("seasons")),
+		widget.NewStat("Review score", mark).VisibleTo(admin.CanView("reviews")),
 		widget.NewStat("Reviews to read", unread).DownIsGood().VisibleTo(admin.CanView("reviews")),
 		widget.NewStat("Questions to answer", unanswered).DownIsGood().VisibleTo(admin.CanView("inquiries")),
 		widget.Bar("Rooms taken, next 21 nights", ahead).VisibleTo(admin.CanView("rooms")),
@@ -103,7 +103,14 @@ func broken(r *web.Request) (widget.Stat, error) {
 		return widget.Stat{}, err
 	}
 	closed, err := open().WhereEq("blocks", true).Count(r)
-	return widget.Stat{Value: float64(n), Hint: fmt.Sprintf("rooms closed by them: %d", closed)}, err
+	hint := "none keeps a room closed"
+	switch {
+	case closed == 1:
+		hint = "one keeps a room closed"
+	case closed > 1:
+		hint = fmt.Sprintf("%d keep a room closed", closed)
+	}
+	return widget.Stat{Value: float64(n), Hint: hint}, err
 }
 
 // thisMonth is the first night of the month and of the next one.
@@ -162,12 +169,12 @@ func Group() page.Page {
 				column.Number("tonight").Label("Taken tonight"),
 				column.Number("arriving").Label("Arriving today"),
 				column.Number("month").Label("Full this month, %"),
-				column.Money("revenue").Label("Nights sold this month").Currency(currency),
+				column.Money("revenue").Label("Room revenue this month").Currency(currency),
 			),
 			page.Widgets(
 				widget.Line("Rooms full, last 12 months, by house (%)", fullYearByHouse),
 				widget.Bar("Rooms full this month, by house (%)", fullByHouse).Half(),
-				widget.Bar("Nights sold this month, by house", revenueByHouse).Currency(currency).Half(),
+				widget.Bar("Room revenue this month, by house", revenueByHouse).Currency(currency).Half(),
 				widget.Bar("How guests booked, last 90 days, by house", bookedByHouse),
 			),
 		)

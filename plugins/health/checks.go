@@ -79,7 +79,16 @@ func checkDatabase(r *web.Request) (Status, string) {
 	if took > 200*time.Millisecond {
 		status = Warn
 	}
-	return status, fmt.Sprintf("%d migrations ran; a query took %s", n, took.Round(time.Millisecond))
+	return status, fmt.Sprintf("%d migrations ran; a query took %s", n, queryTime(took))
+}
+
+// queryTime says how long a query took: in milliseconds, and a quick one
+// not as "0s".
+func queryTime(d time.Duration) string {
+	if d < time.Millisecond {
+		return "under a millisecond"
+	}
+	return d.Round(time.Millisecond).String()
 }
 
 func probeName() string {

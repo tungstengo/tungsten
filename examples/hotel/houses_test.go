@@ -222,7 +222,7 @@ func TestTheRoles(t *testing.T) {
 	desk.PatchJSON(fmt.Sprintf("/admin/api/r/room-types/%d", someID(t, client, "room-types", house.ID)), map[string]any{"price": "1.00"}).AssertForbidden()
 	rooms.PostJSON("/admin/api/r/reservations/actions/book", map[string]any{"values": map[string]any{}}).AssertForbidden()
 	// Housekeeping's dashboard has the rooms and no money.
-	if body := rooms.GetJSON("/admin/api/widgets").AssertOK().Body; strings.Contains(body, "Nights sold") || strings.Contains(body, "Arriving") || !strings.Contains(body, "Rooms taken tonight") {
+	if body := rooms.GetJSON("/admin/api/widgets").AssertOK().Body; strings.Contains(body, "Room revenue") || strings.Contains(body, "Arriving") || !strings.Contains(body, "Rooms taken tonight") {
 		t.Errorf("housekeeping's dashboard: %s", body)
 	}
 	// Nobody gives themselves a role.

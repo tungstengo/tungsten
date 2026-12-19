@@ -43,8 +43,8 @@ Local test accounts made by the seeder, all with the password `password`:
 | --- | --- |
 | `director@example.com` | The director: every house, and the group's page |
 | `manager@example.com` | The manager of the Pilot Station |
-| `desk@example.com` | Its front desk |
-| `rooms@example.com` | Its housekeeping |
+| `desk@example.com` | Front desk of the Pilot Station |
+| `rooms@example.com` | Housekeeping of the Pilot Station |
 | `floats@example.com` | A desk clerk who works in two houses |
 
 The seed is a year of stays behind today and four months ahead, made up, with reviews, questions, payments and this morning's rooms to do. `HOTEL_SEED=large` makes ten years and twenty times the guests (about 150,000 stays and 320,000 sold nights) to see how the panel holds up; use PostgreSQL for it, by setting `DATABASE_URL=postgres://…`.

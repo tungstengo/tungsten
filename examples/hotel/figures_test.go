@@ -74,7 +74,7 @@ func TestTheManagersFigures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	byMonth := got["Nights sold, last 12 months"].Data
+	byMonth := got["Room revenue, last 12 months"].Data
 	if len(byMonth.Values) != 12 || int64(sum(byMonth.Values)) != paid {
 		t.Errorf("nights sold by month: %v, want 12 months adding up to %d", byMonth.Values, paid)
 	}
@@ -115,7 +115,7 @@ func TestTheManagersFigures(t *testing.T) {
 	// The desk and housekeeping see none of the money.
 	for _, email := range []string{"desk@example.com", "rooms@example.com"} {
 		mine := dashboard(t, as(t, client, email), "/admin/api/widgets")
-		for _, label := range []string{"Nights sold, last 12 months", "Average night this month", "Rooms full, last 12 months (%)", "How guests booked, last 90 days"} {
+		for _, label := range []string{"Room revenue, last 12 months", "Average night this month", "Rooms full, last 12 months (%)", "How guests booked, last 90 days"} {
 			if _, ok := mine[label]; ok {
 				t.Errorf("%s sees %q", email, label)
 			}
@@ -127,7 +127,7 @@ func TestTheManagersFigures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v := sum(dashboard(t, as(t, client, "press@example.com"), "/admin/api/widgets")["Nights sold, last 12 months"].Data.Values); int64(v) != theirs {
+	if v := sum(dashboard(t, as(t, client, "press@example.com"), "/admin/api/widgets")["Room revenue, last 12 months"].Data.Values); int64(v) != theirs {
 		t.Errorf("the Night Press's year: %v, want %d", v, theirs)
 	}
 }
