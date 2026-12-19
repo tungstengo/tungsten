@@ -37,6 +37,9 @@ func database(ctx context.Context) error {
 	if err := welcomeNotifications(ctx); err != nil {
 		return err
 	}
+	if err := overviewDashboard(ctx); err != nil {
+		return err
+	}
 
 	_, err := factories.User.Create(ctx, func(user *models.User) {
 		user.Name = "Test User"
@@ -59,4 +62,18 @@ func welcomeNotifications(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// overviewDashboard is a dashboard the demo admin built and shared, so
+// Dashboards opens on one rather than on an empty list. Everyone sees it
+// with their own rights.
+func overviewDashboard(ctx context.Context) error {
+	_, err := admin.CreateDashboard(ctx, 1, admin.Dashboard{Name: "Directory overview", Shared: true, Widgets: []admin.DashboardWidget{
+		{ID: "companies", Title: "Companies", Type: "stat", Resource: "companies", Metric: "count", Size: "half"},
+		{ID: "published", Title: "Published", Type: "stat", Resource: "companies", Metric: "count", Tab: "live", Size: "half"},
+		{ID: "weekly", Title: "Added per week", Type: "line", Resource: "companies", Metric: "count", Date: "created_at", Interval: "week", Days: 90, Size: "full"},
+		{ID: "cities", Title: "Companies by city", Type: "bar", Resource: "companies", Metric: "count", Group: "city", Size: "half"},
+		{ID: "categories", Title: "Companies by category", Type: "table", Resource: "companies", Metric: "count", Group: "category_id", Size: "half"},
+	}})
+	return err
 }

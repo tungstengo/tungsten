@@ -684,3 +684,47 @@ func (p *Panel) currencyOf(r *web.Request, w DashboardWidget) string {
 	}
 	return ""
 }
+
+// Dashboard is a user dashboard as CreateDashboard saves it.
+type Dashboard struct {
+	Name string
+	// Shared shows it to everyone in its tenant, read-only.
+	Shared  bool
+	Widgets []DashboardWidget
+}
+
+// CreateDashboard saves a dashboard for the user with the given id (as
+// auth.ID gives it), in the tenant ctx carries, and returns its id: a
+// seeder's way to give a new app a dashboard to open. Each widget is
+// checked as the panel's editor checks it when someone opens the
+// dashboard, against the rights of whoever looks; here only its shape is.
+//
+//	admin.CreateDashboard(ctx, 1, admin.Dashboard{Name: "Sales", Shared: true, Widgets: []admin.DashboardWidget{
+//	    {ID: "orders", Title: "Orders", Type: "stat", Resource: "orders", Metric: "count"},
+//	}})
+func CreateDashboard(ctx context.Context, userID any, d Dashboard) (int64, error) {
+	name := strings.TrimSpace(d.Name)
+	if name == "" || utf8.RuneCountInString(name) > 80 {
+		return 0, fmt.Errorf("admin: a dashboard needs a name of at most 80 characters")
+	}
+	if len(d.Widgets) > maxWidgets {
+		return 0, fmt.Errorf("admin: a dashboard holds at most %d widgets", maxWidgets)
+	}
+	for _, w := range d.Widgets {
+		if !slices.Contains(widgetTypes, w.Type) || !slices.Contains(metrics, w.Metric) || w.Resource == "" {
+			return 0, fmt.Errorf("admin: widget %q needs a type (%s), a metric (%s) and a resource",
+				w.ID, strings.Join(widgetTypes, ", "), strings.Join(metrics, ", "))
+		}
+	}
+	widgets := d.Widgets
+	if widgets == nil {
+		widgets = []DashboardWidget{}
+	}
+	b, err := json.Marshal(widgets)
+	if err != nil {
+		return 0, err
+	}
+	now := date.Now(ctx)
+	return db.Table(dashboardsTable).InsertGetID(ctx, db.Values{"user_id": fmt.Sprint(userID), "tenant": dashboardTenant(ctx),
+		"name": name, "widgets": string(b), "shared": d.Shared, "created_at": now, "updated_at": now})
+}

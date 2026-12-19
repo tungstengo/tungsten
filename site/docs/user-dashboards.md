@@ -35,3 +35,20 @@ Charts group by the local day, week (from Monday) or month, across summer-time c
 ## Sharing
 
 A dashboard starts private. Its owner can share it with everyone in the same tenant, who can then open it but not change or delete it. Only the owner edits its widgets.
+
+## Making one from Go
+
+A seeder can give a new app a dashboard to open, built as the editor would, for a user by id (as `auth.ID` gives it) and in the tenant the context carries:
+
+```go
+_, err := admin.CreateDashboard(ctx, 1, admin.Dashboard{
+    Name:   "Directory overview",
+    Shared: true,
+    Widgets: []admin.DashboardWidget{
+        {ID: "companies", Title: "Companies", Type: "stat", Resource: "companies", Metric: "count"},
+        {ID: "cities", Title: "By city", Type: "bar", Resource: "companies", Metric: "count", Group: "city"},
+    },
+})
+```
+
+Only the widgets' shape is checked here: there is no one to check rights against. Whoever opens the dashboard gets each widget computed with their own rights, as always.

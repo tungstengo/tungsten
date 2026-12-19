@@ -211,7 +211,7 @@ Rules that matter:
 
 ## User dashboards
 
-- `c.Dashboards = true` lets users build and share their own dashboards from the resources; nothing to declare. Only Table columns the user sees can be measured (Number/Money), dated (Date) or grouped (Text, Badge, BelongsTo, Boolean). Run `migrate`.
+- `c.Dashboards = true` lets users build and share their own dashboards from the resources; nothing to declare. Only Table columns the user sees can be measured (Number/Money), dated (Date) or grouped (Text, Badge, BelongsTo, Boolean). Run `migrate`. A seeder gives a new app one with `admin.CreateDashboard(ctx, userID, admin.Dashboard{Name: "Overview", Shared: true, Widgets: []admin.DashboardWidget{{ID: "n", Title: "Orders", Type: "stat", Resource: "orders", Metric: "count"}}})`.
 
 ## Translations
 

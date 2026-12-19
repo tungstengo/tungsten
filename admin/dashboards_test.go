@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"math"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -214,5 +215,31 @@ func TestAFailedComparisonIsLogged(t *testing.T) {
 	}
 	if !strings.Contains(log.String(), "could not be compared") {
 		t.Errorf("the log does not say why: %s", log.String())
+	}
+}
+
+// A seeder makes a dashboard with CreateDashboard; shared, everyone opens
+// it and its numbers are computed as from the editor's.
+func TestCreateDashboard(t *testing.T) {
+	client, owner, guest := newDashboardApp(t)
+	ctx := client.Context()
+	id, err := admin.CreateDashboard(ctx, owner.ID, admin.Dashboard{Name: " Overview ", Shared: true, Widgets: []admin.DashboardWidget{
+		{ID: "all", Title: "Products", Type: "stat", Resource: "products", Metric: "count"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(&guest).GetJSON("/admin/api/dashboards").AssertOK().
+		AssertJSONPath("data.0.name", "Overview").AssertJSONPath("data.0.mine", false)
+	client.ActingAs(&owner).GetJSON("/admin/api/dashboards/"+strconv.FormatInt(id, 10)+"/data").AssertOK().
+		AssertJSONPath("data.0.data.value", 6)
+
+	for _, d := range []admin.Dashboard{
+		{Name: " "},
+		{Name: "Bad", Widgets: []admin.DashboardWidget{{ID: "x", Type: "pie", Resource: "products", Metric: "count"}}},
+	} {
+		if _, err := admin.CreateDashboard(ctx, owner.ID, d); err == nil {
+			t.Errorf("CreateDashboard(%+v) saved it", d)
+		}
 	}
 }

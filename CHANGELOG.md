@@ -6,6 +6,9 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- `admin.CreateDashboard` saves a user dashboard from Go, shared or not: a seeder's way to give a new app a dashboard to open. Its widgets are checked when someone opens it, against that person's rights, as the editor's are.
+- The full demo has work for its plugins: every minute its scheduler queues a listing check, which warns about what a listing lacks, and two map lookups, which a stand-in maps service sometimes times out on, so the queue monitor, failed jobs and log viewer are no longer empty. Its admin shares a "Directory overview" dashboard.
+
 ## admin/v0.1.0-alpha.28 (2026-12-20)
 
 - `action.Icon("tag")` shows one of the panel's icons beside an action in the row menu; an action without one gets a plain mark, so the labels line up under Edit's. `admin:doctor` names an icon the panel does not carry.
