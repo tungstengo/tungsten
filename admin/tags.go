@@ -311,7 +311,8 @@ func (p *Panel) tagSuggestions(r *web.Request) *web.Response {
 		return g
 	})
 	if term := tagSlug(r.URL.Query().Get("q")); term != "" {
-		q = q.WhereRaw(lg.Contains(r, tagsTable+".slug", term))
+		sql, args := lg.Contains(r, tagsTable+".slug", term)
+		q = q.WhereRaw(sql, args...)
 	}
 	rows, err := q.OrderByRaw("count(*) desc").OrderBy(tagsTable + ".name").Limit(50).Get[suggestion](r)
 	if err != nil {
