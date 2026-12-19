@@ -147,6 +147,29 @@ test('a missing field opens its tab and marks it', async ({ page }) => {
     await expect(field(page, 'name')).toHaveValue('Half done');
 });
 
+test('a record picker works from the keyboard', async ({ page }) => {
+    await page.goto('r/companies/new');
+    const picker = page.getByRole('button', { name: 'Category' });
+    await picker.focus();
+    await page.keyboard.press('ArrowDown');
+    const search = page.getByRole('combobox', { name: 'Search' });
+    await expect(search).toBeFocused();
+    await search.fill('caf');
+    await expect(page.getByRole('option', { name: 'Café', exact: true })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(picker).toContainText('Café');
+    await expect(picker).toBeFocused();
+    await expect(page).toHaveURL(/companies\/new$/); // Enter picked; it did not submit
+
+    // Opening again starts with an empty search; Escape leaves the choice alone.
+    await page.keyboard.press('ArrowDown');
+    await expect(search).toHaveValue('');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    await expect(search).toBeHidden();
+    await expect(picker).toContainText('Café');
+});
+
 test('an error in a list of items shows under that item', async ({ page }) => {
     await page.goto(`${await newCompany(page, unique('Items'))}/edit`);
     await tab(page, 'Contact and media').click();

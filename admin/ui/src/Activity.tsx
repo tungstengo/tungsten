@@ -17,7 +17,8 @@ const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 const stamp = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
 
 function ago(iso: string): string {
-    const s = (new Date(iso).getTime() - Date.now()) / 1000;
+    // What was logged is past: a clock behind the server's must not make it "in 7 seconds".
+    const s = Math.min(0, (new Date(iso).getTime() - Date.now()) / 1000);
     const steps: [Intl.RelativeTimeFormatUnit, number][] = [['second', 60], ['minute', 60], ['hour', 24], ['day', 30], ['month', 12], ['year', Infinity]];
     let v = s;
     for (const [unit, size] of steps) {

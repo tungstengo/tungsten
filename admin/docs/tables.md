@@ -42,7 +42,7 @@ func (Companies) Table() []column.Column {
 | --- | --- |
 | `.Label("Company name")` | The header; by default the name, humanized |
 | `.Sortable()` | Lets the user sort by it. Nothing else sorts. |
-| `.Searchable()` | The search box matches it |
+| `.Searchable()` | The search box matches it. On a `BelongsTo` column it matches the related record's shown name, among the records of that resource the user may see: a reservation is found by its guest's name |
 | `.HiddenByDefault()` | Off until the user turns it on in the column picker |
 | `.Editable()` | Edit the value in the row; see below |
 | `.Sum()`, `.Avg()` | Totals under the list, over every page of the filtered rows |

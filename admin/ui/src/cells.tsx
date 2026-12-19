@@ -9,6 +9,7 @@ import { filesOf, plainText } from './fields-rich';
 import { repeaterItems } from './fields-repeater';
 import { locale, t } from './i18n';
 import { renderMarkdown } from './markdown';
+import { since } from './since';
 import { formatMoney } from './money';
 import { isTranslations, pick, useContentLocale } from './contentLocale';
 import { fileSize, mediaOf, type MediaValue } from './fields-media';
@@ -268,23 +269,7 @@ function DateCell({ value, since }: { value: string; since?: boolean }) {
     );
 }
 
-function sinceText(date: Date): string {
-    const seconds = Math.round((date.getTime() - Date.now()) / 1000);
-    const steps: [Intl.RelativeTimeFormatUnit, number][] = [
-        ['year', 31536000],
-        ['month', 2592000],
-        ['week', 604800],
-        ['day', 86400],
-        ['hour', 3600],
-        ['minute', 60],
-    ];
-    for (const [unit, size] of steps) {
-        if (Math.abs(seconds) >= size) {
-            return relative.format(Math.round(seconds / size), unit);
-        }
-    }
-    return relative.format(seconds, 'second');
-}
+const sinceText = (date: Date) => since(date, Date.now(), relative);
 
 // subText shows one Repeater sub-value: an option's label, yes/no, or the text.
 function subText(f: FieldSpec, v: unknown): React.ReactNode {

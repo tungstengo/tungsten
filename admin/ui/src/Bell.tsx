@@ -12,7 +12,8 @@ import { locale, t } from './i18n';
 const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 
 function ago(iso: string): string {
-    const minutes = Math.round((new Date(iso).getTime() - Date.now()) / 60000);
+    // A notification is past, whatever the reader's clock says.
+    const minutes = Math.min(0, Math.round((new Date(iso).getTime() - Date.now()) / 60000));
     if (Math.abs(minutes) < 60) return relative.format(minutes, 'minute');
     const hours = Math.round(minutes / 60);
     if (Math.abs(hours) < 24) return relative.format(hours, 'hour');

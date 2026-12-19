@@ -244,9 +244,48 @@ function BelongsTo({ field, id, value, onChange, onBlur, invalid, describedBy, p
 
     const current = value === null || value === undefined || value === '' ? undefined : String(value);
 
+    // What the list offers, in order: "Choose…" to clear an optional value,
+    // then the matches. The keyboard moves through the same list.
+    const rows: { key: string; label: React.ReactNode; selected: boolean; pick: () => void }[] = [];
+    if (!field.rules.required && current && query.trim() === '') {
+        rows.push({ key: '', label: <span className="text-ink-muted">{t.choose}</span>, selected: false, pick: () => { onChange(null); setPicked(undefined); } });
+    }
+    for (const o of options.data?.data ?? []) {
+        rows.push({ key: String(o.value), label: o.label, selected: String(o.value) === current, pick: () => { onChange(o.value); setPicked(o.label); } });
+    }
+    const [active, setActive] = useState(0);
+    // A new search starts at its first match.
+    useEffect(() => setActive(0), [debounced, open]);
+    const button = useRef<HTMLButtonElement>(null);
+    const choose = (row: (typeof rows)[number]) => {
+        row.pick();
+        setOpen(false);
+        onBlur();
+        button.current?.focus();
+    };
+    const toggleOpen = (next: boolean) => {
+        // Each opening starts with an empty search, not the last one's.
+        if (next) setQuery('');
+        setOpen(next);
+    };
+    const optionId = (i: number) => `${listId}-${i}`;
+    // Enter pressed before the list caught up with what was typed picks
+    // from the answer to that search, once it comes.
+    const [enterPending, setEnterPending] = useState(false);
+    const caughtUp = debounced === query.trim() && !options.isFetching && !!options.data;
+    const latest = useRef({ rows, active, choose });
+    latest.current = { rows, active, choose };
+    useEffect(() => {
+        if (!enterPending || !caughtUp) return;
+        setEnterPending(false);
+        const { rows, active, choose } = latest.current;
+        if (rows[active]) choose(rows[active]);
+    }, [enterPending, caughtUp]);
+
     return (
         <div ref={root} className="relative">
             <button
+                ref={button}
                 id={id}
                 type="button"
                 aria-haspopup="listbox"
@@ -254,7 +293,13 @@ function BelongsTo({ field, id, value, onChange, onBlur, invalid, describedBy, p
                 aria-controls={listId}
                 aria-invalid={invalid || undefined}
                 aria-describedby={describedBy}
-                onClick={() => setOpen(!open)}
+                onClick={() => toggleOpen(!open)}
+                onKeyDown={(e) => {
+                    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !open) {
+                        e.preventDefault();
+                        toggleOpen(true);
+                    }
+                }}
                 className={`${inputClass} ${invalid ? badBorder : okBorder} flex items-center justify-between text-left`}
             >
                 <span className={current ? '' : 'text-ink-faint'}>{current ? (picked ?? `#${current}`) : t.choose}</span>
@@ -268,8 +313,35 @@ function BelongsTo({ field, id, value, onChange, onBlur, invalid, describedBy, p
                         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-faint" />
                         <input
                             autoFocus
+                            role="combobox"
+                            aria-expanded
+                            aria-controls={listId}
+                            aria-autocomplete="list"
+                            aria-activedescendant={rows[active] ? optionId(active) : undefined}
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'ArrowDown') {
+                                    e.preventDefault();
+                                    setActive((a) => Math.min(a + 1, rows.length - 1));
+                                } else if (e.key === 'ArrowUp') {
+                                    e.preventDefault();
+                                    setActive((a) => Math.max(a - 1, 0));
+                                } else if (e.key === 'Enter') {
+                                    // Enter picks; it never submits the form behind the list.
+                                    e.preventDefault();
+                                    if (!caughtUp) setEnterPending(true);
+                                    else if (rows[active]) choose(rows[active]);
+                                } else if (e.key === 'Escape') {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setOpen(false);
+                                    button.current?.focus();
+                                } else if (e.key === 'Tab') {
+                                    setOpen(false);
+                                    onBlur();
+                                }
+                            }}
                             placeholder={t.searchOptions}
                             className="h-9 w-full bg-transparent pr-3 pl-9 text-sm focus:outline-none"
                         />
@@ -279,23 +351,9 @@ function BelongsTo({ field, id, value, onChange, onBlur, invalid, describedBy, p
                             <li className="flex justify-center py-3"><LoaderCircle className="size-4 animate-spin text-ink-faint" /></li>
                         )}
                         {options.data?.data.length === 0 && <li className="px-3 py-2 text-sm text-ink-muted">{t.noOptions}</li>}
-                        {!field.rules.required && current && (
-                            <Item selected={false} onClick={() => { onChange(null); setPicked(undefined); setOpen(false); }}>
-                                <span className="text-ink-muted">{t.choose}</span>
-                            </Item>
-                        )}
-                        {options.data?.data.map((o) => (
-                            <Item
-                                key={String(o.value)}
-                                selected={String(o.value) === current}
-                                onClick={() => {
-                                    onChange(o.value);
-                                    setPicked(o.label);
-                                    setOpen(false);
-                                    onBlur();
-                                }}
-                            >
-                                {o.label}
+                        {rows.map((row, i) => (
+                            <Item key={row.key} id={optionId(i)} selected={row.selected} active={i === active} onHover={() => setActive(i)} onClick={() => choose(row)}>
+                                {row.label}
                             </Item>
                         ))}
                     </ul>
@@ -552,10 +610,15 @@ function FileInput({ field, id, value, onChange, invalid, describedBy, path, slu
     );
 }
 
-function Item({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
+function Item({ id, selected, active, onHover, onClick, children }: { id: string; selected: boolean; active: boolean; onHover: () => void; onClick: () => void; children: React.ReactNode }) {
+    const ref = useRef<HTMLLIElement>(null);
+    // The option the keyboard is on stays in view as it moves.
+    useEffect(() => {
+        if (active) ref.current?.scrollIntoView({ block: 'nearest' });
+    }, [active]);
     return (
-        <li role="option" aria-selected={selected}>
-            <button type="button" onClick={onClick} className="flex w-full items-center justify-between px-3 py-1.5 text-left text-sm hover:bg-surface-sunken">
+        <li ref={ref} id={id} role="option" aria-selected={selected}>
+            <button type="button" tabIndex={-1} onMouseEnter={onHover} onClick={onClick} className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-sm ${active ? 'bg-surface-sunken' : ''}`}>
                 {children}
                 {selected && <Check className="size-4 text-accent" />}
             </button>

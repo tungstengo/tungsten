@@ -41,6 +41,7 @@ type Resource interface {
 	authorize(r *web.Request, self Resource, op Op, key string) error
 	permits(r *web.Request, self Resource, op Op) error
 	options(r *web.Request, self Resource, display, search string, ids []string, limit int) ([]field.Option, error)
+	namedLike(r *web.Request, self Resource, display, term string) (*db.Query, bool)
 	exists(r *web.Request, self Resource, key string) (bool, error)
 	byLabel(r *web.Request, self Resource, display, label string) ([]field.Option, error)
 	lockedVersion(r *web.Request, self Resource, key string) (string, error)
@@ -177,11 +178,34 @@ func (b Base[T]) list(r *web.Request, self Resource, q listQuery, table []column
 	// unindexed column then orders ids alone, not whole rows with their
 	// long text, which is what made the last page of a large table slow.
 	ids, err := query.Limit(per).Offset((page - 1) * per).Pluck[any](r, "id")
-	if err != nil || len(ids) == 0 {
+	if err != nil {
 		return out, err
+	}
+	if !ok {
+		out.Total = totalSeen(out.Total, page, per, len(ids))
+		out.LastPage = max(1, (out.Total+per-1)/per)
+	}
+	if len(ids) == 0 {
+		return out, nil
 	}
 	out.Data, err = b.rowsByID(r, self, ids, names)
 	return out, err
+}
+
+// totalSeen squares a remembered count with the page just read: the count
+// may be up to countTTL old, and a table written often (a log) must not show
+// "1 record" over two rows. The page's rows are a floor, and a page that is
+// not full ends the list, so it gives the total itself. A page past the end
+// says nothing, but page one empty means none.
+func totalSeen(total, page, per, got int) int {
+	seen := (page-1)*per + got
+	switch {
+	case got == 0 && page > 1:
+		return total
+	case got < per:
+		return seen
+	}
+	return max(total, seen)
 }
 
 // sortedIDs lists the ids of every row a list query matches, in the list's
@@ -398,6 +422,49 @@ func searchColumns(table []column.Spec, meta Meta) []string {
 	return cols
 }
 
+// relatedMatches gives, for each searchable BelongsTo column, the ids of
+// the related records whose shown name holds term: a reservation is found
+// by its guest's name. Only records the user may see in that resource
+// count, by its own Query and Can; one the user may not open matches
+// nothing (a nil entry).
+func relatedMatches(r *web.Request, table []column.Spec, term string) map[string]*db.Query {
+	p, _ := r.Context().Value(panelKey{}).(*Panel)
+	out := map[string]*db.Query{}
+	for _, c := range table {
+		if c.Type != "relation" || !c.Searchable {
+			continue
+		}
+		out[c.Name] = nil
+		if related, ok := p.relatedFor(c.Resource); ok {
+			if ids, ok := related.namedLike(r, related, c.Display, term); ok {
+				out[c.Name] = ids
+			}
+		}
+	}
+	return out
+}
+
+// namedLike is the ids of the records whose shown name holds term, by the
+// same rules as the labels a list shows: none if the user may not view the
+// resource, and none by a name column hidden from them.
+func (b Base[T]) namedLike(r *web.Request, self Resource, display, term string) (*db.Query, bool) {
+	display = displayColumn(b.modelType(), display)
+	if !lg.HasColumn(b.modelType(), display) || slices.Contains(hiddenNames(r, self), display) {
+		return nil, false
+	}
+	ids, err := b.scopedIDs(r, self, listQuery{Where: []condition{{Column: display, Op: "like", Value: term}}})
+	return ids, err == nil
+}
+
+// relatedFor finds a registered resource by slug; a nil panel has none.
+func (p *Panel) relatedFor(slug string) (Resource, bool) {
+	if p == nil {
+		return nil, false
+	}
+	res, ok := p.bySlug[slug]
+	return res, ok
+}
+
 // columnNames lists the table's columns plus id, which rows need for links.
 func columnNames(table []column.Spec) []string {
 	names := []string{"id"}
@@ -462,8 +529,15 @@ func (b Base[T]) filtered(r *web.Request, self Resource, q listQuery, table []co
 				translated[name] = true
 			}
 			locales := contentLocalesOf(r)
+			related := relatedMatches(r, table, term)
 			query = query.WhereGroup(func(g *model.Builder[T]) *model.Builder[T] {
 				for _, c := range cols {
+					if sub, ok := related[c]; ok {
+						if sub != nil {
+							g = g.OrWhereGroup(func(h *model.Builder[T]) *model.Builder[T] { return h.WhereIn(c, sub) })
+						}
+						continue
+					}
 					if translated[c] {
 						sql, args := lg.ContainsTranslated(r, c, term, locales)
 						g = g.OrWhereRaw(sql, args...)

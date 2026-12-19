@@ -264,3 +264,33 @@ func TestLoginRedirectStaysInPanel(t *testing.T) {
 		})
 	}
 }
+
+// On a developer's machine with ADMIN_EMAILS empty, the refusal says why:
+// a new app's first sign-in should not end at a bare "cannot use". A live
+// server (debug off, as production must be) or a panel with emails listed
+// says nothing more. Tests always run as APP_ENV=testing, so the panel's
+// second guard, no hint in production at all, is not exercised here.
+func TestALockedPanelSaysWhyOnADevelopersMachine(t *testing.T) {
+	login := map[string]any{"email": "user@example.com", "password": "password"}
+	for _, c := range []struct {
+		name, env, debug string
+		emails           []string
+		hint             bool
+	}{
+		{"local, no emails", "local", "true", nil, true},
+		{"debug off", "local", "false", nil, false},
+		{"emails listed", "local", "true", []string{"admin@example.com"}, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Setenv("APP_ENV", c.env)
+			t.Setenv("APP_DEBUG", c.debug)
+			client := newAuthApp(t, func(cfg *admin.Config) { cfg.AdminEmails = c.emails })
+			res := client.PostJSON("/admin/api/login", login).AssertForbidden()
+			if c.hint {
+				res.AssertJSONPath("hint", "ADMIN_EMAILS in .env is empty, and the panel's access rule (panel/panel.go) lets in only the emails it lists. Put yours there and restart the app.")
+			} else {
+				res.AssertJSONMissingPath("hint")
+			}
+		})
+	}
+}

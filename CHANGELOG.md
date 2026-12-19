@@ -6,6 +6,12 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- A record picker works from the keyboard: the arrow keys move through the matches, Enter picks one (waiting for the search typed just before it) and never submits the form, Escape closes, and each opening starts with an empty search.
+- A `Searchable()` BelongsTo column matches the related record's shown name: a reservation is found by its guest's name. Only records of that resource the user may see count, and not by a name column hidden from them.
+- A list's total agrees with the rows it shows. Counts are remembered for 15 seconds; a table written often, like the log viewer's, could read "1 record" over two rows.
+- A record made a moment ago no longer reads "in 7 seconds" on a computer whose clock is a little behind the server's; the activity feed and notifications are never in the future.
+- On a developer's machine (`APP_DEBUG=true`, not production), signing in while `ADMIN_EMAILS` is empty says why the panel is locked instead of only refusing.
+
 - The panel's UI is linted in CI with oxlint: React's hook rules and the correctness rules (`npm run lint` in `admin/ui`). ESLint's TypeScript parser does not support TypeScript 7 yet; oxlint runs the same hook rules without it. It found no bugs; the few exceptions are marked on their lines with the reason.
 
 - Docs: [Quick start](https://tungstengo.com/docs/quick-start/), a complete CRUD on one page (migration, model, resource, `Can`, factory and tests), every file whole, to copy or to give to an AI agent. Its code was run in a new app first; an AI agent given only the page built the same CRUD, tests included, and passed every check.

@@ -42,6 +42,8 @@ export function LoginPage({ path, brand }: { path: string; brand: string }) {
         return first ? t.rule(first.rule, first.value) : undefined;
     };
     const banner = err?.status === 403 ? t.noAccess : err && err.status !== 422 ? err.message : undefined;
+    // On a developer's machine, why a new app's panel is locked.
+    const hint = err?.status === 403 && typeof err.data.hint === 'string' ? err.data.hint : undefined;
     const emailError = fieldError('email');
     const passwordError = fieldError('password');
 
@@ -74,7 +76,10 @@ export function LoginPage({ path, brand }: { path: string; brand: string }) {
                         {banner && (
                             <p role="alert" className="flex items-start gap-2 rounded-md bg-danger-soft px-3 py-2.5 text-sm text-danger">
                                 <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                                {banner}
+                                <span>
+                                    {banner}
+                                    {hint && <span className="mt-1 block text-ink-muted">{hint}</span>}
+                                </span>
                             </p>
                         )}
 

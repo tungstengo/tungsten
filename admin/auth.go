@@ -12,6 +12,7 @@ import (
 	"unicode"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/config"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/internal/lg"
@@ -269,7 +270,7 @@ func (p *Panel) login(r *web.Request) *web.Response {
 	// customer's login cannot linger in the admin's session cookie.
 	if err := p.access(r); err != nil {
 		lg.EndSession(r)
-		return web.JSON(map[string]string{"message": "This account cannot use the admin panel."}).WithStatus(http.StatusForbidden)
+		return p.noAccess(r)
 	}
 
 	p.markDemo(r, email)
@@ -335,4 +336,17 @@ func safeNext(next, base string) string {
 		return home
 	}
 	return u.RequestURI()
+}
+
+// noAccess refuses an account the panel's CanAccess turns away. On a
+// developer's machine (APP_DEBUG on, not production) with ADMIN_EMAILS
+// empty it also says why, since the installer's rule admits only those
+// emails: a new app's first sign-in otherwise ends at a refusal with no clue.
+func (p *Panel) noAccess(r *web.Request) *web.Response {
+	body := map[string]string{"message": "This account cannot use the admin panel."}
+	app := config.From(r).App
+	if len(p.cfg.AdminEmails) == 0 && app.Debug && app.Env != config.Production {
+		body["hint"] = "ADMIN_EMAILS in .env is empty, and the panel's access rule (panel/panel.go) lets in only the emails it lists. Put yours there and restart the app."
+	}
+	return web.JSON(body).WithStatus(http.StatusForbidden)
 }

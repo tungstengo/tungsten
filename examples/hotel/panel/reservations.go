@@ -59,7 +59,7 @@ func (Reservations) Meta() admin.Meta {
 func (Reservations) Table() []column.Column {
 	return []column.Column{
 		column.Text("reference").Label("Reference").Searchable(),
-		column.BelongsTo("guest_id", "guests").Label("Guest").Display("name"),
+		column.BelongsTo("guest_id", "guests").Label("Guest").Display("name").Searchable(),
 		column.BelongsTo("room_id", "rooms").Label("Room").Display("number"),
 		column.BelongsTo("room_type_id", "room-types").Label("Type").Display("name"),
 		column.Date("arrival").Label("Arrival").Sortable(),

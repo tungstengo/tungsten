@@ -230,7 +230,7 @@ test('a page form picks a record', async ({ page }) => {
     await page.goto('p/reports');
     const form = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Publish a company' }) });
     await form.getByRole('button', { name: 'Company' }).click();
-    await form.getByRole('textbox', { name: 'Search' }).fill(name);
+    await form.getByRole('combobox', { name: 'Search' }).fill(name);
     await form.getByRole('option', { name }).getByRole('button').click();
     await form.getByRole('button', { name: 'Publish', exact: true }).click();
     await toast(page, `Published ${name}.`);

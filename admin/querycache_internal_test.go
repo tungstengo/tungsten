@@ -197,3 +197,25 @@ func waitUntil(t *testing.T, ok func() bool) {
 		time.Sleep(time.Millisecond)
 	}
 }
+
+// A remembered count is squared with the page just read, so a list never
+// says fewer records than it shows, or more than a short last page ends at.
+func TestTheTotalAgreesWithThePage(t *testing.T) {
+	for _, c := range []struct {
+		name                  string
+		total, page, per, got int
+		want                  int
+	}{
+		{"kept count is right", 40, 1, 25, 25, 40},
+		{"rows came after the count", 1, 1, 25, 2, 2},
+		{"a full page beyond the count", 10, 2, 25, 25, 50},
+		{"rows went after the count", 30, 1, 25, 3, 3},
+		{"a short last page", 99, 3, 25, 4, 54},
+		{"page one is empty", 5, 1, 25, 0, 0},
+		{"a page past the end says nothing", 40, 9, 25, 0, 40},
+	} {
+		if got := totalSeen(c.total, c.page, c.per, c.got); got != c.want {
+			t.Errorf("%s: totalSeen(%d, %d, %d, %d) = %d, want %d", c.name, c.total, c.page, c.per, c.got, got, c.want)
+		}
+	}
+}
