@@ -78,6 +78,9 @@ func directory(ctx context.Context) error {
 			Published:  rng.IntN(4) != 0,
 			CreatedAt:  now.Add(-age - time.Duration(rng.IntN(60))*time.Minute),
 		}
+		// Last changed when it was added: a zero time is NULL on MySQL,
+		// which a time.Time cannot read back.
+		company.UpdatedAt = company.CreatedAt
 		company.Phone = fakePhone(company.City, rng.IntN(10000))
 		// A few start in the trash, so the demo shows one.
 		if i%64 == 63 {

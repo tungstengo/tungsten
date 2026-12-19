@@ -2,6 +2,8 @@ package feature_test
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -36,7 +38,9 @@ func (downMaps) Locate(context.Context, string, string) (float64, float64, error
 
 type upMaps struct{}
 
-func (upMaps) Locate(context.Context, string, string) (float64, float64, error) { return 51.5, -0.12, nil }
+func (upMaps) Locate(context.Context, string, string) (float64, float64, error) {
+	return 51.5, -0.12, nil
+}
 
 func TestPinningOnTheMapFailsWhenTheServiceDoes(t *testing.T) {
 	client := tests.New(t).Seed()
@@ -63,8 +67,16 @@ func TestTheDemoHasASharedDashboard(t *testing.T) {
 		t.Fatal(err)
 	}
 	as := client.ActingAs(&viewer)
-	as.GetJSON("/admin/api/dashboards").AssertOK().AssertJSONPath("data.0.name", "Directory overview")
-	data := as.GetJSON("/admin/api/dashboards/1/data").AssertOK().AssertJSONCount("data", 5).AssertJSONPath("data.4.data.0.label", "Dental clinic")
+	list := as.GetJSON("/admin/api/dashboards").AssertOK().AssertJSONPath("data.0.name", "Directory overview")
+	var got struct {
+		Data []struct {
+			ID int64 `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(list.Body), &got); err != nil || len(got.Data) == 0 {
+		t.Fatal(err, list.Body)
+	}
+	data := as.GetJSON(fmt.Sprintf("/admin/api/dashboards/%d/data", got.Data[0].ID)).AssertOK().AssertJSONCount("data", 5).AssertJSONPath("data.4.data.0.label", "Dental clinic")
 	if strings.Contains(data.Body, `"failed":true`) {
 		t.Fatalf("a widget failed:\n%s", data.Body)
 	}
