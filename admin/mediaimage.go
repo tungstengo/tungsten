@@ -195,16 +195,31 @@ func convert(ctx context.Context, disk *storage.Disk, original string, raw []byt
 	dir, file := path.Split(original)
 	base := strings.TrimSuffix(file, path.Ext(file))
 	alpha := format != "jpeg" && hasAlpha(img)
+	// A phone's photo is turned upright, after it is made small: turning
+	// the full picture would take its memory a second time.
+	turn := 1
+	if format == "jpeg" {
+		turn = jpegOrientation(raw)
+	}
+	width, height := cfg.Width, cfg.Height
+	if turnsSideways(turn) {
+		width, height = height, width
+	}
 	source := img
 	for _, c := range conversionSizes {
-		w, h := fit(cfg.Width, cfg.Height, c.max)
-		if w == cfg.Width && h == cfg.Height && c.name == "preview" {
-			continue // already small enough: the original serves
+		w, h := fit(width, height, c.max)
+		if w == width && h == height && c.name == "preview" {
+			continue // already small enough: the original serves, and browsers turn it
 		}
 		var buf bytes.Buffer
 		ext := ".jpg"
-		small := shrink(source, w, h)
-		source = small
+		sw, sh := w, h
+		if turnsSideways(turn) {
+			sw, sh = h, w
+		}
+		shrunk := shrink(source, sw, sh)
+		source = shrunk
+		small := orient(shrunk, turn)
 		if alpha {
 			ext = ".png"
 			err = (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(&buf, small)
@@ -219,7 +234,7 @@ func convert(ctx context.Context, disk *storage.Disk, original string, raw []byt
 			out[c.name] = p
 		}
 	}
-	return out, int64(cfg.Width), int64(cfg.Height), true
+	return out, int64(width), int64(height), true
 }
 
 // fit scales w×h down to fit in max×max, keeping the proportions; a smaller

@@ -171,3 +171,43 @@ func TestFlattenLaysAPictureOnWhite(t *testing.T) {
 		}
 	}
 }
+
+// Each EXIF orientation turns a 3×2 picture so its first pixel lands where
+// the standard puts it, and the tag is read in either byte order.
+func TestOrient(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	src.SetRGBA(0, 0, color.RGBA{255, 0, 0, 255})
+	for o, want := range map[int]struct{ w, h, x, y int }{
+		1: {3, 2, 0, 0}, 2: {3, 2, 2, 0}, 3: {3, 2, 2, 1}, 4: {3, 2, 0, 1},
+		5: {2, 3, 0, 0}, 6: {2, 3, 1, 0}, 7: {2, 3, 1, 2}, 8: {2, 3, 0, 2},
+	} {
+		got := orient(src, o)
+		if b := got.Bounds(); b.Dx() != want.w || b.Dy() != want.h {
+			t.Errorf("orientation %d: %d×%d, want %d×%d", o, b.Dx(), b.Dy(), want.w, want.h)
+			continue
+		}
+		if got.RGBAAt(want.x, want.y).R != 255 {
+			t.Errorf("orientation %d: the first pixel is not at %d,%d", o, want.x, want.y)
+		}
+	}
+	for _, c := range []struct {
+		tiff []byte
+		want int
+	}{
+		{[]byte{'M', 'M', 0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0}, 6},
+		{[]byte{'I', 'I', 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 0x01, 3, 0, 1, 0, 0, 0, 8, 0, 0, 0}, 8},
+		{[]byte{'I', 'I', 42, 0, 200, 0, 0, 0}, 1},                 // the IFD is past the end
+		{[]byte{'M', 'M', 0, 42, 0, 0, 0, 8, 0, 9, 0x01, 0x12}, 1}, // cut short
+	} {
+		seg := append([]byte("Exif\x00\x00"), c.tiff...)
+		n := len(seg) + 2
+		jpg := append([]byte{0xff, 0xd8, 0xff, 0xe1, byte(n >> 8), byte(n)}, seg...)
+		jpg = append(jpg, 0xff, 0xd9)
+		if got := jpegOrientation(jpg); got != c.want {
+			t.Errorf("orientation of % x = %d, want %d", c.tiff, got, c.want)
+		}
+	}
+	if got := jpegOrientation([]byte{0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff}); got != 1 {
+		t.Errorf("a segment longer than the file: %d", got)
+	}
+}

@@ -6,6 +6,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- A phone's photo, stored on its side with an EXIF orientation, gets upright thumbnails and previews, and its media item has its upright width and height.
 - An export writes a time that falls at midnight UTC as a time in the viewer's zone ("2026-06-02 03:00" in Istanbul), where it took it for a date and wrote "2026-06-02". Which date columns hold dates without a time is now read from the database's column types, in CSV and in Excel.
 - Keyboard and screen readers: a field's focus ring is clearly visible (it was a faint glow), and the upload box shows it too when reached by Tab. Dialogs are read out by their title and question, and a destructive confirmation opens on Cancel. The Ctrl+K search keeps focus in its input, names the option the arrows are on (`aria-activedescendant`), keeps Tab inside and puts focus back where it was on closing; a click on an option chooses it. The account and row menus move with the arrow keys, Home and End, and Escape returns to their button.
 - The Ctrl+K search's "New …" entries open the form at `/create`; they still pointed at `/new`.
