@@ -59,3 +59,4 @@ Generated from the site's sources (`site/docs`) by `go run . module-docs` in `si
 - [Custom components](custom-components.md): When a built-in input, cell or widget is not enough, draw it with a React component of your own.
 - [Upgrading](upgrading.md): How to move an app to a newer panel, and what an app made with an alpha has to look at on the way to 0.1.
 - [Versions and limits](versions.md): What a release promises, what it does not yet, and the limits worth knowing before you build on the panel.
+- [Help and services](help.md): Where to ask a question, report a problem, or get help from the people who make Tungsten.

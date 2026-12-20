@@ -13,6 +13,7 @@ const homeDescription = "Open-source admin panel for Laravel for Go. Describe a 
 var docDescriptions = map[string]string{
 	"introduction":          "What Tungsten is: an admin panel package for Laravel for Go that turns a few lines of Go per model into lists, forms, roles and exports at /admin.",
 	"installation":          "Install the Tungsten admin panel in a Laravel for Go app with one command, or by hand. Works with SQLite, PostgreSQL and MySQL, and needs no Node.",
+	"help":                  "Where to ask about Tungsten or report a problem, and how to have its makers set up your admin panel or build pages and plugins for it.",
 	"quick-start":           "A complete admin CRUD in Go on one page: the migration, the model, the resource, who may do what, and tests, every file whole, to copy or give to your AI agent.",
 	"first-resource":        "Build your first admin resource in Go by hand, one method at a time: the model, the list, the create and edit form, and registering it.",
 	"ai-agents":             "Build Laravel for Go admin screens with Claude, Codex or Cursor: the agent skill the installer adds, why mistakes show up early, and how to ask well.",
