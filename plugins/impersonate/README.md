@@ -29,7 +29,7 @@ func (Users) Actions() []action.Action { return []action.Action{Impersonate.Acti
 - It ends by itself when your account is deleted or its password changes, on the next request to any page: the browser is signed out, as your other sessions are. To end it also when you lose the right to impersonate, set `While`.
 - You cannot sign in as yourself, or as someone else while you already are someone else.
 - Each start and return is logged at warning level with both users' IDs (`impersonation started by=1 as=7`), so the [log viewer](../logs) keeps them.
-- If you showed a two-factor code to reach the panel, the impersonated session counts as having shown one, and so does your return.
+- If you showed a two-factor code to reach the panel, the impersonated session counts as having shown one, and so does your return. If you did not (you have no two-factor sign-in), a user who has one is asked for their own code before the panel opens as them.
 
 ## Who may
 

@@ -287,6 +287,9 @@ func (p *Panel) login(r *web.Request) *web.Response {
 // signIn checks the password and signs in, or, for a user with two-factor
 // on, holds the sign-in until their code.
 func (p *Panel) signIn(r *web.Request, email, password string, remember bool) (twoStep bool, err error) {
+	// A code shown in this session before was someone else's sign-in: an
+	// impersonation started from this one must not count it.
+	r.Session().Forget(passedKey)
 	if p.cfg.TwoFactor == nil {
 		return false, lg.Attempt(r, email, password, remember)
 	}

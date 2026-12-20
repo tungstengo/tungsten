@@ -6,6 +6,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- An impersonation counts as having shown a two-factor code only when the session that started it showed one, as the impersonation docs say: an admin without two-factor who signs in as someone with it is asked for that person's code before the panel opens. `admin.PassedTwoFactor` passes on a code shown in the session and no longer marks one that never was; a new sign-in starts without one. (plugins/impersonate needs no change.)
 - Changing your password on the profile page ends any reset link sent before it first, and leaves the password as it was when that fails, where it went on with only a line in the log.
 - Wrong passwords from one address are held at 20 a minute also when sent together over many emails: each try now takes its place in that count before the password is checked and gives it back when the password is right. The 30 wrong two-factor codes a day are counted the same way.
 - The form for a new record is at `/admin/r/{resource}/create`, as in Laravel and Filament, instead of `/new`. A bookmark of a `/new` address no longer opens the form.
