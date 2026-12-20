@@ -3,6 +3,15 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.32
+2026-12-20
+
+What plugins need to show records another way. Nothing to do when you upgrade.
+
+- `admin.Rows` reads a resource's records for a plugin as the user sees them in its list: roles, `Can`, `Query`, tenancy and hidden columns apply. `admin.AboutResource` names a resource and its form. See [Plugins](/docs/plugins/#reading-a-resource-s-records).
+- A plugin's script gets `request`, `navigate`, `notify` and `path` from `window.Admin`. See [Custom components](/docs/custom-components/).
+- A deleted record's page leads back to its list, also in a tab of its own.
+
 ## admin/v0.1.0-alpha.31
 2026-12-20
 
