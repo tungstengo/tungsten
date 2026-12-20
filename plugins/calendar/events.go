@@ -1,0 +1,213 @@
+package calendar
+
+import (
+	"errors"
+	"fmt"
+	"reflect"
+	"strings"
+	"time"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin"
+)
+
+// setupSource is what the page's script needs of one source.
+type setupSource struct {
+	Slug   string `json:"slug"`
+	Label  string `json:"label"`
+	Start  string `json:"start"`
+	Create string `json:"create,omitempty"`
+}
+
+// setup is the page's data: where to read the records and what each
+// source is. A source the user may not view is left out.
+func (p *Plugin) setup(path string) func(*web.Request) (any, error) {
+	return func(r *web.Request) (any, error) {
+		out := struct {
+			Events  string        `json:"events"`
+			Sources []setupSource `json:"sources"`
+		}{Events: path + "/plugins/" + Name + "/events", Sources: []setupSource{}}
+		for _, s := range p.sources {
+			about, ok := admin.AboutResource(r, s.slug)
+			if !ok {
+				continue
+			}
+			src := setupSource{Slug: s.slug, Label: about.Label, Start: s.start}
+			// A day links to a new record only where the form takes the day.
+			if about.Create && contains(about.Fields, s.start) {
+				src.Create = path + "/r/" + s.slug + "/create"
+			}
+			out.Sources = append(out.Sources, src)
+		}
+		return out, nil
+	}
+}
+
+// event is one record on the calendar. Start and End are days
+// (2006-01-02) or times (RFC 3339); End is the last day it covers.
+type event struct {
+	Source string `json:"source"`
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	Start  string `json:"start"`
+	End    string `json:"end,omitempty"`
+	Tone   string `json:"tone"`
+	URL    string `json:"url"`
+}
+
+// maxDays is the longest span one request may ask for: a month view with
+// the weeks around it is 42 days.
+const maxDays = 62
+
+// events answers GET events?from=2026-12-01&to=2027-01-12 with the records
+// of every source the user may view that fall on a day from "from" up to,
+// not including, "to".
+func (p *Plugin) events(path string) func(*web.Request) *web.Response {
+	return func(r *web.Request) *web.Response {
+		from, err1 := time.Parse(time.DateOnly, r.URL.Query().Get("from"))
+		to, err2 := time.Parse(time.DateOnly, r.URL.Query().Get("to"))
+		if err1 != nil || err2 != nil || !to.After(from) || to.Sub(from) > maxDays*24*time.Hour {
+			return web.Abort(422)
+		}
+		out := []event{}
+		truncated := false
+		for _, s := range p.sources {
+			if _, ok := admin.AboutResource(r, s.slug); !ok {
+				continue
+			}
+			got, full, err := s.read(r, path, from, to)
+			if err != nil {
+				if errors.As(err, new(*auth.Denial)) {
+					continue
+				}
+				return web.Fail(err)
+			}
+			out = append(out, got...)
+			truncated = truncated || full
+		}
+		return web.JSON(map[string]any{"events": out, "truncated": truncated})
+	}
+}
+
+// read is one source's records on the days [from, to).
+func (s *source) read(r *web.Request, path string, from, to time.Time) ([]event, bool, error) {
+	cols := []string{s.start}
+	for _, c := range []string{s.end, s.title, s.toneColumn} {
+		if c != "" && !contains(cols, c) {
+			cols = append(cols, c)
+		}
+	}
+	// A record is on the calendar when it starts before "to" and ends on
+	// or after "from" (one without an end, on "from" or after).
+	last := s.start
+	if s.end != "" {
+		last = s.end
+	}
+	set, err := admin.Rows(r, s.slug, admin.RowsQuery{
+		Columns: cols,
+		Where: []admin.Where{
+			{Column: s.start, Op: "<", Value: to.Format(time.DateOnly)},
+			{Column: last, Op: ">=", Value: from.Format(time.DateOnly)},
+		},
+		Order: s.start,
+	})
+	if err != nil {
+		return nil, false, err
+	}
+	about, _ := admin.AboutResource(r, s.slug)
+	out := make([]event, 0, len(set.Data))
+	for _, row := range set.Data {
+		start := dayOrTime(row[s.start])
+		if start == "" {
+			continue
+		}
+		id := text(row["id"])
+		e := event{Source: s.slug, ID: id, Start: start, Tone: "accent", URL: path + "/r/" + s.slug + "/" + id}
+		if s.end != "" {
+			e.End = dayOrTime(row[s.end])
+		}
+		switch {
+		case s.title == "":
+			e.Title = about.Label + " #" + id
+		case set.Labels[s.title] != nil:
+			e.Title = set.Labels[s.title][text(row[s.title])]
+		default:
+			e.Title = text(row[s.title])
+		}
+		if s.toneColumn != "" {
+			e.Tone = "neutral"
+			if t, ok := s.tones[text(row[s.toneColumn])]; ok {
+				e.Tone = t
+			}
+		}
+		out = append(out, e)
+	}
+	return out, len(set.Data) >= admin.MaxRows, nil
+}
+
+// dayOrTime writes a date column's value as a day, and a date-time's as
+// RFC 3339: what the script reads.
+func dayOrTime(v any) string {
+	v = deref(v)
+	switch t := v.(type) {
+	case nil:
+		return ""
+	case time.Time:
+		if t.IsZero() {
+			return ""
+		}
+		if t.Hour() == 0 && t.Minute() == 0 && t.Second() == 0 && t.Nanosecond() == 0 {
+			return t.Format(time.DateOnly)
+		}
+		return t.Format(time.RFC3339)
+	case fmt.Stringer:
+		return day(t.String())
+	case string:
+		return day(t)
+	}
+	return ""
+}
+
+// day reads a stored text as a day or a time.
+func day(s string) string {
+	s = strings.TrimSpace(s)
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02 15:04:05", "2006-01-02T15:04:05", time.DateOnly} {
+		if t, err := time.Parse(layout, s); err == nil {
+			return dayOrTime(t)
+		}
+	}
+	return ""
+}
+
+func text(v any) string {
+	v = deref(v)
+	if v == nil {
+		return ""
+	}
+	return fmt.Sprint(v)
+}
+
+func deref(v any) any {
+	rv := reflect.ValueOf(v)
+	for rv.IsValid() && rv.Kind() == reflect.Pointer {
+		if rv.IsNil() {
+			return nil
+		}
+		rv = rv.Elem()
+	}
+	if !rv.IsValid() {
+		return nil
+	}
+	return rv.Interface()
+}
+
+func contains(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}

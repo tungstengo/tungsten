@@ -18,7 +18,7 @@ The admin panel for [Laravel for Go](https://laravel.com/go). Describe a model i
 
 ![The admin panel: dashboard, filtered list, Ctrl+K search, a form, dark theme](admin/docs/demo.gif)
 
-**Try it:** [demo.tungstengo.com](https://demo.tungstengo.com/admin), a car dealership's site and panel, with the system health and log viewer plugins (sign in as dealer@example.com / password). For everything at once, [full.tungstengo.com](https://full.tungstengo.com/admin) runs the demo app in this repository with all five official plugins and three roles (admin@, editor@ or viewer@example.com / password). [hotel.tungstengo.com](https://hotel.tungstengo.com) is the largest example: four hotels, their booking site and their back office, with roles, a room chart and charts that compare the houses (sign in at `/admin` with the accounts on the page). All three reset every hour.
+**Try it:** [demo.tungstengo.com](https://demo.tungstengo.com/admin), a car dealership's site and panel, with the system health and log viewer plugins (sign in as dealer@example.com / password). For everything at once, [full.tungstengo.com](https://full.tungstengo.com/admin) runs the demo app in this repository with all six official plugins and three roles (admin@, editor@ or viewer@example.com / password). [hotel.tungstengo.com](https://hotel.tungstengo.com) is the largest example: four hotels, their booking site and their back office, with roles, a room chart and charts that compare the houses (sign in at `/admin` with the accounts on the page). All three reset every hour.
 
 **Docs: [tungstengo.com/docs](https://tungstengo.com/docs/)** · Status: before v0.1 (January 2027) · Go 1.27+ · MIT
 
@@ -75,6 +75,7 @@ Each is a Go module of its own: `go get` it, add it to `c.Plugins`, run `migrate
 | [Log viewer](plugins/logs) | The app's warnings and errors from its server and workers, searchable, kept 14 days |
 | [Backups](plugins/backup) | The database copied every day and on demand, the last few kept, to download |
 | [Impersonation](plugins/impersonate) | "Sign in as" on your users, with a banner and one click back |
+| [Calendar](plugins/calendar) | Records of any resource with a date by month, by week or as a list, as each user may see them |
 
 ```go
 c.Plugins = []admin.Plugin{queuepanel.New(), health.New(), logs.New(), backup.New(), impersonate.New[models.User]()}
@@ -106,7 +107,7 @@ Moving a Laravel PHP app to Go? [**parity**](https://github.com/tungstengo/parit
 ```sh
 cp demo-app/.env.example demo-app/.env     # once: the demo app's tests read DATABASE_URL from .env
 go test ./admin/... ./demo-app/... ./examples/shop/... ./examples/gallery/... ./examples/hotel/... ./examples/plugin-starter/... \
-  ./plugins/backup/... ./plugins/health/... ./plugins/impersonate/... ./plugins/logs/... ./plugins/queue/...
+  ./plugins/backup/... ./plugins/calendar/... ./plugins/health/... ./plugins/impersonate/... ./plugins/logs/... ./plugins/queue/...
 golangci-lint run ./...                    # in each module; config in .golangci.yml
 cd admin/ui && npm ci && npm test && npm run build   # the panel's UI; commit admin/dist
 ```

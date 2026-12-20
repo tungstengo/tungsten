@@ -3,7 +3,7 @@
 Tungsten, the admin panel for Laravel for Go, as Go modules joined by `go.work` (github.com/tungstengo/tungsten). Its sibling parity lives in github.com/tungstengo/parity (locally `C:\parity`).
 
 - `admin/`: admin panel package for Laravel for Go (main product, v0.1 target ~2027-01-29).
-- `plugins/`: official plugins, each a Go module of its own (`plugins/queue`: the queue and scheduler monitor; `plugins/health`: system health; `plugins/logs`: the log viewer; `plugins/backup`: database backups; `plugins/impersonate`: signing in as a user). `examples/plugin-starter` is a small complete plugin to copy when writing a new one.
+- `plugins/`: official plugins, each a Go module of its own (`plugins/queue`: the queue and scheduler monitor; `plugins/health`: system health; `plugins/logs`: the log viewer; `plugins/backup`: database backups; `plugins/impersonate`: signing in as a user; `plugins/calendar`: records by date). `examples/plugin-starter` is a small complete plugin to copy when writing a new one.
 - `demo-app/`: a Laravel for Go app (`laravel new demo-app --go`) that uses the panel. Its own `AGENTS.md` and `.agents/skills/` apply inside that folder.
 
 ## Rules
@@ -16,7 +16,7 @@ Tungsten, the admin panel for Laravel for Go, as Go modules joined by `go.work` 
 
 ## Commands
 
-- Test everything: `go test ./admin/... ./demo-app/... ./examples/shop/... ./examples/gallery/... ./examples/hotel/... ./examples/plugin-starter/... ./plugins/backup/... ./plugins/health/... ./plugins/impersonate/... ./plugins/logs/... ./plugins/queue/...`
+- Test everything: `go test ./admin/... ./demo-app/... ./examples/shop/... ./examples/gallery/... ./examples/hotel/... ./examples/plugin-starter/... ./plugins/backup/... ./plugins/calendar/... ./plugins/health/... ./plugins/impersonate/... ./plugins/logs/... ./plugins/queue/...`
 - Admin UI unit tests (Node's own runner): `cd admin/ui; npm ci; npm test` (`npm ci` once per clone: one module imports React); CI runs them before the build
 - Admin UI lint: `cd admin/ui; npm run lint` (oxlint: React's hook rules and correctness; `.oxlintrc.json` says why each rule left off is off). Mark a rare exception on its line with `// eslint-disable-next-line <rule> -- <why>`
 - Admin UI browser tests: start the demo with `TRUST_PROXY=true` (else a fast run meets the rate limits), then `cd admin/ui; npx playwright test` (`E2E_CHANNEL=msedge` uses the installed Edge). With `E2E_COVERAGE=1`, `node e2e/coverage.mjs --lines` then lists the UI lines no test ran; CI fails below 80%. They write to the demo's database: `scripts/admin-demo.ps1 -Fresh` brings it back

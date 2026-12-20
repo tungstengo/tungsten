@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  MODULES: ./admin/... ./demo-app/... ./examples/shop/... ./examples/gallery/... ./examples/hotel/... ./examples/plugin-starter/... ./plugins/backup/... ./plugins/health/... ./plugins/impersonate/... ./plugins/logs/... ./plugins/queue/...
+  MODULES: ./admin/... ./demo-app/... ./examples/shop/... ./examples/gallery/... ./examples/hotel/... ./examples/plugin-starter/... ./plugins/backup/... ./plugins/calendar/... ./plugins/health/... ./plugins/impersonate/... ./plugins/logs/... ./plugins/queue/...
 
 jobs:
   go:

@@ -3,7 +3,8 @@ module hotel
 go 1.27
 
 require (
-	github.com/tungstengo/tungsten/admin v0.1.0-alpha.24
+	github.com/tungstengo/tungsten/admin v0.1.0-alpha.32
+	github.com/tungstengo/tungsten/plugins/calendar v0.0.0
 	github.com/tungstengo/tungsten/plugins/health v0.0.0
 	go.laravel.com v0.4.0
 )
@@ -56,5 +57,7 @@ require (
 )
 
 replace github.com/tungstengo/tungsten/admin => ../../admin
+
+replace github.com/tungstengo/tungsten/plugins/calendar => ../../plugins/calendar
 
 replace github.com/tungstengo/tungsten/plugins/health => ../../plugins/health

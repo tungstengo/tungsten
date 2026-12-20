@@ -1,0 +1,170 @@
+package calendar_test
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"testing"
+
+	laravel "go.laravel.com"
+	"go.laravel.com/auth"
+	"go.laravel.com/db"
+	"go.laravel.com/db/sqlite"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
+	"go.laravel.com/schema"
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin"
+	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
+
+	"github.com/tungstengo/tungsten/plugins/calendar"
+)
+
+// Visit is a stay from Arrival to Departure.
+type Visit struct {
+	ID        int64  `json:"id"`
+	Guest     string `json:"guest"`
+	Arrival   string `json:"arrival"`
+	Departure string `json:"departure"`
+	Status    string `json:"status"`
+}
+
+func (Visit) TableName() string { return "visits" }
+
+// Visits leaves out the visits of "Hidden" (its Query), and may be created.
+type Visits struct{ admin.Base[Visit] }
+
+func (Visits) Meta() admin.Meta { return admin.Meta{Slug: "visits", Label: "Visits"} }
+func (Visits) Table() []column.Column {
+	return []column.Column{
+		column.Text("guest"), column.Date("arrival"), column.Date("departure"), column.Badge("status"),
+	}
+}
+func (Visits) Form() []field.Field {
+	return []field.Field{field.Text("guest").Required(), field.Date("arrival"), field.Date("departure")}
+}
+func (Visits) Query(_ *web.Request, q *model.Builder[Visit]) *model.Builder[Visit] {
+	return q.Where("guest", "!=", "Hidden")
+}
+
+// Private is the same table, for no one.
+type Private struct{ Visits }
+
+func (Private) Meta() admin.Meta                         { return admin.Meta{Slug: "private", Label: "Private"} }
+func (Private) Can(*web.Request, admin.Op, *Visit) error { return auth.Deny("no") }
+
+var visitsTable = db.Migration{Name: "2027_01_01_000000_create_visits_table", Run: func(ctx context.Context) error {
+	return schema.Create(ctx, "visits", func(t *schema.Blueprint) {
+		t.ID()
+		t.String("guest")
+		t.Date("arrival")
+		t.Date("departure")
+		t.String("status")
+	})
+}}
+
+func newApp(t *testing.T, plugin *calendar.Plugin, resources ...admin.Resource) *laraveltest.Client {
+	t.Helper()
+	return laraveltest.New(t, laravel.Options{
+		Drivers:    []db.Driver{sqlite.Driver},
+		Migrations: []db.Migration{visitsTable},
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = func(*web.Request) error { return nil }
+			c.Resources = resources
+			c.Plugins = []admin.Plugin{plugin}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:"}), laraveltest.RefreshDatabase)
+}
+
+type answer struct {
+	Events []struct {
+		Source, ID, Title, Start, End, Tone, URL string
+	} `json:"events"`
+	Truncated bool `json:"truncated"`
+}
+
+func events(t *testing.T, client *laraveltest.Client, query string) answer {
+	t.Helper()
+	var a answer
+	body := client.GetJSON("/admin/plugins/calendar/events?" + query).AssertOK().Body
+	if err := json.Unmarshal([]byte(body), &a); err != nil {
+		t.Fatal(err)
+	}
+	return a
+}
+
+// The calendar shows the visits that touch the days asked for, as the list
+// shows them: one by Query left out, the tone of each by its status.
+func TestEventsAreTheListsRecordsOnTheirDays(t *testing.T) {
+	plugin := calendar.New().Show("visits", "arrival").Until("departure").Title("guest").
+		Tone("status", map[string]string{"confirmed": "positive", "cancelled": "danger"})
+	client := newApp(t, plugin, Visits{})
+	for _, v := range []Visit{
+		{Guest: "Ada", Arrival: "2026-12-30", Departure: "2027-01-02", Status: "confirmed"}, // spans the new year
+		{Guest: "Ben", Arrival: "2027-01-10", Departure: "2027-01-11", Status: "cancelled"},
+		{Guest: "Cem", Arrival: "2027-02-10", Departure: "2027-02-12", Status: "odd"},          // after the days asked
+		{Guest: "Hidden", Arrival: "2027-01-05", Departure: "2027-01-06", Status: "confirmed"}, // left out by Query
+	} {
+		if err := model.Create(client.Context(), &v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := events(t, client, "from=2027-01-01&to=2027-02-01")
+	if len(got.Events) != 2 {
+		t.Fatalf("events = %+v, want Ada (from last year) and Ben", got.Events)
+	}
+	ada, ben := got.Events[0], got.Events[1]
+	if ada.Title != "Ada" || ada.Start != "2026-12-30" || ada.End != "2027-01-02" || ada.Tone != "positive" || ada.URL != "/admin/r/visits/"+ada.ID {
+		t.Errorf("Ada = %+v", ada)
+	}
+	if ben.Title != "Ben" || ben.Tone != "danger" {
+		t.Errorf("Ben = %+v", ben)
+	}
+	// A status no tone names is neutral.
+	if cem := events(t, client, "from=2027-02-01&to=2027-03-01").Events; len(cem) != 1 || cem[0].Tone != "neutral" {
+		t.Errorf("Cem = %+v", cem)
+	}
+}
+
+// A span that is not two days in order, or longer than two months, is
+// refused; a resource the user may not view is left out, and the page is
+// not theirs when they may view none.
+func TestEventsRefuseWhatTheyShouldNot(t *testing.T) {
+	client := newApp(t, calendar.New().Show("visits", "arrival").Show("private", "arrival"), Visits{}, Private{})
+	for _, q := range []string{"", "from=2027-01-10&to=2027-01-01", "from=2027-01-01&to=2027-06-01", "from=x&to=y"} {
+		client.GetJSON("/admin/plugins/calendar/events?" + q).AssertStatus(422)
+	}
+	v := Visit{Guest: "Ada", Arrival: "2027-01-03", Departure: "2027-01-04"}
+	if err := model.Create(client.Context(), &v); err != nil {
+		t.Fatal(err)
+	}
+	// The same visit through Private is not on the calendar.
+	if got := events(t, client, "from=2027-01-01&to=2027-02-01").Events; len(got) != 1 || got[0].Source != "visits" {
+		t.Errorf("events = %+v", got)
+	}
+
+	page := client.GetJSON("/admin/api/pages/calendar").AssertOK().Body
+	if !strings.Contains(page, `"create":"/admin/r/visits/create"`) || strings.Contains(page, `"private"`) {
+		t.Errorf("the page's sources: %s", page)
+	}
+
+	none := newApp(t, calendar.New().Show("private", "arrival"), Visits{}, Private{})
+	none.GetJSON("/admin/api/pages/calendar").AssertForbidden()
+}
+
+// A setup mistake stops the app at startup with what to fix.
+func TestMistakesStopTheApp(t *testing.T) {
+	for name, plugin := range map[string]*calendar.Plugin{
+		"nothing to show": calendar.New(),
+		"before any Show": calendar.New().Until("departure"),
+		"use accent":      calendar.New().Show("visits", "arrival").Tone("status", map[string]string{"x": "purple"}),
+		"is not a":        calendar.New().Show("visits", "arrival; drop"),
+	} {
+		err := plugin.Register(&admin.Registry{})
+		if err == nil || !strings.Contains(err.Error(), name) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}

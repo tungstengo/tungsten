@@ -8,6 +8,7 @@ use (
 	./examples/plugin-starter
 	./examples/shop
 	./plugins/backup
+	./plugins/calendar
 	./plugins/health
 	./plugins/impersonate
 	./plugins/logs

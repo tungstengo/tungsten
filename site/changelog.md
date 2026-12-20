@@ -3,6 +3,15 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## plugins/calendar/v0.1.0-alpha.1
+2026-12-20
+
+A new official plugin: the [calendar](/docs/calendar/).
+
+- The records of any resource with a date by month, by week or as a list, each a link to its record, coloured by a column's value.
+- Each user sees only what the resource's list shows them; a day offers a new record with the day filled in, to those who may create one.
+- In the full demo (companies by the day they were added) and the hotel example (stays). Needs the panel at `alpha.32`.
+
 ## admin/v0.1.0-alpha.32
 2026-12-20
 

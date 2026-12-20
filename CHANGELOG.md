@@ -6,6 +6,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## plugins/calendar/v0.1.0-alpha.1 (2026-12-20)
+
 - New plugin, `plugins/calendar`: the records of any resource with a date by month, by week or as a list, each a link to its record, coloured by a column's value; the hotel example's stays and the demo app's companies use it.
 
 ## admin/v0.1.0-alpha.32 (2026-12-20)

@@ -317,3 +317,28 @@ test('the activity page goes back in time and forward again', async ({ page }) =
     await newer.click();
     await expect(page.getByText('User 9')).toBeVisible();
 });
+
+test('the calendar shows records by month, week and list, each a link to its record', async ({ page }) => {
+    await page.goto('p/calendar');
+    const views = page.getByRole('group', { name: 'View' });
+    await views.getByRole('button', { name: 'Month' }).click();
+    await expect(views.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true');
+    // The companies were added over the last weeks: this month has some.
+    await expect(page.locator('a[data-event]').first()).toBeVisible();
+    const title = page.locator('h2[aria-live]');
+    const month = await title.textContent();
+    await page.getByRole('button', { name: 'Previous' }).click();
+    await expect(title).not.toHaveText(month!);
+    await page.getByRole('button', { name: 'Today' }).click();
+    await expect(title).toHaveText(month!);
+
+    // Added on a day: no form takes that day, so no day offers a new one.
+    await expect(page.getByRole('link', { name: /^New record on/ })).toHaveCount(0);
+
+    await views.getByRole('button', { name: 'List' }).click();
+    const first = page.locator('a[data-event]').first();
+    const name = (await first.textContent())!.trim();
+    await first.click();
+    await expect(page).toHaveURL(/\/admin\/r\/companies\/\d+$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+});

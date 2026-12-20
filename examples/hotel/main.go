@@ -74,7 +74,7 @@ func Options() laravel.Options {
 				}
 				c.Widgets = panel.Widgets()
 				c.Pages = []page.Page{panel.Group()}
-				c.Plugins = []admin.Plugin{panel.Chart(), health.New().Skip("queue", "scheduler")}
+				c.Plugins = []admin.Plugin{panel.Chart(), panel.Calendar(), health.New().Skip("queue", "scheduler")}
 				c.ActivityLog = true
 				c.Notifications = true
 				c.SavedViews = true
