@@ -41,27 +41,46 @@ func (p *Plugin) dump(ctx context.Context) (string, error) {
 		}
 	case db.Postgres:
 		ext = "pgdump"
-		source, env, err := postgresURL(databaseURL(ctx))
+		source, pass, err := postgresURL(databaseURL(ctx))
 		if err != nil {
 			return "", err
+		}
+		var env []string
+		if pass != "" {
+			file := filepath.Join(tmp, "pgpass")
+			if err := os.WriteFile(file, []byte(pgpass(pass)), 0o600); err != nil {
+				return "", err
+			}
+			env = []string{"PGPASSFILE=" + file}
 		}
 		if err := run(ctx, env, "pg_dump", "--format=custom", "--no-owner", "--file="+raw, source); err != nil {
 			return "", err
 		}
 	case db.MySQL, db.MariaDB:
 		ext = "sql"
-		args, env, err := mysqlArgs(databaseURL(ctx))
+		args, pass, err := mysqlArgs(databaseURL(ctx))
 		if err != nil {
 			return "", err
 		}
-		if err := run(ctx, env, "mysqldump", append(args, "--single-transaction", "--routines", "--result-file="+raw)...); err != nil {
+		if pass != "" {
+			// mysqldump reads an option file only when it comes first.
+			file := filepath.Join(tmp, "my.cnf")
+			if err := os.WriteFile(file, []byte(mysqlOptions(pass)), 0o600); err != nil {
+				return "", err
+			}
+			args = append([]string{"--defaults-extra-file=" + file}, args...)
+		}
+		if err := run(ctx, nil, "mysqldump", append(args, "--single-transaction", "--routines", "--result-file="+raw)...); err != nil {
 			return "", err
 		}
 	default:
 		return "", fmt.Errorf("backup: no way to back up a %s database", conn.Dialect())
 	}
 
-	path := p.dir + "/" + stamp(date.Now(ctx)) + "." + ext + ".gz"
+	path, err := p.freeName(ctx, stamp(date.Now(ctx)), ext)
+	if err != nil {
+		return "", err
+	}
 	if err := gzipOnto(ctx, p.disk, raw, path); err != nil {
 		return "", err
 	}
@@ -76,34 +95,40 @@ func databaseURL(ctx context.Context) string {
 	return cfg.URL
 }
 
-// postgresURL is the address for pg_dump without its password, which goes
-// in PGPASSWORD: every user of the server can read a command line.
-func postgresURL(raw string) (string, []string, error) {
+// postgresURL is the address for pg_dump without its password, which the
+// dump hands over in a password file: every user of the server can read a
+// command line, and on some systems another process's environment.
+func postgresURL(raw string) (string, string, error) {
 	u, err := url.Parse(raw)
 	if err != nil {
 		// The error would quote the address, password included.
-		return "", nil, errors.New("backup: the PostgreSQL URL cannot be read")
+		return "", "", errors.New("backup: the PostgreSQL URL cannot be read")
 	}
-	var env []string
-	if pass, ok := u.User.Password(); ok {
-		env = append(env, "PGPASSWORD="+pass)
+	pass, _ := u.User.Password()
+	if pass != "" {
 		u.User = url.User(u.User.Username())
 	}
 	q := u.Query()
-	if pass := q.Get("password"); pass != "" {
-		env = append(env, "PGPASSWORD="+pass)
+	if p := q.Get("password"); p != "" {
+		pass = p
 		q.Del("password")
 		u.RawQuery = q.Encode()
 	}
-	return u.String(), env, nil
+	return u.String(), pass, nil
 }
 
-// mysqlArgs turns mysql://user:pass@host:port/db into mysqldump's options,
-// the password in MYSQL_PWD so it is not on the command line.
-func mysqlArgs(raw string) ([]string, []string, error) {
+// pgpass is a password file (PGPASSFILE) that gives pass to any server,
+// database and user: the address on the command line names them.
+func pgpass(pass string) string {
+	return "*:*:*:*:" + strings.NewReplacer(`\`, `\\`, ":", `\:`).Replace(pass) + "\n"
+}
+
+// mysqlArgs turns mysql://user:pass@host:port/db into mysqldump's options
+// and the password, which the dump hands over in an option file.
+func mysqlArgs(raw string) ([]string, string, error) {
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" {
-		return nil, nil, errors.New("backup: the MySQL URL cannot be read")
+		return nil, "", errors.New("backup: the MySQL URL cannot be read")
 	}
 	args := []string{"--host=" + u.Hostname()}
 	if port := u.Port(); port != "" {
@@ -112,11 +137,32 @@ func mysqlArgs(raw string) ([]string, []string, error) {
 	if user := u.User.Username(); user != "" {
 		args = append(args, "--user="+user)
 	}
-	var env []string
-	if pass, ok := u.User.Password(); ok {
-		env = []string{"MYSQL_PWD=" + pass}
+	pass, _ := u.User.Password()
+	return append(args, strings.TrimPrefix(u.Path, "/")), pass, nil
+}
+
+// mysqlOptions is an option file (--defaults-extra-file) with the password,
+// quoted so that any character in it reads back as itself.
+func mysqlOptions(pass string) string {
+	return "[client]\npassword=\"" + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\r", `\r`, "\t", `\t`).Replace(pass) + "\"\n"
+}
+
+// freeName is the backup's path: its time, and a number after it in the
+// rare case that a backup of that same moment is there already.
+func (p *Plugin) freeName(ctx context.Context, at, ext string) (string, error) {
+	disk := storage.Use(p.disk)
+	for n := 1; ; n++ {
+		name := at
+		if n > 1 {
+			// "_" sorts after ".", so the later one still sorts as newer.
+			name += fmt.Sprintf("_%d", n)
+		}
+		path := p.dir + "/" + name + "." + ext + ".gz"
+		taken, err := disk.Exists(ctx, path)
+		if err != nil || !taken {
+			return path, err
+		}
 	}
-	return append(args, strings.TrimPrefix(u.Path, "/")), env, nil
 }
 
 func run(ctx context.Context, env []string, name string, args ...string) error {

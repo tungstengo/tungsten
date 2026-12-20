@@ -101,5 +101,6 @@ func (p *Plugin) Run(ctx context.Context) (string, error) {
 	return path, p.prune(ctx)
 }
 
-// stamp names a backup by its time, so names sort as times do.
-func stamp(t time.Time) string { return t.UTC().Format("2006-01-02-150405") }
+// stamp names a backup by its time to the millisecond, so names sort as
+// times do and two backups of the same second keep apart.
+func stamp(t time.Time) string { return t.UTC().Format("2006-01-02-150405.000") }

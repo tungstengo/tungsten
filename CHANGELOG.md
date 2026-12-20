@@ -6,6 +6,9 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- backup: the database's password reaches `pg_dump` and `mysqldump` in a temporary file only the app's user can read (`PGPASSFILE`, `--defaults-extra-file`) instead of `PGPASSWORD` and `MYSQL_PWD`: some systems show a process's environment to other users, and MySQL deprecates `MYSQL_PWD` as of 8.4.
+- backup: names carry the time to the millisecond (`2026-12-13-030000.000.sqlite.gz`), and a backup whose name is taken gets a number after it, so two started in the same second no longer write over each other. Older names still sort and prune with the new ones.
+
 ## admin/v0.1.0-alpha.30 (2026-12-20)
 
 - The installer writes `admin:make-user` into an app whose `models.User` has an email and a password: `go run . admin:make-user` creates a user and adds the email to `ADMIN_EMAILS`, asking for what its `--name`, `--email` and `--password` options leave out (an AI agent passes them). For an account that exists already it only adds the email.
