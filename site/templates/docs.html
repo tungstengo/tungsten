@@ -29,6 +29,7 @@
 <script src="{{.Root}}{{asset "js/theme.js"}}"></script>
 <script src="{{.Root}}{{asset "js/site.js"}}" defer></script>
 <script type="application/ld+json">{{.LD}}</script>
+<script type="speculationrules">{"prerender":[{"where":{"href_matches":"/docs/*"},"eagerness":"moderate"}]}</script>
 </head>
 <body class="docs-body">{{emailOff}}
 <a class="skip" href="#main">Skip to content</a>

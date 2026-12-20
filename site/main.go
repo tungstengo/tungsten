@@ -79,10 +79,12 @@ func main() {
 }
 
 // csp is sent as a header by the server and repeated in a meta tag for static
-// hosts. Nothing inline: the page practises what the panel does.
-// Cloudflare, which hosts the site, adds its cookieless visit counter to
-// each page: its script and the address it reports to are the only others.
-const csp = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+// hosts. No inline code: the page practises what the panel does. The docs'
+// one inline block is speculation rules, JSON that has a browser prepare
+// the page a reader points at, and 'inline-speculation-rules' allows only
+// that. Cloudflare, which hosts the site, adds its cookieless visit counter
+// to each page: its script and the address it reports to are the only others.
+const csp = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self' 'inline-speculation-rules' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
 
 // site holds the parsed templates, the docs and the content hashes of
 // static files.

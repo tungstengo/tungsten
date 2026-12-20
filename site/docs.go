@@ -82,8 +82,25 @@ func loadDocs(files fs.FS, version map[string]string) (*docSet, error) {
 					missing = fmt.Errorf("docs: %s.md shows /static/%s, which is not in static/", slug, file)
 				}
 				// Relative to the page (/docs/<slug>/), like the templates' assets.
-				return `src="../../static/` + file + "?v=" + v + `"`
+				out := `src="../../static/` + file + "?v=" + v + `"`
+				// Its size keeps the picture's place while it loads.
+				if strings.HasSuffix(file, ".webp") {
+					b, err := fs.ReadFile(files, "static/"+file)
+					if err == nil {
+						var w, h int
+						if w, h, err = webpSize(b); err == nil {
+							out += fmt.Sprintf(` width="%d" height="%d"`, w, h)
+						}
+					}
+					if err != nil && missing == nil {
+						missing = fmt.Errorf("docs: %s.md shows /static/%s: %w", slug, file, err)
+					}
+				}
+				return out
 			}))
+			// The first picture is usually at the top of the page: load it
+			// with the page, not when it scrolls into view.
+			page.HTML = template.HTML(strings.Replace(string(page.HTML), `loading="lazy" decoding="async"`, `fetchpriority="high" decoding="async"`, 1))
 			if missing != nil {
 				return nil, missing
 			}
