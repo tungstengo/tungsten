@@ -12,7 +12,7 @@ c.Plugins = []admin.Plugin{backup.New()}
 
 - **SQLite** is copied with `VACUUM INTO`: a consistent copy while the app keeps writing, nothing to install.
 - **PostgreSQL** uses `pg_dump --format=custom`, **MySQL** `mysqldump --single-transaction`: the database's client tools must be on the server's `PATH`. Without them the backup fails and says which is missing.
-- Each backup is gzipped onto the disk as `backups/2026-12-13-030000.sqlite.gz` (`.pgdump.gz`, `.sql.gz`).
+- Each backup is gzipped onto the disk as `backups/2026-12-13-030000.000.sqlite.gz` (`.pgdump.gz`, `.sql.gz`).
 - Every day at 03:00 UTC through Laravel's scheduler (which must run), from the page's **Back up now**, or from `go run . backup:run`. After each one, backups past the last 7 are deleted.
 
 ## Options

@@ -9,6 +9,7 @@ import { ProfilePage, SettingsPage } from './Pages';
 import { AppearancePage } from './AppearancePage';
 import { DashboardsPage } from './DashboardsPage';
 import { forgetMissingTheme } from './theme';
+import { setHost } from './extensions';
 import { upFrom } from './up';
 import { setContentLocales } from './contentLocale';
 import { ApiError, fetchSchema, fetchTotals, pressBanner, switchTenant, type Banner, type PageSpec, type ResourceSchema, type Tenant } from './api';
@@ -49,6 +50,8 @@ export function App({ path, brand }: { path: string; brand: string }) {
         return () => clearTimeout(timer);
     }, [toast]);
     const notify = (message: string) => setToast({ id: Date.now(), message });
+    // A plugin's script moves between pages and shows notices as the panel does.
+    useEffect(() => setHost({ navigate, notify: (message) => setToast({ id: Date.now(), message }) }), [navigate]);
 
     const contentLocales = schema.data?.locales?.join(',');
     useEffect(() => {

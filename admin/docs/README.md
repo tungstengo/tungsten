@@ -51,6 +51,7 @@ Generated from the site's sources (`site/docs`) by `go run . module-docs` in `si
 - [Log viewer](log-viewer.md): The log viewer keeps the app's warnings and errors, from its web server and its queue workers, in the database and lists them in the panel.
 - [Backups](backups.md): The backups plugin copies the database onto a disk every day and on demand, keeps the last few, and lists them in the panel to download.
 - [Impersonation](impersonation.md): The impersonation plugin adds "Sign in as" to your users, so support staff can see the app as a user who reports a problem, and go back to their own account in one click.
+- [Calendar](calendar.md): The calendar plugin shows the records of any resource with a date, such as reservations, appointments or deliveries, by month, by week or as a list.
 
 ## Going further
 

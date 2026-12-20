@@ -329,7 +329,7 @@ export class ApiError extends Error {
 // The shell page renders the session's CSRF token; every write sends it back.
 const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
 
-async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+export async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
     // A FormData body (a file) sets its own content type.
     const form = body instanceof FormData;
     const headers: Record<string, string> = { Accept: 'application/json' };

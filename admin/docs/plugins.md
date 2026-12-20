@@ -15,8 +15,9 @@ c.Plugins = []admin.Plugin{blog.New()}
 | [Log viewer](log-viewer.md) | The app's warnings and errors from its server and workers, searchable and filtered by level, kept 14 days |
 | [System health](system-health.md) | Checks the database, cache, disk, queue, scheduler and production settings; memory, uptime and the running build |
 | [Impersonation](impersonation.md) | "Sign in as" on your users, to see the app as one of them; a banner with the way back; each start and return logged |
+| [Calendar](calendar.md) | The records of any resource with a date by month, by week or as a list, each a link to its record, in tones you pick |
 
-Each has a page of its own, with its options and who may use it. All five run in the [full demo](https://full.tungstengo.com/admin), which resets every hour. Backup downloads are off for its demo accounts.
+Each has a page of its own, with its options and who may use it. All six run in the [full demo](https://full.tungstengo.com/admin), which resets every hour. Backup downloads are off for its demo accounts.
 
 ```shell
 go get github.com/tungstengo/tungsten/plugins/queue
@@ -24,6 +25,7 @@ go get github.com/tungstengo/tungsten/plugins/backup
 go get github.com/tungstengo/tungsten/plugins/health
 go get github.com/tungstengo/tungsten/plugins/logs
 go get github.com/tungstengo/tungsten/plugins/impersonate
+go get github.com/tungstengo/tungsten/plugins/calendar
 ```
 
 ## Writing one
@@ -70,6 +72,25 @@ func (*Plugin) Register(r *admin.Registry) error {
 | `Banner(func(*web.Request) *admin.Banner)` | A line above every panel page while it returns one, with an optional button that POSTs to a path on this site; a signed-in user the panel refuses sees it too |
 | `Path()` | The panel's path, such as `/admin`, for links the plugin builds |
 | `App()` | The app's own Laravel for Go registrar, for event listeners, scheduled tasks, commands and jobs; name them after the plugin |
+
+## Reading a resource's records
+
+A plugin that shows records another way, on a calendar, a map or a report, reads them with `admin.Rows`, as the signed-in user may see them in the resource's list: its roles, `Can`, `Query`, tenant and hidden columns all apply, so the plugin cannot show more than the list would.
+
+```go
+set, err := admin.Rows(r, "reservations", admin.RowsQuery{
+    Columns: []string{"arrival", "departure", "guest_id"},
+    Where:   []admin.Where{{Column: "arrival", Op: "<", Value: "2027-02-01"}, {Column: "departure", Op: ">=", Value: "2027-01-01"}},
+    Order:   "arrival",
+})
+// set.Data: one map per record, with its id; set.Labels["guest_id"][id]: the guest's name
+```
+
+- **Columns** are list columns the user may see; `id` is always there. Another column, or a condition or an order on one, is an error.
+- **Where** takes `=`, `!=`, `>=`, `<` and `<=`; the conditions all hold. **Limit** is at most `admin.MaxRows`, 1000, the default.
+- A resource the panel does not have is `admin.ErrNoResource`; one the user may not view is the resource's own `auth.Deny`, which `web.Fail` answers with 403.
+
+`admin.AboutResource(r, slug)` gives what a link to the resource needs: its label, whether the user may create one, and the fields its form lets them fill (a new record's form takes `?field=value` for each). It says false for a resource the user may not view.
 
 A plugin's page or endpoint that should be the super role's, as a page without `Can` is, uses `admin.Super` as its rule.
 

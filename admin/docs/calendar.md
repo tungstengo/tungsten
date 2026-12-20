@@ -1,0 +1,43 @@
+# Calendar
+
+The calendar plugin shows the records of any resource with a date, such as reservations, appointments or deliveries, by month, by week or as a list. Each record links to its own page.
+
+## Install
+
+```shell
+go get github.com/tungstengo/tungsten/plugins/calendar
+```
+
+```go
+c.Plugins = []admin.Plugin{
+    calendar.New().
+        Show("reservations", "arrival").Until("departure").Title("guest_id").
+        Tone("status", map[string]string{"confirmed": "accent", "cancelled": "danger"}),
+}
+```
+
+A **Calendar** page joins the menu. It needs the panel at `v0.1.0-alpha.32` or later.
+
+## What it shows
+
+- **Show(resource, column)** adds a resource's records on the day of a date or date-time column. The column must be one of the resource's list columns: the calendar reads only what the list shows. Call it again for another resource; each keeps its own options.
+- **Until(column)** gives an end column: a record then covers every day from its start to its end, as a stay does. Without it a record takes one day.
+- **Title(column)** is the text written on the calendar. A BelongsTo column writes what its list shows, the guest's name rather than an id. Without it, the resource's label and the record's id are written.
+- **Tone(column, map)** colours each record by a column's value, in the panel's tones: `accent`, `positive`, `warning`, `danger` or `neutral`. A value the map does not name is neutral. Tones follow the user's theme and dark mode.
+- **Label(text)** names the page, "Calendar" by default.
+
+The month shows up to three records a day and how many more; a click on "more" opens that week. The week shows every record of its days. The list, the start on a phone, writes each record once with the days it covers. The view a user picks is remembered in their browser.
+
+## Who sees what
+
+The calendar reads records with [`admin.Rows`](plugins.md#reading-a-resource-s-records), the same way the resource's list does, so nothing on it is new to the user:
+
+- a resource the user may not view is left out, and the page is theirs only when they may view at least one;
+- the resource's `Can`, `Query`, [roles](roles.md), [tenancy](tenancy.md) and hidden columns all apply: a house manager sees only their own house's stays;
+- a day offers a new record (the **+** in its corner) only to a user who may create one, and only when the resource's form has the start column, which it then fills with that day.
+
+At most 1000 records of each resource are read for the days on screen; past that the calendar says so.
+
+## Setup mistakes
+
+A `Tone` outside the five, an option before any `Show`, or a name that is not a resource or column name stops the app at startup and says which. A column that is not on the resource's list is refused the first time the calendar asks for it.

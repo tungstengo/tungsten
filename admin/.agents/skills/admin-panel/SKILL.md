@@ -1,6 +1,6 @@
 ---
 name: admin-panel
-description: Adds and changes admin panel screens (resources) in a Laravel for Go app that uses github.com/tungstengo/tungsten/admin. Use when asked to add a model to the admin panel, change its list columns, form fields, filters or actions, restrict who sees what, add dashboard widgets or pages, install an official plugin (queue monitor, system health, log viewer, backups, impersonation), or test admin screens.
+description: Adds and changes admin panel screens (resources) in a Laravel for Go app that uses github.com/tungstengo/tungsten/admin. Use when asked to add a model to the admin panel, change its list columns, form fields, filters or actions, restrict who sees what, add dashboard widgets or pages, install an official plugin (queue monitor, system health, log viewer, backups, impersonation, calendar), or test admin screens.
 ---
 
 # Admin panel for Laravel for Go
@@ -173,7 +173,7 @@ Rules that matter:
 - **Official plugins:** check these before writing your own. Each is `go get` + one line in `c.Plugins`, then `go run . migrate` (backup and impersonate keep no tables):
 
   ```go
-  // go get github.com/tungstengo/tungsten/plugins/queue (and health, logs, backup, impersonate)
+  // go get github.com/tungstengo/tungsten/plugins/queue (and health, logs, backup, impersonate, calendar)
   c.Plugins = []admin.Plugin{
       queuepanel.New(),                          // jobs, failed jobs with Retry, scheduler runs
       health.New(),                              // checks: database, cache, disk, queue, scheduler, production settings
@@ -184,8 +184,8 @@ Rules that matter:
   func (Users) Actions() []action.Action { return []action.Action{Impersonate.Action()} } // "Sign in as"
   ```
 
-  `health.New().Skip("queue", "scheduler")` for an app with no worker or scheduler; `impersonate.New[models.User]().Allow(func(r *web.Request, target *models.User) error {...})` decides who may sign in as whom. Each plugin's README (github.com/tungstengo/tungsten/tree/main/plugins/<name>) has its options.
-- **Writing a plugin:** a Go package with `Name() string` and `Register(r *admin.Registry) error`; the app adds it with `c.Plugins = []admin.Plugin{blog.New()}`. Through the Registry it adds `Resources`, `Pages`, `Widgets`, `Settings` (named `<plugin>_...`), `Migrations`, `Routes` (mounted at `{path}/plugins/{name}/`, behind the panel's sign-in), `Assets`/`Script`, `Themes`, a `Banner` above every page, `Path()` for the panel's path, and `App()` for the app's listeners, scheduled tasks and commands. A page or endpoint only the Super role should use takes `admin.Super` as its rule. Two parts claiming one name stop the app, naming both owners.
+  `health.New().Skip("queue", "scheduler")` for an app with no worker or scheduler; `impersonate.New[models.User]().Allow(func(r *web.Request, target *models.User) error {...})` decides who may sign in as whom. `calendar.New().Show("reservations", "arrival").Until("departure").Title("guest_id").Tone("status", map[string]string{"cancelled": "danger"})` shows dated records by month, week or list. Each plugin's README (github.com/tungstengo/tungsten/tree/main/plugins/<name>) has its options.
+- **Writing a plugin:** a Go package with `Name() string` and `Register(r *admin.Registry) error`; the app adds it with `c.Plugins = []admin.Plugin{blog.New()}`. Through the Registry it adds `Resources`, `Pages`, `Widgets`, `Settings` (named `<plugin>_...`), `Migrations`, `Routes` (mounted at `{path}/plugins/{name}/`, behind the panel's sign-in), `Assets`/`Script`, `Themes`, a `Banner` above every page, `Path()` for the panel's path, and `App()` for the app's listeners, scheduled tasks and commands. A page or endpoint only the Super role should use takes `admin.Super` as its rule. A plugin that shows a resource's records another way reads them with `admin.Rows(r, slug, admin.RowsQuery{Columns, Where, Order})`, which applies the resource's roles, `Can`, `Query`, tenant and hidden columns, and `admin.AboutResource(r, slug)` for its label, whether the user may create one and its form's fields; its script gets `window.Admin.request`, `navigate`, `notify` and `path` (version 2). Two parts claiming one name stop the app, naming both owners.
 - **Reacting to writes:** every write made in the panel dispatches `admin.RecordChanged{Resource, RecordID, Action, UserID}` after its transaction commits; listen with `laravel.Listen(func(ctx context.Context, e admin.RecordChanged) error {...})` to reindex search, clear a cache or notify someone.
 
 ## When something goes wrong

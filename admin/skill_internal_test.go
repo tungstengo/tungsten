@@ -46,6 +46,7 @@ var otherMethods = map[string]bool{
 	"AssertOK": true, "AssertJSONPath": true, "AssertUnprocessable": true, // tests client
 	"GetJSON": true, "PostJSON": true,
 	"Skip": true, "Allow": true, "Action": true, // health, impersonate
+	"Show": true, "Until": true, "Title": true, "Tone": true, // calendar
 	"New": true,
 }
 

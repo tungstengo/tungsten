@@ -18,10 +18,9 @@ document.documentElement.lang = locale;
 // The app's scripts (Config.Scripts) load after this one and register
 // their components on window.Admin; rendering waits for them so a custom
 // field does not flash its built-in input first.
-installAdmin(locale);
-
 const root = document.getElementById('admin')!;
 const path = root.dataset.path ?? '/admin';
+installAdmin(locale, path);
 
 // A 401 means the session ended (signed out elsewhere, expired): go to the
 // login page and come back to this page afterwards. A page with unsaved work

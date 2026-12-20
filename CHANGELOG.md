@@ -6,6 +6,9 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- `admin.Rows` reads a resource's records for a plugin that shows them another way (a calendar, a map, a report), as the signed-in user may see them in its list: roles, `Can`, `Query`, tenancy and hidden columns apply, and a column the user may not see cannot be read, filtered or sorted on. `admin.AboutResource` gives a resource's label, whether the user may create one and the fields of its form.
+- `window.Admin` version 2 gives a plugin's script `path`, `request` (JSON with the CSRF token), `navigate` (a panel page without a reload) and `notify` (the panel's notice).
+- New plugin, `plugins/calendar`: the records of any resource with a date by month, by week or as a list, each a link to its record, coloured by a column's value; the hotel example's stays and the demo app's companies use it.
 - A deleted record's page leads back to its list, also in a tab opened on its own, where going back in the browser led nowhere.
 - Docs: "Your first resource" says to restart the app after adding one, the installation page how to use another port when 8000 is taken, and the README starts the demo app with `serve` as the other pages do.
 

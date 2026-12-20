@@ -9,6 +9,7 @@
 // script never takes the panel down.
 
 import * as React from 'react';
+import { request } from './api';
 import { Component, createElement, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
 
 export type Kind = 'field' | 'column' | 'widget';
@@ -67,7 +68,39 @@ declare global {
     }
 }
 
+// host is what the running panel lends a plugin's script: moving to a page
+// without reloading it, and the panel's own notice. Until the app is up, a
+// page loads the usual way and a notice is dropped.
+interface Host {
+    navigate: (to: string) => void;
+    notify: (message: string) => void;
+}
+
+let host: Host = {
+    navigate: (to) => window.location.assign(to),
+    notify: () => {},
+};
+
+export function setHost(h: Host) {
+    host = h;
+}
+
 // installAdmin puts the API on window before the app's scripts run.
-export function installAdmin(locale: string) {
-    window.Admin = Object.freeze({ version: 1, React, h: createElement, locale, register });
+//
+//	Admin.request('GET', `${Admin.path}/plugins/calendar/events?from=…`)
+//
+// request sends the session's CSRF token on a write and rejects with an
+// error whose message is the panel's (an expired session says so).
+export function installAdmin(locale: string, path: string) {
+    window.Admin = Object.freeze({
+        version: 2,
+        React,
+        h: createElement,
+        locale,
+        path,
+        register,
+        request: (method: string, url: string, body?: unknown) => request<unknown>(method, url, body),
+        navigate: (to: string) => host.navigate(to),
+        notify: (message: string) => host.notify(String(message)),
+    });
 }

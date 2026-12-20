@@ -43,7 +43,16 @@ widget.Custom("Map", "city-map", cityCounts)
 | `column` | `column` (its spec), `value`, `full` (true on the record page) |
 | `widget` | `data` (what your Go function returned), `widget` |
 
-`window.Admin` also gives `React`, `h` (`React.createElement`) and `locale`.
+`window.Admin` also gives `React`, `h` (`React.createElement`) and `locale`, and, from `version` 2:
+
+| | |
+| --- | --- |
+| `path` | The panel's path, such as `/admin` |
+| `request(method, url, body?)` | A JSON request to the app, with the session's CSRF token on a write; it resolves to the answer and rejects with the panel's message (an expired session says so) |
+| `navigate(url)` | Moves to a page of the panel without reloading it, as its own links do |
+| `notify(message)` | Shows the panel's notice at the bottom of the screen |
+
+A plugin's script checks `window.Admin.version >= 2` before using them, so that it can say what it needs on an older panel.
 
 ## Safe fallbacks
 
