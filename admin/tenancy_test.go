@@ -83,7 +83,8 @@ func TestTenancy(t *testing.T) {
 	}
 	client.GetJSON("/admin/api/r/companies/2").AssertOK()
 
-	// Search and export stay inside the tenant too.
+	// Search stays inside the tenant too; tenancy_paths_test.go follows the
+	// other paths (export, bulk actions, pickers, import).
 	if n := totalOf(t, client.GetJSON("/admin/api/r/companies?search=Company").Body); n != 2 {
 		t.Fatalf("search across tenants: %v", n)
 	}
