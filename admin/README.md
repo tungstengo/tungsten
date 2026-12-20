@@ -20,12 +20,12 @@ go run github.com/tungstengo/tungsten/admin/cmd/install
 Add `--sqlite` to the second line on a computer with no PostgreSQL: a new app expects one, and the installer moves it to a SQLite file. The installer writes a resource for each model in `models/` (`panel/companies.go`, …), `panel/panel.go` with the resource list and who may use the panel, and `admin.New(panel.Configure)` in `bootstrap/app.go`. It also adds `ADMIN_EMAILS=` to `.env` and copies the panel's agent skill. It leaves what is already there alone, so it is safe to run again; `--dry-run` shows what it would do. Then:
 
 ```sh
-# .env: ADMIN_EMAILS=you@example.com
 go run . migrate
-go run . serve      # open /admin and sign in
+go run . admin:make-user   # your account; adds your email to ADMIN_EMAILS
+go run . serve             # open /admin and sign in
 ```
 
-Only signed-in users listed in `ADMIN_EMAILS` get in until you write your own rule in `panel/panel.go`. A new app has no users yet: `go run . db:seed` makes `test@example.com` with the password `password`.
+`admin:make-user` asks for a name, an email and a password, or takes them as `--name`, `--email` and `--password` (as an AI agent would). The installer's `--migrate` runs `migrate` for you. Only signed-in users listed in `ADMIN_EMAILS` get in until you write your own rule in `panel/panel.go`.
 
 ### By hand
 

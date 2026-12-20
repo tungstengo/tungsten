@@ -257,3 +257,45 @@ func slicesContain(list []string, part string) bool {
 	}
 	return false
 }
+
+// An app with commands/ gets admin:make-user, listed with its commands,
+// once: running the installer again leaves both alone.
+func TestInstallWritesMakeUser(t *testing.T) {
+	dir := freshApp(t)
+	if err := os.MkdirAll(filepath.Join(dir, "commands"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	list := "package commands\n\nimport laravel \"go.laravel.com\"\n\nvar All = []laravel.Command{\n\t&Inspire{},\n}\n"
+	if err := os.WriteFile(filepath.Join(dir, "commands", "commands.go"), []byte(list), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rep, err := Run(Options{Dir: dir, Admin: adminPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !rep.MakeUser {
+		t.Error("the report does not say admin:make-user is there")
+	}
+	cmd := read(t, dir, "commands/admin_user.go")
+	for _, want := range []string{`return "admin:make-user"`, `"--email"`, "addAdminEmail", "hash.Make", "/models\""} {
+		if want == `"--email"` {
+			want = `"email", ""`
+		}
+		if !strings.Contains(cmd, want) {
+			t.Errorf("commands/admin_user.go lacks %s:\n%s", want, cmd)
+		}
+	}
+	if got := read(t, dir, "commands/commands.go"); !strings.Contains(got, "&MakeAdminUser{},") || !strings.Contains(got, "&Inspire{},") {
+		t.Errorf("commands/commands.go:\n%s", got)
+	}
+	again, err := Run(Options{Dir: dir, Admin: adminPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slicesContain(again.Changes, "commands/") {
+		t.Errorf("a second run changed the commands again: %q", again.Changes)
+	}
+	if strings.Count(read(t, dir, "commands/commands.go"), "&MakeAdminUser{}") != 1 {
+		t.Error("the command is listed twice")
+	}
+}

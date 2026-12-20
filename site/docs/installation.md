@@ -28,20 +28,17 @@ It never overwrites a file that exists and leaves a registered panel alone, so r
 
 ## Finish
 
-Put the email of your own user in `.env`:
-
-```sh
-ADMIN_EMAILS=you@example.com
-```
-
-Create the panel's tables and start the app:
+Create the panel's tables, then your account, and start the app:
 
 ```sh
 go run . migrate
+go run . admin:make-user
 go run . serve
 ```
 
-Open `/admin` and sign in with that user's password. A new app has no users yet: its seeder makes `test@example.com` with the password `password` (`go run . db:seed`), so put that email in `ADMIN_EMAILS` to look around, then add your own account in the panel's Users and take the test one out. Until you write a rule of your own, only signed-in users listed in `ADMIN_EMAILS` get in; with the list empty, the panel stays locked. On your own machine (`APP_DEBUG=true`), a sign-in refused while the list is empty says so. See [Sign-in and access](../access/).
+`admin:make-user`, which the installer writes to `commands/` when your `models.User` has an email and a password, asks for a name, an email and a password, creates the user and adds the email to `ADMIN_EMAILS` in `.env`. An AI agent, or a script, passes them as options instead: `--name Ada --email ada@example.com --password secret123`. For an account that exists already it only adds the email. Adding `--migrate` to the installer runs `migrate` for you; it changes the database, so leave it off for an app already in use. At the end the installer prints the panel's address, from `APP_URL`.
+
+Open `/admin` and sign in. Until you write a rule of your own, only signed-in users listed in `ADMIN_EMAILS` get in; with the list empty, the panel stays locked. On your own machine (`APP_DEBUG=true`), a sign-in refused while the list is empty says so. See [Sign-in and access](../access/).
 
 Then read the generated files in `panel/`. The generator guesses: a `logo` string becomes an image upload, a `category_id` becomes a picker of categories, an `email` gets the email rule. Change what it got wrong; each guess is one line.
 

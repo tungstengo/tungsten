@@ -7,6 +7,7 @@ package install
 import (
 	"bufio"
 	"bytes"
+	_ "embed"
 	"errors"
 	"fmt"
 	"go/ast"
@@ -48,6 +49,8 @@ type Options struct {
 type Report struct {
 	Changes  []string
 	Warnings []string
+	// MakeUser says the app has the admin:make-user command.
+	MakeUser bool
 }
 
 // Run installs the panel into the app at o.Dir.
@@ -169,6 +172,14 @@ func Run(o Options) (Report, error) {
 			}
 		}
 	}
+
+	// 6. admin:make-user, to create the first account the panel lets in.
+	if u := userOf(models); u.has("email") && u.has("password") {
+		if err := makeUserCommand(o, module, u, &rep, write, exists); err != nil {
+			return rep, err
+		}
+		rep.MakeUser = exists(filepath.Join("commands", "admin_user.go")) || o.DryRun
+	}
 	return rep, nil
 }
 
@@ -267,6 +278,53 @@ func answers(raw string) bool {
 	_ = conn.Close()
 	return true
 }
+
+// makeUserCommand writes commands/admin_user.go and lists it in
+// commands/commands.go, as make:command would.
+func makeUserCommand(o Options, module string, u *user, rep *Report, write func(string, []byte) error, exists func(string) bool) error {
+	rel := filepath.Join("commands", "admin_user.go")
+	text, err := os.ReadFile(filepath.Join(o.Dir, "commands", "commands.go"))
+	if err != nil {
+		return nil // an app without commands/: nothing to list it in
+	}
+	if !exists(rel) {
+		var b bytes.Buffer
+		if err := makeUserTemplate.Execute(&b, map[string]any{"Module": module, "Name": u.has("name")}); err != nil {
+			return err
+		}
+		src, err := format.Source(b.Bytes())
+		if err != nil {
+			return fmt.Errorf("install: admin_user.go: %w\n%s", err, b.Bytes())
+		}
+		if err := write(rel, src); err != nil {
+			return err
+		}
+	}
+	if bytes.Contains(text, []byte("&MakeAdminUser{}")) {
+		return nil
+	}
+	const open = "var All = []laravel.Command{"
+	i := bytes.Index(text, []byte(open))
+	if i < 0 {
+		rep.Warnings = append(rep.Warnings, "commands/commands.go has no list of commands: add &MakeAdminUser{} to it yourself")
+		return nil
+	}
+	at := i + len(open)
+	listed := append([]byte{}, text[:at]...)
+	listed = append(listed, "\n\t&MakeAdminUser{},"...)
+	listed = append(listed, text[at:]...)
+	if src, err := format.Source(listed); err == nil {
+		listed = src
+	}
+	return write(filepath.Join("commands", "commands.go"), listed)
+}
+
+// makeUserTemplate is commands/admin_user.go. It takes its answers from
+// options too, since an AI agent cannot answer a prompt.
+var makeUserTemplate = template.Must(template.New("user").Parse(makeUserSource))
+
+//go:embed makeuser.go.tmpl
+var makeUserSource string
 
 // skillLine is the panel skill's entry in an app's AGENTS.md.
 const skillLine = "- `admin-panel` — The admin panel at /admin: resources (tables, forms, filters, actions), who sees what, widgets, pages, plugins and their tests."
