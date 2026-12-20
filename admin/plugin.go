@@ -143,6 +143,32 @@ func (r *Registry) Assets(files fs.FS) {
 	r.panel.pluginAssets[r.plugin] = files
 }
 
+// Check runs check once every plugin has registered and the panel knows
+// all its resources, before the app starts: a plugin that names resources
+// or columns refuses there a mistake its Register could not see yet. The
+// error stops the app, with the plugin's name.
+func (r *Registry) Check(check func() error) {
+	r.panel.pluginChecks = append(r.panel.pluginChecks, pluginCheck{plugin: r.plugin, run: check})
+}
+
+// ListColumns names a resource's list columns, whoever may see them, for a
+// Check: a plugin that reads a resource's records with Rows can refuse at
+// startup a column the list does not have. False for a resource the panel
+// does not have, and before Check runs.
+func (r *Registry) ListColumns(slug string) ([]string, bool) {
+	res, ok := r.panel.bySlug[slug]
+	if !ok {
+		return nil, false
+	}
+	return columnNames(specs(res.Table())), true
+}
+
+// pluginCheck is a plugin's Check, run with its name.
+type pluginCheck struct {
+	plugin string
+	run    func() error
+}
+
 // Script loads one of the plugin's Assets on every panel page.
 func (r *Registry) Script(file string) {
 	r.panel.pluginScripts = append(r.panel.pluginScripts, pluginScript{plugin: r.plugin, file: file})

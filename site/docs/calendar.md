@@ -42,4 +42,4 @@ At most 1000 records of each resource are read for the days on screen; past that
 
 ## Setup mistakes
 
-A `Tone` outside the five, an option before any `Show`, or a name that is not a resource or column name stops the app at startup and says which. A column that is not on the resource's list is refused the first time the calendar asks for it.
+These stop the app at startup and say which option to fix: a `Tone` outside the five, an option before any `Show`, a name that is not a resource or column name, a resource the panel does not have, and a column that is not on the resource's list (the calendar reads only list columns). Calendar `v0.1.0-alpha.2` and later; before it, a column off the list was refused only when the calendar first asked for it.

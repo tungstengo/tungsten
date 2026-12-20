@@ -2,6 +2,9 @@ package admin_test
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -79,4 +82,51 @@ func TestPluginEndpointsAreBehindTheGuard(t *testing.T) {
 		t.Fatal(err)
 	}
 	client.GetJSON("/admin/plugins/blog/ping").AssertUnauthorized()
+}
+
+// checkPlugin names the list columns of a resource in its Check, which
+// runs once the panel knows every resource.
+type checkPlugin struct {
+	slug   string
+	column string
+}
+
+func (checkPlugin) Name() string { return "check" }
+func (p checkPlugin) Register(r *admin.Registry) error {
+	if _, ok := r.ListColumns(p.slug); ok {
+		return errors.New("ListColumns answered before Check")
+	}
+	r.Check(func() error {
+		cols, ok := r.ListColumns(p.slug)
+		if !ok {
+			return fmt.Errorf("no resource %q", p.slug)
+		}
+		if !slices.Contains(cols, p.column) {
+			return fmt.Errorf("no column %q in %v", p.column, cols)
+		}
+		return nil
+	})
+	return nil
+}
+
+// A plugin's Check sees every resource, and its error stops the app with
+// the plugin's name.
+func TestAPluginChecksAtStartup(t *testing.T) {
+	start := func(p checkPlugin) error {
+		_, err := laravel.New(laravel.Options{Drivers: testDrivers, Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.Resources = []admin.Resource{Companies{}, Categories{}}
+			c.Plugins = []admin.Plugin{p}
+		})}})
+		return err
+	}
+	if err := start(checkPlugin{slug: "companies", column: "name"}); err != nil {
+		t.Errorf("a column the list has: %v", err)
+	}
+	if err := start(checkPlugin{slug: "companies", column: "nope"}); err == nil || !strings.Contains(err.Error(), "plugin check: no column") {
+		t.Errorf("a column the list lacks: %v", err)
+	}
+	if err := start(checkPlugin{slug: "nothing", column: "name"}); err == nil || !strings.Contains(err.Error(), `no resource "nothing"`) {
+		t.Errorf("a resource the panel lacks: %v", err)
+	}
 }

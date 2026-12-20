@@ -181,6 +181,7 @@ type Panel struct {
 	pluginAssets     map[string]fs.FS
 	pluginAssetSets  map[string]map[string]*asset
 	pluginScripts    []pluginScript
+	pluginChecks     []pluginCheck
 	pluginThemes     []pluginTheme
 	banners          []func(*web.Request) *Banner
 	assets           map[string]*asset
@@ -255,6 +256,11 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 			return fmt.Errorf("admin: resource %q has SoftDeletes but %s has no deleted_at field; add DeletedAt *time.Time", slug, res.modelType().Name())
 		}
 		p.bySlug[slug] = res
+	}
+	for _, c := range p.pluginChecks {
+		if err := c.run(); err != nil {
+			return fmt.Errorf("admin: plugin %s: %w", c.plugin, err)
+		}
 	}
 
 	if err := p.checkThemes(); err != nil {

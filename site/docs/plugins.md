@@ -71,6 +71,8 @@ func (*Plugin) Register(r *admin.Registry) error {
 | `Themes(...)` | Themes whose stylesheets are files of its Assets |
 | `Banner(func(*web.Request) *admin.Banner)` | A line above every panel page while it returns one, with an optional button that POSTs to a path on this site; a signed-in user the panel refuses sees it too |
 | `Path()` | The panel's path, such as `/admin`, for links the plugin builds |
+| `Check(func() error)` | A check run once every plugin has registered and the panel knows all its resources; its error stops the app, with the plugin's name |
+| `ListColumns(slug)` | A resource's list columns, inside a `Check`: to refuse at startup a name the plugin was given that the list does not have |
 | `App()` | The app's own Laravel for Go registrar, for event listeners, scheduled tasks, commands and jobs; name them after the plugin |
 
 ## Reading a resource's records
