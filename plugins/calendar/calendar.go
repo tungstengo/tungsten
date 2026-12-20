@@ -140,6 +140,22 @@ func (p *Plugin) Register(r *admin.Registry) error {
 			}
 		}
 	}
+	// Once the panel knows every resource: each one shown is there, and
+	// each column named is on its list, which is all the calendar may read.
+	r.Check(func() error {
+		for _, s := range p.sources {
+			cols, ok := r.ListColumns(s.slug)
+			if !ok {
+				return fmt.Errorf("calendar: Show(%q): the panel has no resource %q", s.slug, s.slug)
+			}
+			for _, c := range []struct{ option, name string }{{"Show", s.start}, {"Until", s.end}, {"Title", s.title}, {"Tone", s.toneColumn}} {
+				if c.name != "" && !contains(cols, c.name) {
+					return fmt.Errorf("calendar: %s(%q): %s's list has no column %q; the calendar reads only list columns", c.option, c.name, s.slug, c.name)
+				}
+			}
+		}
+		return nil
+	})
 	sub, err := fs.Sub(assets, "assets")
 	if err != nil {
 		return err

@@ -168,3 +168,32 @@ func TestMistakesStopTheApp(t *testing.T) {
 		}
 	}
 }
+
+// A resource the panel lacks, or a column its list lacks, stops the app at
+// startup with the option to fix: the calendar reads only list columns.
+func TestUnknownNamesStopTheAppAtStartup(t *testing.T) {
+	start := func(plugin *calendar.Plugin) error {
+		_, err := laravel.New(laravel.Options{
+			Drivers: []db.Driver{sqlite.Driver},
+			Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+				c.CanAccess = func(*web.Request) error { return nil }
+				c.Resources = []admin.Resource{Visits{}}
+				c.Plugins = []admin.Plugin{plugin}
+			})},
+		})
+		return err
+	}
+	if err := start(calendar.New().Show("visits", "arrival").Until("departure").Title("guest").Tone("status", nil)); err != nil {
+		t.Errorf("list columns: %v", err)
+	}
+	for want, plugin := range map[string]*calendar.Plugin{
+		`Show("nothing"): the panel has no resource`:  calendar.New().Show("nothing", "arrival"),
+		`Show("starts"): visits's list has no column`: calendar.New().Show("visits", "starts"),
+		`Until("leaves")`: calendar.New().Show("visits", "arrival").Until("leaves"),
+		`Title("name")`:   calendar.New().Show("visits", "arrival").Title("name"),
+	} {
+		if err := start(plugin); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v", want, err)
+		}
+	}
+}

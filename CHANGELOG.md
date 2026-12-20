@@ -6,7 +6,9 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
-- calendar: a resource the panel does not have, or a column its list does not have, stops the app at startup with the option to fix, instead of failing when the calendar is first opened.
+## plugins/calendar/v0.1.0-alpha.2 (2026-12-20)
+
+- A resource the panel does not have, or a column its list does not have, stops the app at startup with the option to fix, instead of failing when the calendar is first opened.
 
 ## admin/v0.1.0-alpha.33 (2026-12-20)
 

@@ -3,6 +3,11 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## plugins/calendar/v0.1.0-alpha.2
+2026-12-20
+
+- A resource the panel does not have, or a column its list does not have, stops the app at startup and names the option to fix, instead of failing when the calendar is first opened. Needs the panel at `alpha.33`.
+
 ## admin/v0.1.0-alpha.33
 2026-12-20
 
