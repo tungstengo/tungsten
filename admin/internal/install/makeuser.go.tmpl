@@ -41,7 +41,7 @@ func (m *MakeAdminUser) Run(ctx context.Context, c *console.Console) error {
 	if email == "" {
 		email, err = c.Ask(ctx, "Email address", console.Required(), console.Validate(func(s string) error {
 			if !strings.Contains(s, "@") {
-				return errors.New("Enter an email address.")
+				return errors.New("enter an email address")
 			}
 			return nil
 		}))
@@ -68,7 +68,7 @@ func (m *MakeAdminUser) Run(ctx context.Context, c *console.Console) error {
 		if password == "" {
 			password, err = c.Secret(ctx, "Password", console.Required(), console.Validate(func(s string) error {
 				if len(s) < 8 {
-					return errors.New("Use at least 8 characters.")
+					return errors.New("use at least 8 characters")
 				}
 				return nil
 			}))
