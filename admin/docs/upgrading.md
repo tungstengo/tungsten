@@ -60,6 +60,8 @@ These do not stop the app, so nothing tells you about them:
 - **Fields behind hidden fields** (alpha.21 or before). When a `VisibleWhen` field looks at another `VisibleWhen` field that is itself hidden, it is hidden too, in the form and on the server. It used to go by whatever the hidden field last held.
 - **Indexes on PostgreSQL** (alpha.18 or before). Our earlier advice, an index that starts with `deleted_at`, suits SQLite and MySQL. PostgreSQL needs one that starts with the column the list sorts by; without it, a large table is sorted whole for every page. Add it in a migration of your own ([Performance](performance.md#postgresql)).
 - **Limits** (alpha.16 or before). Exports, imports, dashboards and searches are limited per user and address. Behind a load balancer, tell the app to [trust the proxy](production.md#behind-a-load-balancer), or every visitor has the balancer's address and they use up each other's share.
+- **Links to `/new`** (alpha.28 or before). The form for a new record is at `/admin/r/{resource}/create`, as in Laravel; a link or bookmark of your own to a `/new` address no longer opens it.
+- **Calls to the panel's JSON API** (alpha.28 or before). It takes exactly one JSON object as a request body; an empty body or `null` is refused with 400. The panel's own screens always send one; a script of yours that posts nothing should send `{}`.
 - **Listeners for sign-ins** (alpha.19 or before). Laravel for Go v0.4.0 announces each sign-in as `auth.LoggedIn`, and starting or ending an impersonation counts as one. If your app sends mail on it, skip those with [`impersonate.Switching(ctx)`](impersonation.md#sign-in-listeners).
 
 ### Plugins to update for security

@@ -3,6 +3,17 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.29
+2026-12-20 security action
+
+Sign-in limits that hold under parallel requests, an installer for a computer without PostgreSQL, and the new-record form at `/create`. Links of your own to `/new`, and scripts that post an empty body to the panel's API, need a change: see [Upgrading](/docs/upgrading/).
+
+- Wrong passwords from one address, and two-factor codes per day, are counted before they are checked, also when sent together. Changing a password ends any reset link first; an impersonation counts as having shown a code only when its starter did.
+- `go run …/admin/cmd/install --sqlite` moves a new app to a SQLite file, and the installer says when PostgreSQL does not answer. The docs install in two steps, which careful AI agents accept.
+- The new-record form is at `/create`, as in Laravel. Focus rings, dialogs and menus work for keyboard and screen readers.
+- Export writes a time at midnight UTC as a time; phone photos get upright thumbnails. `column.Money(...).Whole()`, `admin.CreateDashboard`.
+- The demos: real work for the full demo's plugins, car drawings by body style, clearer wording.
+
 ## admin/v0.1.0-alpha.28
 2026-12-20
 
