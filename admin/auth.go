@@ -37,9 +37,9 @@ type UserInfo struct {
 // A try is counted before its password is checked, or many sent together
 // would all be checked before the first was counted. The right password
 // clears the counts of its email. An address's count of wrong ones cannot be
-// cleared, as that would free every other guess from it, so it is added up
-// afterwards, and a ceiling on every try from the address, right ones
-// included, holds a burst.
+// cleared, as that would free every other guess from it, so the right
+// password gives back only its own try; a ceiling on every try from the
+// address, right ones included, holds a burst as well.
 var (
 	loginLimit        = lg.PerMinute(5)
 	loginAddressLimit = lg.PerMinute(20)
@@ -216,7 +216,10 @@ func (p *Panel) login(r *web.Request) *web.Response {
 	}
 
 	buckets := p.loginBuckets(r, email)
-	wait, err := lg.Wait(r, loginAddressKey(r), loginAddressLimit)
+	// The address's count of wrong passwords is taken first, so an address
+	// told to wait takes nothing from the others, and given back unless the
+	// password turns out wrong.
+	wait, err := lg.Take(r, loginAddressKey(r), loginAddressLimit)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -224,12 +227,16 @@ func (p *Panel) login(r *web.Request) *web.Response {
 		errs.add("email", "throttled", wait)
 		return invalid(errs)
 	}
+	notWrong := func() error { return lg.GiveBack(r, loginAddressKey(r), loginAddressLimit) }
 	for _, b := range buckets {
 		wait, err := lg.Take(r, b.key, b.limit)
 		if err != nil {
-			return web.Fail(err)
+			return web.Fail(errors.Join(err, notWrong()))
 		}
 		if wait > 0 {
+			if err := notWrong(); err != nil {
+				return web.Fail(err)
+			}
 			errs.add("email", "throttled", wait)
 			return invalid(errs)
 		}
@@ -238,9 +245,6 @@ func (p *Panel) login(r *web.Request) *web.Response {
 	twoStep, err := p.signIn(r, email, password, remember)
 	if err != nil {
 		if _, failed := errors.AsType[*web.InputError](err); failed {
-			if hitErr := lg.Hit(r, loginAddressKey(r), loginAddressLimit); hitErr != nil {
-				return web.Fail(hitErr)
-			}
 			for _, b := range buckets {
 				if b.account {
 					if left, _ := lg.Left(r, b.key, b.limit); left == 0 {
@@ -251,6 +255,9 @@ func (p *Panel) login(r *web.Request) *web.Response {
 			errs.add("email", "credentials", nil)
 			return invalid(errs)
 		}
+		return web.Fail(errors.Join(err, notWrong()))
+	}
+	if err := notWrong(); err != nil {
 		return web.Fail(err)
 	}
 	for _, b := range buckets {

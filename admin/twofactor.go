@@ -283,13 +283,10 @@ func (p *Panel) loginTwoFactor(r *web.Request) *web.Response {
 	}
 
 	key, dayKey := "admin-2fa:"+pending.ID, "admin-2fa-day:"+pending.ID
-	// The minute's count is taken before the code is checked, so a burst
-	// gets no more. The day's counts wrong codes only, as a right one must
-	// not clear it; behind the minute's, a burst can pass it by five at most.
-	wait, err := lg.Wait(r, dayKey, codeDayLimit)
-	if err == nil && wait == 0 {
-		wait, err = lg.Take(r, key, codeLimit)
-	}
+	// Both counts are taken before the code is checked, so a burst gets no
+	// more. The day's counts wrong codes only, as a right one must not clear
+	// it: a try that is told to wait or turns out right gives its own back.
+	wait, err := lg.Take(r, dayKey, codeDayLimit)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -297,17 +294,29 @@ func (p *Panel) loginTwoFactor(r *web.Request) *web.Response {
 		errs.add(field, "throttled", wait)
 		return invalid(errs)
 	}
+	notWrong := func() error { return lg.GiveBack(r, dayKey, codeDayLimit) }
+	wait, err = lg.Take(r, key, codeLimit)
+	if err != nil {
+		return web.Fail(errors.Join(err, notWrong()))
+	}
+	if wait > 0 {
+		if err := notWrong(); err != nil {
+			return web.Fail(err)
+		}
+		errs.add(field, "throttled", wait)
+		return invalid(errs)
+	}
 
 	passed, err := p.spendCode(r, pending.ID, code, recovery)
 	if err != nil {
-		return web.Fail(err)
+		return web.Fail(errors.Join(err, notWrong()))
 	}
 	if !passed {
-		if err := lg.Hit(r, dayKey, codeDayLimit); err != nil {
-			return web.Fail(err)
-		}
 		errs.add(field, "two_factor", nil)
 		return invalid(errs)
+	}
+	if err := notWrong(); err != nil {
+		return web.Fail(err)
 	}
 	if err := lg.Clear(r, key); err != nil {
 		return web.Fail(err)

@@ -64,14 +64,15 @@ func TestABurstFromManyAddressesIsLimited(t *testing.T) {
 	}
 }
 
-// One address trying many accounts at once has a ceiling too.
+// Twenty wrong passwords a minute for one address, however many accounts
+// they are spread over and sent together.
 func TestABurstOverManyAccountsIsLimited(t *testing.T) {
 	client := newAuthApp(t)
 	client.Freeze()
 	if n := together(150, func(i int) *webtest.Response {
 		return guess(client.NewBrowser(), fmt.Sprintf("user%d@example.com", i), i)
-	}); n > 60 {
-		t.Errorf("%d of 150 passwords were checked, want 60 at most", n)
+	}); n != 20 {
+		t.Errorf("%d of 150 passwords were checked, want 20", n)
 	}
 }
 
