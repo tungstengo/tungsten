@@ -166,9 +166,15 @@ type data struct {
 	InstallCode   string
 	BootCode      string
 	DemoCode      string
+	NewAppCode    string
 	CSPHeaders    string
 	ParityRun     string
 	ParityInstall string
+	// Latest is the current release of the panel and LaravelGo the
+	// Laravel for Go it runs on, from the docs' table of versions, so the
+	// homepage never shows an old one.
+	Latest    string
+	LaravelGo string
 }
 
 func pageData() data {
@@ -179,10 +185,28 @@ func pageData() data {
 	return data{
 		CSP: csp, Description: homeDescription, Site: SiteURL, Repo: RepoURL, ParityRepo: ParityRepoURL, YouTube: YouTubeURL, X: XURL, Module: modulePath(), Year: time.Now().Year(),
 		Bench: bench, BenchMax: max, Threats: threats, Tour: tour, Plugins: plugins,
-		HeroCode: heroCode, InstallCode: installCode(), BootCode: bootCode, DemoCode: demoCode,
+		HeroCode: heroCode, InstallCode: installCode(), BootCode: bootCode, DemoCode: demoCode, NewAppCode: newAppCode,
 		CSPHeaders: cspHeaders, ParityRun: parityRun, ParityInstall: parityInstall(),
+		Latest: latest.panel, LaravelGo: latest.laravelGo,
 	}
 }
+
+// latest is the row of docs/versions.md marked Current, read at startup.
+var latest = func() (v struct{ panel, laravelGo string }) {
+	raw, err := fs.ReadFile(files, "docs/versions.md")
+	if err != nil {
+		return v
+	}
+	for line := range strings.SplitSeq(string(raw), "\n") {
+		cells := strings.Split(line, "|")
+		if len(cells) > 3 && strings.Contains(line, "| Current |") && strings.Contains(cells[1], "admin/") {
+			v.panel = strings.TrimPrefix(strings.Trim(strings.TrimSpace(cells[1]), "`"), "admin/")
+			v.laravelGo = strings.TrimSpace(cells[2])
+			return v
+		}
+	}
+	return v
+}()
 
 func maxf(a, b float64) float64 {
 	if a > b {

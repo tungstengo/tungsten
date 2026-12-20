@@ -52,6 +52,12 @@
 .doc-figure { margin: 0 0 var(--space-m); }
 .doc-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--color-line); border-radius: var(--radius-m); background: var(--color-paper-2); }
 .doc-code[data-lang]::before { content: attr(data-lang); position: absolute; top: 6px; right: 10px; font-family: var(--font-body); font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-code-dim); }
+/* With the script, the bar above names the language and holds Copy. */
+.doc-code-box { margin-bottom: var(--space-m); }
+.doc-code-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); padding: 6px 8px 6px var(--space-m); background: var(--color-code); border: 1px solid var(--color-code-line); border-bottom: 0; border-radius: var(--radius-m) var(--radius-m) 0 0; font-size: 0.6875rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-code-dim); }
+.doc-code-bar .copy { position: static; text-transform: none; letter-spacing: 0; }
+.doc-code-box .doc-code { margin: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.doc-code-box .doc-code[data-lang]::before { content: none; }
 
 /* Tables of options: compact, the first column in code. */
 .table-wrap { overflow-x: auto; border: 1px solid var(--color-line); border-radius: var(--radius-m); background: var(--color-surface); }

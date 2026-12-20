@@ -148,8 +148,11 @@ func (Companies) Table() []column.Column {
 }`
 
 func installCode() string {
-	return "go get " + modulePath() + "/admin@latest\ngo run " + modulePath() + "/admin/cmd/install   # add --sqlite with no PostgreSQL"
+	return "go get " + modulePath() + "/admin@latest\ngo run " + modulePath() + "/admin/cmd/install"
 }
+
+var newAppCode = `laravel new myapp --go
+cd myapp`
 
 var bootCode = `go run . migrate                  # the tables
 go run . admin:make-user          # your account, allowed in ADMIN_EMAILS

@@ -70,6 +70,50 @@
     });
   }
 
+  // The header's menu on a narrow screen closes when a link in it is
+  // followed, on Escape, and on a click elsewhere.
+  var navMenu = document.querySelector('.nav-menu');
+  if (navMenu) {
+    navMenu.addEventListener('click', function (e) { if (e.target.closest('a')) navMenu.open = false; });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && navMenu.open) { navMenu.open = false; navMenu.querySelector('summary').focus(); }
+    });
+    document.addEventListener('click', function (e) { if (navMenu.open && !navMenu.contains(e.target)) navMenu.open = false; });
+  }
+
+  // Docs: a bar above each code block names its language and copies it
+  // whole, whatever is scrolled into view; a shell block without its
+  // comments. Output blocks ("out", no language) have none.
+  if (navigator.clipboard) {
+    document.querySelectorAll('pre.doc-code[data-lang]').forEach(function (pre) {
+      var lang = pre.getAttribute('data-lang');
+      var wrap = document.createElement('div');
+      wrap.className = 'doc-code-box';
+      var bar = document.createElement('div');
+      bar.className = 'doc-code-bar';
+      var name = document.createElement('span');
+      name.textContent = lang;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'copy';
+      b.textContent = 'Copy';
+      b.setAttribute('aria-label', 'Copy this ' + lang + ' code');
+      b.addEventListener('click', function () {
+        var text = pre.querySelector('code').textContent;
+        if (lang === 'sh') text = text.split('\n').map(function (l) { return l.replace(/\s+#.*$/, ''); }).join('\n');
+        navigator.clipboard.writeText(text).then(function () {
+          b.textContent = 'Copied';
+          setTimeout(function () { b.textContent = 'Copy'; }, 1600);
+        });
+      });
+      bar.appendChild(name);
+      bar.appendChild(b);
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(bar);
+      wrap.appendChild(pre);
+    });
+  }
+
   // Docs: the contents start closed on a narrow screen, above the page.
   var menu = document.querySelector('.docs-menu');
   if (menu && window.matchMedia('(max-width: 52rem)').matches) menu.open = false;
@@ -134,7 +178,9 @@
       picked = -1;
       if (q.length < 2) { status.textContent = ''; return; }
       if (!index) { status.textContent = 'Loading…'; load().then(function () { if (index) render(); }); return; }
-      var words = q.split(/\s+/);
+      // Words people search for that the docs say another way.
+      var also = { '2fa': 'two-factor', 'mfa': 'two-factor', 'totp': 'two-factor', 'otp': 'two-factor', 'pg': 'postgresql', 'permissions': 'roles', 'permission': 'roles', 'acl': 'roles', 'rbac': 'roles', 'crud': 'resource', 'login': 'sign', 'i18n': 'locale', 'translation': 'locale', 'multi-tenant': 'tenancy', 'multitenancy': 'tenancy' };
+      var words = q.split(/\s+/).map(function (w) { return also[w] || w; });
       var shown = [];
       index.forEach(function (x) {
         var all = x.title + ' ' + x.text;
@@ -148,7 +194,7 @@
       });
       shown.sort(function (a, b) { return b.score - a.score; });
       shown = shown.slice(0, 8);
-      status.textContent = shown.length ? '' : 'No results for “' + input.value.trim() + '”.';
+      status.textContent = shown.length ? '' : 'No results for “' + input.value.trim() + '”. Try one word, or look through the contents.';
       shown.forEach(function (r) {
         var li = document.createElement('li');
         var a = document.createElement('a');
