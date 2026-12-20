@@ -6,6 +6,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.30 (2026-12-20)
+
 - The installer writes `admin:make-user` into an app whose `models.User` has an email and a password: `go run . admin:make-user` creates a user and adds the email to `ADMIN_EMAILS`, asking for what its `--name`, `--email` and `--password` options leave out (an AI agent passes them). For an account that exists already it only adds the email.
 - The installer takes `--migrate` to run `migrate` when it is done, says before downloading that the first time can take a minute, and ends with the panel's address from `APP_URL` and the steps left.
 ## admin/v0.1.0-alpha.29 (2026-12-20)

@@ -3,6 +3,15 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.30
+2026-12-20
+
+Your first account in one command. Nothing to do when you upgrade.
+
+- The installer writes `admin:make-user` into your app: `go run . admin:make-user` creates a user and adds the email to `ADMIN_EMAILS`, asking only for what its `--name`, `--email` and `--password` leave out, so an AI agent can run it too.
+- `--migrate` runs `migrate` when the installer is done, and the installer ends with the panel's address and the steps left. See [Installation](/docs/installation/).
+- [Help and services](/docs/help/): where to ask, how to report a problem, and how to work with us on your panel.
+
 ## admin/v0.1.0-alpha.29
 2026-12-20 security action
 
