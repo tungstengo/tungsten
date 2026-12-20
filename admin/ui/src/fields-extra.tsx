@@ -94,7 +94,7 @@ export function RadioCards({ field, id, value, onChange, describedBy }: Props) {
                 return (
                     <label
                         key={v}
-                        className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/30 ${
+                        className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/70 ${
                             on ? 'border-accent bg-accent/10 font-medium text-ink' : 'border-line-strong text-ink-muted hover:bg-surface-sunken hover:text-ink'
                         }`}
                     >
@@ -111,7 +111,7 @@ export function RadioCards({ field, id, value, onChange, describedBy }: Props) {
                     type="button"
                     onClick={() => onChange(null)}
                     aria-label={t.clearChoice(field.label)}
-                    className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-sm text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
+                    className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-sm text-ink-muted hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                 >
                     <X className="size-3.5" aria-hidden />
                     {t.clear}
@@ -226,7 +226,7 @@ export function TagsInput({ field, id, value, onChange, onBlur, invalid, describ
         <div
             onClick={() => input.current?.focus()}
             className={`adm-input flex min-h-9 w-full cursor-text flex-wrap items-center gap-1.5 rounded-md border bg-surface px-1.5 py-1 focus-within:ring-2 ${
-                invalid ? 'border-danger focus-within:ring-danger/20' : 'border-line-strong focus-within:border-accent focus-within:ring-accent/20'
+                invalid ? 'border-danger focus-within:ring-danger/60' : 'border-line-strong focus-within:border-accent focus-within:ring-accent/70'
             }`}
         >
             {tags.map((tag) => (
@@ -323,7 +323,7 @@ export function MarkdownInput({ field, id, value, onChange, onBlur, invalid, des
     );
 
     return (
-        <div className={`overflow-hidden rounded-md border bg-surface ${invalid ? 'border-danger' : 'border-line-strong focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20'}`}>
+        <div className={`overflow-hidden rounded-md border bg-surface ${invalid ? 'border-danger' : 'border-line-strong focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/70'}`}>
             <div className="flex items-center justify-between border-b border-line px-1.5 py-1">
                 <div role="tablist" className="flex gap-0.5">
                     {(['write', 'preview'] as const).map((k) => (
@@ -411,7 +411,7 @@ export function slugify(s: string): string {
 export function SlugInput({ field, id, value, onChange, onBlur, invalid, describedBy }: Props) {
     const text = value === null || value === undefined ? '' : String(value);
     return (
-        <div className={`flex items-center rounded-md border bg-surface focus-within:ring-2 ${invalid ? 'border-danger focus-within:ring-danger/20' : 'border-line-strong focus-within:border-accent focus-within:ring-accent/20'}`}>
+        <div className={`flex items-center rounded-md border bg-surface focus-within:ring-2 ${invalid ? 'border-danger focus-within:ring-danger/60' : 'border-line-strong focus-within:border-accent focus-within:ring-accent/70'}`}>
             <span className="pl-3 font-mono text-[13px] text-ink-faint select-none">/</span>
             <input
                 id={id}

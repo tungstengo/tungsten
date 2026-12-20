@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight, LoaderCircle, TriangleAlert } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Controller, useForm, useWatch, type Control, type UseFormGetFieldState, type UseFormSetValue } from 'react-hook-form';
 
 import { Centered, ErrorState } from './App';
@@ -433,18 +433,21 @@ function ConflictDialog({ by, at, busy, onReload, onOverwrite, onCancel }: {
     onCancel: () => void;
 }) {
     const ref = useRef<HTMLDialogElement>(null);
+    const id = useId();
     useEffect(() => ref.current?.showModal(), []);
     return (
         <dialog
             ref={ref}
+            aria-labelledby={`${id}-title`}
+            aria-describedby={`${id}-body`}
             onCancel={(e) => { e.preventDefault(); onCancel(); }}
             className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-lg border border-line bg-surface p-0 text-ink shadow-pop animate-pop"
         >
             <div className="flex gap-3 p-5">
                 <TriangleAlert className="mt-0.5 size-5 shrink-0 text-warning" />
                 <div>
-                    <h2 className="text-base font-semibold">{t.conflictTitle}</h2>
-                    <p className="mt-1 text-sm text-ink-muted">{t.conflictBody(by, sinceText(at))}</p>
+                    <h2 id={`${id}-title`} className="text-base font-semibold">{t.conflictTitle}</h2>
+                    <p id={`${id}-body`} className="mt-1 text-sm text-ink-muted">{t.conflictBody(by, sinceText(at))}</p>
                 </div>
             </div>
             <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">

@@ -10,6 +10,7 @@ import { ActionFormDialog } from './ActionForm';
 import { ApiError, fetchActionValues, runAction, type ActionSpec, type ResourceSchema, type Row } from './api';
 import { ConfirmDialog } from './ConfirmDialog';
 import { t } from './i18n';
+import { useMenuKeys } from './menu';
 
 const builtinLabels: Record<string, () => string> = { delete: () => t.deleteSelected, restore: () => t.restore, force_delete: () => t.forceDelete };
 const labelOf = (a: ActionSpec) => a.label || builtinLabels[a.name]?.() || a.name;
@@ -155,6 +156,9 @@ export function RowMenu({ actions, editHref, onEdit, onRun }: { actions: ActionS
     const [open, setOpen] = useState(false);
     const [pos, setPos] = useState<{ top: number; right: number; up: boolean }>();
     const root = useRef<HTMLDivElement>(null);
+    const button = useRef<HTMLButtonElement>(null);
+    const menu = useRef<HTMLDivElement>(null);
+    const menuKeys = useMenuKeys(open && !!pos, () => setOpen(false), menu, button);
     const rowActions = actions.filter((a) => a.row || a.name === 'delete');
 
     // The table scrolls, so the menu is placed against the viewport to never
@@ -202,6 +206,7 @@ export function RowMenu({ actions, editHref, onEdit, onRun }: { actions: ActionS
     return (
         <div ref={root} className="relative" onClick={(e) => e.stopPropagation()}>
             <button
+                ref={button}
                 type="button"
                 aria-label={t.rowActions}
                 aria-haspopup="menu"
@@ -213,7 +218,10 @@ export function RowMenu({ actions, editHref, onEdit, onRun }: { actions: ActionS
             </button>
             {open && pos && (
                 <div
+                    ref={menu}
                     role="menu"
+                    aria-label={t.rowActions}
+                    onKeyDown={menuKeys}
                     style={{ top: pos.top, right: pos.right, transform: pos.up ? 'translateY(-100%)' : undefined }}
                     className="fixed z-30 min-w-44 overflow-hidden rounded-lg border border-line bg-surface py-1 text-left shadow-pop animate-pop"
                 >
@@ -234,7 +242,7 @@ export function RowMenu({ actions, editHref, onEdit, onRun }: { actions: ActionS
                             </button>
                         );
                     })}
-                    {rowActions.some((a) => a.destructive) && <div className="my-1 h-px bg-line" />}
+                    {rowActions.some((a) => a.destructive) && <div role="separator" className="my-1 h-px bg-line" />}
                     {rowActions.filter((a) => a.destructive).map((a) => (
                         <button key={a.name} role="menuitem" type="button" onClick={() => { setOpen(false); onRun(a); }} className={`${item} text-danger`}>
                             <Trash2 className="size-4" />

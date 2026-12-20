@@ -1,5 +1,5 @@
 import { LoaderCircle } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 import { t } from './i18n';
 
@@ -16,9 +16,12 @@ interface Props {
 }
 
 // ConfirmDialog asks before an action runs; it uses the native <dialog> so
-// focus, Escape and the backdrop behave as the browser does.
+// focus, Escape and the backdrop behave as the browser does. A screen reader
+// reads its title and question; a destructive one opens on Cancel, so a key
+// pressed too soon does not delete.
 export function ConfirmDialog({ open, title, body, confirmLabel, busyLabel, destructive, busy, onCancel, onConfirm }: Props) {
     const ref = useRef<HTMLDialogElement>(null);
+    const id = useId();
     useEffect(() => {
         if (open) ref.current?.showModal();
         else ref.current?.close();
@@ -27,6 +30,8 @@ export function ConfirmDialog({ open, title, body, confirmLabel, busyLabel, dest
     return (
         <dialog
             ref={ref}
+            aria-labelledby={`${id}-title`}
+            aria-describedby={body ? `${id}-body` : undefined}
             onCancel={(e) => {
                 e.preventDefault();
                 if (!busy) onCancel();
@@ -34,16 +39,22 @@ export function ConfirmDialog({ open, title, body, confirmLabel, busyLabel, dest
             className="m-auto w-[min(26rem,calc(100%-2rem))] rounded-lg border border-line bg-surface p-0 text-ink shadow-pop animate-pop"
         >
             <div className="p-5">
-                <h2 className="text-base font-semibold">{title}</h2>
-                {body && <p className="mt-1 text-sm text-ink-muted">{body}</p>}
+                <h2 id={`${id}-title`} className="text-base font-semibold">
+                    {title}
+                </h2>
+                {body && (
+                    <p id={`${id}-body`} className="mt-1 text-sm text-ink-muted">
+                        {body}
+                    </p>
+                )}
             </div>
             <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
-                <button type="button" disabled={busy} onClick={onCancel} className="h-9 rounded-md px-3 text-sm font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink">
+                <button type="button" autoFocus={destructive} disabled={busy} onClick={onCancel} className="h-9 rounded-md px-3 text-sm font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink">
                     {t.cancel}
                 </button>
                 <button
                     type="button"
-                    autoFocus
+                    autoFocus={!destructive}
                     disabled={busy}
                     onClick={onConfirm}
                     className={`inline-flex h-9 items-center gap-2 rounded-md px-4 text-sm font-medium shadow-lift transition-opacity hover:opacity-90 disabled:opacity-60 ${

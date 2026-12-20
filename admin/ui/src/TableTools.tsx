@@ -103,7 +103,7 @@ export function ColumnPicker({ columns, hidden, onChange }: { columns: ColumnSpe
 // ExportLink downloads the list as it is filtered and sorted, as CSV or as
 // an Excel workbook (numbers, amounts and dates typed, the header frozen).
 export function ExportLink({ href }: { href: string }) {
-    const link = 'inline-flex h-full items-center px-2.5 hover:bg-surface-sunken hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/30 focus-visible:outline-none';
+    const link = 'inline-flex h-full items-center px-2.5 hover:bg-surface-sunken hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:outline-none';
     return (
         <span role="group" aria-label={t.export} className="inline-flex h-8 items-stretch overflow-hidden rounded-md border border-line-strong bg-surface text-[13px] text-ink-muted">
             <span className="inline-flex items-center gap-1.5 border-r border-line pr-2 pl-2.5">

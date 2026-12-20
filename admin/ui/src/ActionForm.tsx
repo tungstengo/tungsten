@@ -3,7 +3,7 @@
 // checks them and answers 422 with field errors, shown in place.
 
 import { LoaderCircle } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { ApiError, type ActionSpec, type ResourceSchema } from './api';
@@ -31,6 +31,7 @@ export function ActionFormDialog({ path, resource, action, count, given, filled,
     onSubmit: (values: Values) => Promise<void>;
 }) {
     const ref = useRef<HTMLDialogElement>(null);
+    const id = useId();
     const form = action.form ?? [];
     const defaults: Record<string, unknown> = {};
     for (const f of form) {
@@ -60,6 +61,8 @@ export function ActionFormDialog({ path, resource, action, count, given, filled,
     return (
         <dialog
             ref={ref}
+            aria-labelledby={`${id}-title`}
+            aria-describedby={count > 0 ? `${id}-for` : undefined}
             onCancel={(e) => {
                 e.preventDefault();
                 if (!busy) onCancel();
@@ -71,8 +74,8 @@ export function ActionFormDialog({ path, resource, action, count, given, filled,
         >
             <form noValidate onSubmit={submit} className="m-auto w-[min(30rem,calc(100%-2rem))] rounded-lg border border-line bg-surface shadow-pop animate-pop">
                 <header className="border-b border-line px-5 py-4">
-                    <h2 className="text-base font-semibold">{action.label}</h2>
-                    {count > 0 && <p className="mt-0.5 text-sm text-ink-muted">{t.actionFor(count)}</p>}
+                    <h2 id={`${id}-title`} className="text-base font-semibold">{action.label}</h2>
+                    {count > 0 && <p id={`${id}-for`} className="mt-0.5 text-sm text-ink-muted">{t.actionFor(count)}</p>}
                 </header>
                 <div className="flex flex-col gap-5 p-5">
                     {form.filter((f) => !isMarker(f)).map((field) => (

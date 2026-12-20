@@ -29,7 +29,7 @@ export function AuthCard({ brand, title, intro, children }: { brand: string; tit
 
 export const authInput = (bad: boolean) =>
     `h-10 w-full rounded-md border bg-surface px-3 text-sm focus:ring-2 focus:outline-none ${
-        bad ? 'border-danger focus:ring-danger/20' : 'border-line-strong focus:border-accent focus:ring-accent/20'
+        bad ? 'border-danger focus:ring-danger/60' : 'border-line-strong focus:border-accent focus:ring-accent/70'
     }`;
 
 const primary =

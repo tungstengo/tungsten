@@ -207,7 +207,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                             value={draft}
                             onChange={(e) => setDraft(e.target.value)}
                             placeholder={t.searchPlaceholder}
-                            className="h-9 w-full rounded-md border border-line-strong bg-surface pr-3 pl-9 text-sm placeholder:text-ink-faint focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
+                            className="h-9 w-full rounded-md border border-line-strong bg-surface pr-3 pl-9 text-sm placeholder:text-ink-faint focus:border-accent focus:ring-2 focus:ring-accent/70 focus:outline-none"
                         />
                     </label>
                 )}

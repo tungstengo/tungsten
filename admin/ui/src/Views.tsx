@@ -100,6 +100,7 @@ function NameDialog({ onClose, onSave }: { onClose: () => void; onSave: (name: s
     return (
         <dialog
             ref={ref}
+            aria-label={t.saveView}
             onCancel={(e) => { e.preventDefault(); onClose(); }}
             className="m-auto w-[min(22rem,calc(100%-2rem))] rounded-lg border border-line bg-surface p-0 text-ink shadow-pop animate-pop"
         >
@@ -125,7 +126,7 @@ function NameDialog({ onClose, onSave }: { onClose: () => void; onSave: (name: s
                         value={name}
                         maxLength={40}
                         onChange={(e) => setName(e.target.value)}
-                        className="h-9 rounded-md border border-line-strong bg-surface px-3 text-sm font-normal focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none"
+                        className="h-9 rounded-md border border-line-strong bg-surface px-3 text-sm font-normal focus:border-accent focus:ring-2 focus:ring-accent/70 focus:outline-none"
                     />
                 </label>
                 {error && <p role="alert" className="text-sm text-danger">{error}</p>}

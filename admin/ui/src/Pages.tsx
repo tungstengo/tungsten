@@ -203,7 +203,7 @@ function CurrentPassword({ control, passwordField, emailField, email }: { contro
                             value={String(input.value ?? '')}
                             onChange={(e) => input.onChange(e.target.value)}
                             aria-invalid={!!fieldState.error || undefined}
-                            className={`h-9 w-full rounded-md border bg-surface px-3 text-sm focus:ring-2 focus:outline-none ${fieldState.error ? 'border-danger focus:ring-danger/20' : 'border-line-strong focus:border-accent focus:ring-accent/20'}`}
+                            className={`h-9 w-full rounded-md border bg-surface px-3 text-sm focus:ring-2 focus:outline-none ${fieldState.error ? 'border-danger focus:ring-danger/60' : 'border-line-strong focus:border-accent focus:ring-accent/70'}`}
                         />
                         {fieldState.error ? <p className="text-sm text-danger">{fieldState.error.message}</p> : <p className="text-sm text-ink-muted">{t.currentPasswordHelp}</p>}
                     </div>

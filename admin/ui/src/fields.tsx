@@ -15,8 +15,8 @@ import { isTranslations, useContentLocale } from './contentLocale';
 
 const inputClass =
     'adm-input h-9 w-full rounded-md border bg-surface px-3 text-sm placeholder:text-ink-faint focus:ring-2 focus:outline-none disabled:opacity-60';
-const okBorder = 'border-line-strong focus:border-accent focus:ring-accent/20';
-const badBorder = 'border-danger focus:border-danger focus:ring-danger/20';
+const okBorder = 'border-line-strong focus:border-accent focus:ring-accent/70';
+const badBorder = 'border-danger focus:border-danger focus:ring-danger/60';
 
 interface InputProps {
     field: FieldSpec;
@@ -430,7 +430,7 @@ function BelongsToMany({ field, id, value, onChange, onBlur, invalid, describedB
                     input.current?.focus();
                 }}
                 className={`flex min-h-9 w-full cursor-text flex-wrap items-center gap-1.5 rounded-md border bg-surface px-1.5 py-1 focus-within:ring-2 ${
-                    invalid ? 'border-danger focus-within:ring-danger/20' : 'border-line-strong focus-within:border-accent focus-within:ring-accent/20'
+                    invalid ? 'border-danger focus-within:ring-danger/60' : 'border-line-strong focus-within:border-accent focus-within:ring-accent/70'
                 }`}
             >
                 {picked.map((p) => (
@@ -557,14 +557,17 @@ function FileInput({ field, id, value, onChange, invalid, describedBy, path, slu
                 type="file"
                 accept={field.image ? 'image/*' : undefined}
                 aria-describedby={describedBy}
-                className="sr-only"
+                aria-invalid={invalid || undefined}
+                // The keyboard's way in: hidden, it is still a stop in the
+                // tab order, and the box after it shows its focus ring.
+                className="peer sr-only"
                 onChange={(e) => {
                     pick(e.target.files);
                     e.target.value = '';
                 }}
             />
             {current ? (
-                <div className={`flex items-center gap-3 rounded-md border p-2 ${invalid ? 'border-danger' : 'border-line-strong'}`}>
+                <div className={`flex items-center gap-3 rounded-md border p-2 peer-focus-visible:ring-2 ${invalid ? 'border-danger peer-focus-visible:ring-danger/60' : 'border-line-strong peer-focus-visible:border-accent peer-focus-visible:ring-accent/70'}`}>
                     {field.image && preview ? (
                         <img src={preview} alt="" className="size-14 shrink-0 rounded-md border border-line object-cover" />
                     ) : (
@@ -587,7 +590,7 @@ function FileInput({ field, id, value, onChange, invalid, describedBy, path, slu
                     onDragLeave={() => setDragging(false)}
                     onDrop={(e) => { e.preventDefault(); setDragging(false); pick(e.dataTransfer.files); }}
                     onClick={() => picker.current?.click()}
-                    className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-md border border-dashed px-4 py-6 text-center transition-colors ${
+                    className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-md border border-dashed px-4 py-6 text-center transition-colors peer-focus-visible:border-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/70 ${
                         dragging ? 'border-accent bg-accent-soft' : invalid ? 'border-danger' : 'border-line-strong hover:bg-surface-sunken/50'
                     }`}
                 >

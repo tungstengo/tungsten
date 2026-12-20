@@ -98,7 +98,7 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
                     setEditing(true);
                 }}
                 aria-label={t.editValue(column.label || field.label)}
-                className={`group/edit -mx-1.5 inline-flex items-center whitespace-nowrap gap-1.5 rounded px-1.5 py-0.5 text-left hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-accent/30 focus-visible:outline-none ${
+                className={`group/edit -mx-1.5 inline-flex items-center whitespace-nowrap gap-1.5 rounded px-1.5 py-0.5 text-left hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:outline-none ${
                     column.type === 'number' || column.type === 'money' ? 'justify-end' : ''
                 }`}
             >
@@ -122,7 +122,7 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
         }
     };
     const box = `h-8 w-full min-w-28 rounded-md border bg-surface px-2 text-sm focus:ring-2 focus:outline-none ${
-        error ? 'border-danger focus:ring-danger/20' : 'border-accent focus:ring-accent/20'
+        error ? 'border-danger focus:ring-danger/60' : 'border-accent focus:ring-accent/70'
     } ${field.type === 'number' || field.type === 'money' ? 'text-right tabular-nums' : ''}`;
 
     return (

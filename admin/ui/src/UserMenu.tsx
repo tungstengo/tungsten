@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { fetchMe, logout, type UserInfo } from './api';
 import { locale, setLocale, t } from './i18n';
+import { useMenuKeys } from './menu';
 import { saveAppearance, storedAppearance, type Mode } from './theme';
 
 // UserMenu sits at the foot of the sidebar: who is signed in, and the way out.
@@ -12,6 +13,9 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
     const me = useQuery({ queryKey: ['me'], queryFn: () => fetchMe(path) });
     const [open, setOpen] = useState(false);
     const root = useRef<HTMLDivElement>(null);
+    const button = useRef<HTMLButtonElement>(null);
+    const menu = useRef<HTMLDivElement>(null);
+    const menuKeys = useMenuKeys(open, () => setOpen(false), menu, button);
     const out = useMutation({ mutationFn: () => logout(path), onSuccess: (res) => window.location.assign(res.redirect) });
 
     useEffect(() => {
@@ -32,6 +36,7 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
     return (
         <div ref={root} className="relative">
             <button
+                ref={button}
                 type="button"
                 aria-haspopup="menu"
                 aria-expanded={open}
@@ -51,15 +56,15 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
                 )}
             </button>
             {open && (
-                <div role="menu" className={`absolute z-30 min-w-52 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-pop animate-pop ${compact ? 'top-full right-0 mt-1' : 'bottom-full left-0 mb-1 w-full'}`}>
+                <div ref={menu} role="menu" aria-label={t.account} onKeyDown={menuKeys} className={`absolute z-30 min-w-52 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-pop animate-pop ${compact ? 'top-full right-0 mt-1' : 'bottom-full left-0 mb-1 w-full'}`}>
                     {compact && (
-                        <div className="border-b border-line px-3 py-2">
+                        <div role="none" className="border-b border-line px-3 py-2">
                             <p className="truncate text-sm font-medium">{user.name}</p>
                             {user.email && <p className="truncate text-xs text-ink-muted">{user.email}</p>}
                         </div>
                     )}
-                    <div className="flex items-center justify-between gap-3 px-3 py-1.5">
-                        <span className="text-sm text-ink-muted">{t.theme}</span>
+                    <div role="none" className="flex items-center justify-between gap-3 px-3 py-1.5">
+                        <span aria-hidden="true" className="text-sm text-ink-muted">{t.theme}</span>
                         <Segmented
                             label={t.theme}
                             value={mode}
@@ -74,8 +79,8 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
                             ]}
                         />
                     </div>
-                    <div className="flex items-center justify-between gap-3 px-3 py-1.5">
-                        <span className="text-sm text-ink-muted">{t.language}</span>
+                    <div role="none" className="flex items-center justify-between gap-3 px-3 py-1.5">
+                        <span aria-hidden="true" className="text-sm text-ink-muted">{t.language}</span>
                         <Segmented
                             label={t.language}
                             value={locale}
@@ -111,7 +116,7 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
                             <kbd className="ml-auto rounded border border-line px-1.5 text-[11px] text-ink-faint">?</kbd>
                         </button>
                     )}
-                    <div className="my-1 border-t border-line" />
+                    <div role="separator" className="my-1 border-t border-line" />
                     <button role="menuitem" type="button" onClick={() => out.mutate()} disabled={out.isPending} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-sunken">
                         <LogOut className="size-4 text-ink-faint" />
                         {t.logout}
@@ -129,12 +134,13 @@ function Segmented<V extends string>({ label, value, onChange, options }: {
     options: { value: V; label: string; icon?: React.ReactNode; text?: string }[];
 }) {
     return (
-        <div role="radiogroup" aria-label={label} className="flex rounded-md bg-surface-sunken p-0.5">
+        // In the menu, a group of radio items: the arrow keys reach each.
+        <div role="group" aria-label={label} className="flex rounded-md bg-surface-sunken p-0.5">
             {options.map((o) => (
                 <button
                     key={o.value}
                     type="button"
-                    role="radio"
+                    role="menuitemradio"
                     aria-checked={o.value === value}
                     aria-label={o.label}
                     title={o.label}

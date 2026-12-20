@@ -217,7 +217,7 @@ function RemoteOptions({ path, slug, name, current, onPick }: { path: string; sl
 function DateRange({ from, to, onApply }: { from: string; to: string; onApply: (from: string, to: string) => void }) {
     const [a, setA] = useState(from);
     const [b, setB] = useState(to);
-    const input = 'h-9 w-full rounded-md border border-line-strong bg-surface px-2 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none';
+    const input = 'h-9 w-full rounded-md border border-line-strong bg-surface px-2 text-sm focus:border-accent focus:ring-2 focus:ring-accent/70 focus:outline-none';
 
     return (
         <form
@@ -240,7 +240,7 @@ function DateRange({ from, to, onApply }: { from: string; to: string; onApply: (
     );
 }
 
-const popInput = 'h-9 w-full rounded-md border border-line-strong bg-surface px-2 text-sm focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none';
+const popInput = 'h-9 w-full rounded-md border border-line-strong bg-surface px-2 text-sm focus:border-accent focus:ring-2 focus:ring-accent/70 focus:outline-none';
 
 function NumberRange({ min, max, onApply }: { min: string; max: string; onApply: (min: string, max: string) => void }) {
     const [a, setA] = useState(min);

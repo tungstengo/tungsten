@@ -6,6 +6,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- Keyboard and screen readers: a field's focus ring is clearly visible (it was a faint glow), and the upload box shows it too when reached by Tab. Dialogs are read out by their title and question, and a destructive confirmation opens on Cancel. The Ctrl+K search keeps focus in its input, names the option the arrows are on (`aria-activedescendant`), keeps Tab inside and puts focus back where it was on closing; a click on an option chooses it. The account and row menus move with the arrow keys, Home and End, and Escape returns to their button.
+- The Ctrl+K search's "New …" entries open the form at `/create`; they still pointed at `/new`.
 - The panel's JSON endpoints take exactly one JSON object: an empty body, `null` or a second value after the object is refused with 400 (a dashboard's save with 422), where an empty body or `null` was read as an empty form.
 - An impersonation counts as having shown a two-factor code only when the session that started it showed one, as the impersonation docs say: an admin without two-factor who signs in as someone with it is asked for that person's code before the panel opens. `admin.PassedTwoFactor` passes on a code shown in the session and no longer marks one that never was; a new sign-in starts without one. (plugins/impersonate needs no change.)
 - Changing your password on the profile page ends any reset link sent before it first, and leaves the password as it was when that fails, where it went on with only a line in the log.

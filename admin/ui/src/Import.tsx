@@ -4,7 +4,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CircleCheck, FileUp, LoaderCircle, TriangleAlert, Upload, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { importFile, importTemplateURL, type ResourceSchema } from './api';
 import { t } from './i18n';
@@ -60,10 +60,13 @@ function ImportDialog({ path, resource, notify, onClose }: { path: string; resou
     const failed = check.error ?? run.error;
     const label = (name: string) => resource.form.find((f) => f.name === name)?.label ?? name;
     const ready = !!file && !!result && report.ok && result.rows > 0 && !busy;
+    const id = useId();
 
     return (
         <dialog
             ref={ref}
+            aria-labelledby={`${id}-title`}
+            aria-describedby={`${id}-intro`}
             onCancel={(e) => {
                 e.preventDefault();
                 if (!busy) onClose();
@@ -72,8 +75,8 @@ function ImportDialog({ path, resource, notify, onClose }: { path: string; resou
         >
             <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
                 <div>
-                    <h2 className="text-base font-semibold">{t.importTitle(resource.label)}</h2>
-                    <p className="mt-0.5 text-sm text-ink-muted">
+                    <h2 id={`${id}-title`} className="text-base font-semibold">{t.importTitle(resource.label)}</h2>
+                    <p id={`${id}-intro`} className="mt-0.5 text-sm text-ink-muted">
                         {t.importIntro}{' '}
                         <a href={importTemplateURL(path, resource.slug)} download className="text-accent hover:underline">{t.importTemplate}</a>
                     </p>

@@ -236,12 +236,12 @@ test('a forgotten password: the same answer for anyone, and a dead link says so'
 test('speaks Turkish when asked, and remembers', async ({ page }) => {
     await signIn(page, accounts.viewer);
     await page.getByRole('button', { name: 'Account' }).first().click();
-    await page.getByRole('radio', { name: 'Türkçe' }).click();
+    await page.getByRole('menuitemradio', { name: 'Türkçe' }).click();
     await page.goto('r/companies');
     await expect(page.getByRole('button', { name: 'Sütunlar' })).toBeVisible();
     await page.reload();
     await page.getByRole('button', { name: 'Hesap' }).first().click();
-    await page.getByRole('radio', { name: 'English' }).click();
+    await page.getByRole('menuitemradio', { name: 'English' }).click();
     await expect(page.getByRole('button', { name: 'Columns' })).toBeVisible();
 });
 

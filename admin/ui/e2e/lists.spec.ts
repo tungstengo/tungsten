@@ -240,6 +240,11 @@ test('a record goes to the trash, comes back, and goes for good', async ({ page 
     await page.goto(list);
     await act('Delete');
     await expect(dialog).toContainText('You can restore it from the trash.');
+    // A screen reader reads its title and question; it opens on Cancel, so
+    // a key pressed too soon deletes nothing.
+    await expect(dialog).toHaveAccessibleName(/./);
+    await expect(dialog).toHaveAccessibleDescription(/You can restore it from the trash\./);
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toHaveCount(0);
     await expect(row).toHaveCount(1);
@@ -330,11 +335,42 @@ test('the keyboard: search everything, shortcuts and a new record', async ({ pag
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(url);
 
+    // Focus stays in its input, which names the option the arrows are on;
+    // a click on the option itself chooses it.
     await page.keyboard.press('Control+k');
-    await box.fill('zzzz nothing');
+    const combo = page.getByRole('combobox', { name: 'Search records, pages and actions…' });
+    await combo.fill('compan');
+    await page.keyboard.press('ArrowDown');
+    const active = page.locator(`[id="${await combo.getAttribute('aria-activedescendant')}"]`);
+    await expect(active).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Tab');
+    await expect(combo).toBeFocused();
+    await page.getByRole('option', { name: 'New company' }).click();
+    await expect(page).toHaveURL(/r\/companies\/create$/);
+
+    // Escape closes it and focus goes back where it was.
+    await page.goto('r/companies');
+    const search = page.getByRole('button', { name: /^Search/ }).locator('visible=true').first();
+    await search.click();
+    await combo.fill('zzzz nothing');
     await expect(page.getByText('Nothing matches “zzzz nothing”.')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(box).toBeHidden();
+    await expect(search).toBeFocused();
+
+    // The account menu: the arrow keys move through it, Escape closes it on
+    // its button.
+    const account = page.getByRole('button', { name: 'Account' }).locator('visible=true');
+    await account.click();
+    const menu = page.getByRole('menu', { name: 'Account' });
+    await expect(menu.getByRole('menuitemradio').first()).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(menu.getByRole('menuitem', { name: 'Sign out' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('menuitemradio').first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(account).toBeFocused();
 
     await page.goto('r/companies');
     await expect(rows(page).first()).toBeVisible();

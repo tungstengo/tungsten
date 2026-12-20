@@ -171,6 +171,9 @@ body {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
 }
+/* Fields draw their own ring instead, around the box rather than the bare
+   input inside it: an accent border and a 2px accent ring (ring-accent/70,
+   ring-danger/60 on an error), clearly visible on light and dark. */
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
