@@ -3,6 +3,22 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.31
+2026-12-20
+
+What a first-time install found, fixed. Nothing to do when you upgrade.
+
+- The homepage's steps create your first account and start the app; the demo app's steps work from a fresh clone everywhere; the [Quick start](/docs/quick-start/) says to restart the app after adding a resource.
+- A profile's new email has to be in `ADMIN_EMAILS` too, so no one locks themselves out of the panel.
+- A wrong address, a page your role does not have, and a deleted record each say so, with the way back. A refused delete says why in its dialog; a bulk action names the records it does not apply to.
+- Long text with emoji is no longer cut in the browser. `--sqlite` moves `.env.example` too.
+
+## plugins/backup/v0.1.0-alpha.6
+2026-12-20 security
+
+- The database's password reaches `pg_dump` and `mysqldump` in a temporary file only the app's user can read, not in the environment, which some systems show to other users.
+- Two backups started in the same second no longer write over each other.
+
 ## admin/v0.1.0-alpha.30
 2026-12-20
 

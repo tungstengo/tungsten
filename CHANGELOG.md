@@ -6,6 +6,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.31 (2026-12-20)
+
 - A profile's email that `ADMIN_EMAILS` lets in can only change to one the list also holds: saving another would have locked the user out of the panel. The current-password hint says it is needed for a new email too.
 - An address the panel has nothing at, a page of its own the user's role does not have (Roles for a viewer), and a record that was deleted each say so, with the way back, instead of showing the dashboard, an empty page or "Could not load this page".
 - A delete the resource refuses shows why inside its dialog, which used to stay open with the reason behind it.
@@ -13,13 +15,17 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - Text fields no longer cut what is typed at their limit in the browser, which counted an emoji as two characters and did so without a word; the server counts characters as the database does and names the limit.
 - The installer with `--sqlite` moves `.env.example` to SQLite too, so a teammate who copies it gets the same database; run again on an installed app, it only says how to start it. `admin:make-user` run before `migrate` says to run it; `admin:doctor` counts in words that agree ("its resource matches its table").
 - Docs: the homepage's steps create the first account and start the app; running the demo app copies `.env` and makes an app key everywhere; the Quick start says to restart the app after adding a resource; links to parity's pages from the panel's docs folder go to the site.
-- backup: the database's password reaches `pg_dump` and `mysqldump` in a temporary file only the app's user can read (`PGPASSFILE`, `--defaults-extra-file`) instead of `PGPASSWORD` and `MYSQL_PWD`: some systems show a process's environment to other users, and MySQL deprecates `MYSQL_PWD` as of 8.4.
-- backup: names carry the time to the millisecond (`2026-12-13-030000.000.sqlite.gz`), and a backup whose name is taken gets a number after it, so two started in the same second no longer write over each other. Older names still sort and prune with the new ones.
+
+## plugins/backup/v0.1.0-alpha.6 (2026-12-20)
+
+- The database's password reaches `pg_dump` and `mysqldump` in a temporary file only the app's user can read (`PGPASSFILE`, `--defaults-extra-file`) instead of `PGPASSWORD` and `MYSQL_PWD`: some systems show a process's environment to other users, and MySQL deprecates `MYSQL_PWD` as of 8.4.
+- Names carry the time to the millisecond (`2026-12-13-030000.000.sqlite.gz`), and a backup whose name is taken gets a number after it, so two started in the same second no longer write over each other. Older names still sort and prune with the new ones.
 
 ## admin/v0.1.0-alpha.30 (2026-12-20)
 
 - The installer writes `admin:make-user` into an app whose `models.User` has an email and a password: `go run . admin:make-user` creates a user and adds the email to `ADMIN_EMAILS`, asking for what its `--name`, `--email` and `--password` options leave out (an AI agent passes them). For an account that exists already it only adds the email.
 - The installer takes `--migrate` to run `migrate` when it is done, says before downloading that the first time can take a minute, and ends with the panel's address from `APP_URL` and the steps left.
+
 ## admin/v0.1.0-alpha.29 (2026-12-20)
 
 - A phone's photo, stored on its side with an EXIF orientation, gets upright thumbnails and previews, and its media item has its upright width and height.
