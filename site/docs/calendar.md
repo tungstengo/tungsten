@@ -2,6 +2,8 @@
 
 The calendar plugin shows the records of any resource with a date, such as reservations, appointments or deliveries, by month, by week or as a list. Each record links to its own page.
 
+![The hotel example's stays in December by month: guests' names on each day, coloured by status, with how many more each day holds](/static/img/plugin-calendar-light.webp)
+
 ## Install
 
 ```shell

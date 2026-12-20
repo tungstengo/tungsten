@@ -253,4 +253,16 @@ var plugins = []Tour{
 		Install: "go get github.com/tungstengo/tungsten/plugins/impersonate",
 		Docs:    "impersonation",
 	},
+	{
+		ID: "plugin-calendar", Tab: "Calendar", Shot: "plugin-calendar",
+		Title: "Any dated record, on a calendar",
+		Body:  "Reservations, appointments or deliveries by month, by week or as a list, each a link to its record, coloured by its status.",
+		Alt:   "The hotel's stays in December by month: guests' names on each day, coloured by status, with how many more each day holds",
+		Points: []string{
+			"Each user sees only what the resource's list shows them",
+			"A day offers a new record with the date filled in",
+		},
+		Install: "go get github.com/tungstengo/tungsten/plugins/calendar",
+		Docs:    "calendar",
+	},
 }
