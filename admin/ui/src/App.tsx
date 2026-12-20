@@ -74,9 +74,9 @@ export function App({ path, brand }: { path: string; brand: string }) {
     const ownPage = activityPage || profilePage || settingsPage || customPage || rolesPage || securityPage || appearancePage || dashboardsPage;
     const home = route.slug === '' && !ownPage;
     const current = resources.find((r) => r.slug === route.slug);
-    // /r/{slug}/new and /r/{slug}/{id}/edit are forms; /r/{slug}/{id} is the detail page.
-    const formPage = route.record === 'new' || route.action === 'edit';
-    const editable = !!current && current.form.length > 0 && (route.record === 'new' ? current.can.create : current.can.update);
+    // /r/{slug}/create and /r/{slug}/{id}/edit are forms, as in Laravel; /r/{slug}/{id} is the detail page.
+    const formPage = route.record === 'create' || route.action === 'edit';
+    const editable = !!current && current.form.length > 0 && (route.record === 'create' ? current.can.create : current.can.update);
 
     const [help, setHelp] = useState(false);
     const listPage = !!current && route.record === undefined;
@@ -84,7 +84,7 @@ export function App({ path, brand }: { path: string; brand: string }) {
     useShortcuts(useMemo(() => ({
         help: () => setHelp(true),
         dashboard: () => navigate(path || '/'),
-        create: listPage && canCreate && !url.searchParams.get('trashed') ? () => navigate(`${path}/r/${current!.slug}/new`) : undefined,
+        create: listPage && canCreate && !url.searchParams.get('trashed') ? () => navigate(`${path}/r/${current!.slug}/create`) : undefined,
     }), [listPage, canCreate, current, path, navigate, url]));
 
     const go = (to: string) => (e: React.MouseEvent) => {
@@ -243,7 +243,7 @@ export function App({ path, brand }: { path: string; brand: string }) {
                         key={`${current.slug}/${route.record}/${route.action ?? ''}`}
                         path={path}
                         resource={current}
-                        id={route.record === 'new' ? undefined : route.record}
+                        id={route.record === 'create' ? undefined : route.record}
                         navigate={navigate}
                         notify={notify}
                     />
@@ -426,7 +426,7 @@ export function ErrorState({ error, onRetry }: { error: Error; onRetry: () => vo
     );
 }
 
-// routeFrom reads /r/{slug}, /r/{slug}/new, /r/{slug}/{id} and /r/{slug}/{id}/edit.
+// routeFrom reads /r/{slug}, /r/{slug}/create, /r/{slug}/{id} and /r/{slug}/{id}/edit.
 function routeFrom(pathname: string, base: string): { slug: string; record?: string; action?: string } {
     const rest = pathname.startsWith(base) ? pathname.slice(base.length) : '';
     const match = rest.match(/^\/r\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?/);

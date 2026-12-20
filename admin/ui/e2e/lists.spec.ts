@@ -91,7 +91,7 @@ test('an empty list offers its first record', async ({ page }) => {
     await expect(page.getByText('No records yet.')).toBeVisible();
     await expect(page.locator('main').getByRole('link', { name: 'New category' })).toHaveCount(2);
     await page.locator('main').getByRole('link', { name: 'New category' }).last().click();
-    await expect(page).toHaveURL(/categories\/new$/);
+    await expect(page).toHaveURL(/categories\/create$/);
 });
 
 test('saves the list as a view, opens it again and deletes it', async ({ page }) => {
@@ -342,7 +342,7 @@ test('the keyboard: search everything, shortcuts and a new record', async ({ pag
     await expect(page.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeVisible();
     await page.keyboard.press('Escape');
     await page.keyboard.press('n');
-    await expect(page).toHaveURL(/r\/companies\/new$/);
+    await expect(page).toHaveURL(/r\/companies\/create$/);
     // A letter typed into a field is text, not a shortcut.
     await page.getByLabel('Company name').pressSequentially('gd n?');
     await expect(page.getByLabel('Company name')).toHaveValue('gd n?');

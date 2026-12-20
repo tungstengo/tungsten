@@ -55,7 +55,7 @@ test('keeps what is typed while the list search runs', async ({ page }) => {
 
 test('creates, edits and deletes a record, with validation', async ({ page }) => {
     await signIn(page, accounts.admin);
-    await page.goto('r/amenities/new');
+    await page.goto('r/amenities/create');
 
     // Required field left empty: the server's rule shows under the input.
     await page.getByRole('button', { name: 'Save' }).click();
@@ -67,7 +67,7 @@ test('creates, edits and deletes a record, with validation', async ({ page }) =>
     await expect(page.getByRole('heading', { name })).toBeVisible();
 
     // A second one with the same name breaks the Unique rule.
-    await page.goto('r/amenities/new');
+    await page.goto('r/amenities/create');
     await page.getByLabel('Amenity').fill(name);
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('This value is already taken.')).toBeVisible();

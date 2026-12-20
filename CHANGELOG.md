@@ -6,6 +6,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- The form for a new record is at `/admin/r/{resource}/create`, as in Laravel and Filament, instead of `/new`. A bookmark of a `/new` address no longer opens the form.
 - The installer takes `--sqlite`: a new Laravel for Go app expects PostgreSQL, and on a computer without one it moves the app to a SQLite file (the driver in `bootstrap/app.go` and `DATABASE_URL` in `.env`). Without it, the installer says when PostgreSQL does not answer. Two AI agents asked to install the panel on a fresh computer spent most of their effort on this.
 - The docs install in two steps, `go get …/admin@latest` then `go run …/admin/cmd/install`: an AI agent that may not run code it has just downloaded stopped at the one-line `go run …@latest`. The installer then keeps the panel version the app chose. The docs, the README and the agent skill name the package by its path, since other projects are also called Tungsten.
 - `admin.CreateDashboard` saves a user dashboard from Go, shared or not: a seeder's way to give a new app a dashboard to open. Its widgets are checked when someone opens it, against that person's rights, as the editor's are.

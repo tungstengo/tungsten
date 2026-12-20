@@ -122,8 +122,8 @@ function ResourceSection({ path, resource, total, rows, labels, go }: {
                 </div>
                 {canCreate && (
                     <a
-                        href={`${listURL}/new`}
-                        onClick={go(`${listURL}/new`)}
+                        href={`${listURL}/create`}
+                        onClick={go(`${listURL}/create`)}
                         aria-label={resource.singular ? t.create(resource.singular) : t.newRecord}
                         title={resource.singular ? t.create(resource.singular) : t.newRecord}
                         className="grid size-8 place-items-center rounded-md border border-line-strong text-ink-muted hover:bg-surface-sunken hover:text-ink"

@@ -45,7 +45,7 @@ const picture = (name: string, size = 32) => ({ name, mimeType: 'image/png', buf
 test('every kind of field keeps what was entered', async ({ page }) => {
     test.slow();
     const name = unique('Every field');
-    await page.goto('r/companies/new');
+    await page.goto('r/companies/create');
     await field(page, 'name').fill(name);
     await pick(page, 'Category', 'Restaurant');
     await field(page, 'city').selectOption('Lisbon');
@@ -134,7 +134,7 @@ test('every kind of field keeps what was entered', async ({ page }) => {
 });
 
 test('a missing field opens its tab and marks it', async ({ page }) => {
-    await page.goto('r/companies/new');
+    await page.goto('r/companies/create');
     await field(page, 'name').fill('Half done');
     await pick(page, 'Category', 'Café');
     await save(page);
@@ -157,7 +157,7 @@ test('a missing field opens its tab and marks it', async ({ page }) => {
 });
 
 test('a record picker works from the keyboard', async ({ page }) => {
-    await page.goto('r/companies/new');
+    await page.goto('r/companies/create');
     const picker = page.getByRole('button', { name: 'Category' });
     await picker.focus();
     await page.keyboard.press('ArrowDown');
@@ -168,7 +168,7 @@ test('a record picker works from the keyboard', async ({ page }) => {
     await page.keyboard.press('Enter');
     await expect(picker).toContainText('Café');
     await expect(picker).toBeFocused();
-    await expect(page).toHaveURL(/companies\/new$/); // Enter picked; it did not submit
+    await expect(page).toHaveURL(/companies\/create$/); // Enter picked; it did not submit
 
     // Opening again starts with an empty search; Escape leaves the choice alone.
     await page.keyboard.press('ArrowDown');
@@ -197,7 +197,7 @@ test('an error in a list of items shows under that item', async ({ page }) => {
 });
 
 test('the slug follows the name until it is edited', async ({ page }) => {
-    await page.goto('r/companies/new');
+    await page.goto('r/companies/create');
     await field(page, 'name').fill('Çay Bahçesi & Co');
     await expect(field(page, 'slug')).toHaveValue('cay-bahcesi-co');
     await field(page, 'slug').fill('tea-garden');
@@ -259,7 +259,7 @@ test('two people saving the same record: the second is told', async ({ page, bro
 });
 
 test('a file that is not what its name says is refused', async ({ page }) => {
-    await page.goto('r/companies/new');
+    await page.goto('r/companies/create');
     await tab(page, 'Contact and media').click();
     const logo = page.locator('input[type=file]').first();
     await logo.setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('<script>alert(1)</script>') });
@@ -271,7 +271,7 @@ test('a file that is not what its name says is refused', async ({ page }) => {
 });
 
 test('an upload counts only when the panel itself answered', async ({ page }) => {
-    await page.goto('r/companies/new');
+    await page.goto('r/companies/create');
     await tab(page, 'Contact and media').click();
     const logo = page.locator('input[type=file]').first();
     // A proxy's own page, with a 200.
@@ -294,7 +294,7 @@ test('an upload counts only when the panel itself answered', async ({ page }) =>
 });
 
 test('a step does not let an empty required field by', async ({ page }) => {
-    await page.goto('r/users/new');
+    await page.goto('r/users/create');
     await page.getByRole('button', { name: 'Next' }).click();
     await expect(page.getByText('This field is required.')).toHaveCount(3);
     const name = unique('Step');

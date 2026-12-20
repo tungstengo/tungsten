@@ -107,7 +107,7 @@ export async function pick(page: Page, label: string, option: string) {
 // newCompany makes a company of the test's own, so that no test depends on
 // what another did to a seeded one, and returns its address.
 export async function newCompany(page: Page, name: string): Promise<string> {
-    await page.goto('r/companies/new');
+    await page.goto('r/companies/create');
     await page.locator('#field-name').fill(name);
     await pick(page, 'Category', 'Café');
     await page.getByRole('tab', { name: 'Contact and media' }).click();
@@ -123,7 +123,7 @@ export async function newUser(page: Page): Promise<string> {
     const name = unique('Person');
     const email = `${name.toLowerCase().replace(' ', '.')}@example.com`;
     await signIn(page, accounts.admin);
-    await page.goto('r/users/new');
+    await page.goto('r/users/create');
     await page.locator('#field-name').fill(name);
     await page.locator('#field-email').fill(email);
     await page.locator('#field-password').fill('password');

@@ -138,8 +138,8 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
     // From a parent's detail page, "New" starts with the parent picked and
     // returns there after saving.
     const newURL = parent
-        ? `${listURL}/new?${encodeURIComponent(parent.foreignKey)}=${encodeURIComponent(parent.id)}&back=${encodeURIComponent(window.location.pathname)}`
-        : `${listURL}/new`;
+        ? `${listURL}/create?${encodeURIComponent(parent.foreignKey)}=${encodeURIComponent(parent.id)}&back=${encodeURIComponent(window.location.pathname)}`
+        : `${listURL}/create`;
     // The row link sits on the first column that names the record, not on a thumbnail.
     const linkColumn = Math.max(0, columns.findIndex((c) => c.type !== 'image'));
 

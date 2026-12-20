@@ -62,13 +62,13 @@ test('a demo account fills the form', async ({ page }) => {
 
 test('a session that ended keeps what was typed on the page', async ({ page }) => {
     await signIn(page, accounts.editor);
-    await page.goto('r/amenities/new');
+    await page.goto('r/amenities/create');
     await page.getByLabel('Amenity').fill('Typed before the session ended');
     await endSession(page);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('Your session has expired.');
     await expect(page.getByLabel('Amenity')).toHaveValue('Typed before the session ended');
-    await expect(page).toHaveURL(/r\/amenities\/new$/);
+    await expect(page).toHaveURL(/r\/amenities\/create$/);
 
     await signIn(page, accounts.admin);
     await page.goto('settings');
