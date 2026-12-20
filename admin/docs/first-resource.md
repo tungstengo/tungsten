@@ -92,7 +92,7 @@ Add the resource to the panel's configuration, in `panel/panel.go` if the instal
 c.Resources = []admin.Resource{Companies{}, Categories{}}
 ```
 
-`BelongsTo("category_id", "categories")` names the `categories` resource by its slug, so that resource must be registered too; the app refuses to start if it is not. Then run `go run . migrate`: the first file field in a panel needs a table of its own.
+`BelongsTo("category_id", "categories")` names the `categories` resource by its slug, so that resource must be registered too; the app refuses to start if it is not. Then run `go run . migrate`: the first file field in a panel needs a table of its own. Go compiles the app when it starts, so stop the server that is running (Ctrl+C) and start it again with `go run . serve`, or use `laravel dev`, which restarts it when a Go file changes.
 
 Open `/admin/r/companies`: the list, search, sorting, the form with its checks, the record page and delete all work.
 

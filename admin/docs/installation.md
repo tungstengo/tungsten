@@ -36,6 +36,8 @@ go run . admin:make-user
 go run . serve
 ```
 
+Port 8000 taken by another app? `go run . serve --port 8001` listens on another, and the panel is then at `http://127.0.0.1:8001/admin`.
+
 `admin:make-user`, which the installer writes to `commands/` when your `models.User` has an email and a password, asks for a name, an email and a password, creates the user and adds the email to `ADMIN_EMAILS` in `.env`. An AI agent, or a script, passes them as options instead: `--name Ada --email ada@example.com --password secret123`. For an account that exists already it only adds the email. Adding `--migrate` to the installer runs `migrate` for you; it changes the database, so leave it off for an app already in use. At the end the installer prints the panel's address, from `APP_URL`.
 
 Open `/admin` and sign in. Until you write a rule of your own, only signed-in users listed in `ADMIN_EMAILS` get in; with the list empty, the panel stays locked. On your own machine (`APP_DEBUG=true`), a sign-in refused while the list is empty says so. See [Sign-in and access](access.md).

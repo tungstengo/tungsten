@@ -9,6 +9,7 @@ import { ProfilePage, SettingsPage } from './Pages';
 import { AppearancePage } from './AppearancePage';
 import { DashboardsPage } from './DashboardsPage';
 import { forgetMissingTheme } from './theme';
+import { upFrom } from './up';
 import { setContentLocales } from './contentLocale';
 import { ApiError, fetchSchema, fetchTotals, pressBanner, switchTenant, type Banner, type PageSpec, type ResourceSchema, type Tenant } from './api';
 import { CustomPage } from './CustomPage';
@@ -425,9 +426,10 @@ export function ErrorState({ error, onRetry }: { error: Error; onRetry: () => vo
             <Centered>
                 <div className="max-w-sm">
                     <p className="font-medium">{t.gone}</p>
-                    <button onClick={() => history.back()} className="mt-4 h-9 rounded-md border border-line-strong bg-surface px-3 text-sm font-medium hover:bg-surface-sunken">
-                        {t.goBack}
-                    </button>
+                    {/* Its list, not the browser's history: a record opened in a new tab has none. */}
+                    <a href={upFrom(location.pathname)} className="mt-4 inline-flex h-9 items-center rounded-md border border-line-strong bg-surface px-3 text-sm font-medium hover:bg-surface-sunken">
+                        {location.pathname.includes('/r/') ? t.backToList : t.toDashboard}
+                    </a>
                 </div>
             </Centered>
         );

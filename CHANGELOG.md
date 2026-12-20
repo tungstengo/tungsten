@@ -6,6 +6,9 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- A deleted record's page leads back to its list, also in a tab opened on its own, where going back in the browser led nowhere.
+- Docs: "Your first resource" says to restart the app after adding one, the installation page how to use another port when 8000 is taken, and the README starts the demo app with `serve` as the other pages do.
+
 ## admin/v0.1.0-alpha.31 (2026-12-20)
 
 - A profile's email that `ADMIN_EMAILS` lets in can only change to one the list also holds: saving another would have locked the user out of the panel. The current-password hint says it is needed for a new email too.

@@ -90,7 +90,7 @@ Writing your own is a type with two methods; [Plugins](https://tungstengo.com/do
 cd demo-app && cp .env.example .env
 go run . key:generate             # sessions and two-factor secrets need an app key
 go run . migrate:fresh --seed     # admin@example.com / password
-go run .                          # http://127.0.0.1:8000/admin
+go run . serve                    # http://127.0.0.1:8000/admin
 ```
 
 ## Versions and limits

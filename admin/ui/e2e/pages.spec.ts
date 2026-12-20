@@ -275,6 +275,9 @@ test('an address that leads nowhere says so', async ({ page, browser, baseURL })
     await page.goto('r/companies/999999');
     await expect(page.getByText('This is not here: it may have been deleted, or the address is wrong.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    // Its list, also in a tab with no history to go back to.
+    await page.getByRole('link', { name: 'Back to the list' }).click();
+    await expect(page).toHaveURL(/\/admin\/r\/companies$/);
     // A page of the panel's own that this role does not have.
     const context = await browser.newContext({ baseURL, locale: 'en-US' });
     const viewer = await context.newPage();
