@@ -3,6 +3,13 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.33
+2026-12-20
+
+A startup check for plugins. Nothing to do when you upgrade.
+
+- A plugin's `Registry.Check` runs once the panel knows every resource, and `Registry.ListColumns` names a resource's list columns inside it: a plugin given a wrong resource or column name now stops the app at startup, saying which. See [Plugins](/docs/plugins/).
+
 ## plugins/calendar/v0.1.0-alpha.1
 2026-12-20
 

@@ -6,8 +6,11 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
-- A plugin's `Registry.Check` runs once every plugin has registered and the panel knows all its resources, and its error stops the app with the plugin's name; `Registry.ListColumns(slug)` gives a resource's list columns inside it.
 - calendar: a resource the panel does not have, or a column its list does not have, stops the app at startup with the option to fix, instead of failing when the calendar is first opened.
+
+## admin/v0.1.0-alpha.33 (2026-12-20)
+
+- A plugin's `Registry.Check` runs once every plugin has registered and the panel knows all its resources, and its error stops the app with the plugin's name; `Registry.ListColumns(slug)` gives a resource's list columns inside it.
 
 ## plugins/calendar/v0.1.0-alpha.1 (2026-12-20)
 
