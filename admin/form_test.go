@@ -89,6 +89,10 @@ func TestCreateValidation(t *testing.T) {
 		AssertJSONPath("errors.name.0.value", 40).
 		AssertJSONPath("errors.city.0.rule", "required")
 
+	// The limit counts characters, as the database does: forty emoji fit.
+	client.PostJSON("/admin/api/r/companies", map[string]any{"name": strings.Repeat("😀", 40)}).
+		AssertUnprocessable().AssertJSONMissingPath("errors.name")
+
 	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "   "}).
 		AssertUnprocessable().
 		AssertJSONPath("errors.name.0.rule", "required")

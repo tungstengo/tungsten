@@ -3,6 +3,7 @@ package admin
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
@@ -78,16 +79,41 @@ func checkActionWhen(r *web.Request, res Resource, a action.Action, keys []strin
 	if len(cols) == 0 {
 		return nil
 	}
+	var off []string
 	for _, k := range keys {
 		values, err := res.find(r, res, k, cols)
 		if err != nil {
 			return err
 		}
 		if !a.Holds(values) {
-			return auth.Deny(fmt.Sprintf("%q does not apply to this record now.", a.Spec().Label))
+			off = append(off, k)
 		}
 	}
-	return nil
+	if len(off) == 0 {
+		return nil
+	}
+	// Name the records, so a mixed selection says which to leave out.
+	var names []string
+	for _, k := range off[:min(len(off), 3)] {
+		if n := recordName(r, res, k); n != "" {
+			names = append(names, fmt.Sprintf("%q", n))
+		}
+	}
+	label := a.Spec().Label
+	switch {
+	case len(keys) == 1 && len(names) == 1:
+		return auth.Deny(fmt.Sprintf("%q does not apply to %s now.", label, names[0]))
+	case len(keys) == 1:
+		return auth.Deny(fmt.Sprintf("%q does not apply to this record now.", label))
+	}
+	msg := fmt.Sprintf("%q does not apply to %d of the %d selected records now", label, len(off), len(keys))
+	if len(names) > 0 {
+		msg += ": " + strings.Join(names, ", ")
+		if len(off) > len(names) {
+			msg += fmt.Sprintf(" and %d more", len(off)-len(names))
+		}
+	}
+	return auth.Deny(msg + ". Leave them out and run it again.")
 }
 
 // checkConditionColumns finds, at startup, a When rule on a column the

@@ -148,17 +148,17 @@ func (Companies) Table() []column.Column {
 }`
 
 func installCode() string {
-	return "go get " + modulePath() + "/admin@latest\ngo run " + modulePath() + "/admin/cmd/install"
+	return "go get " + modulePath() + "/admin@latest\ngo run " + modulePath() + "/admin/cmd/install   # add --sqlite with no PostgreSQL"
 }
 
-var bootCode = `# .env
-ADMIN_EMAILS=you@example.com
+var bootCode = `go run . migrate                  # the tables
+go run . admin:make-user          # your account, allowed in ADMIN_EMAILS
+go run . serve                    # http://127.0.0.1:8000/admin`
 
-go run . migrate                  # the panel's tables`
-
-var demoCode = `cd demo-app && cp .env.example .env
+var demoCode = "git clone " + RepoURL + "\n" + `cd tungsten/demo-app && cp .env.example .env
+go run . key:generate             # sessions need an app key
 go run . migrate:fresh --seed     # admin@example.com / password
-go run .                          # http://127.0.0.1:8000/admin`
+go run . serve                    # http://127.0.0.1:8000/admin`
 
 // cspHeaders are the panel's response headers as SECURITY.md describes them.
 var cspHeaders = `Content-Security-Policy: script-src 'self' 'nonce-…'; style-src 'self' 'nonce-…';

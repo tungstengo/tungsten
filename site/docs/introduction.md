@@ -2,7 +2,7 @@
 
 Tungsten is an admin panel package for [Laravel for Go](https://laravel.com/go). You describe each model in a few lines of Go, and the panel gives you lists with search, filters and sorting, forms with validation, record pages, bulk actions, exports, roles and two-factor sign-in at `/admin`.
 
-The interface is a React app embedded in the Go package. Your app needs no Node, no Vite and no build step of its own: `go build` produces one binary with the panel inside.
+The interface is a React app embedded in the Go package. The panel needs no Node, no Vite and no build step: `go build` produces one binary with the panel inside. (`laravel new` sets up Node and Vite for your app's own pages in `resources/`; the panel works whether or not they are built.)
 
 ## What a resource looks like
 

@@ -407,7 +407,11 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
                 busyLabel={t.removing}
                 destructive
                 busy={remove.isPending}
-                onCancel={() => setConfirming(false)}
+                error={remove.error?.message}
+                onCancel={() => {
+                    setConfirming(false);
+                    remove.reset();
+                }}
                 onConfirm={() => remove.mutate()}
             />
         </div>

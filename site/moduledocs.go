@@ -31,6 +31,14 @@ func (set *docSet) moduleDocs() map[string]string {
 	index.WriteString("The docs of the admin panel for Laravel for Go, for the version of `" + modulePath() + "/admin` this folder came with. " +
 		"They are the pages of " + SiteURL + "/docs/, one file each. Laravel for Go is not Laravel PHP: never guess its APIs from PHP.\n\n" +
 		"Generated from the site's sources (`site/docs`) by `go run . module-docs` in `site/`; do not edit these files.\n")
+	// A link to a page the module carries stays in the folder; one to a
+	// page it leaves out, parity's, goes to the site.
+	carried := map[string]bool{}
+	for _, sec := range set.Sections {
+		for _, p := range sec.Pages {
+			carried[p.Slug] = sec.Title != "Parity"
+		}
+	}
 	for _, sec := range set.Sections {
 		if sec.Title == "Parity" {
 			continue
@@ -42,15 +50,21 @@ func (set *docSet) moduleDocs() map[string]string {
 				index.WriteString(": " + s)
 			}
 			index.WriteString("\n")
-			out[p.Slug+".md"] = moduleDoc(p.Source)
+			out[p.Slug+".md"] = moduleDoc(p.Source, carried)
 		}
 	}
 	out["README.md"] = index.String()
 	return out
 }
 
-func moduleDoc(src string) string {
-	src = rePageLink.ReplaceAllString(src, "]($1.md$2)")
+func moduleDoc(src string, carried map[string]bool) string {
+	src = rePageLink.ReplaceAllStringFunc(src, func(m string) string {
+		parts := rePageLink.FindStringSubmatch(m)
+		if carried[parts[1]] {
+			return "](" + parts[1] + ".md" + parts[2] + ")"
+		}
+		return "](" + SiteURL + "/docs/" + parts[1] + "/" + parts[2] + ")"
+	})
 	src = reSiteImg.ReplaceAllString(src, "${1}"+SiteURL+"/static/")
 	return strings.TrimSpace(src) + "\n"
 }

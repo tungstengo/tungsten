@@ -94,6 +94,8 @@ The repository has a demo app, a business directory with 320 companies, three ro
 ```sh
 git clone {{repo}}
 cd tungsten/demo-app
+cp .env.example .env             # Windows: copy .env.example .env
+go run . key:generate            # sessions need an app key
 go run . migrate:fresh --seed
 go run . serve
 ```

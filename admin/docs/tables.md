@@ -76,7 +76,7 @@ Totals cover every row the list's filters and search match, not just the page on
 
 The list's download button offers CSV and Excel. Both follow the list's filters, search, sort and visible columns, and stream the file, so a large export does not hold the server's memory. In Excel, numbers, amounts and dates are real values and the header row is frozen; times are written in the viewer's time zone. Exporting needs `OpExport`.
 
-Text that a spreadsheet would run as a formula (`=`, `+`, `-`, `@` at the start) is escaped in CSV. Excel cells are always written as text.
+Text that a spreadsheet would run as a formula (`=`, `+`, `-`, `@` at the start) is escaped in CSV. In Excel, text cells are written as text, so the same text never runs as a formula there either.
 
 ## Large tables
 

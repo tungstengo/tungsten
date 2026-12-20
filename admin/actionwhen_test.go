@@ -71,6 +71,11 @@ func TestAnActionShownByTheRecord(t *testing.T) {
 	if s := run("take_down", "Draft", "Live"); s != 403 {
 		t.Errorf("taking down a draft with a live one answers %d", s)
 	}
+	// A mixed selection is told which records to leave out.
+	client.PostJSON("/admin/api/r/companies/actions/take_down", map[string]any{"ids": []any{ids["Draft"], ids["Live"]}}).AssertForbidden().
+		AssertJSONPath("message", `"Take down" does not apply to 1 of the 2 selected records now: "Draft". Leave them out and run it again.`)
+	client.PostJSON("/admin/api/r/companies/actions/publish", map[string]any{"ids": []any{ids["Live"]}}).AssertForbidden().
+		AssertJSONPath("message", `"Publish" does not apply to "Live" now.`)
 	client.AssertDatabaseHas("companies", db.Values{"id": ids["Live"], "published": true})
 	client.GetJSON(fmt.Sprintf("/admin/api/r/companies/actions/rename/values/%d", ids["Live"])).AssertForbidden()
 	client.GetJSON(fmt.Sprintf("/admin/api/r/companies/actions/rename/values/%d", ids["Draft"])).AssertOK()

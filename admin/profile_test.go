@@ -71,6 +71,32 @@ func TestProfileEmailNeedsThePasswordAndGuessesAreLimited(t *testing.T) {
 	client.AssertDatabaseHas("users", map[string]any{"id": 1, "email": "Admin@Example.com"})
 }
 
+// An admin let in by ADMIN_EMAILS cannot change to an email the list does
+// not hold: they would lock themselves out of the panel.
+func TestProfileEmailKeepsTheAdminIn(t *testing.T) {
+	emails := []string{"admin@example.com"}
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.Profile = admin.Profile[User]()
+		c.AdminEmails = emails
+	})
+	signIn(t, client, "admin@example.com")
+
+	client.PatchJSON("/admin/api/profile", map[string]any{"email": "new@example.com", "current_password": "password"}).
+		AssertUnprocessable().AssertJSONPath("errors.email.0.rule", "admin_email").AssertJSONPath("errors.email.0.value", "new@example.com")
+	client.AssertDatabaseHas("users", map[string]any{"id": 1, "email": "admin@example.com"})
+}
+
+// With the new email listed too, the change goes through.
+func TestProfileEmailListedGoesThrough(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.Profile = admin.Profile[User]()
+		c.AdminEmails = []string{"admin@example.com", " New@Example.com "}
+	})
+	signIn(t, client, "admin@example.com")
+	client.PatchJSON("/admin/api/profile", map[string]any{"email": "new@example.com", "current_password": "password"}).AssertOK()
+	client.AssertDatabaseHas("users", map[string]any{"id": 1, "email": "new@example.com"})
+}
+
 // A new password keeps the browser that set it signed in and signs every
 // other one out, remembered ones included: a session left open elsewhere
 // ends with the old password.

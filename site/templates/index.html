@@ -376,13 +376,13 @@
         <div class="code" data-copy="sh"><pre><code>{{hl "sh" .InstallCode}}</code></pre></div>
       </li>
       <li class="step">
-        <h3>Say who may sign in</h3>
-        <p>Put your email in <code>.env</code> and create the panel's tables. Until you write a rule of your own, only the listed users get in.</p>
+        <h3>Create your account</h3>
+        <p>Create the tables and your first user, then start the app. Until you write a rule of your own, only the users in <code>ADMIN_EMAILS</code> get in; <code>admin:make-user</code> adds you there.</p>
         <div class="code" data-copy="sh"><pre><code>{{hl "sh" .BootCode}}</code></pre></div>
       </li>
       <li class="step">
         <h3>Open <code>/admin</code></h3>
-        <p>Then read the <a href="docs/">docs</a>. To look around first, <a href="https://demo.tungstengo.com/admin">open the live demo</a>, or <a href="https://full.tungstengo.com/admin">the full demo</a> with every plugin and three roles (both reset every hour), or run the demo app from the repository:</p>
+        <p>Sign in, then follow the <a href="docs/quick-start/">Quick start</a> to add your first resource. To look around first, <a href="https://demo.tungstengo.com/admin">open the live demo</a>, or <a href="https://full.tungstengo.com/admin">the full demo</a> with every plugin and three roles (both reset every hour), or run the demo app from the repository:</p>
         <div class="code" data-copy="sh"><pre><code>{{hl "sh" .DemoCode}}</code></pre></div>
       </li>
     </ol>

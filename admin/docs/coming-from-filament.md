@@ -137,4 +137,4 @@ A handler gets the request and the input and returns a result: no Livewire compo
 
 ## Moving a whole app
 
-When the whole Laravel app moves to Laravel for Go, not only its panel, [parity](parity.md) sends the same requests to the old app and the new one and reports every difference, so the port can be checked before it goes live.
+When the whole Laravel app moves to Laravel for Go, not only its panel, [parity](https://tungstengo.com/docs/parity/) sends the same requests to the old app and the new one and reports every difference, so the port can be checked before it goes live.

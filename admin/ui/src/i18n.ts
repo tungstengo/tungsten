@@ -17,6 +17,9 @@ const en = {
     run: 'Run',
     forbidden: 'You are not allowed to use the admin panel.',
     retry: 'Try again',
+    gone: 'This is not here: it may have been deleted, or the address is wrong.',
+    goBack: 'Go back',
+    toDashboard: 'Go to the dashboard',
     notFound: 'This page does not exist.',
     noResources: 'No resources are registered. Add one to admin.Config.Resources.',
     sortBy: (label: string) => `Sort by ${label}`,
@@ -263,7 +266,7 @@ const en = {
     opLabel: (op: string) => ({ view: 'View', create: 'Create', update: 'Edit', delete: 'Delete', restore: 'Restore', force_delete: 'Delete forever', export: 'Export', import: 'Import', action: 'Actions' })[op] ?? op,
     settingsIntro: 'Values that apply to the whole app.',
     currentPassword: 'Current password',
-    currentPasswordHelp: 'Needed to set a new password.',
+    currentPasswordHelp: 'Needed to change your email or password.',
     notifications: 'Notifications',
     notificationsUnread: (n: number) => `Notifications, ${n} unread`,
     markAllRead: 'Mark all read',
@@ -372,6 +375,7 @@ const en = {
             case 'integer': return 'Use a whole number.';
             case 'file_type': return 'This kind of file cannot be uploaded (web pages, SVG and scripts are refused).';
             case 'current_password': return 'This is not your current password.';
+            case 'admin_email': return `ADMIN_EMAILS in .env lets you in by your current email, not by ${value}: saving it would lock you out of the panel. Add it to ADMIN_EMAILS and restart the app first.`;
             case 'view_query': return 'Filter, search or sort the list first.';
             case 'csv': return 'This is not a readable CSV file (UTF-8, comma or semicolon separated).';
             case 'no_columns': return 'No column of the header names a field of the form.';
@@ -419,6 +423,9 @@ const tr: typeof en = {
     run: 'Çalıştır',
     forbidden: 'Yönetim paneline erişim izniniz yok.',
     retry: 'Tekrar dene',
+    gone: 'Burada bir şey yok: silinmiş olabilir ya da adres yanlış.',
+    goBack: 'Geri dön',
+    toDashboard: 'Panoya git',
     notFound: 'Böyle bir sayfa yok.',
     noResources: 'Kayıtlı kaynak yok. admin.Config.Resources listesine ekleyin.',
     sortBy: (label) => `${label} sütununa göre sırala`,
@@ -665,7 +672,7 @@ const tr: typeof en = {
     opLabel: (op: string) => ({ view: 'Görüntüle', create: 'Oluştur', update: 'Düzenle', delete: 'Sil', restore: 'Geri al', force_delete: 'Kalıcı sil', export: 'Dışa aktar', import: 'İçe aktar', action: 'Aksiyon' })[op] ?? op,
     settingsIntro: 'Uygulamanın tamamında geçerli değerler.',
     currentPassword: 'Mevcut şifre',
-    currentPasswordHelp: 'Yeni şifre için gerekli.',
+    currentPasswordHelp: 'E-postanızı ya da şifrenizi değiştirmek için gerekli.',
     notifications: 'Bildirimler',
     notificationsUnread: (n: number) => `Bildirimler, ${n} okunmamış`,
     markAllRead: 'Tümünü okundu say',
@@ -773,6 +780,7 @@ const tr: typeof en = {
             case 'integer': return 'Tam sayı olmalı.';
             case 'file_type': return 'Bu dosya türü yüklenemez (web sayfası, SVG ve betik kabul edilmez).';
             case 'current_password': return 'Mevcut şifreniz bu değil.';
+            case 'admin_email': return `.env'deki ADMIN_EMAILS sizi şu anki e-postanızla içeri alıyor, ${value} ile değil: kaydederseniz panele giremezsiniz. Önce bu adresi ADMIN_EMAILS'e ekleyip uygulamayı yeniden başlatın.`;
             case 'view_query': return 'Önce listeyi filtreleyin, arayın ya da sıralayın.';
             case 'csv': return 'Okunabilir bir CSV değil (UTF-8, virgül ya da noktalı virgülle ayrılmış olmalı).';
             case 'no_columns': return 'Başlık satırındaki hiçbir sütun formdaki bir alana uymuyor.';

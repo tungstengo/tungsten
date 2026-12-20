@@ -97,8 +97,14 @@ func (p *Panel) updateProfile(r *web.Request) *web.Response {
 			if err != nil {
 				return failRecord(err)
 			}
-			if !strings.EqualFold(strings.TrimSpace(fmt.Sprint(body[s.Name])), fmt.Sprint(deref(stored[s.Name]))) {
+			next := strings.TrimSpace(fmt.Sprint(body[s.Name]))
+			if old := fmt.Sprint(deref(stored[s.Name])); !strings.EqualFold(next, old) {
 				sensitive = true
+				// Let in by ADMIN_EMAILS under the old email, the user
+				// would lock themselves out with the new one.
+				if listed(p.cfg.AdminEmails, old) && !listed(p.cfg.AdminEmails, next) {
+					errs.add(s.Name, "admin_email", next)
+				}
 			}
 		}
 	}
@@ -197,4 +203,15 @@ func (p *Panel) profileTarget(r *web.Request) (*ProfilePage, string, *web.Respon
 	page := *p.cfg.Profile
 	page.fields = visibleFields(r, page.fields)
 	return &page, id, nil
+}
+
+// listed reports whether emails holds email, ignoring case and spaces.
+func listed(emails []string, email string) bool {
+	email = strings.TrimSpace(email)
+	for _, e := range emails {
+		if strings.EqualFold(strings.TrimSpace(e), email) {
+			return true
+		}
+	}
+	return false
 }

@@ -152,14 +152,15 @@ In `panel/panel.go`, add it to the panel's resources:
 c.Resources = []admin.Resource{Users{}, Products{}}
 ```
 
-Then run the migration and let the panel check itself:
+Then run the migration, let the panel check itself, and start the app again:
 
 ```sh
 go run . migrate
 go run . admin:doctor
+go run . serve        # stop the one already running first (Ctrl+C)
 ```
 
-`admin:doctor` says whether the panel's migrations have run and every resource matches its table. Open `/admin/r/products`: the list with search, sorting and filters, the form with its checks, the record page, delete, and export all work.
+Go compiles the app when it starts, so a server that was running before you added `Products` does not have it: stop it and start it again after every change to Go code (`laravel dev` does that for you). `admin:doctor` says whether the panel's migrations have run and every resource matches its table. Open `/admin/r/products`: the list with search, sorting and filters, the form with its checks, the record page, delete, and export all work.
 
 ## 5. Tests
 

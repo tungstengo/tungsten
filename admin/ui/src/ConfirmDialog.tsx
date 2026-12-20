@@ -11,6 +11,9 @@ interface Props {
     busyLabel?: string;
     destructive?: boolean;
     busy: boolean;
+    // error is why the last try failed, shown in the dialog itself: a
+    // message behind it would go unseen.
+    error?: string;
     onCancel: () => void;
     onConfirm: () => void;
 }
@@ -19,7 +22,7 @@ interface Props {
 // focus, Escape and the backdrop behave as the browser does. A screen reader
 // reads its title and question; a destructive one opens on Cancel, so a key
 // pressed too soon does not delete.
-export function ConfirmDialog({ open, title, body, confirmLabel, busyLabel, destructive, busy, onCancel, onConfirm }: Props) {
+export function ConfirmDialog({ open, title, body, confirmLabel, busyLabel, destructive, busy, error, onCancel, onConfirm }: Props) {
     const ref = useRef<HTMLDialogElement>(null);
     const id = useId();
     useEffect(() => {
@@ -45,6 +48,11 @@ export function ConfirmDialog({ open, title, body, confirmLabel, busyLabel, dest
                 {body && (
                     <p id={`${id}-body`} className="mt-1 text-sm text-ink-muted">
                         {body}
+                    </p>
+                )}
+                {error && (
+                    <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
+                        {error}
                     </p>
                 )}
             </div>

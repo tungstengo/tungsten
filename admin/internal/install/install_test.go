@@ -199,8 +199,10 @@ func postgresApp(t *testing.T, url string) string {
 		t.Fatal(err)
 	}
 	env := "APP_NAME=Laravel\nDATABASE_URL=" + url + "\nDB_STICKY=true\n"
-	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(env), 0o644); err != nil {
-		t.Fatal(err)
+	for _, name := range []string{".env", ".env.example"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(env), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return dir
 }
@@ -238,6 +240,10 @@ func TestInstallMovesAnAppToSQLite(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "storage")); err != nil {
 		t.Error("no storage folder for the database file")
+	}
+	// A teammate who copies the example gets the same database.
+	if example := read(t, dir, ".env.example"); !strings.Contains(example, "DATABASE_URL=sqlite:storage/database.sqlite\n") || strings.Contains(example, "postgres://") {
+		t.Errorf(".env.example:\n%s", example)
 	}
 	// Running it again changes nothing more.
 	rep, err := Run(Options{Dir: dir, Admin: adminPath, SQLite: true})

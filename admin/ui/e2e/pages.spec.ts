@@ -263,12 +263,25 @@ test('a page form picks a record', async ({ page }) => {
     await expect(rows(page).getByRole('switch')).toHaveAttribute('aria-checked', 'true');
 });
 
-test('an address that leads nowhere says so', async ({ page }) => {
+test('an address that leads nowhere says so', async ({ page, browser, baseURL }) => {
     await page.goto('r/nothing-here');
     await expect(page.getByText('This page does not exist.')).toBeVisible();
+    // Not the dashboard under an address that is not its own.
+    await page.goto('never-here');
+    await expect(page.getByText('This page does not exist.')).toBeVisible();
+    await page.getByRole('link', { name: 'Go to the dashboard' }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+    // A record that is gone is not an error to retry.
     await page.goto('r/companies/999999');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(0);
-    await expect(page.locator('main')).not.toBeEmpty();
+    await expect(page.getByText('This is not here: it may have been deleted, or the address is wrong.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    // A page of the panel's own that this role does not have.
+    const context = await browser.newContext({ baseURL, locale: 'en-US' });
+    const viewer = await context.newPage();
+    await signIn(viewer, accounts.viewer);
+    await viewer.goto('roles');
+    await expect(viewer.getByText('This page does not exist.')).toBeVisible();
+    await context.close();
 });
 
 test('the activity page holds the settings', async ({ page }) => {

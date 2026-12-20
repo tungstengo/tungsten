@@ -72,7 +72,14 @@ export function App({ path, brand }: { path: string; brand: string }) {
     const pageSlug = url.pathname.startsWith(`${path}/p/`) ? decodeURIComponent(url.pathname.slice(path.length + 3).split('/')[0]) : undefined;
     const customPage = pageSlug !== undefined;
     const ownPage = activityPage || profilePage || settingsPage || customPage || rolesPage || securityPage || appearancePage || dashboardsPage;
-    const home = route.slug === '' && !ownPage;
+    const rest = url.pathname.slice(path.length);
+    const home = (rest === '' || rest === '/') && !ownPage;
+    // An address the panel does not know, or a page of its own this user
+    // does not have (Roles for a role that may not edit them), says so
+    // instead of showing the dashboard or nothing.
+    // (With resources, the resource check below already answers it.)
+    const unknown = schema.isSuccess && !ownPage && !home && route.slug === '' && resources.length === 0 && pages.length > 0;
+    const ownMissing = schema.isSuccess && ((profilePage && !schema.data.profile) || (settingsPage && !schema.data.settings) || (rolesPage && !schema.data.roles) || (securityPage && !schema.data.two_factor) || (dashboardsPage && !schema.data.dashboards) || (activityPage && !schema.data.activity));
     const current = resources.find((r) => r.slug === route.slug);
     // /r/{slug}/create and /r/{slug}/{id}/edit are forms, as in Laravel; /r/{slug}/{id} is the detail page.
     const formPage = route.record === 'create' || route.action === 'edit';
@@ -209,7 +216,7 @@ export function App({ path, brand }: { path: string; brand: string }) {
                 {schema.isError && schema.error instanceof ApiError && (schema.error.data.banners as Banner[] | undefined)?.map((b, i) => <BannerBar key={i} banner={b} notify={notify} />)}
                 {schema.isError && <ErrorState error={schema.error} onRetry={() => schema.refetch()} />}
                 {schema.isSuccess && customPage && pages.some((p) => p.slug === pageSlug) && <CustomPage key={pageSlug} path={path} slug={pageSlug!} notify={notify} />}
-                {schema.isSuccess && customPage && !pages.some((p) => p.slug === pageSlug) && <Centered><p className="text-ink-muted">{t.notFound}</p></Centered>}
+                {schema.isSuccess && customPage && !pages.some((p) => p.slug === pageSlug) && <NotFound path={path} go={go} />}
                 {schema.isSuccess && resources.length === 0 && pages.length === 0 && !home && <Centered><p className="text-ink-muted">{t.noResources}</p></Centered>}
                 {schema.isSuccess && home && (
                     <Dashboard path={path} resources={resources} go={go} />
@@ -221,7 +228,7 @@ export function App({ path, brand }: { path: string; brand: string }) {
                 {schema.isSuccess && securityPage && schema.data.two_factor && <SecurityPage path={path} notify={notify} />}
                 {schema.isSuccess && appearancePage && <AppearancePage themes={schema.data.themes ?? []} />}
                 {schema.isSuccess && dashboardsPage && schema.data.dashboards && <DashboardsPage key={dashboardID ?? 'list'} path={path} id={dashboardID} navigate={navigate} notify={notify} />}
-                {schema.isSuccess && resources.length > 0 && !home && !ownPage && !current && <Centered><p className="text-ink-muted">{t.notFound}</p></Centered>}
+                {schema.isSuccess && resources.length > 0 && !home && !ownPage && !current && <NotFound path={path} go={go} />}
                 {current && route.record === undefined && (
                     <ResourceList key={current.slug} path={path} resource={current} url={url} navigate={navigate} notify={notify} savedViews={!!schema.data?.saved_views} />
                 )}
@@ -248,7 +255,8 @@ export function App({ path, brand }: { path: string; brand: string }) {
                         notify={notify}
                     />
                 )}
-                {current && formPage && !editable && <Centered><p className="text-ink-muted">{t.notFound}</p></Centered>}
+                {current && formPage && !editable && <NotFound path={path} go={go} />}
+                {(unknown || ownMissing) && <NotFound path={path} go={go} />}
             </main>
 
             <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
@@ -411,6 +419,19 @@ export function Centered({ children }: { children: React.ReactNode }) {
 
 export function ErrorState({ error, onRetry }: { error: Error; onRetry: () => void }) {
     const forbidden = error instanceof ApiError && error.status === 403;
+    // A record that is gone is not a failure to retry.
+    if (error instanceof ApiError && error.status === 404) {
+        return (
+            <Centered>
+                <div className="max-w-sm">
+                    <p className="font-medium">{t.gone}</p>
+                    <button onClick={() => history.back()} className="mt-4 h-9 rounded-md border border-line-strong bg-surface px-3 text-sm font-medium hover:bg-surface-sunken">
+                        {t.goBack}
+                    </button>
+                </div>
+            </Centered>
+        );
+    }
     return (
         <Centered>
             <div className="max-w-sm">
@@ -421,6 +442,21 @@ export function ErrorState({ error, onRetry }: { error: Error; onRetry: () => vo
                         {t.retry}
                     </button>
                 )}
+            </div>
+        </Centered>
+    );
+}
+
+// NotFound is the page for an address the panel has nothing at, with the
+// way back to its dashboard.
+function NotFound({ path, go }: { path: string; go: (to: string) => (e: React.MouseEvent) => void }) {
+    return (
+        <Centered>
+            <div className="max-w-sm">
+                <p className="font-medium">{t.notFound}</p>
+                <a href={path} onClick={go(path)} className="mt-4 inline-flex h-9 items-center rounded-md border border-line-strong bg-surface px-3 text-sm font-medium hover:bg-surface-sunken">
+                    {t.toDashboard}
+                </a>
             </div>
         </Centered>
     );

@@ -72,7 +72,7 @@ func (c *doctorCommand) Run(ctx context.Context, con *console.Console) error {
 			con.Warnf("%s\n  %s", warning.Message, warning.Fix)
 		}
 		if report.OK {
-			con.Successf("The panel's %d migrations have run, and its %d resources match their tables.", report.Migrations, report.Resources)
+			con.Success(doctorSummary(report.Migrations, report.Resources))
 		} else {
 			if n := len(report.Problems); n == 1 {
 				con.Error("1 problem found.")
@@ -203,4 +203,20 @@ func (p *Panel) diagnose(ctx context.Context) (doctorReport, error) {
 
 	report.OK = len(report.Problems) == 0
 	return report, nil
+}
+
+// doctorSummary is the line a healthy panel ends with, its counts in words
+// that agree with them.
+func doctorSummary(migrations, resources int) string {
+	m := fmt.Sprintf("The panel's %d migrations have run", migrations)
+	switch migrations {
+	case 0:
+		m = "The panel needs no migrations of its own"
+	case 1:
+		m = "The panel's migration has run"
+	}
+	if resources == 1 {
+		return m + ", and its resource matches its table."
+	}
+	return fmt.Sprintf("%s, and its %d resources match their tables.", m, resources)
 }

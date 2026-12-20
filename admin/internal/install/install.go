@@ -224,6 +224,15 @@ func database(o Options, rep *Report, write func(string, []byte) error) error {
 			return err
 		}
 	}
+	// The example a teammate copies to start: still PostgreSQL, it would
+	// not open with the SQLite driver alone. One that names another
+	// database on purpose is left as it is.
+	example, _ := os.ReadFile(filepath.Join(o.Dir, ".env.example"))
+	if exampleURL := envValue(example, "DATABASE_URL"); strings.HasPrefix(exampleURL, "postgres") {
+		if err := write(".env.example", setEnvValue(example, "DATABASE_URL", sqliteURL)); err != nil {
+			return err
+		}
+	}
 	if !o.DryRun {
 		return os.MkdirAll(filepath.Join(o.Dir, "storage"), 0o755)
 	}

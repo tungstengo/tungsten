@@ -165,12 +165,14 @@ function BuiltinInput(props: InputProps) {
         case 'datetime':
             return <input {...common} type="datetime-local" value={text.slice(0, 16)} onChange={(e) => onChange(e.target.value)} />;
         default:
+            // No maxLength: the browser counts an emoji as two and cuts the
+            // text short without a word. The server counts characters as
+            // the database does and names the limit.
             return (
                 <input
                     {...common}
                     type={field.type === 'email' ? 'email' : field.type === 'password' ? 'password' : 'text'}
                     autoComplete={field.type === 'password' ? 'new-password' : undefined}
-                    maxLength={field.rules.max && field.type !== 'password' ? field.rules.max : undefined}
                     value={text}
                     placeholder={field.placeholder}
                     onChange={(e) => onChange(e.target.value)}

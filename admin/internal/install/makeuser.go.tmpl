@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"os"
 	"strings"
 
@@ -51,7 +52,8 @@ func (m *MakeAdminUser) Run(ctx context.Context, c *console.Console) error {
 	// An account that is there already keeps its password: it is only let in.
 	taken, err := model.Query[models.User]().WhereEq("email", email).Count(ctx)
 	if err != nil {
-		return err
+		// Most often the tables are not there yet.
+		return fmt.Errorf("the users table cannot be read; has `go run . migrate` run? (%w)", err)
 	}
 	if taken > 0 {
 		c.Info(email + " has an account already; its password is left as it was.")

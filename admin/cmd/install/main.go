@@ -88,6 +88,11 @@ func run(dir string, dryRun, noGet, sqlite, migrate bool) error {
 	if dryRun {
 		return nil
 	}
+	// Nothing changed: the steps after an install are for the first one.
+	if len(rep.Changes) == 0 && !migrate {
+		fmt.Println("To run it: go run . serve, then open " + panelURL(dir) + ". The docs: https://tungstengo.com/docs/")
+		return nil
+	}
 	if !noGet {
 		fmt.Println("go mod tidy...")
 		tidy := exec.Command("go", "mod", "tidy")

@@ -441,6 +441,12 @@ func (p *Panel) titleFor(r *web.Request, res Resource, key string) string {
 	if !p.cfg.ActivityLog {
 		return ""
 	}
+	return recordName(r, res, key)
+}
+
+// recordName is the record's first text field as the user sees it, or ""
+// when there is none or it is hidden from them.
+func recordName(r *web.Request, res Resource, key string) string {
 	for _, f := range formOf(res) {
 		if s := f.Spec(); s.Type == "text" {
 			if !fieldVisible(r, f) {
