@@ -3,7 +3,6 @@ package admin
 import (
 	"errors"
 	"fmt"
-	"log/slog"
 	"maps"
 	"net/http"
 	"slices"
@@ -148,18 +147,17 @@ func (p *Panel) updateProfile(r *web.Request) *web.Response {
 			if password == "" {
 				return errors.New("admin: an empty password reached the profile's save")
 			}
+			// A reset link asked for before the change must not undo it.
+			// It is forgotten first: if that fails, nothing is changed.
+			if err := forgetResetLink(r, id); err != nil {
+				return fmt.Errorf("admin: the password is unchanged, as the open password reset link could not be ended: %w", err)
+			}
 			return lg.UpdatePassword(r, password)
 		}
 		return nil
 	})
 	if err != nil {
 		return failRecord(err)
-	}
-	if changing {
-		// A reset link asked for before the change must not undo it.
-		if err := lg.ForgetResetLink(r, id); err != nil {
-			slog.ErrorContext(r, "admin: the user's open password reset link still works, up to an hour after it was sent", "error", err)
-		}
 	}
 	changed := slices.Collect(maps.Keys(values))
 	if changing {
@@ -171,6 +169,9 @@ func (p *Panel) updateProfile(r *web.Request) *web.Response {
 	}
 	return web.JSON(map[string]any{"saved": true})
 }
+
+// forgetResetLink is lg.ForgetResetLink; a test makes it fail.
+var forgetResetLink = lg.ForgetResetLink
 
 // accountPassword is the users column Laravel keeps the password hash in,
 // the profile's password field.

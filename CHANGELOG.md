@@ -6,6 +6,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- Changing your password on the profile page ends any reset link sent before it first, and leaves the password as it was when that fails, where it went on with only a line in the log.
 - Wrong passwords from one address are held at 20 a minute also when sent together over many emails: each try now takes its place in that count before the password is checked and gives it back when the password is right. The 30 wrong two-factor codes a day are counted the same way.
 - The form for a new record is at `/admin/r/{resource}/create`, as in Laravel and Filament, instead of `/new`. A bookmark of a `/new` address no longer opens the form.
 - The installer takes `--sqlite`: a new Laravel for Go app expects PostgreSQL, and on a computer without one it moves the app to a SQLite file (the driver in `bootstrap/app.go` and `DATABASE_URL` in `.env`). Without it, the installer says when PostgreSQL does not answer. Two AI agents asked to install the panel on a fresh computer spent most of their effort on this.

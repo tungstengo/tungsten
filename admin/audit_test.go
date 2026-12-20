@@ -2,6 +2,7 @@ package admin_test
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"slices"
@@ -445,6 +446,22 @@ func TestAChangedPasswordEndsTheResetLink(t *testing.T) {
 		"password": "attacker-1", "password_confirmation": "attacker-1",
 	}).AssertUnprocessable()
 	client.PostJSON("/admin/api/login", map[string]any{"email": "admin@example.com", "password": "brand-new-1"}).AssertOK()
+}
+
+// A reset link that cannot be ended leaves the password as it was: the
+// change fails, and neither the new password nor the link's works.
+func TestAPasswordChangeFailsWhenTheResetLinkStays(t *testing.T) {
+	client := newAuthApp(t, withResets, func(c *admin.Config) { c.Profile = admin.Profile[User]() })
+	signIn(t, client, "admin@example.com")
+	restore := admin.FailResetLinks(errors.New("cache down"))
+	res := client.PatchJSON("/admin/api/profile", map[string]any{"password": "brand-new-1", "current_password": "password"})
+	restore()
+	if res.Status < 500 {
+		t.Fatalf("the change answered %d, want a server error", res.Status)
+	}
+	client.PostJSON("/admin/api/logout", nil)
+	client.PostJSON("/admin/api/login", map[string]any{"email": "admin@example.com", "password": "brand-new-1"}).AssertUnprocessable()
+	client.PostJSON("/admin/api/login", map[string]any{"email": "admin@example.com", "password": "password"}).AssertOK()
 }
 
 // Changes to the settings and to accounts are in the log, by name only, for

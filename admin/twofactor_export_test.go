@@ -36,3 +36,11 @@ func HoldDecoding() (release func()) {
 	decoding.take(context.Background(), maxDecodeBytes)
 	return func() { decoding.give(maxDecodeBytes) }
 }
+
+// FailResetLinks makes ending a password reset link fail, and returns what
+// puts it back.
+func FailResetLinks(err error) (restore func()) {
+	was := forgetResetLink
+	forgetResetLink = func(context.Context, string) error { return err }
+	return func() { forgetResetLink = was }
+}
