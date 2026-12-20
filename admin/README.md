@@ -13,10 +13,11 @@ A ready-made admin panel for [Laravel for Go](https://laravel.com/go) apps: desc
 In your app's root:
 
 ```sh
-go run github.com/tungstengo/tungsten/admin/cmd/install@latest
+go get github.com/tungstengo/tungsten/admin@latest
+go run github.com/tungstengo/tungsten/admin/cmd/install
 ```
 
-It adds the package and writes a resource for each model in `models/` (`panel/companies.go`, …), `panel/panel.go` with the resource list and who may use the panel, and `admin.New(panel.Configure)` in `bootstrap/app.go`. It also adds `ADMIN_EMAILS=` to `.env` and copies the panel's agent skill. It leaves what is already there alone, so it is safe to run again; `--dry-run` shows what it would do. Then:
+Add `--sqlite` to the second line on a computer with no PostgreSQL: a new app expects one, and the installer moves it to a SQLite file. The installer writes a resource for each model in `models/` (`panel/companies.go`, …), `panel/panel.go` with the resource list and who may use the panel, and `admin.New(panel.Configure)` in `bootstrap/app.go`. It also adds `ADMIN_EMAILS=` to `.env` and copies the panel's agent skill. It leaves what is already there alone, so it is safe to run again; `--dry-run` shows what it would do. Then:
 
 ```sh
 # .env: ADMIN_EMAILS=you@example.com

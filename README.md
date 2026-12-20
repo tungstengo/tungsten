@@ -58,10 +58,11 @@ That is a list with search, sorting and toggles that save in place, a validated 
 In your Laravel for Go app's root:
 
 ```sh
-go run github.com/tungstengo/tungsten/admin/cmd/install@latest
+go get github.com/tungstengo/tungsten/admin@latest
+go run github.com/tungstengo/tungsten/admin/cmd/install
 ```
 
-It writes a resource for each model, registers the panel in `bootstrap/app.go`, adds `ADMIN_EMAILS` to `.env` and copies the panel's agent skill, and never overwrites your files. Then put your email in `ADMIN_EMAILS`, run `go run . migrate` and open `/admin` (a new app has no users yet: `go run . db:seed` makes `test@example.com` / `password`). [admin/README.md](admin/README.md) has the whole guide.
+Add `--sqlite` to the second line on a computer with no PostgreSQL. The installer writes a resource for each model, registers the panel in `bootstrap/app.go`, adds `ADMIN_EMAILS` to `.env` and copies the panel's agent skill, and never overwrites your files. Then put your email in `ADMIN_EMAILS`, run `go run . migrate` and open `/admin` (a new app has no users yet: `go run . db:seed` makes `test@example.com` / `password`). [admin/README.md](admin/README.md) has the whole guide.
 
 ## Official plugins
 

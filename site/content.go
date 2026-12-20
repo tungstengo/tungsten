@@ -148,7 +148,7 @@ func (Companies) Table() []column.Column {
 }`
 
 func installCode() string {
-	return "go run " + modulePath() + "/admin/cmd/install@latest"
+	return "go get " + modulePath() + "/admin@latest\ngo run " + modulePath() + "/admin/cmd/install"
 }
 
 var bootCode = `# .env

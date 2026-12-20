@@ -13,12 +13,15 @@ import (
 	"go/format"
 	"go/parser"
 	"go/token"
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"text/template"
+	"time"
 
 	"github.com/tungstengo/tungsten/admin/internal/gen"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
@@ -34,6 +37,10 @@ type Options struct {
 	Skill []byte
 	// DryRun reports what would change and writes nothing.
 	DryRun bool
+	// SQLite moves a new app from PostgreSQL to a SQLite file, for a
+	// computer with no PostgreSQL: the driver in bootstrap/app.go and
+	// DATABASE_URL in .env.
+	SQLite bool
 }
 
 // Report is what Run did (or, with DryRun, would do): one line a step,
@@ -69,6 +76,11 @@ func Run(o Options) (Report, error) {
 	exists := func(rel string) bool {
 		_, err := os.Stat(filepath.Join(o.Dir, rel))
 		return err == nil
+	}
+
+	// 0. The database: a new app expects PostgreSQL on this computer.
+	if err := database(o, &rep, write); err != nil {
+		return rep, err
 	}
 
 	// 1. A resource for each model.
@@ -158,6 +170,102 @@ func Run(o Options) (Report, error) {
 		}
 	}
 	return rep, nil
+}
+
+// sqliteURL is where a SQLite app keeps its database.
+const sqliteURL = "sqlite:storage/database.sqlite"
+
+// database moves the app to SQLite when asked to, and otherwise warns when
+// the app expects a PostgreSQL that does not answer: a new Laravel for Go
+// app does, and on a computer without one the first migrate fails.
+func database(o Options, rep *Report, write func(string, []byte) error) error {
+	bootstrap := filepath.Join("bootstrap", "app.go")
+	src, err := os.ReadFile(filepath.Join(o.Dir, bootstrap))
+	if err != nil {
+		return nil // Run says so below
+	}
+	usesPostgres := bytes.Contains(src, []byte(`"go.laravel.com/db/postgres"`))
+	envPath := filepath.Join(o.Dir, ".env")
+	env, _ := os.ReadFile(envPath)
+	dbURL := envValue(env, "DATABASE_URL")
+
+	if !o.SQLite {
+		if usesPostgres && strings.HasPrefix(dbURL, "postgres") && !answers(dbURL) {
+			rep.Warnings = append(rep.Warnings, fmt.Sprintf("DATABASE_URL in .env points at PostgreSQL on %s, which does not answer. With no PostgreSQL on this computer, run the installer again with --sqlite: the database becomes a file and there is nothing to install.", hostOf(dbURL)))
+		}
+		return nil
+	}
+
+	if usesPostgres {
+		edited := bytes.Replace(src, []byte(`"go.laravel.com/db/postgres"`), []byte(`"go.laravel.com/db/sqlite"`), 1)
+		edited = bytes.ReplaceAll(edited, []byte("postgres.Driver"), []byte("sqlite.Driver"))
+		if formatted, err := format.Source(edited); err == nil {
+			edited = formatted
+		}
+		if err := write(bootstrap, edited); err != nil {
+			return err
+		}
+	} else if !bytes.Contains(src, []byte(`"go.laravel.com/db/sqlite"`)) {
+		rep.Warnings = append(rep.Warnings, "--sqlite: bootstrap/app.go names neither the PostgreSQL nor the SQLite driver, so it was left as it is: set the driver yourself")
+	}
+	if len(env) > 0 && dbURL != sqliteURL {
+		if err := write(".env", setEnvValue(env, "DATABASE_URL", sqliteURL)); err != nil {
+			return err
+		}
+	}
+	if !o.DryRun {
+		return os.MkdirAll(filepath.Join(o.Dir, "storage"), 0o755)
+	}
+	return nil
+}
+
+// envValue reads key's value from an env file, without quotes.
+func envValue(text []byte, key string) string {
+	for line := range strings.SplitSeq(string(text), "\n") {
+		k, v, ok := strings.Cut(strings.TrimSpace(line), "=")
+		if ok && strings.TrimSpace(k) == key {
+			return strings.Trim(strings.TrimSpace(v), `"'`)
+		}
+	}
+	return ""
+}
+
+// setEnvValue sets key in an env file, in place when it is there.
+func setEnvValue(text []byte, key, value string) []byte {
+	lines := strings.Split(string(text), "\n")
+	for i, line := range lines {
+		if k, _, ok := strings.Cut(strings.TrimSpace(line), "="); ok && strings.TrimSpace(k) == key {
+			lines[i] = key + "=" + value
+			return []byte(strings.Join(lines, "\n"))
+		}
+	}
+	if len(text) > 0 && !bytes.HasSuffix(text, []byte("\n")) {
+		text = append(text, '\n')
+	}
+	return append(text, key+"="+value+"\n"...)
+}
+
+// hostOf is a database URL's host and port, 5432 when it names none.
+func hostOf(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" {
+		return "127.0.0.1:5432"
+	}
+	port := u.Port()
+	if port == "" {
+		port = "5432"
+	}
+	return net.JoinHostPort(u.Hostname(), port)
+}
+
+// answers reports whether something listens at the database URL's host.
+func answers(raw string) bool {
+	conn, err := net.DialTimeout("tcp", hostOf(raw), 2*time.Second)
+	if err != nil {
+		return false
+	}
+	_ = conn.Close()
+	return true
 }
 
 // skillLine is the panel skill's entry in an app's AGENTS.md.

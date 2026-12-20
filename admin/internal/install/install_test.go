@@ -188,3 +188,72 @@ func TestListSkill(t *testing.T) {
 		t.Errorf("a second run changed it: %q", again)
 	}
 }
+
+// postgresApp is a fresh app as `laravel new --go` makes it: PostgreSQL in
+// bootstrap/app.go and in .env, at url.
+func postgresApp(t *testing.T, url string) string {
+	t.Helper()
+	dir := freshApp(t)
+	boot := strings.NewReplacer(`"go.laravel.com/db/sqlite"`, `"go.laravel.com/db/postgres"`, "sqlite.Driver", "postgres.Driver").Replace(read(t, dir, "bootstrap/app.go"))
+	if err := os.WriteFile(filepath.Join(dir, "bootstrap", "app.go"), []byte(boot), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	env := "APP_NAME=Laravel\nDATABASE_URL=" + url + "\nDB_STICKY=true\n"
+	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte(env), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+// With no PostgreSQL answering where .env points, the installer says how
+// to go on without one.
+func TestInstallWarnsOfAMissingPostgres(t *testing.T) {
+	dir := postgresApp(t, "postgres://postgres@127.0.0.1:1/laravel") // nothing listens on port 1
+	rep, err := Run(Options{Dir: dir, Admin: adminPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slicesContain(rep.Warnings, "run the installer again with --sqlite") {
+		t.Errorf("no word of --sqlite: %q", rep.Warnings)
+	}
+	if !strings.Contains(read(t, dir, "bootstrap/app.go"), "postgres.Driver") {
+		t.Error("the driver changed without --sqlite")
+	}
+}
+
+// --sqlite moves a new app to a SQLite file: the driver and DATABASE_URL,
+// leaving the rest of .env alone.
+func TestInstallMovesAnAppToSQLite(t *testing.T) {
+	dir := postgresApp(t, "postgres://postgres@127.0.0.1:1/laravel")
+	if _, err := Run(Options{Dir: dir, Admin: adminPath, SQLite: true}); err != nil {
+		t.Fatal(err)
+	}
+	boot := read(t, dir, "bootstrap/app.go")
+	if !strings.Contains(boot, `"go.laravel.com/db/sqlite"`) || !strings.Contains(boot, "sqlite.Driver") || strings.Contains(boot, "postgres") {
+		t.Errorf("bootstrap/app.go still names PostgreSQL:\n%s", boot)
+	}
+	env := read(t, dir, ".env")
+	if !strings.Contains(env, "DATABASE_URL=sqlite:storage/database.sqlite\n") || !strings.Contains(env, "DB_STICKY=true") || strings.Contains(env, "postgres://") {
+		t.Errorf(".env:\n%s", env)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "storage")); err != nil {
+		t.Error("no storage folder for the database file")
+	}
+	// Running it again changes nothing more.
+	rep, err := Run(Options{Dir: dir, Admin: adminPath, SQLite: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slicesContain(rep.Changes, "bootstrap/app.go") || slicesContain(rep.Changes, ".env") {
+		t.Errorf("a second run changed the database again: %q", rep.Changes)
+	}
+}
+
+func slicesContain(list []string, part string) bool {
+	for _, s := range list {
+		if strings.Contains(s, part) {
+			return true
+		}
+	}
+	return false
+}

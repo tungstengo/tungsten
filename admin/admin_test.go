@@ -251,6 +251,19 @@ func TestListPaginatesAndSorts(t *testing.T) {
 // put "CX-5" before "Camry".
 func TestListSortsTextIgnoringCase(t *testing.T) {
 	client := newApp(t, allow)
+	// PostgreSQL sorts by the database's collation, which keeps the
+	// column's index; one made with the "C" locale sorts by bytes, as
+	// it is meant to.
+	if db.From(client.Context()).Dialect() == db.Postgres {
+		// libc's "C" and "POSIX", and the builtin provider, sort by bytes;
+		// ICU and libc's language locales do not.
+		rows, err := db.Select[struct {
+			Bytes bool `db:"bytes"`
+		}](client.Context(), "select (datlocprovider = 'b' or (datlocprovider = 'c' and datcollate in ('C', 'POSIX'))) as bytes from pg_database where datname = current_database()")
+		if err == nil && len(rows) == 1 && rows[0].Bytes {
+			t.Skip("this PostgreSQL database sorts by bytes (collation C)")
+		}
+	}
 	for _, name := range []string{"CX-5", "Camry", "beetle"} {
 		if err := model.Create(client.Context(), &Company{Name: name, City: "Ankara", Secret: "x"}); err != nil {
 			t.Fatal(err)

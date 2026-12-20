@@ -201,7 +201,7 @@ Rules that matter:
 
 - After upgrading the panel, refresh this file with `laravel admin:skills --force`; the installer never overwrites an existing copy.
 
-- In an app without the panel: `go run github.com/tungstengo/tungsten/admin/cmd/install@latest` from its root, then set `ADMIN_EMAILS` in `.env` and `go run . migrate`. It writes `panel/` and edits `bootstrap/app.go`; rerunning changes nothing. A model added later gets its resource with `laravel admin:resource Name` and a line in `panel.Configure`.
+- In an app without the panel, from its root: `go get github.com/tungstengo/tungsten/admin@latest`, then `go run github.com/tungstengo/tungsten/admin/cmd/install` (`--sqlite` when there is no PostgreSQL; other projects are also called Tungsten, so use this path), then set `ADMIN_EMAILS` in `.env` and `go run . migrate`. It writes `panel/` and edits `bootstrap/app.go`; rerunning changes nothing. A model added later gets its resource with `laravel admin:resource Name` and a line in `panel.Configure`.
 
 ## Media
 

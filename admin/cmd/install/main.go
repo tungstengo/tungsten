@@ -1,8 +1,12 @@
 // Command install adds the admin panel to a Laravel for Go app. Run it in
 // the app's root:
 //
-//	go run github.com/tungstengo/tungsten/admin/cmd/install@latest
+//	go get github.com/tungstengo/tungsten/admin@latest
+//	go run github.com/tungstengo/tungsten/admin/cmd/install
 //
+// (or in one line, go run github.com/tungstengo/tungsten/admin/cmd/install@latest).
+// --sqlite moves a new app from PostgreSQL to a SQLite file, for a computer
+// with no PostgreSQL.
 // It adds the package, writes a resource for each model in models/ and
 // panel/panel.go, registers the panel in bootstrap/app.go, adds
 // ADMIN_EMAILS to .env and copies the panel's agent skill. It leaves what
@@ -27,20 +31,31 @@ func main() {
 	dir := flag.String("dir", ".", "the app's root, where go.mod is")
 	dryRun := flag.Bool("dry-run", false, "show what would change; write nothing")
 	noGet := flag.Bool("no-get", false, "do not run go get (the app requires the package already)")
+	sqlite := flag.Bool("sqlite", false, "use a SQLite file instead of PostgreSQL (DATABASE_URL and the driver)")
 	flag.Parse()
 
-	if err := run(*dir, *dryRun, *noGet); err != nil {
+	if err := run(*dir, *dryRun, *noGet, *sqlite); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func run(dir string, dryRun, noGet bool) error {
+func run(dir string, dryRun, noGet, sqlite bool) error {
 	if !noGet && !dryRun {
 		// The version of the panel this installer came with.
 		version := "latest"
-		if info, ok := debug.ReadBuildInfo(); ok && info.Main.Path == adminPath && info.Main.Version != "" && info.Main.Version != "(devel)" {
-			version = info.Main.Version
+		if info, ok := debug.ReadBuildInfo(); ok {
+			// Run as go run …/install@v…, the panel is the main module; run
+			// from the app after go get, it is one of the app's.
+			mod := &info.Main
+			for _, dep := range info.Deps {
+				if dep.Path == adminPath {
+					mod = dep
+				}
+			}
+			if mod.Path == adminPath && mod.Version != "" && mod.Version != "(devel)" {
+				version = mod.Version
+			}
 		}
 		get := exec.Command("go", "get", adminPath+"@"+version)
 		get.Dir, get.Stdout, get.Stderr = dir, os.Stdout, os.Stderr
@@ -49,7 +64,7 @@ func run(dir string, dryRun, noGet bool) error {
 		}
 	}
 
-	rep, err := install.Run(install.Options{Dir: dir, Admin: adminPath, Skill: admin.AgentSkill(), DryRun: dryRun})
+	rep, err := install.Run(install.Options{Dir: dir, Admin: adminPath, Skill: admin.AgentSkill(), DryRun: dryRun, SQLite: sqlite})
 	if err != nil {
 		return err
 	}

@@ -165,7 +165,7 @@ func (set *docSet) llmsFull() []byte {
 // and each page with its first sentence.
 func (set *docSet) llmsIndex() []byte {
 	var b strings.Builder
-	b.WriteString("# Tungsten\n\n> The admin panel for Laravel for Go (" + modulePath() + "/admin): describe a model in Go and get a full admin panel at /admin, compiled into the app's binary. Laravel for Go is not Laravel PHP: never guess its APIs from PHP.\n\n")
+	b.WriteString("# Tungsten\n\n> The admin panel for Laravel for Go (" + modulePath() + "/admin): describe a model in Go and get a full admin panel at /admin, compiled into the app's binary. Other projects are also called Tungsten: install this one by its path, " + "`go get " + modulePath() + "/admin@latest`" + " then " + "`go run " + modulePath() + "/admin/cmd/install`" + ". Laravel for Go is not Laravel PHP: never guess its APIs from PHP.\n\n")
 	b.WriteString("- Every page below in one file: " + SiteURL + "/llms-full.txt\n")
 	b.WriteString("- The agent skill, the panel's rules in one page, which the installer copies to .agents/skills/admin-panel/SKILL.md: " + RepoURL + "/blob/main/admin/.agents/skills/admin-panel/SKILL.md\n")
 	b.WriteString("- The Go API: https://pkg.go.dev/" + modulePath() + "/admin\n")

@@ -2,15 +2,18 @@
 
 Tungsten needs Go 1.27 or later and a Laravel for Go v0.4 app (`laravel new myapp --go`). It works with the database your app already uses: SQLite, PostgreSQL or MySQL.
 
-A brand-new app expects PostgreSQL at `127.0.0.1:5432`, and `migrate` fails without it. To start on SQLite instead, with nothing to install, change the driver in `bootstrap/app.go` from `postgres.Driver` to `sqlite.Driver` (and its import to `go.laravel.com/db/sqlite`), set `DATABASE_URL=sqlite:storage/database.sqlite` in `.env`, and run `go mod tidy`.
+A brand-new app expects PostgreSQL at `127.0.0.1:5432`, and `migrate` fails without it. With no PostgreSQL on your computer, add `--sqlite` to the installer below: it moves the app to a SQLite file, with nothing to install. Without it, the installer tells you when PostgreSQL does not answer.
 
-## One command
+## Install
 
 In your app's root, where `go.mod` is:
 
 ```sh
-go run github.com/tungstengo/tungsten/admin/cmd/install@latest
+go get github.com/tungstengo/tungsten/admin@latest
+go run github.com/tungstengo/tungsten/admin/cmd/install
 ```
+
+Add `--sqlite` to the second line on a computer with no PostgreSQL. The package is `github.com/tungstengo/tungsten/admin`, from [https://github.com/tungstengo/tungsten](https://github.com/tungstengo/tungsten); other projects share the name Tungsten, so an AI agent installing it should use that path. In one line, `go run github.com/tungstengo/tungsten/admin/cmd/install@latest` does the same, though an agent that may not run code it has just downloaded will stop to ask first.
 
 The installer:
 

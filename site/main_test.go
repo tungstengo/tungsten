@@ -23,7 +23,7 @@ func TestPageRendersEveryClaimSection(t *testing.T) {
 	body := rec.Body.String()
 	for _, want := range []string{
 		`id="panel"`, `id="speed"`, `id="deploy"`, `id="security"`, `id="parity"`, `id="start"`,
-		modulePath() + "/admin/cmd/install@latest",
+		modulePath() + "/admin/cmd/install",
 		"10×", "148", "159", "74&nbsp;MB", "Filament 4.17 on Octane",
 		"read the ratios rather than the milliseconds",
 	} {
