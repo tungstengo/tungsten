@@ -175,7 +175,7 @@ A plugin can bring themes of its own, with their fonts, through `Registry.Themes
 
 ## Large tables
 
-The list reads only the page it shows: ids first (`LIMIT`/`OFFSET` on an index), then those rows; counts, sums and dashboard widgets are cached for a few seconds. That is fast only if the database can walk an index in the list's order, so index what your lists sort and filter by. On a table with `SoftDeletes` on SQLite or MySQL, **start each of those indexes with `deleted_at`**: every list asks for `deleted_at is null`, and a `deleted_at` index of its own (which rules out almost nothing) tempts SQLite into sorting the whole table.
+The list reads only the page it shows: ids first (`LIMIT`/`OFFSET` on an index), then those rows; counts, sums and the widgets of dashboards built in the panel are cached for a few seconds, and a widget written in Go is when you give it `CacheFor`. That is fast only if the database can walk an index in the list's order, so index what your lists sort and filter by. On a table with `SoftDeletes` on SQLite or MySQL, **start each of those indexes with `deleted_at`**: every list asks for `deleted_at is null`, and a `deleted_at` index of its own (which rules out almost nothing) tempts SQLite into sorting the whole table.
 
 ```go
 schema.Alter(ctx, "companies", func(table *schema.Blueprint) {

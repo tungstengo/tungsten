@@ -22,7 +22,7 @@ The installer:
 3. writes `panel/panel.go`, with the list of resources and who may use the panel;
 4. adds `admin.New(panel.Configure)` to the `Packages` of `bootstrap/app.go`, with its imports;
 5. adds `ADMIN_EMAILS=` to `.env` and `.env.example`;
-6. copies the panel's agent skill to `.agents/skills/admin-panel/SKILL.md` and lists it in `AGENTS.md`, so AI coding agents working on your app follow the panel's rules ([Building with AI agents](../ai-agents/)).
+6. copies the panel's agent skill to `.agents/skills/admin-panel/SKILL.md` and lists it in the app's `AGENTS.md` when it has one (a new Laravel for Go app does), so AI coding agents working on your app follow the panel's rules ([Building with AI agents](../ai-agents/)).
 
 It never overwrites a file that exists and leaves a registered panel alone, so running it again is safe. `--dry-run` prints what it would do and writes nothing.
 

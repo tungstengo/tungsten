@@ -88,6 +88,7 @@ Writing your own is a type with two methods; [Plugins](https://tungstengo.com/do
 
 ```sh
 cd demo-app && cp .env.example .env
+go run . key:generate             # sessions and two-factor secrets need an app key
 go run . migrate:fresh --seed     # admin@example.com / password
 go run .                          # http://127.0.0.1:8000/admin
 ```
@@ -104,8 +105,9 @@ Moving a Laravel PHP app to Go? [**parity**](https://github.com/tungstengo/parit
 
 ```sh
 cp demo-app/.env.example demo-app/.env     # once: the demo app's tests read DATABASE_URL from .env
-go test ./admin/... ./demo-app/... ./examples/shop/... ./examples/gallery/...
-golangci-lint run ./...                    # in admin/, examples/shop/ and examples/gallery/; config in .golangci.yml
+go test ./admin/... ./demo-app/... ./examples/shop/... ./examples/gallery/... ./examples/hotel/... ./examples/plugin-starter/... \
+  ./plugins/backup/... ./plugins/health/... ./plugins/impersonate/... ./plugins/logs/... ./plugins/queue/...
+golangci-lint run ./...                    # in each module; config in .golangci.yml
 cd admin/ui && npm ci && npm test && npm run build   # the panel's UI; commit admin/dist
 ```
 
