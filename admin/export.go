@@ -19,6 +19,7 @@ import (
 
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
 // exportLimit caps one CSV download; past it the file says so on its last
@@ -67,6 +68,12 @@ func (p *Panel) export(r *web.Request) *web.Response {
 	// Times are written in the zone the list shows them in: the browser's,
 	// which the export link names, or else the app's.
 	zone := exportZone(r)
+	// Which date columns hold a date without a time is the database's to
+	// say: a time at midnight UTC is a time like any other.
+	dateOnly, err := lg.DateColumns(r, res.tableName(r))
+	if err != nil {
+		return web.Fail(err)
+	}
 	// rows sends every row, in chunks, to write; flush after each chunk.
 	rows := func(write func(cells []string, row map[string]any) error, flush func() error) error {
 		for start := 0; start < len(ids) && start < exportLimit; start += exportChunk {
@@ -82,7 +89,7 @@ func (p *Panel) export(r *web.Request) *web.Response {
 			for _, row := range rows {
 				for _, c := range table {
 					if c.Type == "date" {
-						row[c.Name] = localTime(row[c.Name], zone)
+						row[c.Name] = localTime(row[c.Name], zone, dateOnly[c.Name])
 					}
 				}
 				for _, name := range translated {
@@ -182,13 +189,12 @@ func xlsxCells(table []column.Spec, text []string, row map[string]any) []xlsxCel
 				out[i] = xlsxCell{Number: &amount, Style: moneyStyle(digits)}
 			}
 		case "date":
-			if t, ok := v.(time.Time); ok {
+			if d, ok := v.(calendarDate); ok {
+				serial := excelDate(time.Time(d))
+				out[i] = xlsxCell{Number: &serial, Style: xlsxDate}
+			} else if t, ok := v.(time.Time); ok {
 				serial := excelDate(t)
-				style := xlsxDateTime
-				if serial == math.Trunc(serial) {
-					style = xlsxDate
-				}
-				out[i] = xlsxCell{Number: &serial, Style: style}
+				out[i] = xlsxCell{Number: &serial, Style: xlsxDateTime}
 			}
 		}
 	}
@@ -251,11 +257,10 @@ func exportRow(table []column.Spec, row map[string]any, labels map[string]map[st
 				s = fmt.Sprint(v)
 			}
 		default:
-			if t, ok := v.(time.Time); ok {
+			if d, ok := v.(calendarDate); ok {
+				s = time.Time(d).Format(time.DateOnly)
+			} else if t, ok := v.(time.Time); ok {
 				s = t.Format("2006-01-02 15:04")
-				if dateOnly(t) {
-					s = t.Format("2006-01-02")
-				}
 			} else {
 				s = fmt.Sprint(v)
 			}
@@ -357,20 +362,17 @@ func exportZone(r *web.Request) *time.Location {
 	return date.Now(r).Location()
 }
 
-// dateOnly reports whether t is a date without a time: a DATE column's
-// value, read as midnight UTC. It stays that day in every zone.
-func dateOnly(t time.Time) bool {
-	u := t.UTC()
-	return u.Hour() == 0 && u.Minute() == 0 && u.Second() == 0 && u.Nanosecond() == 0
-}
+// calendarDate is a DATE column's value: a day, read as midnight UTC, that
+// stays that day in every zone and is written without a time.
+type calendarDate time.Time
 
-// localTime is a date column's value in zone, a date without a time as it
-// is.
-func localTime(v any, zone *time.Location) any {
+// localTime is a date column's value as the export writes it: a time in
+// zone, or, for a column that holds dates only, the day as it is.
+func localTime(v any, zone *time.Location, dateOnly bool) any {
 	switch t := deref(v).(type) {
 	case time.Time:
-		if dateOnly(t) {
-			return t.UTC()
+		if dateOnly {
+			return calendarDate(t.UTC())
 		}
 		return t.In(zone)
 	}

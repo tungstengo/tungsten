@@ -51,14 +51,16 @@ func TestExportWritesTimesInTheViewersZone(t *testing.T) {
 	ctx := client.Context()
 	for _, p := range []Product{
 		{Name: "Timed", CreatedAt: time.Date(2026, 6, 1, 10, 30, 0, 0, time.UTC)},
-		{Name: "Dated", CreatedAt: time.Date(2026, 6, 2, 0, 0, 0, 0, time.UTC)}, // a date without a time
+		// A time at midnight UTC is a time too: created_at holds times, so
+		// it is written in the viewer's zone, not as a date.
+		{Name: "Midnight", CreatedAt: time.Date(2026, 6, 2, 0, 0, 0, 0, time.UTC)},
 	} {
 		if err := model.Create(ctx, &p); err != nil {
 			t.Fatal(err)
 		}
 	}
 	body := client.ActingAs(&owner).Get("/admin/api/r/products/export?columns=name,created_at&tz=Europe/Istanbul").AssertOK().Body
-	for _, want := range []string{"Timed,2026-06-01 13:30\n", "Dated,2026-06-02\n"} {
+	for _, want := range []string{"Timed,2026-06-01 13:30\n", "Midnight,2026-06-02 03:00\n"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("export lacks %q:\n%s", want, body)
 		}
