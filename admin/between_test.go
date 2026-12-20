@@ -190,6 +190,17 @@ func TestASaveThatIsTooLargeSaysSo(t *testing.T) {
 	client.AssertDatabaseCount("companies", 0)
 }
 
+// A save takes exactly one JSON object: no empty body, null, other value,
+// second object or text after it.
+func TestASaveIsOneJSONObject(t *testing.T) {
+	client := newBetweenApp(t, nil, nil)
+	for _, body := range []string{"", "  ", "null", "[]", `"name"`, `{"name":"A"}{"name":"B"}`, `{"name":"A"} trailing`, `{"name":"A"`} {
+		client.PostBody("/admin/api/r/companies", "application/json", []byte(body)).AssertStatus(http.StatusBadRequest)
+	}
+	client.AssertDatabaseCount("companies", 0)
+	client.PostBody("/admin/api/r/companies", "application/json", []byte(" {\"name\":\"A\",\"city\":\"Bursa\"}\n")).AssertStatus(http.StatusCreated)
+}
+
 type moneyCompanies struct{ admin.Base[Product] }
 
 func (moneyCompanies) Meta() admin.Meta { return admin.Meta{Slug: "products"} }

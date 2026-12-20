@@ -527,7 +527,7 @@ type dashboardInput struct {
 
 func (p *Panel) readDashboard(r *web.Request) (dashboardInput, *web.Response) {
 	var in dashboardInput
-	if err := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 256<<10)).Decode(&in); err != nil {
+	if err := decodeObject(r.Body, 256<<10, &in); err != nil {
 		return in, invalid(fieldErrors{"name": {{Rule: "json"}}})
 	}
 	errs := fieldErrors{}

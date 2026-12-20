@@ -83,7 +83,7 @@ func TestActionsAUserMayNotRunAreMarked(t *testing.T) {
 	signIn(t, client, "user@example.com")
 	check("editor", map[string]bool{"stamp": true, "sort": true, "open": true, "close": true})
 	client.PostJSON("/admin/api/r/companies/actions/stamp", map[string]any{"ids": []any{1}}).AssertForbidden()
-	client.PostJSON("/admin/api/r/companies/actions/open", nil).AssertForbidden()
+	client.PostJSON("/admin/api/r/companies/actions/open", map[string]any{}).AssertForbidden()
 
 	// With the right, what is left out is what Can refuses without a record.
 	signIn(t, client, "admin@example.com")
@@ -91,6 +91,6 @@ func TestActionsAUserMayNotRunAreMarked(t *testing.T) {
 	signIn(t, client, "user@example.com")
 	check("editor with the right", map[string]bool{"stamp": false, "sort": false, "open": false, "close": true})
 	client.PostJSON("/admin/api/r/companies/actions/stamp", map[string]any{"ids": []any{1}}).AssertOK()
-	client.PostJSON("/admin/api/r/companies/actions/open", nil).AssertOK()
-	client.PostJSON("/admin/api/r/companies/actions/close", nil).AssertForbidden()
+	client.PostJSON("/admin/api/r/companies/actions/open", map[string]any{}).AssertOK()
+	client.PostJSON("/admin/api/r/companies/actions/close", map[string]any{}).AssertForbidden()
 }

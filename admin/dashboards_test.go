@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"math"
+	"net/http"
 	"strconv"
 	"strings"
 	"testing"
@@ -92,6 +93,20 @@ func TestCanViewAsksTheResource(t *testing.T) {
 	client, owner, guest := newDashboardApp(t)
 	client.ActingAs(&owner).GetJSON("/admin/api/widgets").AssertJSONCount("widgets", 1).AssertJSONPath("widgets.0.label", "Products")
 	client.ActingAs(&guest).GetJSON("/admin/api/widgets").AssertJSONCount("widgets", 0)
+}
+
+// A dashboard's save is one JSON object too.
+func TestADashboardIsOneJSONObject(t *testing.T) {
+	client, owner, _ := newDashboardApp(t)
+	ada := client.ActingAs(&owner)
+	for _, body := range []string{"", "null", "[]", `{"name":"A"}{"name":"B"}`, `{"name":"A"} x`} {
+		// Laravel for Go refuses some itself (400); the panel the rest (422).
+		if res := ada.PostBody("/admin/api/dashboards", "application/json", []byte(body)); res.Status != http.StatusBadRequest && res.Status != http.StatusUnprocessableEntity {
+			t.Errorf("%q: %d, want 400 or 422", body, res.Status)
+		}
+	}
+	ada.GetJSON("/admin/api/dashboards").AssertJSONCount("data", 0)
+	ada.PostBody("/admin/api/dashboards", "application/json", []byte(`{"name":"A","widgets":[]}`)).AssertCreated()
 }
 
 func TestDashboards(t *testing.T) {

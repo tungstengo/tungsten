@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -724,14 +725,41 @@ const maxBody = 1 << 20
 
 func readBody(r *web.Request) (map[string]any, *web.Response) {
 	body := map[string]any{}
-	limited := &io.LimitedReader{R: r.Body, N: maxBody + 1}
-	if err := json.NewDecoder(limited).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
-		if limited.N == 0 {
+	if err := decodeObject(r.Body, maxBody, &body); err != nil {
+		if errors.Is(err, errBodyTooLarge) {
 			return nil, web.JSON(map[string]string{"message": "This is more than the panel takes in one save (1 MB). Shorten the text, or put large files in a file field."}).WithStatus(http.StatusRequestEntityTooLarge)
 		}
 		return nil, web.JSON(map[string]string{"message": "The request body must be a JSON object."}).WithStatus(http.StatusBadRequest)
 	}
 	return body, nil
+}
+
+var (
+	errBodyTooLarge = errors.New("admin: the request body is too large")
+	errNotAnObject  = errors.New("admin: the request body is not one JSON object")
+)
+
+// decodeObject reads exactly one JSON object of at most limit bytes into v:
+// an empty body, null, another kind of value or anything after the object
+// is refused, so a handler always gets the object it was sent.
+func decodeObject(body io.Reader, limit int64, v any) error {
+	data, err := io.ReadAll(io.LimitReader(body, limit+1))
+	if err != nil {
+		return err
+	}
+	if int64(len(data)) > limit {
+		return errBodyTooLarge
+	}
+	data = bytes.TrimSpace(data)
+	if len(data) == 0 || data[0] != '{' {
+		return errNotAnObject
+	}
+	// Unmarshal, unlike a Decoder's one Decode, refuses what follows the
+	// first value.
+	if err := json.Unmarshal(data, v); err != nil {
+		return errors.Join(errNotAnObject, err)
+	}
+	return nil
 }
 
 func invalid(errs fieldErrors) *web.Response {
