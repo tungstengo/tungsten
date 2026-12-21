@@ -22,9 +22,22 @@
     // with the week starting on Monday.
     var locale = tr ? 'tr-TR' : lang === 'en' ? 'en-GB' : lang;
 
-    var words = tr
-        ? { today: 'Bugün', previous: 'Önceki', next: 'Sonraki', month: 'Ay', week: 'Hafta', list: 'Liste', view: 'Görünüm', more: function (n) { return '+' + n + ' daha'; }, none: 'Bu dönemde kayıt yok.', loading: 'Yükleniyor…', failed: 'Takvim yüklenemedi.', retry: 'Tekrar dene', truncated: 'Çok fazla kayıt var; ilk 1000’i gösteriliyor.', add: function (d) { return d + ' için yeni kayıt'; }, addTo: 'Yeni kayıt:', nothing: 'Bu takvimde görebileceğiniz bir şey yok.' }
-        : { today: 'Today', previous: 'Previous', next: 'Next', month: 'Month', week: 'Week', list: 'List', view: 'View', more: function (n) { return '+' + n + ' more'; }, none: 'Nothing in this period.', loading: 'Loading…', failed: 'The calendar could not load.', retry: 'Try again', truncated: 'There are too many records; the first 1000 are shown.', add: function (d) { return 'New record on ' + d; }, addTo: 'New record:', nothing: 'Nothing on this calendar is yours to see.' };
+    // The calendar's own words, in the panel's language; English for one
+    // it does not have.
+    var dictionaries = {
+        en: { today: 'Today', previous: 'Previous', next: 'Next', month: 'Month', week: 'Week', list: 'List', view: 'View', more: function (n) { return '+' + n + ' more'; }, none: 'Nothing in this period.', loading: 'Loading…', failed: 'The calendar could not load.', retry: 'Try again', truncated: 'There are too many records; the first 1000 are shown.', add: function (d) { return 'New record on ' + d; }, addTo: 'New record:', nothing: 'Nothing on this calendar is yours to see.' },
+        tr: { today: 'Bugün', previous: 'Önceki', next: 'Sonraki', month: 'Ay', week: 'Hafta', list: 'Liste', view: 'Görünüm', more: function (n) { return '+' + n + ' daha'; }, none: 'Bu dönemde kayıt yok.', loading: 'Yükleniyor…', failed: 'Takvim yüklenemedi.', retry: 'Tekrar dene', truncated: 'Çok fazla kayıt var; ilk 1000’i gösteriliyor.', add: function (d) { return d + ' için yeni kayıt'; }, addTo: 'Yeni kayıt:', nothing: 'Bu takvimde görebileceğiniz bir şey yok.' },
+        de: { today: 'Heute', previous: 'Zurück', next: 'Weiter', month: 'Monat', week: 'Woche', list: 'Liste', view: 'Ansicht', more: function (n) { return '+' + n + ' weitere'; }, none: 'In diesem Zeitraum gibt es nichts.', loading: 'Wird geladen…', failed: 'Der Kalender konnte nicht geladen werden.', retry: 'Erneut versuchen', truncated: 'Es gibt zu viele Datensätze; die ersten 1000 werden angezeigt.', add: function (d) { return 'Neuer Datensatz am ' + d; }, addTo: 'Neuer Datensatz:', nothing: 'In diesem Kalender gibt es nichts, das Sie sehen dürfen.' },
+        es: { today: 'Hoy', previous: 'Anterior', next: 'Siguiente', month: 'Mes', week: 'Semana', list: 'Lista', view: 'Vista', more: function (n) { return '+' + n + ' más'; }, none: 'No hay nada en este periodo.', loading: 'Cargando…', failed: 'No se pudo cargar el calendario.', retry: 'Reintentar', truncated: 'Hay demasiados registros; se muestran los primeros 1000.', add: function (d) { return 'Nuevo registro el ' + d; }, addTo: 'Nuevo registro:', nothing: 'No hay nada en este calendario que pueda ver.' },
+        fr: { today: 'Aujourd’hui', previous: 'Précédent', next: 'Suivant', month: 'Mois', week: 'Semaine', list: 'Liste', view: 'Affichage', more: function (n) { return '+' + n + ' de plus'; }, none: 'Rien sur cette période.', loading: 'Chargement…', failed: 'Le calendrier n’a pas pu être chargé.', retry: 'Réessayer', truncated: 'Il y a trop d’enregistrements\u00a0; les 1000 premiers sont affichés.', add: function (d) { return 'Nouvel enregistrement le ' + d; }, addTo: 'Nouvel enregistrement\u00a0:', nothing: 'Rien dans ce calendrier ne vous est visible.' },
+        pt: { today: 'Hoje', previous: 'Anterior', next: 'Próximo', month: 'Mês', week: 'Semana', list: 'Lista', view: 'Visualização', more: function (n) { return '+' + n + ' mais'; }, none: 'Nada neste período.', loading: 'Carregando…', failed: 'Não foi possível carregar o calendário.', retry: 'Tentar novamente', truncated: 'Há registros demais; os primeiros 1000 são exibidos.', add: function (d) { return 'Novo registro em ' + d; }, addTo: 'Novo registro:', nothing: 'Não há nada neste calendário que você possa ver.' },
+        ar: { today: 'اليوم', previous: 'السابق', next: 'التالي', month: 'شهر', week: 'أسبوع', list: 'قائمة', view: 'العرض', more: function (n) { return '+' + n + ' أخرى'; }, none: 'لا شيء في هذه الفترة.', loading: 'جارٍ التحميل…', failed: 'تعذّر تحميل التقويم.', retry: 'إعادة المحاولة', truncated: 'السجلات كثيرة جدًا؛ تُعرض أول 1000 منها.', add: function (d) { return 'سجل جديد في ' + d; }, addTo: 'سجل جديد:', nothing: 'لا يوجد في هذا التقويم ما يمكنك رؤيته.' },
+    };
+    var words = dictionaries[lang.toLowerCase().split('-')[0]] || dictionaries.en;
+
+    var rtlPage = document.documentElement.dir === 'rtl';
+    // rtlText tells a text whose first letter is Arabic or Hebrew.
+    var rtlText = function (s) { var m = /[A-Za-z\u00c0-\u024f\u0370-\u03ff\u0400-\u04ff]|[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/.exec(String(s)); return !!m && !/[A-Za-z\u00c0-\u024f\u0370-\u03ff\u0400-\u04ff]/.test(m[0]); };
 
     // Days are local calendar days, written 2006-01-02.
     var pad = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -61,19 +74,22 @@
         group: { display: 'inline-flex', border: '1px solid var(--color-line-strong)', borderRadius: '6px', overflow: 'hidden' },
         seg: function (on) { return { height: '32px', padding: '0 12px', border: 0, background: on ? 'var(--color-ink)' : 'var(--color-surface)', color: on ? 'var(--color-canvas)' : 'var(--color-ink)', font: 'inherit', fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer' }; },
         table: { width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' },
-        th: { padding: '6px 8px', fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-ink-muted)', textAlign: 'left', borderBottom: '1px solid var(--color-line)' },
+        th: { padding: '6px 8px', fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-ink-muted)', textAlign: 'start', borderBottom: '1px solid var(--color-line)' },
         cell: function (out, today) { return { verticalAlign: 'top', height: '7.5rem', padding: '4px', border: '1px solid var(--color-line)', background: out ? 'var(--color-surface-sunken)' : 'var(--color-surface)', boxShadow: today ? 'inset 0 2px 0 var(--color-accent)' : 'none' }; },
         dayHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' },
         num: function (today, out) { return { fontSize: '0.8125rem', fontWeight: today ? 700 : 500, color: today ? 'var(--color-accent)' : out ? 'var(--color-ink-faint)' : 'var(--color-ink)' }; },
         add: { width: '22px', height: '22px', lineHeight: '20px', padding: 0, border: '1px solid transparent', borderRadius: '4px', background: 'transparent', color: 'var(--color-ink-muted)', cursor: 'pointer', fontSize: '1rem' },
-        chip: function (tone, open, close) { var t = tones[tone] || tones.accent; return { display: 'block', margin: '2px 0', padding: '2px 6px', fontSize: '0.75rem', lineHeight: 1.35, background: t[0], color: t[1], borderLeft: open ? '3px solid ' + t[1] : '3px solid transparent', borderRadius: open && close ? '4px' : open ? '4px 0 0 4px' : close ? '0 4px 4px 0' : '0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: 'none', fontWeight: 500 }; },
+        // A chip reads in its title's direction, so a long title loses its
+        // end, not its start; its marks follow the page's: the bar on the
+        // side the event starts, square edges where it goes on.
+        chip: function (tone, open, close) { var t = tones[tone] || tones.accent; var start = rtlPage ? 'Right' : 'Left', end = rtlPage ? 'Left' : 'Right'; var style = { display: 'block', margin: '2px 0', padding: '2px 6px', fontSize: '0.75rem', lineHeight: 1.35, background: t[0], color: t[1], whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: 'none', fontWeight: 500 }; style['border' + start] = open ? '3px solid ' + t[1] : '3px solid transparent'; style['borderTop' + start + 'Radius'] = style['borderBottom' + start + 'Radius'] = open ? '4px' : 0; style['borderTop' + end + 'Radius'] = style['borderBottom' + end + 'Radius'] = close ? '4px' : 0; return style; },
         more: { display: 'block', padding: '0 6px', font: 'inherit', fontSize: '0.75rem', color: 'var(--color-ink-muted)', background: 'none', border: 0, cursor: 'pointer' },
         note: { padding: '24px', textAlign: 'center', color: 'var(--color-ink-muted)' },
         warn: { margin: '0 0 8px', fontSize: '0.8125rem', color: 'var(--color-warning)' },
         agendaDay: { padding: '10px 0', borderTop: '1px solid var(--color-line)' },
         agendaHead: { fontSize: '0.8125rem', fontWeight: 600, color: 'var(--color-ink-muted)', marginBottom: '4px', textTransform: 'capitalize' },
         menu: { position: 'absolute', zIndex: 5, marginTop: '2px', minWidth: '12rem', padding: '4px 0', listStyle: 'none', background: 'var(--color-surface)', border: '1px solid var(--color-line-strong)', borderRadius: '6px', boxShadow: '0 8px 24px -8px rgb(0 0 0 / 0.3)' },
-        menuItem: { display: 'block', width: '100%', padding: '6px 12px', textAlign: 'left', border: 0, background: 'none', color: 'var(--color-ink)', font: 'inherit', fontSize: '0.875rem', cursor: 'pointer' },
+        menuItem: { display: 'block', width: '100%', padding: '6px 12px', textAlign: 'start', border: 0, background: 'none', color: 'var(--color-ink)', font: 'inherit', fontSize: '0.875rem', cursor: 'pointer' },
     };
 
     // go follows a link inside the panel without reloading it; a click with
@@ -95,7 +111,8 @@
             title: e.title,
             style: css.chip(e.tone, props.open, props.close),
             'data-event': e.source + ':' + e.id,
-        }, (time ? time + ' ' : '') + (props.open ? e.title : '↳ ' + e.title));
+            dir: rtlText(e.title) ? 'rtl' : 'ltr',
+        }, time && h('bdi', null, time), time ? ' ' : '', props.open ? e.title : '↳ ' + e.title);
     }
 
     // AddButton opens a new record on day, of the one source that may be
@@ -111,7 +128,7 @@
         }
         return h('span', { style: { position: 'relative' } },
             h('button', { type: 'button', 'aria-label': label, title: label, 'aria-expanded': open, onClick: function () { setOpen(!open); }, onKeyDown: function (e) { if (e.key === 'Escape') setOpen(false); }, style: css.add }, '+'),
-            open && h('ul', { style: Object.assign({}, css.menu, { right: 0 }), role: 'menu', 'aria-label': words.addTo },
+            open && h('ul', { style: Object.assign({}, css.menu, { insetInlineEnd: 0 }), role: 'menu', 'aria-label': words.addTo },
                 creatable.map(function (s) {
                     return h('li', { key: s.slug, role: 'none' },
                         h('a', { role: 'menuitem', href: url(s), onClick: go(url(s)), style: Object.assign({}, css.menuItem, { textDecoration: 'none' }) }, s.label));

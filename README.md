@@ -26,6 +26,7 @@ The admin panel for [Laravel for Go](https://laravel.com/go). Describe a model i
 
 - **One Go binary.** The panel and its interface compile into your app: no Node, no PHP, no asset step to deploy.
 - **Fast under load.** With 100 users signed in at once, ten times the pages per second of Filament 4 on Octane, at 74 MB of memory against 370 ([bench/README.md](bench/README.md), and a workflow to run it yourself).
+- **Your users' language.** The interface in English, Arabic (right to left), German, Spanish, French, Brazilian Portuguese and Turkish; each user picks theirs.
 - **Safe before you configure anything.** Closed until you say who may enter, a strict CSP, rich text cleaned on the server, uploads checked by their bytes ([SECURITY.md](SECURITY.md)).
 
 ## A resource

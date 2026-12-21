@@ -71,7 +71,7 @@ export function Bell({ path, navigate, align = 'left' }: { path: string; navigat
             >
                 <BellIcon className="size-[18px]" strokeWidth={1.75} />
                 {unread > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-semibold text-on-danger tabular-nums">
+                    <span className="absolute -top-0.5 -end-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-semibold text-on-danger tabular-nums">
                         {unread > 9 ? '9+' : unread}
                     </span>
                 )}
@@ -79,7 +79,7 @@ export function Bell({ path, navigate, align = 'left' }: { path: string; navigat
             {open && (
                 <div
                     id={listId}
-                    className={`absolute top-full z-40 mt-1.5 w-80 overflow-hidden rounded-lg border border-line bg-surface shadow-pop animate-pop max-sm:fixed max-sm:inset-x-3 max-sm:top-14 max-sm:w-auto ${align === 'right' ? 'right-0' : 'left-0'}`}
+                    className={`absolute top-full z-40 mt-1.5 w-80 overflow-hidden rounded-lg border border-line bg-surface shadow-pop animate-pop max-sm:fixed max-sm:inset-x-3 max-sm:top-14 max-sm:w-auto ${align === 'right' ? 'end-0' : 'start-0'}`}
                 >
                     <header className="flex items-center justify-between border-b border-line px-4 py-2.5">
                         <h2 className="text-sm font-semibold">{t.notifications}</h2>
@@ -96,7 +96,7 @@ export function Bell({ path, navigate, align = 'left' }: { path: string; navigat
                         <ul className="max-h-96 overflow-auto">
                             {feed.data?.data.map((n) => (
                                 <li key={n.id} className="border-b border-line last:border-0">
-                                    <button type="button" onClick={() => openItem(n)} className={`flex w-full gap-3 px-4 py-3 text-left hover:bg-surface-sunken ${n.read_at ? '' : 'bg-accent-soft/40'}`}>
+                                    <button type="button" onClick={() => openItem(n)} className={`flex w-full gap-3 px-4 py-3 text-start hover:bg-surface-sunken ${n.read_at ? '' : 'bg-accent-soft/40'}`}>
                                         <span className="mt-0.5 shrink-0">{levelIcon[n.level] ?? levelIcon.info}</span>
                                         <span className="min-w-0 flex-1">
                                             <span className={`block text-sm ${n.read_at ? 'text-ink-muted' : 'font-medium text-ink'}`}>{n.title}</span>

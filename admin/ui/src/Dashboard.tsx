@@ -70,7 +70,7 @@ function Welcome() {
                 className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-md bg-ink px-3.5 text-sm font-medium text-canvas shadow-lift hover:opacity-90"
             >
                 {t.quickStart}
-                <ArrowRight className="size-4" />
+                <ArrowRight className="size-4 rtl:-scale-x-100" />
             </a>
         </section>
     );
@@ -152,7 +152,7 @@ function ResourceSection({ path, resource, total, rows, labels, go }: {
                                         </span>
                                     )}
                                     {when && (
-                                        <span className="w-24 shrink-0 text-right text-xs text-ink-faint">
+                                        <span className="w-24 shrink-0 text-end text-xs text-ink-faint">
                                             <Cell column={{ ...when, since: true }} value={row[when.name]} />
                                         </span>
                                     )}
@@ -165,7 +165,7 @@ function ResourceSection({ path, resource, total, rows, labels, go }: {
 
             <a href={listURL} onClick={go(listURL)} className="flex items-center justify-between border-t border-line px-4 py-2.5 text-sm text-ink-muted hover:bg-surface-sunken/50 hover:text-ink">
                 {t.viewAll}
-                <ArrowRight className="size-4" />
+                <ArrowRight className="size-4 rtl:-scale-x-100" />
             </a>
         </section>
     );

@@ -88,11 +88,11 @@ export function Gallery({ field, id, value, onChange, invalid, describedBy, path
                 {files.map((p, i) => (
                     <li key={p} className="group relative aspect-square overflow-hidden rounded-md border border-line bg-surface-sunken">
                         {seen[p] ? <img src={seen[p]} alt="" className="size-full object-cover" /> : <span className="grid size-full place-items-center p-1 text-center text-[11px] break-all text-ink-faint">{p.split('/').pop()}</span>}
-                        {i === 0 && <span className="absolute top-1 left-1 rounded bg-black/65 px-1.5 py-0.5 text-[10px] font-medium text-white">{t.cover}</span>}
+                        {i === 0 && <span className="absolute top-1 start-1 rounded bg-black/65 px-1.5 py-0.5 text-[10px] font-medium text-white">{t.cover}</span>}
                         <div className="absolute inset-x-1 bottom-1 flex justify-between opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 max-md:opacity-100">
                             <span className="flex gap-0.5">
-                                <button type="button" aria-label={t.moveLeft} disabled={i === 0} onClick={() => move(i, -1)} className="grid size-6 place-items-center rounded bg-surface/90 text-ink shadow-sm disabled:opacity-30"><ChevronLeft className="size-3.5" /></button>
-                                <button type="button" aria-label={t.moveRight} disabled={i === files.length - 1} onClick={() => move(i, 1)} className="grid size-6 place-items-center rounded bg-surface/90 text-ink shadow-sm disabled:opacity-30"><ChevronRight className="size-3.5" /></button>
+                                <button type="button" aria-label={t.moveLeft} disabled={i === 0} onClick={() => move(i, -1)} className="grid size-6 place-items-center rounded bg-surface/90 text-ink shadow-sm disabled:opacity-30"><ChevronLeft className="size-3.5 rtl:-scale-x-100" /></button>
+                                <button type="button" aria-label={t.moveRight} disabled={i === files.length - 1} onClick={() => move(i, 1)} className="grid size-6 place-items-center rounded bg-surface/90 text-ink shadow-sm disabled:opacity-30"><ChevronRight className="size-3.5 rtl:-scale-x-100" /></button>
                             </span>
                             <button type="button" aria-label={t.removeImage(i + 1)} onClick={() => onChange(files.filter((x) => x !== p))} className="grid size-6 place-items-center rounded bg-surface/90 text-danger shadow-sm"><X className="size-3.5" /></button>
                         </div>
@@ -174,7 +174,7 @@ export function RichText({ field, id, value, onChange, onBlur, invalid, describe
                 ))}
             </div>
             <div className="relative">
-                {empty && <span aria-hidden="true" className="pointer-events-none absolute top-2.5 left-3 text-sm text-ink-faint">{field.placeholder ?? t.writeHere}</span>}
+                {empty && <span aria-hidden="true" className="pointer-events-none absolute top-2.5 start-3 text-sm text-ink-faint">{field.placeholder ?? t.writeHere}</span>}
                 <div
                     ref={area}
                     id={id}

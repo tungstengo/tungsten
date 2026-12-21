@@ -133,6 +133,7 @@ func (p *Panel) page(r *web.Request, withData bool) *web.Response {
 		"Reset":    p.cfg.PasswordReset != nil,
 		"Locale":   p.cfg.Locale,
 		"Lang":     htmlLang(p.cfg.Locale),
+		"Dir":      htmlDir(p.cfg.Locale),
 		"Theme":    p.defaultTheme(),
 		"Density":  p.defaultDensity(),
 		"Themes":   p.themeStylesheets(),

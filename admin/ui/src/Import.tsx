@@ -113,9 +113,9 @@ function ImportDialog({ path, resource, notify, onClose }: { path: string; resou
                             <p>
                                 <span className="font-medium">{t.importRows(result.rows)}</span>
                                 {report.ok ? (
-                                    <span className="ml-2 inline-flex items-center gap-1 text-positive"><CircleCheck className="size-4" />{t.importValid}</span>
+                                    <span className="ms-2 inline-flex items-center gap-1 text-positive"><CircleCheck className="size-4" />{t.importValid}</span>
                                 ) : (
-                                    <span className="ml-2 inline-flex items-center gap-1 text-danger"><TriangleAlert className="size-4" />{t.importInvalid(result.errors.length + (result.more ?? 0))}</span>
+                                    <span className="ms-2 inline-flex items-center gap-1 text-danger"><TriangleAlert className="size-4" />{t.importInvalid(result.errors.length + (result.more ?? 0))}</span>
                                 )}
                             </p>
                             <p className="flex flex-wrap items-center gap-1 text-ink-muted">
@@ -131,7 +131,7 @@ function ImportDialog({ path, resource, notify, onClose }: { path: string; resou
                         </div>
                         {result.errors.length > 0 && (
                             <div className="max-h-60 overflow-auto rounded-md border border-line">
-                                <table className="adm-table w-full text-left text-[13px]">
+                                <table className="adm-table w-full text-start text-[13px]">
                                     <thead className="sticky top-0 bg-surface-sunken text-xs text-ink-muted">
                                         <tr><th className="px-3 py-1.5 font-medium">{t.importLine}</th><th className="px-3 py-1.5 font-medium">{t.importField}</th><th className="px-3 py-1.5 font-medium">{t.importProblem}</th></tr>
                                     </thead>

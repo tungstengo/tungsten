@@ -31,7 +31,7 @@
     --shadow-lift: 0 1px 0 var(--color-line);
 }
 [data-theme='slate'] .adm-sidebar {
-    border-right-color: var(--color-line-strong);
+    border-inline-end-color: var(--color-line-strong);
 }
 
 /* Contrast: for people who need it and rooms with glare. Every text tone

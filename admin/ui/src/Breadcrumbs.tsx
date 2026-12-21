@@ -13,7 +13,7 @@ export function Breadcrumbs({ items, go }: { items: Crumb[]; go: (to: string) =>
             <ol className="flex flex-wrap items-center gap-1 text-sm text-ink-muted">
                 {items.map((c, i) => (
                     <li key={i} className="flex items-center gap-1">
-                        {i > 0 && <ChevronRight className="size-3.5 text-ink-faint" aria-hidden="true" />}
+                        {i > 0 && <ChevronRight className="size-3.5 text-ink-faint rtl:-scale-x-100" aria-hidden="true" />}
                         {c.href && i < items.length - 1 ? (
                             <a href={c.href} onClick={go(c.href)} className="hover:text-ink hover:underline">{c.label}</a>
                         ) : (

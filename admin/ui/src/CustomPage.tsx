@@ -98,7 +98,7 @@ function TableBlock({ block }: { block: BlockData }) {
                         <thead>
                             <tr className="border-b border-line bg-surface-sunken/60">
                                 {columns.map((c) => (
-                                    <th key={c.name} scope="col" className={`h-10 px-5 text-left text-xs font-medium whitespace-nowrap text-ink-muted ${c.type === 'number' ? 'text-right' : ''}`}>
+                                    <th key={c.name} scope="col" className={`h-10 px-5 text-start text-xs font-medium whitespace-nowrap text-ink-muted ${c.type === 'number' ? 'text-end' : ''}`}>
                                         {c.label}
                                     </th>
                                 ))}
@@ -108,7 +108,7 @@ function TableBlock({ block }: { block: BlockData }) {
                             {rows.map((row, i) => (
                                 <tr key={i} className="border-b border-line last:border-0">
                                     {columns.map((c) => (
-                                        <td key={c.name} className={`h-11 px-5 whitespace-nowrap ${c.type === 'number' ? 'text-right tabular-nums' : ''}`}>
+                                        <td key={c.name} className={`h-11 px-5 whitespace-nowrap ${c.type === 'number' ? 'text-end tabular-nums' : ''}`}>
                                             <Cell column={c} value={row[c.name]} />
                                         </td>
                                     ))}

@@ -69,3 +69,9 @@ test('formatMoney rounds to whole amounts when asked', () => {
     assert.ok(!/[.,]\d\d\D*$/.test(formatMoney(2500049, 'EUR', true)));
     assert.equal(formatMoney(2500050, 'EUR', true), formatMoney(2500100, 'EUR', true));
 });
+
+test('toMinor reads the digits Arabic and Persian keyboards type', () => {
+    assert.equal(toMinor('١٢٫٥٠'), 1250);
+    assert.equal(toMinor('١٬٢٣٤٫٥'), 123450);
+    assert.equal(toMinor('۱۲'), 1200);
+});

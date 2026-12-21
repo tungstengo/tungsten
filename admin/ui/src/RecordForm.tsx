@@ -348,7 +348,7 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
                         <div className="flex items-center gap-2">
                             {layout.kind === 'steps' && active > 0 ? (
                                 <button type="button" onClick={() => setActive(active - 1)} className="inline-flex h-9 items-center gap-1 rounded-md px-3 text-sm font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink">
-                                    <ChevronLeft className="size-4" />
+                                    <ChevronLeft className="size-4 rtl:-scale-x-100" />
                                     {t.stepBack}
                                 </button>
                             ) : (
@@ -359,10 +359,10 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
                             {!lastStep && (
                                 <button
                                     type="submit"
-                                    className="inline-flex h-9 items-center gap-1 rounded-md bg-ink pr-3 pl-4 text-sm font-medium text-canvas shadow-lift transition-opacity hover:opacity-90"
+                                    className="inline-flex h-9 items-center gap-1 rounded-md bg-ink pe-3 ps-4 text-sm font-medium text-canvas shadow-lift transition-opacity hover:opacity-90"
                                 >
                                     {t.stepNext}
-                                    <ChevronRight className="size-4" />
+                                    <ChevronRight className="size-4 rtl:-scale-x-100" />
                                 </button>
                             )}
                             <button

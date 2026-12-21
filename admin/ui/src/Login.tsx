@@ -114,14 +114,14 @@ export function LoginPage({ path, brand }: { path: string; brand: string }) {
                                     aria-invalid={!!passwordError || undefined}
                                     aria-describedby={passwordError ? 'login-password-error' : undefined}
                                     // Edge adds an eye of its own beside ours.
-                                    className={`${input(!!passwordError)} pr-10 [&::-ms-reveal]:hidden`}
+                                    className={`${input(!!passwordError)} pe-10 [&::-ms-reveal]:hidden`}
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setReveal(!reveal)}
                                     aria-label={reveal ? t.hidePassword : t.showPassword}
                                     title={reveal ? t.hidePassword : t.showPassword}
-                                    className="absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded text-ink-faint hover:text-ink"
+                                    className="absolute top-1/2 end-1 grid size-8 -translate-y-1/2 place-items-center rounded text-ink-faint hover:text-ink"
                                 >
                                     {reveal ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                                 </button>
@@ -158,7 +158,7 @@ export function LoginPage({ path, brand }: { path: string; brand: string }) {
                                             setPassword(a.password);
                                             submit.reset();
                                         }}
-                                        className="flex w-full items-center gap-3 rounded-md border border-line px-3 py-2 text-left text-sm hover:border-line-strong hover:bg-surface-sunken"
+                                        className="flex w-full items-center gap-3 rounded-md border border-line px-3 py-2 text-start text-sm hover:border-line-strong hover:bg-surface-sunken"
                                     >
                                         <span className="min-w-0 flex-1">
                                             <span className="block font-medium">{a.label}</span>

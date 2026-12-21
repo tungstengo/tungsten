@@ -63,7 +63,7 @@ function TranslatableInput(props: InputProps) {
                 value={all[current] ?? ''}
                 onChange={(v) => props.onChange({ ...all, [current]: typeof v === 'string' ? v : String(v ?? '') })}
             />
-            <span aria-hidden className="pointer-events-none absolute top-2 right-2 rounded bg-surface-sunken px-1 text-[10px] font-semibold tracking-wide text-ink-faint uppercase">{current}</span>
+            <span aria-hidden className="pointer-events-none absolute top-2 end-2 rounded bg-surface-sunken px-1 text-[10px] font-semibold tracking-wide text-ink-faint uppercase">{current}</span>
         </div>
     );
 }
@@ -137,13 +137,13 @@ function BuiltinInput(props: InputProps) {
         case 'select':
             return (
                 <div className="relative">
-                    <select {...common} value={text} onChange={(e) => onChange(e.target.value)} className={`${common.className} pr-9 ${text ? '' : 'text-ink-faint'}`}>
+                    <select {...common} value={text} onChange={(e) => onChange(e.target.value)} className={`${common.className} pe-9 ${text ? '' : 'text-ink-faint'}`}>
                         <option value="">{t.choose}</option>
                         {field.options?.map((o) => (
                             <option key={String(o.value)} value={String(o.value)} className="text-ink">{o.label}</option>
                         ))}
                     </select>
-                    <ChevronsUpDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ink-faint" />
+                    <ChevronsUpDown className="pointer-events-none absolute top-1/2 end-3 size-4 -translate-y-1/2 text-ink-faint" />
                 </div>
             );
         case 'toggle':
@@ -193,7 +193,7 @@ function Toggle({ id, checked, onChange, describedBy }: { id: string; checked: b
             className="group inline-flex items-center gap-2.5 text-sm"
         >
             <span className={`relative h-5 w-9 rounded-full transition-colors ${checked ? 'bg-accent' : 'bg-line-strong'}`}>
-                <span className={`absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-4' : ''}`} />
+                <span className={`absolute top-0.5 start-0.5 size-4 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-4 rtl:-translate-x-4' : ''}`} />
             </span>
             <span className="text-ink-muted">{checked ? t.on : t.off}</span>
         </button>
@@ -302,7 +302,7 @@ function BelongsTo({ field, id, value, onChange, onBlur, invalid, describedBy, p
                         toggleOpen(true);
                     }
                 }}
-                className={`${inputClass} ${invalid ? badBorder : okBorder} flex items-center justify-between text-left`}
+                className={`${inputClass} ${invalid ? badBorder : okBorder} flex items-center justify-between text-start`}
             >
                 <span className={current ? '' : 'text-ink-faint'}>{current ? (picked ?? `#${current}`) : t.choose}</span>
                 <ChevronsUpDown className="size-4 text-ink-faint" />
@@ -312,7 +312,7 @@ function BelongsTo({ field, id, value, onChange, onBlur, invalid, describedBy, p
                 <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-line bg-surface shadow-pop animate-pop">
                     <label className="relative block border-b border-line">
                         <span className="sr-only">{t.search}</span>
-                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-faint" />
+                        <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-ink-faint" />
                         <input
                             autoFocus
                             role="combobox"
@@ -345,7 +345,7 @@ function BelongsTo({ field, id, value, onChange, onBlur, invalid, describedBy, p
                                 }
                             }}
                             placeholder={t.searchOptions}
-                            className="h-9 w-full bg-transparent pr-3 pl-9 text-sm focus:outline-none"
+                            className="h-9 w-full bg-transparent pe-3 ps-9 text-sm focus:outline-none"
                         />
                     </label>
                     <ul id={listId} role="listbox" className="max-h-60 overflow-auto py-1">
@@ -436,7 +436,7 @@ function BelongsToMany({ field, id, value, onChange, onBlur, invalid, describedB
                 }`}
             >
                 {picked.map((p) => (
-                    <span key={p} className="inline-flex h-6 items-center gap-1 rounded bg-accent/10 pr-1 pl-2 text-[13px] text-ink">
+                    <span key={p} className="inline-flex h-6 items-center gap-1 rounded bg-accent/10 pe-1 ps-2 text-[13px] text-ink">
                         {names[p] ?? `#${p}`}
                         <button
                             type="button"
@@ -487,7 +487,7 @@ function BelongsToMany({ field, id, value, onChange, onBlur, invalid, describedB
                     }}
                     className="h-7 min-w-32 flex-1 bg-transparent px-1.5 text-sm placeholder:text-ink-faint focus:outline-none"
                 />
-                <ChevronsUpDown className="mr-1.5 ml-auto size-4 shrink-0 text-ink-faint" />
+                <ChevronsUpDown className="me-1.5 ms-auto size-4 shrink-0 text-ink-faint" />
             </div>
 
             {open && (
@@ -505,7 +505,7 @@ function BelongsToMany({ field, id, value, onChange, onBlur, invalid, describedB
                                     tabIndex={-1}
                                     onMouseEnter={() => setActive(i)}
                                     onClick={() => toggle(o)}
-                                    className={`flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-sm ${i === active ? 'bg-surface-sunken' : ''}`}
+                                    className={`flex w-full items-center gap-2.5 px-3 py-1.5 text-start text-sm ${i === active ? 'bg-surface-sunken' : ''}`}
                                 >
                                     <span className={`grid size-4 shrink-0 place-items-center rounded border ${on ? 'border-accent bg-accent text-on-accent' : 'border-line-strong'}`}>
                                         {on && <Check className="size-3" strokeWidth={3} />}
@@ -623,7 +623,7 @@ function Item({ id, selected, active, onHover, onClick, children }: { id: string
     }, [active]);
     return (
         <li ref={ref} id={id} role="option" aria-selected={selected}>
-            <button type="button" tabIndex={-1} onMouseEnter={onHover} onClick={onClick} className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-sm ${active ? 'bg-surface-sunken' : ''}`}>
+            <button type="button" tabIndex={-1} onMouseEnter={onHover} onClick={onClick} className={`flex w-full items-center justify-between px-3 py-1.5 text-start text-sm ${active ? 'bg-surface-sunken' : ''}`}>
                 {children}
                 {selected && <Check className="size-4 text-accent" />}
             </button>

@@ -60,8 +60,10 @@ name := admin.Translation(product.Name, "tr", "en")
 
 ## The panel's own language
 
-The panel's own interface language is separate from the content's. It speaks English (`en`), German (`de`), Spanish (`es`), French (`fr`), Brazilian Portuguese (`pt-BR`) and Turkish (`tr`). `Config.Locale` or `ADMIN_LOCALE` sets the language users start with: one of those, or `auto` for the first of the browser's languages the panel speaks (another region of a language counts, so `de-AT` gets German), else English. Each user can pick their own under Language in the user menu; the browser remembers it.
+The panel's own interface language is separate from the content's. It speaks English (`en`), Arabic (`ar`), German (`de`), Spanish (`es`), French (`fr`), Brazilian Portuguese (`pt-BR`) and Turkish (`tr`). `Config.Locale` or `ADMIN_LOCALE` sets the language users start with: one of those, or `auto` for the first of the browser's languages the panel speaks (another region of a language counts, so `de-AT` gets German), else English. Each user can pick their own under Language in the user menu; the browser remembers it.
 
 Dates, numbers and amounts follow the language too: an amount is typed as `12,50` in German.
+
+In Arabic the panel reads right to left: the menu stands on the right and the arrows point the other way. A value keeps its own direction, so a phone number or a time range still reads left to right, and an email address or a password is typed left to right. A custom component that places things with `left` and `right` should use `start` and `end` (`ms-2`, `ps-3`, `text-start`) to follow along.
 
 English and Turkish are written by the panel's authors; the other languages are machine translations that native speakers have yet to review. A better word is a welcome pull request: each language is one file, `admin/ui/src/locales/<code>.ts`, and the build fails if it misses a text English has.

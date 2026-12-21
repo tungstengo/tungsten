@@ -33,8 +33,10 @@ export function Lightbox({ photos, index, onIndex, onClose }: { photos: Photo[];
             aria-label={photo?.alt || photo?.caption || t.photo}
             onClose={onClose}
             onKeyDown={(e) => {
-                if (e.key === 'ArrowLeft') step(-1);
-                if (e.key === 'ArrowRight') step(1);
+                // Right to left, the next picture is to the left.
+                const back = document.documentElement.dir === 'rtl' ? 1 : -1;
+                if (e.key === 'ArrowLeft') step(back);
+                if (e.key === 'ArrowRight') step(-back);
             }}
             // A click on the dialog itself, not on the picture or a button, is
             // a click on the backdrop.
@@ -61,16 +63,16 @@ export function Lightbox({ photos, index, onIndex, onClose }: { photos: Photo[];
                     </figcaption>
                 </figure>
             )}
-            <LightboxButton label={t.close} onClick={onClose} className="top-3 right-3" autoFocus>
+            <LightboxButton label={t.close} onClick={onClose} className="top-3 end-3" autoFocus>
                 <X className="size-5" />
             </LightboxButton>
             {many && (
                 <>
-                    <LightboxButton label={t.previous} onClick={() => step(-1)} className="top-1/2 left-3 -translate-y-1/2">
-                        <ChevronLeft className="size-6" />
+                    <LightboxButton label={t.previous} onClick={() => step(-1)} className="top-1/2 start-3 -translate-y-1/2">
+                        <ChevronLeft className="size-6 rtl:-scale-x-100" />
                     </LightboxButton>
-                    <LightboxButton label={t.next} onClick={() => step(1)} className="top-1/2 right-3 -translate-y-1/2">
-                        <ChevronRight className="size-6" />
+                    <LightboxButton label={t.next} onClick={() => step(1)} className="top-1/2 end-3 -translate-y-1/2">
+                        <ChevronRight className="size-6 rtl:-scale-x-100" />
                     </LightboxButton>
                 </>
             )}

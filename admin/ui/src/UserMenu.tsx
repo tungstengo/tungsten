@@ -55,7 +55,7 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
                 aria-expanded={open}
                 aria-label={t.account}
                 onClick={() => setOpen(!open)}
-                className={`flex w-full items-center gap-2.5 rounded-md text-left hover:bg-surface-sunken ${compact ? 'p-1' : 'px-2 py-2'}`}
+                className={`flex w-full items-center gap-2.5 rounded-md text-start hover:bg-surface-sunken ${compact ? 'p-1' : 'px-2 py-2'}`}
             >
                 <Avatar user={user} />
                 {!compact && (
@@ -69,11 +69,11 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
                 )}
             </button>
             {open && (
-                <div ref={menu} role="menu" aria-label={t.account} onKeyDown={menuKeys} className={`absolute z-30 min-w-52 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-pop animate-pop ${compact ? 'top-full right-0 mt-1' : 'bottom-full left-0 mb-1 w-full'}`}>
+                <div ref={menu} role="menu" aria-label={t.account} onKeyDown={menuKeys} className={`absolute z-30 min-w-52 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-pop animate-pop ${compact ? 'top-full end-0 mt-1' : 'bottom-full start-0 mb-1 w-full'}`}>
                     {picking ? (
                         <>
-                            <button role="menuitem" type="button" onClick={() => view(false)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium hover:bg-surface-sunken">
-                                <ChevronLeft className="size-4 text-ink-faint" />
+                            <button role="menuitem" type="button" onClick={() => view(false)} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm font-medium hover:bg-surface-sunken">
+                                <ChevronLeft className="size-4 text-ink-faint rtl:-scale-x-100" />
                                 {t.language}
                             </button>
                             <div role="separator" className="my-1 border-t border-line" />
@@ -85,7 +85,7 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
                                     lang={l.code}
                                     aria-checked={l.code === locale}
                                     onClick={() => (l.code === locale ? setOpen(false) : setLocale(l.code))}
-                                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-sunken"
+                                    className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-surface-sunken"
                                 >
                                     <Check className={`size-4 text-accent ${l.code === locale ? '' : 'invisible'}`} />
                                     {l.name}
@@ -116,39 +116,39 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
                             ]}
                         />
                     </div>
-                    <button role="menuitem" type="button" aria-haspopup="menu" onClick={() => view(true)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-sunken">
+                    <button role="menuitem" type="button" aria-haspopup="menu" onClick={() => view(true)} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-surface-sunken">
                         <Languages className="size-4 text-ink-faint" />
                         {t.language}
-                        <span className="ml-auto text-xs text-ink-faint">{current}</span>
-                        <ChevronRight className="size-3.5 text-ink-faint" />
+                        <span className="ms-auto text-xs text-ink-faint">{current}</span>
+                        <ChevronRight className="size-3.5 text-ink-faint rtl:-scale-x-100" />
                     </button>
                     {onAppearance && (
-                        <button role="menuitem" type="button" onClick={() => { setOpen(false); onAppearance(); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-sunken">
+                        <button role="menuitem" type="button" onClick={() => { setOpen(false); onAppearance(); }} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-surface-sunken">
                             <Palette className="size-4 text-ink-faint" />
                             {t.appearance}
                         </button>
                     )}
                     {onProfile && (
-                        <button role="menuitem" type="button" onClick={() => { setOpen(false); onProfile(); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-sunken">
+                        <button role="menuitem" type="button" onClick={() => { setOpen(false); onProfile(); }} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-surface-sunken">
                             <UserRound className="size-4 text-ink-faint" />
                             {t.profile}
                         </button>
                     )}
                     {onSecurity && (
-                        <button role="menuitem" type="button" onClick={() => { setOpen(false); onSecurity(); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-sunken">
+                        <button role="menuitem" type="button" onClick={() => { setOpen(false); onSecurity(); }} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-surface-sunken">
                             <ShieldCheck className="size-4 text-ink-faint" />
                             {t.security}
                         </button>
                     )}
                     {onShortcuts && (
-                        <button role="menuitem" type="button" onClick={() => { setOpen(false); onShortcuts(); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-sunken">
+                        <button role="menuitem" type="button" onClick={() => { setOpen(false); onShortcuts(); }} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-surface-sunken">
                             <Keyboard className="size-4 text-ink-faint" />
                             {t.shortcuts}
-                            <kbd className="ml-auto rounded border border-line px-1.5 text-[11px] text-ink-faint">?</kbd>
+                            <kbd className="ms-auto rounded border border-line px-1.5 text-[11px] text-ink-faint">?</kbd>
                         </button>
                     )}
                     <div role="separator" className="my-1 border-t border-line" />
-                    <button role="menuitem" type="button" onClick={() => out.mutate()} disabled={out.isPending} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-sunken">
+                    <button role="menuitem" type="button" onClick={() => out.mutate()} disabled={out.isPending} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-surface-sunken">
                         <LogOut className="size-4 text-ink-faint" />
                         {t.logout}
                     </button>

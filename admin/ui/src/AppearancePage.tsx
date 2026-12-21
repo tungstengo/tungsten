@@ -72,7 +72,7 @@ function ThemeCard({ theme, picked, onPick }: { theme: ThemeSpec; picked: boolea
             role="radio"
             aria-checked={picked}
             onClick={onPick}
-            className={`group flex flex-col overflow-hidden rounded-xl border bg-surface text-left transition-[border-color,box-shadow] focus-visible:outline-offset-4 ${
+            className={`group flex flex-col overflow-hidden rounded-xl border bg-surface text-start transition-[border-color,box-shadow] focus-visible:outline-offset-4 ${
                 picked ? 'border-accent shadow-lift ring-1 ring-accent' : 'border-line hover:border-line-strong'
             }`}
         >
@@ -101,7 +101,7 @@ function ThemeCard({ theme, picked, onPick }: { theme: ThemeSpec; picked: boolea
 function Miniature({ theme }: { theme: string }) {
     return (
         <span data-theme={theme} aria-hidden className="pointer-events-none flex h-40 overflow-hidden bg-canvas font-sans text-ink select-none">
-            <span className="adm-sidebar flex w-[4.5rem] shrink-0 flex-col gap-1.5 border-r border-line bg-sidebar p-2">
+            <span className="adm-sidebar flex w-[4.5rem] shrink-0 flex-col gap-1.5 border-e border-line bg-sidebar p-2">
                 <span className="mb-1 flex items-center gap-1">
                     <span className="size-2.5 rounded-[3px] bg-ink" />
                     <span className="h-1.5 w-7 rounded-full bg-ink/70" />

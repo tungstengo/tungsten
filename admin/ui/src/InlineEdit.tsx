@@ -98,7 +98,7 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
                     setEditing(true);
                 }}
                 aria-label={t.editValue(column.label || field.label)}
-                className={`group/edit -mx-1.5 inline-flex items-center whitespace-nowrap gap-1.5 rounded px-1.5 py-0.5 text-left hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:outline-none ${
+                className={`group/edit -mx-1.5 inline-flex items-center whitespace-nowrap gap-1.5 rounded px-1.5 py-0.5 text-start hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:outline-none ${
                     column.type === 'number' || column.type === 'money' ? 'justify-end' : ''
                 }`}
             >
@@ -123,7 +123,7 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
     };
     const box = `h-8 w-full min-w-28 rounded-md border bg-surface px-2 text-sm focus:ring-2 focus:outline-none ${
         error ? 'border-danger focus:ring-danger/60' : 'border-accent focus:ring-accent/70'
-    } ${field.type === 'number' || field.type === 'money' ? 'text-right tabular-nums' : ''}`;
+    } ${field.type === 'number' || field.type === 'money' ? 'text-end tabular-nums' : ''}`;
 
     return (
         <div className="relative" onClick={(e) => e.stopPropagation()}>
@@ -160,7 +160,7 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
                 />
             )}
             {error && (
-                <p role="alert" className="absolute top-full left-0 z-10 mt-1 rounded bg-danger px-2 py-1 text-xs whitespace-nowrap text-on-danger shadow">
+                <p role="alert" className="absolute top-full start-0 z-10 mt-1 rounded bg-danger px-2 py-1 text-xs whitespace-nowrap text-on-danger shadow">
                     {error}
                 </p>
             )}

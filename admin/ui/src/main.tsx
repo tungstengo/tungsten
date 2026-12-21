@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 
 import { ApiError, primeList } from './api';
 import { App } from './App';
-import { locale } from './i18n';
+import { dir, locale } from './i18n';
 import { installAdmin } from './extensions';
 import { hasUnsaved } from './router';
 import { applyAppearance, storedAppearance } from './theme';
@@ -15,6 +15,7 @@ import { applyAppearance, storedAppearance } from './theme';
 // attributes in step if storage was unavailable then.
 applyAppearance(storedAppearance());
 document.documentElement.lang = locale;
+document.documentElement.dir = dir;
 // The app's scripts (Config.Scripts) load after this one and register
 // their components on window.Admin; rendering waits for them so a custom
 // field does not flash its built-in input first.

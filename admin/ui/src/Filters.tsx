@@ -89,7 +89,7 @@ function FilterChip({ filter, values, label, set, path, slug }: ChipProps) {
                     aria-expanded={open}
                     aria-controls={popId}
                     onClick={() => setOpen(!open)}
-                    className="flex h-full items-center gap-1.5 pr-2 pl-3"
+                    className="flex h-full items-center gap-1.5 pe-2 ps-3"
                 >
                     <span className={summary ? 'font-medium' : ''}>
                         {filter.label}
@@ -103,7 +103,7 @@ function FilterChip({ filter, values, label, set, path, slug }: ChipProps) {
                         type="button"
                         aria-label={t.clearFilter(filter.label)}
                         onClick={() => set({}, keys)}
-                        className="mr-1 grid size-6 place-items-center rounded-full hover:bg-accent/15"
+                        className="me-1 grid size-6 place-items-center rounded-full hover:bg-accent/15"
                     >
                         <X className="size-3.5" />
                     </button>
@@ -111,7 +111,7 @@ function FilterChip({ filter, values, label, set, path, slug }: ChipProps) {
             </div>
 
             {open && (
-                <div id={popId} className="absolute top-full left-0 z-20 mt-1.5 min-w-56 overflow-hidden rounded-lg border border-line bg-surface shadow-pop animate-pop max-sm:fixed max-sm:inset-x-3 max-sm:top-auto max-sm:bottom-3 max-sm:mt-0">
+                <div id={popId} className="absolute top-full start-0 z-20 mt-1.5 min-w-56 overflow-hidden rounded-lg border border-line bg-surface shadow-pop animate-pop max-sm:fixed max-sm:inset-x-3 max-sm:top-auto max-sm:bottom-3 max-sm:mt-0">
                     {filter.type === 'select' && (
                         <OptionList
                             options={(filter.options ?? []).map((o) => ({ value: String(o.value), label: o.label }))}
@@ -169,7 +169,7 @@ function OptionList({ options, current, onPick }: { options: { value: string; la
         <ul role="listbox" className="max-h-72 overflow-auto py-1">
             {options.map((o) => (
                 <li key={o.value} role="option" aria-selected={o.value === current}>
-                    <button type="button" onClick={() => onPick(o.value)} className="flex w-full items-center justify-between gap-6 px-3 py-1.5 text-left text-sm hover:bg-surface-sunken">
+                    <button type="button" onClick={() => onPick(o.value)} className="flex w-full items-center justify-between gap-6 px-3 py-1.5 text-start text-sm hover:bg-surface-sunken">
                         {o.label}
                         {o.value === current && <Check className="size-4 text-accent" />}
                     </button>
@@ -196,8 +196,8 @@ function RemoteOptions({ path, slug, name, current, onPick }: { path: string; sl
         <div>
             <label className="relative block border-b border-line">
                 <span className="sr-only">{t.search}</span>
-                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-faint" />
-                <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.searchOptions} className="h-9 w-full bg-transparent pr-3 pl-9 text-sm focus:outline-none" />
+                <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-ink-faint" />
+                <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.searchOptions} className="h-9 w-full bg-transparent pe-3 ps-9 text-sm focus:outline-none" />
             </label>
             {options.isPending ? (
                 <div className="flex justify-center py-3"><LoaderCircle className="size-4 animate-spin text-ink-faint" /></div>

@@ -17,7 +17,7 @@ import (
 // panelLocales are the languages the panel's own text is written in (the
 // interface's ui/src/i18n.ts, which a test keeps in step), and "auto" for
 // the browser's choice among them.
-var panelLocales = []string{"en", "de", "es", "fr", "pt-BR", "tr", "auto"}
+var panelLocales = []string{"en", "ar", "de", "es", "fr", "pt-BR", "tr", "auto"}
 
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
@@ -107,6 +107,15 @@ func (p *Panel) brandCSS() template.CSS {
 	accent := fmt.Sprintf("light-dark(%[1]s,color-mix(in oklab,%[1]s 62%%,#ffffff))", c)
 	soft := fmt.Sprintf("light-dark(color-mix(in oklab,%[1]s 12%%,#ffffff),color-mix(in oklab,%[1]s 24%%,#1c1b1a))", c)
 	return template.CSS("[data-theme='classic']{--color-accent:" + accent + ";--color-accent-soft:" + soft + "}")
+}
+
+// htmlDir is the shell's writing direction before the app picks the
+// user's language: Arabic reads right to left.
+func htmlDir(locale string) string {
+	if locale == "ar" {
+		return "rtl"
+	}
+	return "ltr"
 }
 
 // htmlLang is the shell's <html lang> before the app picks the user's

@@ -81,7 +81,7 @@ function Matrix({ path, notify, matrix }: { path: string; notify: (msg: string) 
                         <table className="adm-table w-full text-sm">
                             <thead>
                                 <tr className="border-b border-line bg-surface-sunken/60">
-                                    <th scope="col" className="h-10 px-5 text-left text-xs font-medium text-ink-muted">{t.resource}</th>
+                                    <th scope="col" className="h-10 px-5 text-start text-xs font-medium text-ink-muted">{t.resource}</th>
                                     {matrix.ops.map((op) => {
                                         const ticks = column(op);
                                         return (
@@ -105,7 +105,7 @@ function Matrix({ path, notify, matrix }: { path: string; notify: (msg: string) 
                                     const ticks = matrix.ops.map((op) => has(r.slug, op));
                                     return (
                                         <tr key={r.slug} className="border-b border-line last:border-0 hover:bg-surface-sunken/40">
-                                            <th scope="row" className="h-11 px-5 text-left font-normal">
+                                            <th scope="row" className="h-11 px-5 text-start font-normal">
                                                 <label className="flex cursor-pointer items-center gap-3">
                                                     <Checkbox
                                                         label={t.allFor(r.label)}

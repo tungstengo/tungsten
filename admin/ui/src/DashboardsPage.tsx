@@ -116,7 +116,7 @@ function DashboardView({ path, id, navigate, notify }: { path: string; id: strin
         <div className="relative min-h-0 flex-1 overflow-auto">
             <div className="mx-auto max-w-6xl px-8 pt-8 pb-16 max-md:px-4">
                 <div className="mb-6 flex flex-wrap items-center gap-3">
-                    <h1 className="mr-auto text-2xl font-semibold tracking-[-0.02em]">{d.name}</h1>
+                    <h1 className="me-auto text-2xl font-semibold tracking-[-0.02em]">{d.name}</h1>
                     {d.mine && (
                         <>
                             <label className="inline-flex items-center gap-2 text-sm text-ink-muted">
@@ -197,7 +197,7 @@ function WidgetTile({ widget, data, loading, sources }: { widget: DashboardWidge
                         {rows.map((r) => (
                             <tr key={r.label} className="border-t border-line first:border-0">
                                 <td className="py-2">{r.label}</td>
-                                <td className="py-2 text-right tabular-nums">{data.currency ? formatMoney(Math.round(r.value), data.currency) : new Intl.NumberFormat(locale).format(Math.round(r.value * 10) / 10)}</td>
+                                <td className="py-2 text-end tabular-nums">{data.currency ? formatMoney(Math.round(r.value), data.currency) : new Intl.NumberFormat(locale).format(Math.round(r.value * 10) / 10)}</td>
                             </tr>
                         ))}
                     </tbody>

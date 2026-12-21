@@ -126,7 +126,7 @@ function StatTile({ widget, data }: { widget: WidgetData; data: StatData }) {
                     {delta !== undefined && (
                         <span className={`inline-flex items-center gap-0.5 font-medium tabular-nums ${good ? 'text-positive' : 'text-danger'}`}>
                             {delta >= 0 ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}
-                            {`${delta >= 0 ? '+' : '−'}${full.format(Math.round(Math.abs(delta)))}%`}
+                            <bdi>{`${delta >= 0 ? '+' : '−'}${full.format(Math.round(Math.abs(delta)))}%`}</bdi>
                         </span>
                     )}
                     <span className="truncate">{widget.description ?? data.hint ?? (delta !== undefined ? t.vsPrevious30 : '')}</span>
@@ -240,7 +240,7 @@ function Tooltip({ x, y, width, title, runs, at, fmt = (n: number) => full.forma
                                 <span aria-hidden="true" className="size-2 rounded-full" style={{ background: r.color }} />
                                 {r.name}
                             </dt>
-                            <dd className="text-right font-semibold tabular-nums text-ink">{fmt(r.values[at])}</dd>
+                            <dd className="text-end font-semibold tabular-nums text-ink">{fmt(r.values[at])}</dd>
                         </div>
                     ))}
                 </dl>
@@ -304,7 +304,7 @@ export function LineChart({ data, label, currency }: { data: ChartData; label: s
         <div>
             <Legend runs={runs} mark="line" />
             <div ref={attach} className="relative">
-                <svg width="100%" height={H} role="img" aria-label={label}>
+                <svg width="100%" height={H} role="img" aria-label={label} direction="ltr">
                     <defs>
                         <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
                             <stop offset="0" stopColor="var(--color-accent)" stopOpacity={0.14} />
@@ -384,7 +384,7 @@ export function BarChart({ data, label, currency }: { data: ChartData; label: st
         <div>
             <Legend runs={runs} mark="bar" />
             <div ref={attach} className="relative">
-                <svg width="100%" height={H + extra} role="img" aria-label={label}>
+                <svg width="100%" height={H + extra} role="img" aria-label={label} direction="ltr">
                     <Frame fmt={axis} left={LEFT} ticks={ticks} width={width} scaleY={y} />
                     {data.labels.map((_, i) => (
                         <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(undefined)}>

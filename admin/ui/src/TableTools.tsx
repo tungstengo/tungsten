@@ -67,7 +67,7 @@ export function ColumnPicker({ columns, hidden, onChange }: { columns: ColumnSpe
                 {shown < named.length && <span className="tabular-nums text-ink-faint">{shown}/{named.length}</span>}
             </button>
             {open && (
-                <div className="absolute right-0 z-20 mt-1 w-56 rounded-md border border-line bg-surface p-1 shadow-pop animate-pop max-sm:fixed max-sm:inset-x-3 max-sm:top-auto max-sm:right-3 max-sm:bottom-3 max-sm:w-auto">
+                <div className="absolute end-0 z-20 mt-1 w-56 rounded-md border border-line bg-surface p-1 shadow-pop animate-pop max-sm:fixed max-sm:inset-x-3 max-sm:top-auto max-sm:end-3 max-sm:bottom-3 max-sm:w-auto">
                     <p className="px-2 pt-1.5 pb-1 text-xs font-medium text-ink-faint">{t.showColumns}</p>
                     {named.map((c) => {
                         const on = !hidden.includes(c.name);
@@ -89,7 +89,7 @@ export function ColumnPicker({ columns, hidden, onChange }: { columns: ColumnSpe
                         <button
                             type="button"
                             onClick={() => onChange(columns.filter((c) => c.hidden).map((c) => c.name))}
-                            className="h-8 w-full rounded px-2 text-left text-sm text-ink-muted hover:bg-surface-sunken hover:text-ink"
+                            className="h-8 w-full rounded px-2 text-start text-sm text-ink-muted hover:bg-surface-sunken hover:text-ink"
                         >
                             {t.resetColumns}
                         </button>
@@ -106,12 +106,12 @@ export function ExportLink({ href }: { href: string }) {
     const link = 'inline-flex h-full items-center px-2.5 hover:bg-surface-sunken hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:outline-none';
     return (
         <span role="group" aria-label={t.export} className="inline-flex h-8 items-stretch overflow-hidden rounded-md border border-line-strong bg-surface text-[13px] text-ink-muted">
-            <span className="inline-flex items-center gap-1.5 border-r border-line pr-2 pl-2.5">
+            <span className="inline-flex items-center gap-1.5 border-e border-line pe-2 ps-2.5">
                 <Download className="size-3.5" aria-hidden />
                 {t.export}
             </span>
             <a href={href} download className={link} aria-label={t.exportAs('CSV')}>CSV</a>
-            <a href={`${href}&format=xlsx`} download className={`${link} border-l border-line`} aria-label={t.exportAs('Excel')}>Excel</a>
+            <a href={`${href}&format=xlsx`} download className={`${link} border-s border-line`} aria-label={t.exportAs('Excel')}>Excel</a>
         </span>
     );
 }
@@ -177,7 +177,7 @@ export function InlineToggle({ path, slug, row, column, listKey, notify }: {
             className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full align-middle transition-colors disabled:opacity-70"
             style={{ background: on ? 'var(--color-accent)' : 'var(--color-line-strong)' }}
         >
-            <span className={`absolute left-0.5 size-4 rounded-full bg-white shadow-sm transition-transform ${on ? 'translate-x-4' : ''}`} />
+            <span className={`absolute start-0.5 size-4 rounded-full bg-white shadow-sm transition-transform ${on ? 'translate-x-4 rtl:-translate-x-4' : ''}`} />
         </button>
     );
 }

@@ -9,6 +9,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - The panel speaks German, Spanish, French and Brazilian Portuguese besides English and Turkish (`ADMIN_LOCALE=de`, `es`, `fr`, `pt-BR`); `auto` takes the first of the browser's languages the panel speaks, another region included (`de-AT` gets German). The user menu's Language lists them all. The new languages are machine translations awaiting review by native speakers.
 - Calendar plugin: dates follow the panel's language, not only English or Turkish.
 - A line chart's last date label no longer runs into the one before it.
+- The panel speaks Arabic (`ADMIN_LOCALE=ar`) and reads right to left in it: the menu on the right, arrows and toggles mirrored, the row menu opening the other way. A value in a list or on a record page keeps its own direction, so a phone number or a time range reads left to right anywhere; email and password fields are typed left to right. An amount accepts the digits Arabic and Persian keyboards type.
+- Calendar plugin: its own words come in every language the panel speaks, and it reads right to left in Arabic.
 
 ## plugins/calendar/v0.1.0-alpha.2 (2026-12-20)
 

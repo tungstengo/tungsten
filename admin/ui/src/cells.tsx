@@ -58,7 +58,7 @@ function BuiltinCell({ column, value, label, names, full, sub }: CellProps) {
             return (
                 <span className="relative block size-8 shrink-0">
                     <img src={names![files[0]]} alt="" loading="lazy" width={32} height={32} className="block size-8 max-w-none rounded-md border border-line object-cover" />
-                    {files.length > 1 && <span className="absolute -right-1.5 -bottom-1.5 rounded-full border border-surface bg-ink px-1 text-[10px] leading-4 font-medium text-canvas tabular-nums">+{files.length - 1}</span>}
+                    {files.length > 1 && <span className="absolute -end-1.5 -bottom-1.5 rounded-full border border-surface bg-ink px-1 text-[10px] leading-4 font-medium text-canvas tabular-nums">+{files.length - 1}</span>}
                 </span>
             );
         }
@@ -125,7 +125,7 @@ function BuiltinCell({ column, value, label, names, full, sub }: CellProps) {
                     {pairs.map((p) => (
                         <div key={p.key} className="contents">
                             <dt className="text-ink-muted">{p.key}</dt>
-                            <dd>{p.value || <span className="text-ink-faint">—</span>}</dd>
+                            <dd>{p.value ? <bdi>{p.value}</bdi> : <span className="text-ink-faint">—</span>}</dd>
                         </div>
                     ))}
                 </dl>
@@ -133,8 +133,8 @@ function BuiltinCell({ column, value, label, names, full, sub }: CellProps) {
         }
         return (
             <span className="whitespace-nowrap" title={pairs.map((p) => `${p.key}: ${p.value}`).join('\n')}>
-                <span className="text-ink-muted">{pairs[0].key}:</span> {pairs[0].value}
-                {pairs.length > 1 && <span className="ml-1 text-xs text-ink-faint">+{pairs.length - 1}</span>}
+                <span className="text-ink-muted">{pairs[0].key}:</span> <bdi>{pairs[0].value}</bdi>
+                {pairs.length > 1 && <span className="ms-1 text-xs text-ink-faint">+{pairs.length - 1}</span>}
             </span>
         );
     }
@@ -148,7 +148,7 @@ function BuiltinCell({ column, value, label, names, full, sub }: CellProps) {
             <div className="overflow-x-auto rounded-lg border border-line">
                 <table className="adm-table w-full text-sm">
                     <thead>
-                        <tr className="border-b border-line bg-surface-sunken/60 text-left text-xs text-ink-muted">
+                        <tr className="border-b border-line bg-surface-sunken/60 text-start text-xs text-ink-muted">
                             {cols.map((f) => <th key={f.name} className="px-3 py-2 font-medium">{f.label}</th>)}
                         </tr>
                     </thead>
@@ -168,7 +168,7 @@ function BuiltinCell({ column, value, label, names, full, sub }: CellProps) {
 
     switch (column.type) {
         case 'relation':
-            return <span>{label ?? <span className="text-ink-faint">#{String(value)}</span>}</span>;
+            return <bdi>{label ?? <span className="text-ink-faint">#{String(value)}</span>}</bdi>;
         case 'image':
             return label ? (
                 <img src={label} alt="" loading="lazy" width={32} height={32} className="block size-8 max-w-none shrink-0 rounded-md border border-line object-cover" />
@@ -176,9 +176,9 @@ function BuiltinCell({ column, value, label, names, full, sub }: CellProps) {
                 <span className="text-ink-faint">—</span>
             );
         case 'money':
-            return <span className="tabular-nums">{formatMoney(value, column.currency, column.whole)}</span>;
+            return <bdi className="tabular-nums">{formatMoney(value, column.currency, column.whole)}</bdi>;
         case 'number':
-            return <span className="tabular-nums">{typeof value === 'number' ? numberFormat.format(value) : String(value)}</span>;
+            return <bdi className="tabular-nums">{typeof value === 'number' ? numberFormat.format(value) : String(value)}</bdi>;
         case 'boolean':
         case 'toggle':
             // The detail page spells it out; a table column of ticks reads at a glance.
@@ -218,7 +218,10 @@ function BuiltinCell({ column, value, label, names, full, sub }: CellProps) {
         case 'date':
             return <DateCell value={String(value)} since={column.since} />;
         default:
-            return <span>{String(value)}</span>;
+            // Isolated, a value keeps its own direction among the page's:
+            // a phone number (+43 1 555) or a time range reads left to right
+            // in an Arabic panel, an Arabic name right to left in an English one.
+            return <bdi>{String(value)}</bdi>;
     }
 }
 

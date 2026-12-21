@@ -269,7 +269,7 @@ select {
     font-size: 1.15em;
 }
 .prose-admin :is(ul, ol) {
-    padding-left: 1.25em;
+    padding-inline-start: 1.25em;
 }
 .prose-admin ul {
     list-style: disc;
@@ -300,7 +300,14 @@ select {
     padding: 0;
 }
 .prose-admin blockquote {
-    border-left: 3px solid var(--color-line-strong);
-    padding-left: 0.9em;
+    border-inline-start: 3px solid var(--color-line-strong);
+    padding-inline-start: 0.9em;
     color: var(--color-ink-muted);
+}
+
+/* Right to left, an address, a phone number or a password is still typed
+   left to right; it keeps to the field's right edge. */
+[dir='rtl'] input:is([type='email'], [type='url'], [type='tel'], [type='password']) {
+    direction: ltr;
+    text-align: right;
 }

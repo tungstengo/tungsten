@@ -161,7 +161,7 @@ function Entry({ entry, resources, path, go, showRecord }: {
 
 function Timeline({ entries, ...rest }: { entries: ActivityEntry[]; resources: ResourceSchema[]; path: string; go: (to: string) => (e: React.MouseEvent) => void; showRecord: boolean }) {
     return (
-        <ol className="relative before:absolute before:top-2 before:bottom-2 before:left-[4.5px] before:w-px before:bg-line">
+        <ol className="relative before:absolute before:top-2 before:bottom-2 before:start-[4.5px] before:w-px before:bg-line">
             {entries.map((e) => <Entry key={e.id} entry={e} {...rest} />)}
         </ol>
     );
@@ -193,10 +193,10 @@ export function ActivityPage({ path, resources, go }: { path: string; resources:
                 {(starts.length > 1 || data.next) && (
                     <div className="mt-4 flex items-center justify-end gap-2 text-sm text-ink-muted">
                         <button type="button" aria-label={t.previous} disabled={starts.length === 1} onClick={() => setStarts(starts.slice(0, -1))} className="grid size-8 place-items-center rounded-md border border-line-strong bg-surface hover:bg-surface-sunken disabled:opacity-40">
-                            <ChevronLeft className="size-4" />
+                            <ChevronLeft className="size-4 rtl:-scale-x-100" />
                         </button>
                         <button type="button" aria-label={t.next} disabled={!data.next || feed.isPlaceholderData} onClick={() => data.next && setStarts([...starts, data.next])} className="grid size-8 place-items-center rounded-md border border-line-strong bg-surface hover:bg-surface-sunken disabled:opacity-40">
-                            <ChevronRight className="size-4" />
+                            <ChevronRight className="size-4 rtl:-scale-x-100" />
                         </button>
                     </div>
                 )}

@@ -3,6 +3,7 @@
 // English fails the build until each language has it.
 
 import { match as matchTag } from './language';
+import { ar } from './locales/ar';
 import { de } from './locales/de';
 import { en, type Dict } from './locales/en';
 import { es } from './locales/es';
@@ -14,6 +15,7 @@ import { tr } from './locales/tr';
 // for the user menu.
 export const languages = [
     { code: 'en', name: 'English', dict: en },
+    { code: 'ar', name: 'العربية', dict: ar },
     { code: 'de', name: 'Deutsch', dict: de },
     { code: 'es', name: 'Español', dict: es },
     { code: 'fr', name: 'Français', dict: fr },
@@ -50,3 +52,6 @@ export function setLocale(next: Locale) {
 }
 
 export const t: Dict = languages.find((l) => l.code === locale)!.dict;
+
+// dir is the language's writing direction: Arabic reads right to left.
+export const dir: 'ltr' | 'rtl' = locale === 'ar' ? 'rtl' : 'ltr';

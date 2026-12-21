@@ -34,12 +34,12 @@ export function formatMoney(minor: unknown, currency = 'USD', whole = false): st
 }
 
 // amountText is minor units as an editable amount, "12.50", with the
-// locale's decimal mark.
+// locale's decimal mark and Western digits, which every keyboard types.
 export function amountText(minor: unknown, currency = 'USD'): string {
     const n = Number(minor);
     if (minor === null || minor === undefined || minor === '' || Number.isNaN(n)) return '';
     const digits = minorDigits(currency);
-    return new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false }).format(n / 10 ** digits);
+    return new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false, numberingSystem: 'latn' }).format(n / 10 ** digits);
 }
 
 // toMinor reads what the user typed into minor units, or returns the text
@@ -48,7 +48,12 @@ export function toMinor(text: string, currency = 'USD'): number | string | null 
     const s = text.trim();
     if (s === '') return null;
     const digits = minorDigits(currency);
-    const normal = s.replace(/[\s'_]/g, '');
+    // Arabic and Persian keyboards type their own digits and decimal mark.
+    const normal = s
+        .replace(/[\s'_\u066c]/g, '')
+        .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+        .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+        .replace(/\u066b/g, '.');
     const m = /^([+-]?)(\d*)(?:[.,](\d*))?$/.exec(normal);
     if (!m || (m[2] === '' && !m[3]) || (m[3] ?? '').length > digits) return s;
     const minor = Number((m[2] || '0') + (m[3] ?? '').padEnd(digits, '0'));

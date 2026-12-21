@@ -123,8 +123,8 @@ export function SelectionBar({ actions, count, onRun, onClear }: { actions: Acti
 
     return (
         <div role="toolbar" aria-label={t.selected(count)} className="pointer-events-none fixed inset-x-0 bottom-6 z-20 flex justify-center px-4">
-            <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-line bg-ink py-1.5 pr-1.5 pl-4 text-sm text-canvas shadow-pop animate-pop">
-                <span className="mr-2 font-medium tabular-nums">{t.selected(count)}</span>
+            <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-line bg-ink py-1.5 pe-1.5 ps-4 text-sm text-canvas shadow-pop animate-pop">
+                <span className="me-2 font-medium tabular-nums">{t.selected(count)}</span>
                 {bulk.filter((a) => !a.destructive).map((a) => (
                     <button key={a.name} type="button" onClick={() => onRun(a)} className="h-8 rounded-lg px-3 font-medium hover:bg-white/10">
                         {labelOf(a)}
@@ -154,7 +154,7 @@ export function available(actions: ActionSpec[], record: Record<string, unknown>
 
 export function RowMenu({ actions, editHref, onEdit, onRun }: { actions: ActionSpec[]; editHref?: string; onEdit?: (e: React.MouseEvent) => void; onRun: (a: ActionSpec) => void }) {
     const [open, setOpen] = useState(false);
-    const [pos, setPos] = useState<{ top: number; right: number; up: boolean }>();
+    const [pos, setPos] = useState<{ top: number; left?: number; right?: number; up: boolean }>();
     const root = useRef<HTMLDivElement>(null);
     const button = useRef<HTMLButtonElement>(null);
     const menu = useRef<HTMLDivElement>(null);
@@ -167,7 +167,10 @@ export function RowMenu({ actions, editHref, onEdit, onRun }: { actions: ActionS
         if (open) return setOpen(false);
         const r = button.getBoundingClientRect();
         const up = window.innerHeight - r.bottom < 220;
-        setPos({ top: up ? r.top - 4 : r.bottom + 4, right: window.innerWidth - r.right, up });
+        // It lines up with the button's end edge: the right one, or the
+        // left one right to left.
+        const rtl = document.documentElement.dir === 'rtl';
+        setPos(rtl ? { top: up ? r.top - 4 : r.bottom + 4, left: r.left, up } : { top: up ? r.top - 4 : r.bottom + 4, right: window.innerWidth - r.right, up });
         setOpen(true);
     };
     useEffect(() => {
@@ -202,7 +205,7 @@ export function RowMenu({ actions, editHref, onEdit, onRun }: { actions: ActionS
 
     if (rowActions.length === 0 && !editHref) return null;
 
-    const item = 'flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-surface-sunken';
+    const item = 'flex w-full items-center gap-2 px-3 py-1.5 text-start text-sm hover:bg-surface-sunken';
     return (
         <div ref={root} className="relative" onClick={(e) => e.stopPropagation()}>
             <button
@@ -222,8 +225,8 @@ export function RowMenu({ actions, editHref, onEdit, onRun }: { actions: ActionS
                     role="menu"
                     aria-label={t.rowActions}
                     onKeyDown={menuKeys}
-                    style={{ top: pos.top, right: pos.right, transform: pos.up ? 'translateY(-100%)' : undefined }}
-                    className="fixed z-30 min-w-44 overflow-hidden rounded-lg border border-line bg-surface py-1 text-left shadow-pop animate-pop"
+                    style={{ top: pos.top, left: pos.left, right: pos.right, transform: pos.up ? 'translateY(-100%)' : undefined }}
+                    className="fixed z-30 min-w-44 overflow-hidden rounded-lg border border-line bg-surface py-1 text-start shadow-pop animate-pop"
                 >
                     {editHref && (
                         <a role="menuitem" href={editHref} onClick={onEdit} className={item}>

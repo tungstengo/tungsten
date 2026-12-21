@@ -117,9 +117,9 @@ Optional `Query(r, q)` narrows every query for a user (records outside it answer
 | Tenancy | `Config.Tenancy = &admin.Tenancy{Column: "team_id", Of: myTeams}`: a workspace picker in the menu; every model with the column is narrowed, new records get the tenant, other tenants' records 404; `admin.CurrentTenant(ctx)` for your own widgets |
 | Notifications | `Config.Notifications` and `admin.Notify(ctx, userID, admin.Notification{Title, URL})`: a bell with an unread count |
 | Dashboard | `Config.Widgets`: `widget.CountStat`, `widget.PerDay`, or your own `widget.NewStat`, `widget.Line`, `widget.Bar` |
-| Everywhere | Sign-in page, Ctrl+K search across resources, menu groups (`Meta.Group`) and counts, light/dark/system theme, EN/TR, keyboard shortcuts (`?`), `Config.ActivityLog` for who changed what |
+| Everywhere | Sign-in page, Ctrl+K search across resources, menu groups (`Meta.Group`) and counts, light/dark/system theme, seven interface languages (English, Arabic right to left, German, Spanish, French, Brazilian Portuguese, Turkish), keyboard shortcuts (`?`), `Config.ActivityLog` for who changed what |
 | Filters | Select, Boolean, DateRange, BelongsTo |
-| Validation | Required, Min, Max, Email, Regex, Unique, plus option and relation checks; errors per field in the user's language (EN, TR) |
+| Validation | Required, Min, Max, Email, Regex, Unique, plus option and relation checks; errors per field in the user's language |
 | Security | Only form columns are written, only sortable columns sort, only declared filters filter; uploads are typed from their bytes and stored under random names |
 
 ## Media library
@@ -195,7 +195,7 @@ On the demo's 100,000 companies this took page 1 from 140 ms to 0.2 ms of databa
 | --- | --- | --- |
 | `ADMIN_PATH` | `/admin` | Where the panel lives |
 | `ADMIN_BRAND` | `Admin` | Name in the sidebar |
-| `ADMIN_LOCALE` | `en` | Panel language for users who have not picked one: `en`, `de`, `es`, `fr`, `pt-BR`, `tr`, or `auto` (the browser's) |
+| `ADMIN_LOCALE` | `en` | Panel language for users who have not picked one: `en`, `ar`, `de`, `es`, `fr`, `pt-BR`, `tr`, or `auto` (the browser's) |
 | `ADMIN_COLOR`, `ADMIN_LOGO` | | Brand colour (`#rrggbb`) and logo path |
 
 ## Developing the UI

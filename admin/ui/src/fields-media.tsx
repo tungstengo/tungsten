@@ -95,12 +95,12 @@ export function MediaInput({ field, id, value, onChange, invalid, describedBy, p
                                             <span className="line-clamp-2 text-[11px] break-all text-ink-muted">{m.name}</span>
                                         </span>
                                     )}
-                                    {i === 0 && field.multiple && <span className="absolute top-1.5 left-1.5 rounded bg-black/65 px-1.5 py-0.5 text-[10px] font-medium text-white">{t.cover}</span>}
+                                    {i === 0 && field.multiple && <span className="absolute top-1.5 start-1.5 rounded bg-black/65 px-1.5 py-0.5 text-[10px] font-medium text-white">{t.cover}</span>}
                                     <div className="absolute inset-x-1.5 top-1.5 flex justify-end gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 max-md:opacity-100">
                                         {field.multiple && (
                                             <>
-                                                <button type="button" aria-label={t.moveLeft} disabled={i === 0} onClick={() => move(i, -1)} className="grid size-6 place-items-center rounded bg-surface/90 text-ink shadow-sm disabled:opacity-30"><ChevronLeft className="size-3.5" /></button>
-                                                <button type="button" aria-label={t.moveRight} disabled={i === items.length - 1} onClick={() => move(i, 1)} className="grid size-6 place-items-center rounded bg-surface/90 text-ink shadow-sm disabled:opacity-30"><ChevronRight className="size-3.5" /></button>
+                                                <button type="button" aria-label={t.moveLeft} disabled={i === 0} onClick={() => move(i, -1)} className="grid size-6 place-items-center rounded bg-surface/90 text-ink shadow-sm disabled:opacity-30"><ChevronLeft className="size-3.5 rtl:-scale-x-100" /></button>
+                                                <button type="button" aria-label={t.moveRight} disabled={i === items.length - 1} onClick={() => move(i, 1)} className="grid size-6 place-items-center rounded bg-surface/90 text-ink shadow-sm disabled:opacity-30"><ChevronRight className="size-3.5 rtl:-scale-x-100" /></button>
                                             </>
                                         )}
                                         <button type="button" aria-label={t.removeMedia(m.name)} onClick={() => onChange(items.filter((_, j) => j !== i))} className="grid size-6 place-items-center rounded bg-surface/90 text-danger shadow-sm"><X className="size-3.5" /></button>

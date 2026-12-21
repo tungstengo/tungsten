@@ -39,7 +39,7 @@ export function RepeaterInput({ field, control, editing, path, slug }: Props) {
                     <div className="flex items-center gap-2 border-b border-line px-3 py-2">
                         <span className="grid size-5 place-items-center rounded bg-ink/[0.06] text-[11px] font-semibold text-ink-muted tabular-nums">{i + 1}</span>
                         <ItemTitle control={control} name={`${field.name}.${i}.${field.item_label ?? ''}`} enabled={!!field.item_label} fallback={field.label} />
-                        <div className="ml-auto flex items-center">
+                        <div className="ms-auto flex items-center">
                             <IconButton label={t.moveUp} disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowUp className="size-3.5" /></IconButton>
                             <IconButton label={t.moveDown} disabled={i === items.length - 1} onClick={() => move(i, i + 1)}><ArrowDown className="size-3.5" /></IconButton>
                             <IconButton label={t.removeEntry} danger onClick={() => remove(i)}><Trash2 className="size-3.5" /></IconButton>
@@ -90,7 +90,7 @@ export function RepeaterInput({ field, control, editing, path, slug }: Props) {
                     <Plus className="size-4" />
                     {field.add_label ?? t.addItem}
                 </button>
-                {full && <span className="ml-3 text-sm text-ink-muted">{t.itemsFull(field.max_items!)}</span>}
+                {full && <span className="ms-3 text-sm text-ink-muted">{t.itemsFull(field.max_items!)}</span>}
             </div>
         </div>
     );

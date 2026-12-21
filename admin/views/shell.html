@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{.Lang}}" data-theme="{{.Theme}}" data-density="{{.Density}}" data-default-theme="{{.Theme}}" data-default-density="{{.Density}}">
+<html lang="{{.Lang}}" dir="{{.Dir}}" data-theme="{{.Theme}}" data-density="{{.Density}}" data-default-theme="{{.Theme}}" data-default-density="{{.Density}}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +9,7 @@
     <link rel="modulepreload" href="{{.Script}}">
     {{range .Themes}}<link rel="stylesheet" href="{{.}}">
     {{end}}
-    <script nonce="{{.Nonce}}">try{var d=document.documentElement,s=localStorage,m=s.getItem('admin:mode'),t=s.getItem('admin:theme'),n=s.getItem('admin:density');if(m==='light'||m==='dark')d.dataset.mode=m;if(t)d.dataset.theme=t;if(n)d.dataset.density=n}catch(e){}</script>
+    <script nonce="{{.Nonce}}">try{var d=document.documentElement,s=localStorage,m=s.getItem('admin:mode'),t=s.getItem('admin:theme'),n=s.getItem('admin:density'),l=s.getItem('admin:locale');if(m==='light'||m==='dark')d.dataset.mode=m;if(l){d.lang=l;d.dir=l==='ar'?'rtl':'ltr'}if(t)d.dataset.theme=t;if(n)d.dataset.density=n}catch(e){}</script>
     {{if .BrandCSS}}<style nonce="{{.Nonce}}">{{.BrandCSS}}</style>{{end}}
     {{if .Favicon}}<link rel="icon" href="{{.Favicon}}">{{end}}
 </head>

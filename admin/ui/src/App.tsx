@@ -110,8 +110,8 @@ export function App({ path, brand }: { path: string; brand: string }) {
 
     return (
         <div className="flex h-full">
-            <aside className="adm-sidebar flex w-60 shrink-0 flex-col border-r border-line bg-sidebar max-md:hidden">
-                <div className="flex h-14 items-center gap-2 pr-3 pl-4">
+            <aside className="adm-sidebar flex w-60 shrink-0 flex-col border-e border-line bg-sidebar max-md:hidden">
+                <div className="flex h-14 items-center gap-2 pe-3 ps-4">
                     <a href={path || '/'} onClick={go(path || '/')} className="flex min-w-0 flex-1 items-center gap-2.5">
                         <BrandMark brand={schema.data?.brand ?? brand} />
                         <span className="truncate text-[15px] font-semibold tracking-tight">{schema.data?.brand ?? brand}</span>
@@ -127,7 +127,7 @@ export function App({ path, brand }: { path: string; brand: string }) {
                     >
                         <Search className="size-4" strokeWidth={1.75} />
                         {t.searchShort}
-                        <kbd className="ml-auto rounded border border-line bg-surface-sunken px-1.5 font-sans text-[11px] text-ink-muted">{navigator.platform.startsWith('Mac') ? '⌘K' : 'Ctrl K'}</kbd>
+                        <kbd className="ms-auto rounded border border-line bg-surface-sunken px-1.5 font-sans text-[11px] text-ink-muted">{navigator.platform.startsWith('Mac') ? '⌘K' : 'Ctrl K'}</kbd>
                     </button>
                 </div>
                 <nav aria-label={t.menu} className="adm-menu flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-3 *:shrink-0">
@@ -266,9 +266,9 @@ export function App({ path, brand }: { path: string; brand: string }) {
             <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
             <CommandPalette open={palette} onClose={() => setPalette(false)} path={path} resources={resources} navigate={navigate} />
 
-            <div aria-live="polite" className="pointer-events-none fixed right-6 bottom-6 z-30">
+            <div aria-live="polite" className="pointer-events-none fixed end-6 bottom-6 z-30">
                 {toast && (
-                    <p key={toast.id} className="flex animate-rise items-center gap-2.5 rounded-lg bg-ink py-2.5 pr-4 pl-3 text-sm font-medium text-canvas shadow-pop">
+                    <p key={toast.id} className="flex animate-rise items-center gap-2.5 rounded-lg bg-ink py-2.5 pe-4 ps-3 text-sm font-medium text-canvas shadow-pop">
                         <CircleCheck className="size-4 text-positive-on-ink" />
                         {toast.message}
                     </p>
@@ -304,7 +304,7 @@ function MenuLink({ label, icon, count, href, active, onClick }: { label: string
         >
             <Icon className={`size-4 ${active ? 'text-accent' : 'text-ink-faint'}`} strokeWidth={1.75} />
             <span className="truncate">{label}</span>
-            {count !== undefined && <span className="ml-auto text-xs tabular-nums text-ink-faint">{compact.format(count)}</span>}
+            {count !== undefined && <span className="ms-auto text-xs tabular-nums text-ink-faint">{compact.format(count)}</span>}
         </a>
     );
 }
@@ -336,7 +336,7 @@ function MobileMenu({ brand, resources, current, path, navigate, bell, profile, 
             <div className="relative min-w-0 flex-1">
                 <select
                     id="mobile-menu"
-                    className="h-9 w-full rounded-md border border-line-strong bg-surface pr-9 pl-3 text-sm font-medium"
+                    className="h-9 w-full rounded-md border border-line-strong bg-surface pe-9 ps-3 text-sm font-medium"
                     value={current?.slug ?? (own ? `#${own}` : '')}
                     onChange={(e) => navigate(e.target.value.startsWith('#') ? `${path}/${e.target.value.slice(1)}` : e.target.value ? `${path}/r/${e.target.value}` : path)}
                 >
@@ -348,7 +348,7 @@ function MobileMenu({ brand, resources, current, path, navigate, bell, profile, 
                     {resources.map((r) => <option key={r.slug} value={r.slug}>{r.label}</option>)}
                     {pages.map((p) => <option key={`p/${p.slug}`} value={`#p/${p.slug}`}>{p.label}</option>)}
                 </select>
-                <ChevronsUpDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ink-faint" />
+                <ChevronsUpDown className="pointer-events-none absolute top-1/2 end-3 size-4 -translate-y-1/2 text-ink-faint" />
             </div>
             {/* The search Ctrl+K opens, for a phone that has no keyboard to press it. */}
             <button type="button" onClick={onSearch} aria-label={t.search} title={t.search} className="grid size-9 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-surface-sunken hover:text-ink">
@@ -378,11 +378,11 @@ function TenantPicker({ path, tenant, tenants, label, compact }: { path: string;
                         const res = await switchTenant(path, tenants.find((x) => String(x.id) === e.target.value)!.id);
                         window.location.assign(res.redirect);
                     }}
-                    className="h-9 w-full appearance-none rounded-md border border-line bg-surface pr-8 pl-2.5 text-sm font-medium shadow-card disabled:opacity-100"
+                    className="h-9 w-full appearance-none rounded-md border border-line bg-surface pe-8 ps-2.5 text-sm font-medium shadow-card disabled:opacity-100"
                 >
                     {tenants.map((x) => <option key={String(x.id)} value={String(x.id)}>{x.name}</option>)}
                 </select>
-                {tenants.length > 1 && <ChevronsUpDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-ink-faint" />}
+                {tenants.length > 1 && <ChevronsUpDown className="pointer-events-none absolute top-1/2 end-2.5 size-4 -translate-y-1/2 text-ink-faint" />}
             </div>
         </div>
     );

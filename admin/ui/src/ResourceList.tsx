@@ -201,13 +201,13 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                 {resource.searchable && (
                     <label className="relative block w-72 max-md:w-full max-md:basis-full">
                         <span className="sr-only">{t.search}</span>
-                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-faint" />
+                        <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-ink-faint" />
                         <input
                             type="search"
                             value={draft}
                             onChange={(e) => setDraft(e.target.value)}
                             placeholder={t.searchPlaceholder}
-                            className="h-9 w-full rounded-md border border-line-strong bg-surface pr-3 pl-9 text-sm placeholder:text-ink-faint focus:border-accent focus:ring-2 focus:ring-accent/70 focus:outline-none"
+                            className="h-9 w-full rounded-md border border-line-strong bg-surface pe-3 ps-9 text-sm placeholder:text-ink-faint focus:border-accent focus:ring-2 focus:ring-accent/70 focus:outline-none"
                         />
                     </label>
                 )}
@@ -249,7 +249,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                             onClick={() => setParams(v.go)}
                             className={`-mb-px inline-flex h-9 shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-sm whitespace-nowrap ${
                                 v.on ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:border-line-strong hover:text-ink'
-                            } ${v.key === '#trash' && tabs.length ? 'ml-auto' : ''}`}
+                            } ${v.key === '#trash' && tabs.length ? 'ms-auto' : ''}`}
                         >
                             {v.label}
                             {v.count !== undefined && (
@@ -287,7 +287,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                 <thead>
                                     <tr className="border-b border-line bg-surface-sunken/60">
                                         {selectable && (
-                                            <th scope="col" className="w-10 pl-4">
+                                            <th scope="col" className="w-10 ps-4">
                                                 <Checkbox
                                                     label={t.selectAll}
                                                     checked={pageIds.length > 0 && pageIds.every((id) => selected.has(id))}
@@ -297,7 +297,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                             </th>
                                         )}
                                         {columns.map((c) => (
-                                            <th key={c.name} scope="col" className={`h-10 text-left text-xs font-medium whitespace-nowrap text-ink-muted ${cellPad(c)} ${c.type === 'number' ? 'text-right' : ''}`}>
+                                            <th key={c.name} scope="col" className={`h-10 text-start text-xs font-medium whitespace-nowrap text-ink-muted ${cellPad(c)} ${c.type === 'number' ? 'text-end' : ''}`}>
                                                 {c.sortable ? (
                                                     <button onClick={() => toggleSort(c)} aria-label={t.sortBy(c.label)} className="-mx-1 inline-flex items-center gap-1 rounded px-1 py-0.5 hover:text-ink">
                                                         {c.label}
@@ -320,12 +320,12 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                             className={`group cursor-pointer border-b border-line transition-colors last:border-0 ${selected.has(row.id) ? 'bg-accent-soft/60' : 'hover:bg-surface-sunken/50'}`}
                                         >
                                             {selectable && (
-                                                <td className="w-10 pl-4" onClick={(e) => e.stopPropagation()}>
+                                                <td className="w-10 ps-4" onClick={(e) => e.stopPropagation()}>
                                                     <Checkbox label={t.selectRow} checked={selected.has(row.id)} onChange={(on) => toggle(row.id, on)} />
                                                 </td>
                                             )}
                                             {columns.map((c, i) => (
-                                                <td key={c.name} className={`h-11 whitespace-nowrap ${cellPad(c)} ${c.type === 'number' ? 'text-right' : ''}`}>
+                                                <td key={c.name} className={`h-11 whitespace-nowrap ${cellPad(c)} ${c.type === 'number' ? 'text-end' : ''}`}>
                                                     {c.type === 'toggle' && toggleable(c) && !trashed ? (
                                                         <InlineToggle path={path} slug={resource.slug} row={row} column={c} listKey={listKey} notify={notify} />
                                                     ) : inlineField(c) && !trashed ? (
@@ -340,7 +340,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                                 </td>
                                             ))}
                                             {hasMenu && (
-                                                <td className={`w-12 pr-2 text-right ${pinned} ${selected.has(row.id) ? 'bg-[color-mix(in_oklab,var(--color-accent-soft)_60%,var(--color-surface))]' : 'bg-surface group-hover:bg-[color-mix(in_oklab,var(--color-surface-sunken)_50%,var(--color-surface))]'}`}>
+                                                <td className={`w-12 pe-2 text-end ${pinned} ${selected.has(row.id) ? 'bg-[color-mix(in_oklab,var(--color-accent-soft)_60%,var(--color-surface))]' : 'bg-surface group-hover:bg-[color-mix(in_oklab,var(--color-surface-sunken)_50%,var(--color-surface))]'}`}>
                                                     <RowMenu
                                                         actions={available(allowed, row)}
                                                         editHref={editable && !trashed ? `${listURL}/${row.id}/edit` : undefined}
@@ -357,12 +357,12 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                         <tr className="border-t border-line-strong bg-surface-sunken/50 align-top text-[13px]">
                                             {selectable && <td />}
                                             {columns.map((c, i) => (
-                                                <td key={c.name} className={`py-2 tabular-nums ${cellPad(c)} ${c.type === 'number' ? 'text-right' : ''}`}>
+                                                <td key={c.name} className={`py-2 tabular-nums ${cellPad(c)} ${c.type === 'number' ? 'text-end' : ''}`}>
                                                     {c.summary?.length ? (
                                                         <span className="flex flex-col gap-0.5">
                                                             {c.summary.map((fn) => data.summary?.[c.name]?.[fn] !== undefined && (
                                                                 <span key={fn} className="whitespace-nowrap">
-                                                                    <span className="mr-1.5 text-xs text-ink-faint">{fn === 'sum' ? t.sum : t.avg}</span>
+                                                                    <span className="me-1.5 text-xs text-ink-faint">{fn === 'sum' ? t.sum : t.avg}</span>
                                                                     <span className="font-medium">{c.type === 'money' ? formatMoney(Math.round(data.summary![c.name][fn]!), c.currency, c.whole) : summaryFormat.format(data.summary![c.name][fn]!)}</span>
                                                                 </span>
                                                             ))}
@@ -403,13 +403,13 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                             <footer className="flex items-center justify-between gap-4 border-t border-line px-4 py-2.5 text-sm text-ink-muted">
                                 <span className="tabular-nums">{t.showing(from, to, data.total)}</span>
                                 <div className="flex items-center gap-1">
-                                    <span className="mr-3"><PageSize value={perPage} onChange={(n) => { setPerPage(n); setParams({ page: 1 }); }} /></span>
-                                    <span className="mr-2 tabular-nums max-sm:hidden">{t.page(data.current_page, data.last_page)}</span>
+                                    <span className="me-3"><PageSize value={perPage} onChange={(n) => { setPerPage(n); setParams({ page: 1 }); }} /></span>
+                                    <span className="me-2 tabular-nums max-sm:hidden">{t.page(data.current_page, data.last_page)}</span>
                                     <PageButton label={t.previous} disabled={data.current_page <= 1} onClick={() => setParams({ page: data.current_page - 1 })}>
-                                        <ChevronLeft className="size-4" />
+                                        <ChevronLeft className="size-4 rtl:-scale-x-100" />
                                     </PageButton>
                                     <PageButton label={t.next} disabled={data.current_page >= data.last_page} onClick={() => setParams({ page: data.current_page + 1 })}>
-                                        <ChevronRight className="size-4" />
+                                        <ChevronRight className="size-4 rtl:-scale-x-100" />
                                     </PageButton>
                                 </div>
                             </footer>
@@ -481,8 +481,8 @@ function PageButton({ label, disabled, onClick, children }: { label: string; dis
 // the record's name away. The fade before it has the cell's own colour. A
 // pinned cell is a layer of its own, so the one whose menu is open goes
 // above the cells of the rows below it.
-const pinned = "sticky right-0 before:pointer-events-none before:absolute before:inset-y-0 before:-left-3 before:w-3 before:bg-inherit before:[mask-image:linear-gradient(to_left,#000,transparent)] before:content-[''] has-aria-expanded:z-20";
+const pinned = "sticky end-0 before:pointer-events-none before:absolute before:inset-y-0 before:-start-3 before:w-3 before:bg-inherit before:[mask-image:linear-gradient(to_left,#000,transparent)] before:content-[''] has-aria-expanded:z-20";
 
 function cellPad(c: ColumnSpec): string {
-    return c.type === 'image' ? 'w-12 pr-0 pl-4' : 'px-4';
+    return c.type === 'image' ? 'w-12 pe-0 ps-4' : 'px-4';
 }

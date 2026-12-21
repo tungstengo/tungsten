@@ -253,6 +253,21 @@ test('speaks the language picked, and remembers', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Columns' })).toBeVisible();
 });
 
+test('reads right to left in Arabic', async ({ page }) => {
+    await signIn(page, accounts.viewer);
+    await page.evaluate(() => localStorage.setItem('admin:locale', 'ar'));
+    await page.goto('r/companies');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+    // The menu stands on the right, the list on its left.
+    const menuBox = await page.locator('aside').first().boundingBox();
+    const table = await page.getByRole('table').boundingBox();
+    expect(menuBox!.x).toBeGreaterThan(table!.x);
+    // A phone number still reads left to right.
+    await expect(page.getByRole('cell', { name: /^\+\d/ }).first()).toBeVisible();
+    await page.evaluate(() => localStorage.removeItem('admin:locale'));
+});
+
 test('signs in as a user and comes back', async ({ page }) => {
     const email = await newUser(page);
     await page.goto(`r/users?search=${encodeURIComponent(email)}`);

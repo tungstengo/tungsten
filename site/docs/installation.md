@@ -82,7 +82,7 @@ m.Web.Append(auth.Session[models.User]{})
 | `ADMIN_BRAND` | `Admin` | The name in the header and on the sign-in page |
 | `ADMIN_LOGO` | none | A logo: a path in `public/` or an https URL |
 | `ADMIN_COLOR` | blue | The accent colour, `#rrggbb` |
-| `ADMIN_LOCALE` | `en` | The interface language: `en`, `de`, `es`, `fr`, `pt-BR`, `tr`, or `auto` for the browser's |
+| `ADMIN_LOCALE` | `en` | The interface language: `en`, `ar`, `de`, `es`, `fr`, `pt-BR`, `tr`, or `auto` for the browser's |
 | `ADMIN_THEME` | `classic` | The starting theme: `classic`, `slate`, `contrast` |
 | `ADMIN_DENSITY` | `comfortable` | `comfortable` or `compact` |
 | `ADMIN_EMAILS` | none | Emails the generated access rule lets in |

@@ -175,7 +175,7 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
                 )}
                 <span className={`truncate ${more ? '' : 'font-medium text-ink'}`}>{item.label}</span>
                 {item.hint && <span className="truncate text-ink-faint">{item.hint}</span>}
-                {on && <CornerDownLeft className="ml-auto size-3.5 shrink-0 text-ink-faint" />}
+                {on && <CornerDownLeft className="ms-auto size-3.5 shrink-0 text-ink-faint" />}
             </li>
         );
     };

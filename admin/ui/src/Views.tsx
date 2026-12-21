@@ -58,7 +58,7 @@ export function SavedViewTabs({ path, slug, url, navigate, notify }: {
                             {v.name}
                         </button>
                         {on && (
-                            <button type="button" aria-label={t.deleteView(v.name)} onClick={() => remove.mutate(v.id)} className="-ml-1 mr-1 grid size-5 place-items-center rounded text-ink-faint hover:bg-surface-sunken hover:text-danger">
+                            <button type="button" aria-label={t.deleteView(v.name)} onClick={() => remove.mutate(v.id)} className="-ms-1 me-1 grid size-5 place-items-center rounded text-ink-faint hover:bg-surface-sunken hover:text-danger">
                                 <X className="size-3.5" />
                             </button>
                         )}

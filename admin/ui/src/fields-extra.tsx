@@ -150,7 +150,7 @@ export function MoneyInput({ field, id, value, onChange, onBlur, invalid, descri
     }, [value, currency]);
     return (
         <div className="relative">
-            <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-ink-faint" aria-hidden>
+            <span className="pointer-events-none absolute top-1/2 start-3 -translate-y-1/2 text-sm text-ink-faint" aria-hidden>
                 {currencySymbol(currency)}
             </span>
             <input
@@ -172,7 +172,7 @@ export function MoneyInput({ field, id, value, onChange, onBlur, invalid, descri
                     if (typeof minor === 'number') setText(amountText(minor, currency));
                     onBlur();
                 }}
-                className={`${inputClass} pl-8 text-right tabular-nums`}
+                className={`${inputClass} ps-8 text-end tabular-nums`}
             />
         </div>
     );
@@ -230,7 +230,7 @@ export function TagsInput({ field, id, value, onChange, onBlur, invalid, describ
             }`}
         >
             {tags.map((tag) => (
-                <span key={tag} className="inline-flex h-6 items-center gap-1 rounded bg-surface-sunken pr-1 pl-2 text-[13px]">
+                <span key={tag} className="inline-flex h-6 items-center gap-1 rounded bg-surface-sunken pe-1 ps-2 text-[13px]">
                     {tag}
                     <button
                         type="button"
@@ -412,7 +412,7 @@ export function SlugInput({ field, id, value, onChange, onBlur, invalid, describ
     const text = value === null || value === undefined ? '' : String(value);
     return (
         <div className={`flex items-center rounded-md border bg-surface focus-within:ring-2 ${invalid ? 'border-danger focus-within:ring-danger/60' : 'border-line-strong focus-within:border-accent focus-within:ring-accent/70'}`}>
-            <span className="pl-3 font-mono text-[13px] text-ink-faint select-none">/</span>
+            <span className="ps-3 font-mono text-[13px] text-ink-faint select-none">/</span>
             <input
                 id={id}
                 name={field.name}
@@ -426,7 +426,7 @@ export function SlugInput({ field, id, value, onChange, onBlur, invalid, describ
                     onChange(slugify(text));
                     onBlur();
                 }}
-                className="h-9 w-full bg-transparent pr-3 pl-0.5 font-mono text-[13px] focus:outline-none"
+                className="h-9 w-full bg-transparent pe-3 ps-0.5 font-mono text-[13px] focus:outline-none"
             />
         </div>
     );
