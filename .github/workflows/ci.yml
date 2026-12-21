@@ -197,7 +197,10 @@ jobs:
       - name: PostgreSQL's client tools
         # The runner's are older, and pg_dump refuses a newer server.
         if: matrix.postgres
+        # A package source of the runner's own that fails (Microsoft's 403'd
+        # on 2026-12-21) would stop apt; only Ubuntu's and PostgreSQL's are needed.
         run: |
+          grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
           sudo apt-get update -q && sudo apt-get install -yq postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -yq postgresql-client-${{ matrix.postgres }}
