@@ -54,6 +54,7 @@ func (p *Panel) routes(route *routing.Router, _ *config.Config) {
 	}
 
 	route.Get(base+"/api/me", p.guard(p.me)).Name("admin.me")
+	route.Get(base+"/api/alive", p.guard(p.alive)).Name("admin.alive")
 	route.Get(base+"/api/profile", p.guard(p.profile)).Name("admin.profile")
 	route.Get(base+"/api/settings", p.guard(p.settings)).Name("admin.settings")
 	route.Get(base+"/api/notifications", p.guard(p.notifications)).Name("admin.notifications")
@@ -132,6 +133,7 @@ func (p *Panel) page(r *web.Request, withData bool) *web.Response {
 		"LogoDark": p.cfg.LogoDark,
 		"Reset":    p.cfg.PasswordReset != nil,
 		"Locale":   p.cfg.Locale,
+		"Idle":     int(p.cfg.IdleTimeout / time.Second),
 		"Lang":     htmlLang(p.cfg.Locale),
 		"Dir":      htmlDir(p.cfg.Locale),
 		"Theme":    p.defaultTheme(),

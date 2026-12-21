@@ -64,6 +64,6 @@ The panel's own interface language is separate from the content's. It speaks Eng
 
 Dates, numbers and amounts follow the language too: an amount is typed as `12,50` in German.
 
-In Arabic the panel reads right to left: the menu stands on the right and the arrows point the other way. A value keeps its own direction, so a phone number or a time range still reads left to right, and an email address or a password is typed left to right. A custom component that places things with `left` and `right` should use `start` and `end` (`ms-2`, `ps-3`, `text-start`) to follow along.
+In Arabic the panel reads right to left: the menu stands on the right and the arrows point the other way. A value keeps its own direction, so a phone number or a time range still reads left to right, and an email address is typed left to right. A custom component that places things with `left` and `right` should use `start` and `end` (`ms-2`, `ps-3`, `text-start`) to follow along.
 
 English and Turkish are written by the panel's authors; the other languages are machine translations that native speakers have yet to review. A better word is a welcome pull request: each language is one file, `admin/ui/src/locales/<code>.ts`, and the build fails if it misses a text English has.

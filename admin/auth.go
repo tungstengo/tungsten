@@ -90,6 +90,9 @@ func (p *Panel) loginBuckets(r *web.Request, email string) []loginBucket {
 // denied gets 403.
 func (p *Panel) guard(next web.Handler) web.Handler {
 	return p.secure(func(r *web.Request) *web.Response {
+		if p.idleOut(r) {
+			return p.timedOut(r)
+		}
 		if err := p.access(r); err != nil {
 			if auth.ID(r) == "" {
 				return p.unauthenticated(r)
@@ -201,7 +204,9 @@ func (p *Panel) login(r *web.Request) *web.Response {
 	}
 	email, _ := body["email"].(string)
 	password, _ := body["password"].(string)
+	// With an idle timeout, no cookie may outlast it.
 	remember, _ := body["remember"].(bool)
+	remember = remember && p.cfg.IdleTimeout <= 0
 	email = strings.TrimSpace(email)
 
 	errs := fieldErrors{}
@@ -281,6 +286,7 @@ func (p *Panel) login(r *web.Request) *web.Response {
 	}
 
 	p.markDemo(r, email)
+	p.markActive(r)
 	return p.rememberDevice(r, web.JSON(map[string]string{"redirect": safeNext(fmt.Sprint(body["next"]), p.cfg.Path)}), email)
 }
 

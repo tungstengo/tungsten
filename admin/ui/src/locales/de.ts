@@ -79,6 +79,7 @@ export const de: Dict = {
     email: 'E-Mail',
     password: 'Passwort',
     remember: 'Angemeldet bleiben',
+    idleSignedOut: 'Sie wurden abgemeldet, weil Sie das Panel eine Weile nicht benutzt haben. Melden Sie sich erneut an, um fortzufahren.',
     signIn: 'Anmelden',
     signingIn: 'Anmeldung läuft…',
     showPassword: 'Passwort anzeigen',

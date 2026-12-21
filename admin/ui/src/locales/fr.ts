@@ -79,6 +79,7 @@ export const fr: Dict = {
     email: 'E-mail',
     password: 'Mot de passe',
     remember: 'Rester connecté',
+    idleSignedOut: 'Vous avez été déconnecté après un moment sans utiliser le panneau. Reconnectez-vous pour continuer.',
     signIn: 'Se connecter',
     signingIn: 'Connexion…',
     showPassword: 'Afficher le mot de passe',

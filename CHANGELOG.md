@@ -6,6 +6,9 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- `Config.IdleTimeout` (`ADMIN_IDLE_MINUTES`) signs a user out after that long without using the panel: the page goes to the sign-in page, which says why and leads back. The requests the panel sends by itself, such as the bell's, do not keep anyone signed in, and a page being typed into tells the server once a minute. With it, "Keep me signed in" is hidden and a remember-me cookie does not open the panel. Panel and app share one session, so the browser is signed out of the app too ([#12](https://github.com/tungstengo/tungsten/issues/12)).
+- In Arabic, a password field keeps the show-password button clear of the text.
+
 ## admin/v0.1.0-alpha.35 (2026-12-21)
 
 - Search ignores case beyond English on SQLite too: `ärger` finds `Ärger`, as on PostgreSQL and MySQL. Terms in English letters keep the fast path they had. Thanks to @OpenDeernet ([#11](https://github.com/tungstengo/tungsten/pull/11)).

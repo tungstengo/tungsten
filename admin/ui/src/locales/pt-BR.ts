@@ -79,6 +79,7 @@ export const ptBR: Dict = {
     email: 'E-mail',
     password: 'Senha',
     remember: 'Manter conectado',
+    idleSignedOut: 'Você saiu após um tempo sem usar o painel. Entre novamente para continuar.',
     signIn: 'Entrar',
     signingIn: 'Entrando…',
     showPassword: 'Mostrar senha',

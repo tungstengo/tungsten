@@ -20,6 +20,7 @@ import (
 	"log/slog"
 	"regexp"
 	"strings"
+	"time"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
@@ -57,6 +58,15 @@ type Config struct {
 	// or "auto" for the first of the browser's languages the panel speaks,
 	// else English. ADMIN_LOCALE sets it.
 	Locale string
+	// IdleTimeout signs a user out of this browser after that long without
+	// using the panel: their next click opens the sign-in page, which says
+	// why. Requests the panel sends by itself, such as the bell's, do not
+	// count as use. With it, the sign-in page has no "Keep me signed in"
+	// and a remember-me cookie does not open the panel. Panel and app share
+	// one session, so timing out signs the browser out of the app too.
+	// 0, the default, leaves it to SESSION_LIFETIME.
+	// ADMIN_IDLE_MINUTES sets it in minutes.
+	IdleTimeout time.Duration
 	// UploadQuotaMB is how many megabytes of files one user may upload in
 	// 24 hours, counted over every File and Media field; 0 means 500.
 	// ADMIN_UPLOAD_QUOTA_MB sets it.
@@ -214,6 +224,7 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 
 		AdminEmails:   env.List("ADMIN_EMAILS"),
 		UploadQuotaMB: env.Int("ADMIN_UPLOAD_QUOTA_MB", 0),
+		IdleTimeout:   time.Duration(env.Int("ADMIN_IDLE_MINUTES", 0)) * time.Minute,
 		ImageSources:  env.List("ADMIN_IMAGE_SOURCES"),
 	}
 	for _, change := range p.configure {

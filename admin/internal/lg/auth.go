@@ -83,3 +83,15 @@ func UpdatePassword(r *web.Request, password string) error { return auth.UpdateP
 
 // CheckPassword reports whether password is the signed-in user's.
 func CheckPassword(r *web.Request, password string) bool { return auth.CheckPassword(r, password) }
+
+// ViaRemember reports whether a remember-me cookie signed the user in on
+// this request.
+func ViaRemember(r *web.Request) bool { return auth.ViaRemember(r) }
+
+// EndThisDevice signs this browser out, its remember-me cookie included;
+// the user's other devices stay signed in.
+func EndThisDevice(r *web.Request) {
+	if err := auth.LogoutCurrentDevice(r); err != nil {
+		slog.ErrorContext(r, "admin: signing this browser out", "error", err)
+	}
+}

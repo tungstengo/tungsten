@@ -79,6 +79,7 @@ export const es: Dict = {
     email: 'Correo electrónico',
     password: 'Contraseña',
     remember: 'Mantener la sesión iniciada',
+    idleSignedOut: 'Se cerró la sesión tras un tiempo sin usar el panel. Inicie sesión de nuevo para continuar.',
     signIn: 'Iniciar sesión',
     signingIn: 'Iniciando sesión…',
     showPassword: 'Mostrar contraseña',

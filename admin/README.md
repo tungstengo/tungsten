@@ -196,6 +196,7 @@ On the demo's 100,000 companies this took page 1 from 140 ms to 0.2 ms of databa
 | `ADMIN_PATH` | `/admin` | Where the panel lives |
 | `ADMIN_BRAND` | `Admin` | Name in the sidebar |
 | `ADMIN_LOCALE` | `en` | Panel language for users who have not picked one: `en`, `ar`, `de`, `es`, `fr`, `pt-BR`, `tr`, or `auto` (the browser's) |
+| `ADMIN_IDLE_MINUTES` | `0` | Signs a user out after that many minutes without using the panel; `0` leaves it to `SESSION_LIFETIME` |
 | `ADMIN_COLOR`, `ADMIN_LOGO` | | Brand colour (`#rrggbb`) and logo path |
 
 ## Developing the UI

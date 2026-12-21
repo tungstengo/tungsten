@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { Eye, EyeOff, LoaderCircle, TriangleAlert } from 'lucide-react';
+import { Clock, Eye, EyeOff, LoaderCircle, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 
 import { ApiError, login, loginTwoFactor } from './api';
@@ -8,6 +8,7 @@ import { t } from './i18n';
 import { AuthCard, authInput, ResetDone } from './PasswordPages';
 
 const resets = document.getElementById('admin')?.dataset.reset !== undefined;
+const idleTimeout = Number(document.getElementById('admin')?.dataset.idle) > 0;
 
 // demoAccounts are Config.DemoAccounts: a public demo's accounts, shown so
 // visitors need not guess.
@@ -73,6 +74,12 @@ export function LoginPage({ path, brand }: { path: string; brand: string }) {
                         className="flex flex-col gap-4"
                     >
                         {!err && new URLSearchParams(window.location.search).has('reset') && <ResetDone />}
+                        {!err && new URLSearchParams(window.location.search).has('idle') && (
+                            <p role="status" className="flex items-start gap-2 rounded-md bg-surface-sunken px-3 py-2.5 text-sm text-ink-muted">
+                                <Clock className="mt-0.5 size-4 shrink-0" />
+                                {t.idleSignedOut}
+                            </p>
+                        )}
                         {banner && (
                             <p role="alert" className="flex items-start gap-2 rounded-md bg-danger-soft px-3 py-2.5 text-sm text-danger">
                                 <TriangleAlert className="mt-0.5 size-4 shrink-0" />
@@ -129,10 +136,13 @@ export function LoginPage({ path, brand }: { path: string; brand: string }) {
                             {passwordError && <p id="login-password-error" className="text-sm text-danger">{passwordError}</p>}
                         </div>
 
-                        <label className="flex items-center gap-2 text-sm text-ink-muted">
-                            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-4" />
-                            {t.remember}
-                        </label>
+                        {/* With an idle timeout no cookie may outlast it (Config.IdleTimeout). */}
+                        {!idleTimeout && (
+                            <label className="flex items-center gap-2 text-sm text-ink-muted">
+                                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-4" />
+                                {t.remember}
+                            </label>
+                        )}
 
                         <button
                             type="submit"

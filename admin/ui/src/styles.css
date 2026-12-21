@@ -305,9 +305,9 @@ select {
     color: var(--color-ink-muted);
 }
 
-/* Right to left, an address, a phone number or a password is still typed
-   left to right; it keeps to the field's right edge. */
-[dir='rtl'] input:is([type='email'], [type='url'], [type='tel'], [type='password']) {
+/* Right to left, an address or a phone number is still typed left to
+   right; it keeps to the field's right edge. */
+[dir='rtl'] input:is([type='email'], [type='url'], [type='tel']) {
     direction: ltr;
     text-align: right;
 }

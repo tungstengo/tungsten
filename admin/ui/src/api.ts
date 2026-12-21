@@ -329,10 +329,13 @@ export class ApiError extends Error {
 // The shell page renders the session's CSRF token; every write sends it back.
 const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
 
-export async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+// background marks a request the panel sends by itself, such as the bell's
+// poll: it does not keep an idle user signed in (Config.IdleTimeout).
+export async function request<T>(method: string, url: string, body?: unknown, background = false): Promise<T> {
     // A FormData body (a file) sets its own content type.
     const form = body instanceof FormData;
     const headers: Record<string, string> = { Accept: 'application/json' };
+    if (background) headers['X-Admin-Background'] = '1';
     if (method !== 'GET') headers['X-CSRF-TOKEN'] = csrfToken;
     if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
 
@@ -527,7 +530,7 @@ export interface NotificationItem {
     created_at: string;
 }
 
-export const fetchNotifications = (path: string) => get<{ data: NotificationItem[]; unread: number }>(`${path}/api/notifications`);
+export const fetchNotifications = (path: string) => request<{ data: NotificationItem[]; unread: number }>('GET', `${path}/api/notifications`, undefined, true);
 export const readNotifications = (path: string, body: { ids?: number[]; all?: boolean }) => request<{ read: number }>('POST', `${path}/api/notifications/read`, body);
 
 export interface SavedView {
@@ -545,6 +548,9 @@ export interface UserInfo {
     email?: string;
     avatar?: string;
 }
+
+// alive tells the server the user is at work (Config.IdleTimeout).
+export const alive = (path: string) => get<{ ok: boolean }>(`${path}/api/alive`);
 
 export function fetchMe(path: string): Promise<UserInfo> {
     return get<UserInfo>(`${path}/api/me`);

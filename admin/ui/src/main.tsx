@@ -4,10 +4,11 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@ta
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { ApiError, primeList } from './api';
+import { ApiError, alive, primeList } from './api';
 import { App } from './App';
 import { dir, locale } from './i18n';
 import { installAdmin } from './extensions';
+import { watchIdle } from './idle';
 import { hasUnsaved } from './router';
 import { applyAppearance, storedAppearance } from './theme';
 
@@ -30,7 +31,8 @@ installAdmin(locale, path);
 const toLogin = (error: Error) => {
     if (error instanceof ApiError && error.status === 401 && !hasUnsaved() && !window.location.pathname.endsWith('/login')) {
         const here = window.location.pathname + window.location.search;
-        const code = (error.data as { two_factor?: boolean } | undefined)?.two_factor ? 'two_factor=1&' : '';
+        const data = error.data as { two_factor?: boolean; idle?: boolean } | undefined;
+        const code = data?.two_factor ? 'two_factor=1&' : data?.idle ? 'idle=1&' : '';
         window.location.assign(`${path}/login?${code}next=${encodeURIComponent(here)}`);
     }
 };
@@ -50,6 +52,9 @@ const queries = new QueryClient({
 // The page arrives with the menu and the user (data-boot), so the first
 // screen asks only for its own data.
 if (root.dataset.boot) {
+    // A signed-in page: with Config.IdleTimeout, follow the user's activity.
+    const idle = Number(root.dataset.idle);
+    if (idle > 0) watchIdle(idle, hasUnsaved, () => alive(path));
     try {
         const boot = JSON.parse(root.dataset.boot) as { schema: unknown; me: unknown; list?: Parameters<typeof primeList>[0] };
         queries.setQueryData(['schema'], boot.schema);

@@ -79,6 +79,7 @@ export const tr: Dict = {
     email: 'E-posta',
     password: 'Şifre',
     remember: 'Oturumum açık kalsın',
+    idleSignedOut: 'Bir süre panelde işlem yapmadığınız için oturumunuz kapatıldı. Devam etmek için yeniden giriş yapın.',
     signIn: 'Giriş yap',
     signingIn: 'Giriş yapılıyor…',
     showPassword: 'Şifreyi göster',

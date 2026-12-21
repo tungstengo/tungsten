@@ -80,6 +80,7 @@ export const en = {
     email: 'Email',
     password: 'Password',
     remember: 'Keep me signed in',
+    idleSignedOut: 'You were signed out after a while without using the panel. Sign in again to go on.',
     signIn: 'Sign in',
     signingIn: 'Signing in…',
     showPassword: 'Show password',
