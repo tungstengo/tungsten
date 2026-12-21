@@ -12,7 +12,7 @@ import (
 // not a resource cannot slip past it by accident; the panel's own forms
 // say what they are (panelForm) and keep their own checks.
 func TestMatrixRefusesWhatItDoesNotKnow(t *testing.T) {
-	g := &grants{role: "editor", set: map[[2]string]bool{{"companies", "view"}: true}, resources: map[string]bool{"companies": true}}
+	g := &grants{set: map[[2]string]bool{{"companies", "view"}: true}, resources: map[string]bool{"companies": true}}
 	ctx := context.WithValue(context.Background(), grantsKey{}, g)
 
 	if err := matrixAllows(ctx, "companies", OpView); err != nil {
@@ -25,7 +25,7 @@ func TestMatrixRefusesWhatItDoesNotKnow(t *testing.T) {
 		t.Error("a slug outside the matrix was allowed")
 	}
 
-	super := &grants{role: "admin", super: true}
+	super := &grants{super: true}
 	if err := matrixAllows(context.WithValue(context.Background(), grantsKey{}, super), "reports", OpView); err != nil {
 		t.Errorf("the super role was refused: %v", err)
 	}
@@ -41,7 +41,7 @@ func TestMatrixRefusesWhatItDoesNotKnow(t *testing.T) {
 
 // The error for a wrong grant names every operation there is.
 func TestAWrongGrantNamesTheOperations(t *testing.T) {
-	p := &Panel{cfg: Config{Roles: &Roles{Of: func(*web.Request) string { return "" }, List: []Role{{Name: "editor", Grant: []string{"*:edit"}}}}}}
+	p := &Panel{cfg: Config{Roles: &Roles{Of: func(*web.Request) []string { return nil }, List: []Role{{Name: "editor", Grant: []string{"*:edit"}}}}}}
 	err := p.checkRoles()
 	if err == nil {
 		t.Fatal("a grant of an unknown operation was taken")

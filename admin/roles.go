@@ -15,13 +15,13 @@ import (
 
 // Roles is a permission matrix the panel's own admins edit: for each role,
 // which resources it may view, create, update, delete and run actions on.
-// The app says which role the signed-in user has; the panel stores the
+// The app says which roles the signed-in user has; the panel stores the
 // matrix in its admin_permissions table and checks it before every
 // resource's own Can, so both must allow. Super, when set, is the role that
 // may do everything and edit the matrix on the panel's Roles page.
 //
 //	c.Roles = &admin.Roles{
-//		Of:    func(r *web.Request) string { return models.CurrentUser(r).Role },
+//		Of:    func(r *web.Request) []string { return []string{models.CurrentUser(r).Role} },
 //		Super: "admin",
 //		List: []admin.Role{
 //			{Name: "editor", Label: "Editor", Grant: []string{"*:view", "*:create", "*:update"}},
@@ -32,9 +32,16 @@ import (
 // Grant is each role's starting permissions, written once by the panel's
 // migration as "resource:op" with * for every resource or op; from then on
 // the matrix is edited on the Roles page. A role added later starts with
-// nothing. A user whose role is not in List (or is empty) may do nothing.
+// nothing.
+//
+// A user may hold several roles, such as front desk and billing: they may
+// do what any of them allows, and everything if one is Super. The matrix
+// only grants, so roles never contradict each other. A user with no role
+// in List may do nothing.
 type Roles struct {
-	Of    func(r *web.Request) string
+	// Of lists the signed-in user's roles; none, or names not in List,
+	// grant nothing.
+	Of    func(r *web.Request) []string
 	Super string
 	// SuperLabel names the Super role on the Roles page; default Super.
 	SuperLabel string
@@ -144,9 +151,9 @@ func (p *Panel) checkRoles() error {
 	return nil
 }
 
-// grants is what the signed-in user's role may do, read once per request.
+// grants is what the signed-in user's roles may do together, read once per
+// request.
 type grants struct {
-	role  string
 	super bool
 	set   map[[2]string]bool
 	// resources are the matrix's rows; the panel's own forms (profile,
@@ -158,13 +165,22 @@ type grantsKey struct{}
 
 // withGrants reads the user's permissions into the request, for can.
 func (p *Panel) withGrants(r *web.Request) (*web.Request, error) {
-	role := p.cfg.Roles.Of(r)
-	g := &grants{role: role, super: role != "" && role == p.cfg.Roles.Super, set: map[[2]string]bool{}, resources: map[string]bool{}}
+	var known []string
+	g := &grants{set: map[[2]string]bool{}, resources: map[string]bool{}}
+	for _, role := range p.cfg.Roles.Of(r) {
+		switch {
+		case role != "" && role == p.cfg.Roles.Super:
+			g.super = true
+		case p.knownRole(role) && !slices.Contains(known, role):
+			known = append(known, role)
+		}
+	}
 	for slug := range p.bySlug {
 		g.resources[slug] = true
 	}
-	if !g.super && role != "" && p.knownRole(role) {
-		rows, err := db.Table(permissionsTable).WhereEq("role", role).Get[permissionRow](r)
+	// Together they may do what any of them may: the matrix only grants.
+	if !g.super && len(known) > 0 {
+		rows, err := db.Table(permissionsTable).WhereIn("role", known).Get[permissionRow](r)
 		if err != nil {
 			return nil, err
 		}

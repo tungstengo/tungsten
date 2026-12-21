@@ -45,11 +45,11 @@ func newApp(t *testing.T, plugin *announcements.Plugin, configure ...func(*admin
 // editor with no grants yet.
 func withRoles(c *admin.Config) {
 	c.Roles = &admin.Roles{
-		Of: func(r *web.Request) string {
+		Of: func(r *web.Request) []string {
 			if auth.ID(r) == "1" {
-				return "admin"
+				return []string{"admin"}
 			}
-			return "editor"
+			return []string{"editor"}
 		},
 		Super: "admin",
 		List:  []admin.Role{{Name: "editor", Label: "Editor"}},

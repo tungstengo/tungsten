@@ -73,11 +73,11 @@ func Roles() *admin.Roles {
 		return out
 	}
 	return &admin.Roles{
-		Of: func(r *web.Request) string {
+		Of: func(r *web.Request) []string {
 			if u := models.CurrentUser(r); u != nil {
-				return u.Role
+				return []string{u.Role}
 			}
-			return ""
+			return nil
 		},
 		Super: models.Director, SuperLabel: "Director",
 		List: []admin.Role{

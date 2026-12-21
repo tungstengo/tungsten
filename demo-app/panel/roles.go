@@ -23,7 +23,7 @@ func Roles() *admin.Roles {
 		return out
 	}
 	return &admin.Roles{
-		Of:         func(r *web.Request) string { return models.CurrentUser(r).RoleOf() },
+		Of:         func(r *web.Request) []string { return []string{models.CurrentUser(r).RoleOf()} },
 		Super:      models.RoleAdmin,
 		SuperLabel: "Admin",
 		List: []admin.Role{

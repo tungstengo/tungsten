@@ -6,6 +6,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- **Changed:** a user may hold several roles. `admin.Roles.Of` returns a `[]string`; for one role, write `[]string{user.Role}`. A user may do what any of their roles grants, and everything if one of them is `Super`: the matrix only grants, so roles never contradict each other. Names not in `List` grant nothing, as before.
+
 - **Changed,** names made to say what they do before 0.1 freezes them ([Upgrading](https://tungstengo.com/docs/upgrading/#names-that-changed)): `Config.Locales` is `Config.ContentLocales`; `admin.DashboardWidget.Title` is `Label` (saved dashboards keep working); `column.BadgeTones` is a function, `column.BadgeTones()`; the constants `column.Sum` and `column.Avg` are gone (the methods stay); `admin.RowsQuery.Order` is `Sort`, as `Meta.DefaultSort`, and `Order` works until 0.1.
 
 - `Config.IdleTimeout` (`ADMIN_IDLE_MINUTES`) signs a user out after that long without using the panel: the page goes to the sign-in page, which says why and leads back. The requests the panel sends by itself, such as the bell's, do not keep anyone signed in, and a page being typed into tells the server once a minute. With it, "Keep me signed in" is hidden and a remember-me cookie does not open the panel. Panel and app share one session, so the browser is signed out of the app too ([#12](https://github.com/tungstengo/tungsten/issues/12)).

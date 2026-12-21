@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/web"
+	"go.laravel.com/webtest"
 
 	"github.com/tungstengo/tungsten/admin"
 	"github.com/tungstengo/tungsten/admin/field"
@@ -24,11 +25,11 @@ func withRoles(c *admin.Config) {
 	c.CanAccess = func(r *web.Request) error { return auth.Allow(auth.User[User](r) != nil) }
 	c.ActivityLog = true
 	c.Roles = &admin.Roles{
-		Of: func(r *web.Request) string {
+		Of: func(r *web.Request) []string {
 			if auth.User[User](r).IsAdmin {
-				return "admin"
+				return []string{"admin"}
 			}
-			return "editor"
+			return []string{"editor"}
 		},
 		Super: "admin",
 		List:  []admin.Role{{Name: "editor", Label: "Editor", Grant: []string{"companies:view", "companies:update"}}},
@@ -119,7 +120,7 @@ func TestRoleMatrix(t *testing.T) {
 
 func TestRoleOutsideTheMatrixMayDoNothing(t *testing.T) {
 	client := newAuthApp(t, withRoles, func(c *admin.Config) {
-		c.Roles.Of = func(*web.Request) string { return "intern" }
+		c.Roles.Of = func(*web.Request) []string { return []string{"intern"} }
 	})
 	signIn(t, client, "user@example.com")
 	if s := schemaOf(t, client); len(s.Resources) != 0 {
@@ -194,4 +195,48 @@ func TestRoleEntriesOldAndNew(t *testing.T) {
 
 	signIn(t, client, "user@example.com")
 	client.GetJSON("/admin/api/activity").AssertOK().AssertJSONCount("data", 0)
+}
+
+// A user with several roles may do what any of them allows; one of them
+// Super makes them Super; names not in List grant nothing.
+func TestSeveralRolesAddUp(t *testing.T) {
+	var held []string
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.CanAccess = func(r *web.Request) error { return auth.Allow(auth.User[User](r) != nil) }
+		c.Roles = &admin.Roles{
+			Of:    func(*web.Request) []string { return held },
+			Super: "admin",
+			List: []admin.Role{
+				{Name: "desk", Label: "Front desk", Grant: []string{"companies:view"}},
+				{Name: "billing", Label: "Billing", Grant: []string{"companies:update"}},
+			},
+		}
+	})
+	seed(t, client, 1)
+	signIn(t, client, "user@example.com")
+	// The matrix as the Roles page saves it: Grant only seeds a database
+	// whose migration has not run yet, and a test database may have run it.
+	held = []string{"admin"}
+	client.PutJSON("/admin/api/roles", map[string]any{
+		"desk":    map[string]any{"companies": []any{"view"}},
+		"billing": map[string]any{"companies": []any{"update"}},
+	}).AssertOK()
+	rename := func() *webtest.Response {
+		return client.PatchJSON("/admin/api/r/companies/1", map[string]any{"name": "Renamed"})
+	}
+
+	held = []string{"desk"}
+	client.GetJSON("/admin/api/r/companies").AssertOK()
+	rename().AssertForbidden()
+
+	held = []string{"desk", "billing"}
+	rename().AssertOK()
+
+	held = []string{"desk", "admin"}
+	client.GetJSON("/admin/api/roles").AssertOK()
+
+	held = []string{"intern", ""}
+	client.GetJSON("/admin/api/r/companies").AssertForbidden()
+	held = nil
+	client.GetJSON("/admin/api/r/companies").AssertForbidden()
 }

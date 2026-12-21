@@ -32,11 +32,11 @@ func withRoles(t *testing.T, plugin *health.Plugin) *laraveltest.Client {
 			c.CanAccess = func(*web.Request) error { return nil }
 			c.Plugins = []admin.Plugin{plugin}
 			c.Roles = &admin.Roles{
-				Of: func(r *web.Request) string {
+				Of: func(r *web.Request) []string {
 					if auth.ID(r) == "1" {
-						return "admin"
+						return []string{"admin"}
 					}
-					return "editor"
+					return []string{"editor"}
 				},
 				Super: "admin",
 				List:  []admin.Role{{Name: "editor", Label: "Editor"}},

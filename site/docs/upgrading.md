@@ -39,6 +39,7 @@ Up to alpha.35 no release removed or changed one of the panel's public names. Be
 | `column.BadgeTones` | `column.BadgeTones()`, a function |
 | `column.Sum`, `column.Avg` (constants) | gone; the `.Sum()` and `.Avg()` methods stay |
 | `admin.RowsQuery.Order` | `Sort`, as `Meta.DefaultSort`; `Order` works until 0.1 |
+| `admin.Roles.Of` returning a `string` | returning a `[]string`, the user's roles: write `[]string{user.Role}` for one |
 
 ### Your app moves to Laravel for Go v0.4.0
 
