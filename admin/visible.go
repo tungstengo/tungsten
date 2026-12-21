@@ -9,7 +9,7 @@ import (
 	"github.com/tungstengo/tungsten/admin/action"
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
-	"github.com/tungstengo/tungsten/admin/filter"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // A column or field built with VisibleTo exists only for the users it
@@ -89,9 +89,9 @@ func metaFor(r *web.Request, res Resource) Meta {
 
 // filtersFor drops the filters on hidden columns: filtering by a value
 // tells as much as showing it.
-func filtersFor(r *web.Request, res Resource) []filter.Spec {
+func filtersFor(r *web.Request, res Resource) []def.Filter {
 	hidden := hiddenNames(r, res)
-	return slices.DeleteFunc(filtersOf(res), func(f filter.Spec) bool { return slices.Contains(hidden, f.Name) })
+	return slices.DeleteFunc(filtersOf(res), func(f def.Filter) bool { return slices.Contains(hidden, f.Name) })
 }
 
 // visibleChanges strips hidden fields from an activity entry's changes.

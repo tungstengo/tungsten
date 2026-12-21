@@ -16,27 +16,13 @@ import (
 	"strings"
 
 	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // Filter is one list filter. Build it with Select, Boolean, DateRange,
 // NumberRange, Text or BelongsTo.
 type Filter struct {
-	spec Spec
-}
-
-// Spec is the filter as the panel's frontend receives it in the schema.
-type Spec struct {
-	Type     string   `json:"type"`
-	Name     string   `json:"name"`
-	Label    string   `json:"label"`
-	Options  []Option `json:"options,omitempty"`
-	Resource string   `json:"resource,omitempty"`
-	Display  string   `json:"display,omitempty"`
-	// Shared is a Tags filter's tag pool.
-	Shared string `json:"shared,omitempty"`
-	// TrueLabel and FalseLabel name a Boolean filter's two choices.
-	TrueLabel  string `json:"true_label,omitempty"`
-	FalseLabel string `json:"false_label,omitempty"`
+	spec def.Filter
 }
 
 // Option is one choice of a Select filter: the same type as field.Option.
@@ -78,7 +64,7 @@ func BelongsTo(name, resource string) Filter {
 }
 
 func newFilter(kind, name string) Filter {
-	return Filter{Spec{Type: kind, Name: name, Label: column.Humanize(name)}}
+	return Filter{def.Filter{Type: kind, Name: name, Label: column.Humanize(name)}}
 }
 
 // Label replaces the filter's label.
@@ -119,5 +105,7 @@ func (f Filter) Options(options any) Filter {
 	return f
 }
 
-// Spec returns the filter's description for the schema.
-func (f Filter) Spec() Spec { return f.spec }
+// The panel reads a filter through def.Bridges; it is not the apps' API.
+func init() {
+	def.Bridges.Filter = func(f Filter) def.Filter { return f.spec }
+}

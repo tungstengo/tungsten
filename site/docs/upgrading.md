@@ -41,6 +41,7 @@ Up to alpha.35 no release removed or changed one of the panel's public names. Be
 | `admin.RowsQuery.Order` | `Sort`, as `Meta.DefaultSort`; `Order` works until 0.1 |
 | `widget.Spec`, `Widget.Spec()` | gone: the panel's own reading of a widget; `Widget.Data(r)` stays |
 | `page.Spec`, `page.BlockSpec`, `Page.Spec()`, `Content()`, `Guarded()`, `Allowed()`, `Block.Spec()`, `WidgetList()`, `ColumnList()`, `FieldList()`, `Handler()`, `Text()`, `Rows()` | gone: the panel's own reading of a page; building one is unchanged |
+| `filter.Spec`, `Filter.Spec()` | gone: the panel's own reading of a filter |
 | `admin.Roles.Of` returning a `string` | returning a `[]string`, the user's roles: write `[]string{user.Role}` for one |
 
 ### Your app moves to Laravel for Go v0.4.0

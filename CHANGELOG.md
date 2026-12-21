@@ -6,7 +6,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
-- **Changed:** what the panel reads out of its builders to draw them leaves the public API, so it can change without breaking apps: `widget.Spec` and `Widget.Spec()`, `page.Spec`, `page.BlockSpec` and what `page.Page` and `page.Block` gave the panel (`Spec`, `Content`, `Guarded`, `Allowed`, `WidgetList`, `ColumnList`, `FieldList`, `Handler`, `Text`, `Rows`) are gone. Building widgets and pages is unchanged, and `Widget.Data(r)` stays.
+- **Changed:** what the panel reads out of its builders to draw them leaves the public API, so it can change without breaking apps: `widget.Spec` and `Widget.Spec()`, `page.Spec`, `page.BlockSpec` and what `page.Page` and `page.Block` gave the panel (`Spec`, `Content`, `Guarded`, `Allowed`, `WidgetList`, `ColumnList`, `FieldList`, `Handler`, `Text`, `Rows`), `filter.Spec` and `Filter.Spec()` are gone. Building widgets, pages and filters is unchanged, and `Widget.Data(r)` stays; `column.Option` (and `field.Option`, `filter.Option`, the `Options` of a definition) moved to an internal package and keeps its fields: code that builds options works as before.
 
 - **Changed:** a user may hold several roles. `admin.Roles.Of` returns a `[]string`; for one role, write `[]string{user.Role}`. A user may do what any of their roles grants, and everything if one of them is `Super`: the matrix only grants, so roles never contradict each other. Names not in `List` grant nothing, as before.
 

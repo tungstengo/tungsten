@@ -12,6 +12,7 @@ import (
 
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/filter"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
@@ -36,14 +37,14 @@ func (p *Panel) checkFilters() error {
 	return nil
 }
 
-func filtersOf(res Resource) []filter.Spec {
+func filtersOf(res Resource) []def.Filter {
 	f, ok := res.(filterResource)
 	if !ok {
 		return nil
 	}
-	out := make([]filter.Spec, 0)
+	out := make([]def.Filter, 0)
 	for _, x := range f.Filters() {
-		out = append(out, x.Spec())
+		out = append(out, filterDef(x))
 	}
 	return out
 }
@@ -58,7 +59,7 @@ func filtersOf(res Resource) []filter.Spec {
 //	filter[category_id]=3
 //	filter[employees][min]=10&filter[employees][max]=50
 //	filter[phone]=212
-func conditions(params url.Values, specs []filter.Spec) []condition {
+func conditions(params url.Values, specs []def.Filter) []condition {
 	var out []condition
 	for _, f := range specs {
 		key := "filter[" + f.Name + "]"

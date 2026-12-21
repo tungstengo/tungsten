@@ -21,7 +21,6 @@ import (
 
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
-	"github.com/tungstengo/tungsten/admin/filter"
 	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
@@ -195,7 +194,7 @@ type resourceSchema struct {
 	Table       []column.Spec `json:"table"`
 	// Form is empty for a read-only resource.
 	Form      []field.Spec   `json:"form"`
-	Filters   []filter.Spec  `json:"filters"`
+	Filters   []def.Filter   `json:"filters"`
 	Tabs      []TabSpec      `json:"tabs"`
 	Actions   []actionSchema `json:"actions"`
 	Detail    []column.Spec  `json:"detail"`
@@ -265,7 +264,7 @@ func (p *Panel) schemaFor(r *web.Request) schemaResponse {
 			},
 		})
 		if out.Resources[len(out.Resources)-1].Filters == nil {
-			out.Resources[len(out.Resources)-1].Filters = []filter.Spec{}
+			out.Resources[len(out.Resources)-1].Filters = []def.Filter{}
 		}
 	}
 	out.Banners = p.bannersFor(r)

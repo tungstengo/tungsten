@@ -120,7 +120,7 @@ func TestBuilderPanicsStopStartup(t *testing.T) {
 	}
 	// One list of options serves a form and a filter.
 	opts := []field.Option{{Value: "a", Label: "A"}}
-	if got := filter.Select("kind").Options(opts).Spec().Options; len(got) != 1 || got[0].Label != "A" {
+	if got := filterDef(filter.Select("kind").Options(opts)).Options; len(got) != 1 || got[0].Label != "A" {
 		t.Fatalf("field options in a filter: %v", got)
 	}
 }
