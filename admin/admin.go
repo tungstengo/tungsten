@@ -80,10 +80,10 @@ type Config struct {
 	// Dashboards lets each user build dashboards of their own from the
 	// resources they may see, and share them (adds a migration).
 	Dashboards bool
-	// Locales are the content languages of Translatable fields, the
-	// default first: []string{"en", "tr"}. The panel's own language is
+	// ContentLocales are the content languages of Translatable fields,
+	// the default first: []string{"en", "tr"}. The panel's own language is
 	// Locale.
-	Locales []string
+	ContentLocales []string
 	// Theme is the look users start with, until they pick their own in
 	// the Appearance dialog: "classic" (the default), "slate", "contrast",
 	// or one of Themes or a plugin's. ADMIN_THEME sets it.

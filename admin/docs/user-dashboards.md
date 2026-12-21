@@ -45,8 +45,8 @@ _, err := admin.CreateDashboard(ctx, 1, admin.Dashboard{
     Name:   "Directory overview",
     Shared: true,
     Widgets: []admin.DashboardWidget{
-        {ID: "companies", Title: "Companies", Type: "stat", Resource: "companies", Metric: "count"},
-        {ID: "cities", Title: "By city", Type: "bar", Resource: "companies", Metric: "count", Group: "city"},
+        {ID: "companies", Label: "Companies", Type: "stat", Resource: "companies", Metric: "count"},
+        {ID: "cities", Label: "By city", Type: "bar", Resource: "companies", Metric: "count", Group: "city"},
     },
 })
 ```

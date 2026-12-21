@@ -359,17 +359,3 @@ func startOfDay(t time.Time) time.Time {
 	y, m, d := t.Date()
 	return time.Date(y, m, d, 0, 0, 0, 0, t.Location())
 }
-
-// CountStat is TableCount.
-//
-// Deprecated: use TableCount, whose name says it reads a whole table, or
-// Count, which reads what a resource's list shows. CountStat goes before 0.1.
-func CountStat(label, table string) Widget { return TableCount(label, table) }
-
-// PerDay is TableCountPerDay.
-//
-// Deprecated: use TableCountPerDay, or CountPerDay, which reads what a
-// resource's list shows. PerDay goes before 0.1.
-func PerDay(label, table, column string, days int) Widget {
-	return TableCountPerDay(label, table, column, days)
-}

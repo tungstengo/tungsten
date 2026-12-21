@@ -69,11 +69,11 @@ func welcomeNotifications(ctx context.Context) error {
 // with their own rights.
 func overviewDashboard(ctx context.Context) error {
 	_, err := admin.CreateDashboard(ctx, 1, admin.Dashboard{Name: "Directory overview", Shared: true, Widgets: []admin.DashboardWidget{
-		{ID: "companies", Title: "Companies", Type: "stat", Resource: "companies", Metric: "count", Size: "half"},
-		{ID: "published", Title: "Published", Type: "stat", Resource: "companies", Metric: "count", Tab: "live", Size: "half"},
-		{ID: "weekly", Title: "Added per week", Type: "line", Resource: "companies", Metric: "count", Date: "created_at", Interval: "week", Days: 90, Size: "full"},
-		{ID: "cities", Title: "Companies by city", Type: "bar", Resource: "companies", Metric: "count", Group: "city", Size: "half"},
-		{ID: "categories", Title: "Companies by category", Type: "table", Resource: "companies", Metric: "count", Group: "category_id", Size: "half"},
+		{ID: "companies", Label: "Companies", Type: "stat", Resource: "companies", Metric: "count", Size: "half"},
+		{ID: "published", Label: "Published", Type: "stat", Resource: "companies", Metric: "count", Tab: "live", Size: "half"},
+		{ID: "weekly", Label: "Added per week", Type: "line", Resource: "companies", Metric: "count", Date: "created_at", Interval: "week", Days: 90, Size: "full"},
+		{ID: "cities", Label: "Companies by city", Type: "bar", Resource: "companies", Metric: "count", Group: "city", Size: "half"},
+		{ID: "categories", Label: "Companies by category", Type: "table", Resource: "companies", Metric: "count", Group: "category_id", Size: "half"},
 	}})
 	return err
 }

@@ -35,7 +35,7 @@ func newWorldApp(t *testing.T) *laraveltest.Client {
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{WorldGifts{}}
-			c.Locales = []string{"en", "tr"}
+			c.ContentLocales = []string{"en", "tr"}
 		})},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 }
@@ -155,7 +155,7 @@ func TestTranslatableSearchInJSONColumns(t *testing.T) {
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{Labels{}}
-			c.Locales = []string{"en", "tr"}
+			c.ContentLocales = []string{"en", "tr"}
 		})},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 	client.PostJSON("/admin/api/r/labels", map[string]any{
@@ -213,7 +213,7 @@ func TestTranslatableRichTextIsCleanedOnTheWayOut(t *testing.T) {
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{RichGifts{}}
-			c.Locales = []string{"en", "tr"}
+			c.ContentLocales = []string{"en", "tr"}
 		})},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 

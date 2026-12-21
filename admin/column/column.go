@@ -9,6 +9,7 @@ package column
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -228,8 +229,11 @@ func (c Column) Map(labels map[any]string) Column {
 }
 
 // BadgeTones are the tones a Badge value may take, each from the theme's
-// tokens: neutral (grey), accent, positive, warning and danger.
-var BadgeTones = []string{"neutral", "accent", "positive", "warning", "danger"}
+// tokens: neutral (grey), accent, positive, warning and danger. Each call
+// returns a list of its own.
+func BadgeTones() []string { return slices.Clone(badgeTones) }
+
+var badgeTones = []string{"neutral", "accent", "positive", "warning", "danger"}
 
 // Tones colours a Badge's values by what they mean, so "Draft" is grey and
 // "On sale" green in every theme:
@@ -246,18 +250,18 @@ func (c Column) Tones(tones map[any]string) Column {
 	return c
 }
 
-// Summary functions for Number columns.
+// The summaries Sum and Avg add to Spec.Summary.
 const (
-	Sum = "sum"
-	Avg = "avg"
+	sumSummary = "sum"
+	avgSummary = "avg"
 )
 
 // Sum shows the column's total over every row the list holds (all pages,
 // after filters and search) under the table.
-func (c Column) Sum() Column { c.spec.Summary = append(c.spec.Summary, Sum); return c }
+func (c Column) Sum() Column { c.spec.Summary = append(c.spec.Summary, sumSummary); return c }
 
 // Avg shows the column's average, like Sum. Empty values are left out.
-func (c Column) Avg() Column { c.spec.Summary = append(c.spec.Summary, Avg); return c }
+func (c Column) Avg() Column { c.spec.Summary = append(c.spec.Summary, avgSummary); return c }
 
 // Spec returns the column's description for the schema.
 func (c Column) Spec() Spec { return c.spec }

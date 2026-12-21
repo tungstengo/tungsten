@@ -152,8 +152,8 @@ func (p *Panel) checkDisplays(res Resource) error {
 	}
 	for _, c := range specs {
 		for v, tone := range c.Tones {
-			if !slices.Contains(column.BadgeTones, tone) {
-				return fmt.Errorf("admin: column %s of %q gives %q the tone %q; tones are %s", c.Name, res.Meta().Slug, v, tone, strings.Join(column.BadgeTones, ", "))
+			if !slices.Contains(column.BadgeTones(), tone) {
+				return fmt.Errorf("admin: column %s of %q gives %q the tone %q; tones are %s", c.Name, res.Meta().Slug, v, tone, strings.Join(column.BadgeTones(), ", "))
 			}
 		}
 	}

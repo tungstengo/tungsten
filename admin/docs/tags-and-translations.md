@@ -29,7 +29,7 @@ In your code: `admin.TagsOf(ctx, "products", id, "topics")`.
 For content in more than one language, name the languages, the default first:
 
 ```go
-c.Locales = []string{"en", "tr"}
+c.ContentLocales = []string{"en", "tr"}
 ```
 
 Then mark the fields to translate:

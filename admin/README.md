@@ -137,7 +137,7 @@ Optional `Query(r, q)` narrows every query for a user (records outside it answer
 
 ## Translations
 
-`c.Locales = []string{"en", "tr"}` names the content languages, the default first; `field.Text("name").Translatable()` (also Textarea, Markdown, RichText) then keeps one value per language in the column as JSON (`{"en": "Tea", "tr": "Çay"}`). The form gets a language switcher; `Required` asks for the default language, the other rules apply to each. Lists, detail pages, pickers and search show the user's content language, falling back to the default; a value stored as plain text before counts as the default language, so making a field Translatable needs no data migration. An edit that sends plain text (the API, an editable table cell) changes the default language and keeps the others. In your code: `admin.Translation(product.Name, "tr", "en")`.
+`c.ContentLocales = []string{"en", "tr"}` names the content languages, the default first; `field.Text("name").Translatable()` (also Textarea, Markdown, RichText) then keeps one value per language in the column as JSON (`{"en": "Tea", "tr": "Çay"}`). The form gets a language switcher; `Required` asks for the default language, the other rules apply to each. Lists, detail pages, pickers and search show the user's content language, falling back to the default; a value stored as plain text before counts as the default language, so making a field Translatable needs no data migration. An edit that sends plain text (the API, an editable table cell) changes the default language and keeps the others. In your code: `admin.Translation(product.Name, "tr", "en")`.
 
 ## Shared tags
 

@@ -566,7 +566,8 @@ func (b Base[T]) summarize(r *web.Request, self Resource, q listQuery, table []c
 	var totals []lg.Total
 	for _, c := range table {
 		for _, fn := range c.Summary {
-			if fn == column.Sum || fn == column.Avg {
+			// The values column.Sum and column.Avg write into Summary.
+			if fn == "sum" || fn == "avg" {
 				totals = append(totals, lg.Total{Func: fn, Column: c.Name})
 			}
 		}

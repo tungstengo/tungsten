@@ -72,8 +72,10 @@ type dashboardRow struct {
 
 // DashboardWidget is one tile of a user's dashboard, as saved.
 type DashboardWidget struct {
-	ID    string `json:"id"`
-	Title string `json:"title"`
+	ID string `json:"id"`
+	// Label is the tile's heading. (Stored as "title", as the panel's
+	// dashboards were saved from the start.)
+	Label string `json:"title"`
 	// Type is stat, line, bar or table.
 	Type     string `json:"type"`
 	Resource string `json:"resource"`
@@ -158,7 +160,7 @@ func (p *Panel) checkWidget(r *web.Request, w DashboardWidget) string {
 	if !slices.Contains(widgetTypes, w.Type) || !slices.Contains(metrics, w.Metric) {
 		return "widget_type"
 	}
-	if utf8.RuneCountInString(w.Title) > 80 || utf8.RuneCountInString(w.ID) > 40 {
+	if utf8.RuneCountInString(w.Label) > 80 || utf8.RuneCountInString(w.ID) > 40 {
 		return "max_length"
 	}
 	var src *source
@@ -593,7 +595,7 @@ func (p *Panel) showDashboard(r *web.Request) *web.Response {
 	if row.UserID != auth.ID(r) {
 		for i, w := range widgets {
 			if p.checkWidget(r, w) != "" {
-				widgets[i] = DashboardWidget{ID: w.ID, Title: w.Title, Type: w.Type, Size: w.Size}
+				widgets[i] = DashboardWidget{ID: w.ID, Label: w.Label, Type: w.Type, Size: w.Size}
 			}
 		}
 	}
@@ -700,7 +702,7 @@ type Dashboard struct {
 // dashboard, against the rights of whoever looks; here only its shape is.
 //
 //	admin.CreateDashboard(ctx, 1, admin.Dashboard{Name: "Sales", Shared: true, Widgets: []admin.DashboardWidget{
-//	    {ID: "orders", Title: "Orders", Type: "stat", Resource: "orders", Metric: "count"},
+//	    {ID: "orders", Label: "Orders", Type: "stat", Resource: "orders", Metric: "count"},
 //	}})
 func CreateDashboard(ctx context.Context, userID any, d Dashboard) (int64, error) {
 	name := strings.TrimSpace(d.Name)

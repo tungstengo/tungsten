@@ -17,7 +17,13 @@ type RowsQuery struct {
 	Columns []string
 	// Where narrows the records; each column must be one of Columns.
 	Where []Where
-	// Order sorts by one of Columns, "-" before it for descending.
+	// Sort sorts by one of Columns, "-" before it for descending, as
+	// Meta.DefaultSort does.
+	Sort string
+	// Order is Sort.
+	//
+	// Deprecated: use Sort, the name Meta.DefaultSort uses too. Order goes
+	// before 0.1; Sort wins when both are set.
 	Order string
 	// Limit is how many at most; 0 or more than MaxRows means MaxRows.
 	Limit int
@@ -51,7 +57,7 @@ const MaxRows = 1000
 //	set, err := admin.Rows(r, "reservations", admin.RowsQuery{
 //		Columns: []string{"arrival", "departure", "guest_id"},
 //		Where:   []admin.Where{{Column: "arrival", Op: "<", Value: until}, {Column: "departure", Op: ">=", Value: from}},
-//		Order:   "arrival",
+//		Sort:    "arrival",
 //	})
 func Rows(r *web.Request, slug string, q RowsQuery) (RowSet, error) {
 	p, ok := r.Context().Value(panelKey{}).(*Panel)
@@ -92,15 +98,18 @@ func Rows(r *web.Request, slug string, q RowsQuery) (RowSet, error) {
 		}
 		lq.Where = append(lq.Where, condition(w))
 	}
-	if q.Order != "" {
-		col := q.Order
+	if q.Sort == "" {
+		q.Sort = q.Order
+	}
+	if q.Sort != "" {
+		col := q.Sort
 		if col[0] == '-' {
 			col = col[1:]
 		}
 		if !slices.Contains(q.Columns, col) && col != "id" {
-			return RowSet{}, fmt.Errorf("admin: Rows: an order by %q, which is not one of Columns", col)
+			return RowSet{}, fmt.Errorf("admin: Rows: a sort by %q, which is not one of Columns", col)
 		}
-		lq.Order = q.Order
+		lq.Order = q.Sort
 	}
 	page, err := res.list(r, res, lq, table, metaFor(r, res))
 	if err != nil {

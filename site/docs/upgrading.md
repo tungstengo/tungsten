@@ -25,7 +25,20 @@ Start the app and open the panel. A name the panel cannot place, such as a colum
 
 ## From an alpha to 0.1
 
-What you wrote for the panel should compile as it is: no release since the first alpha has removed or changed one of its public names. What did change is below. Look up the release you are on in `go.mod`, and read the parts for the releases after it.
+Up to alpha.35 no release removed or changed one of the panel's public names. Before 0.1 freezes them, alpha.36 renames a few, so that each says what it does; the compiler finds every one. What else changed is below. Look up the release you are on in `go.mod`, and read the parts for the releases after it.
+
+### Names that changed
+
+*Coming from alpha.35 or before.*
+
+| Was | Now |
+| --- | --- |
+| `Config.Locales` | `Config.ContentLocales`: the content languages, next to `Config.Locale`, the panel's own language |
+| `widget.CountStat`, `widget.PerDay` | `widget.TableCount`, `widget.TableCountPerDay`: they read a whole table; `widget.Count` and `CountPerDay` read what a resource's list shows |
+| `admin.DashboardWidget.Title` | `Label`, as everywhere else; saved dashboards keep working |
+| `column.BadgeTones` | `column.BadgeTones()`, a function |
+| `column.Sum`, `column.Avg` (constants) | gone; the `.Sum()` and `.Avg()` methods stay |
+| `admin.RowsQuery.Order` | `Sort`, as `Meta.DefaultSort`; `Order` works until 0.1 |
 
 ### Your app moves to Laravel for Go v0.4.0
 
@@ -64,7 +77,6 @@ These do not stop the app, so nothing tells you about them:
 - **Links to `/new`** (alpha.28 or before). The form for a new record is at `/admin/r/{resource}/create`, as in Laravel; a link or bookmark of your own to a `/new` address no longer opens it.
 - **Calls to the panel's JSON API** (alpha.28 or before). It takes exactly one JSON object as a request body; an empty body or `null` is refused with 400. The panel's own screens always send one; a script of yours that posts nothing should send `{}`.
 - **Role changes in listeners and the activity log** (alpha.35 or before). A change to the role matrix is now `@roles` (`admin.ResourceRoles`) in `RecordChanged.Resource` and in the log, not `roles`. Entries logged before still show.
-- **Table widgets** (alpha.35 or before). `widget.CountStat` and `widget.PerDay` are now `widget.TableCount` and `widget.TableCountPerDay`; the old names go before 0.1. Where a resource exists, `widget.Count` and `widget.CountPerDay` count only what the user's list shows ([Dashboard](../dashboard/)).
 - **Comparing `admin.RecordChanged`** (alpha.34 or before). The event now holds maps (`Changes`, `Values`), so Go no longer lets it be compared with `==` or be a map key; such code stops compiling. Compare its fields instead ([Events](../events/)).
 - **Listeners for sign-ins** (alpha.19 or before). Laravel for Go v0.4.0 announces each sign-in as `auth.LoggedIn`, and starting or ending an impersonation counts as one. If your app sends mail on it, skip those with [`impersonate.Switching(ctx)`](../impersonation/#sign-in-listeners).
 

@@ -83,7 +83,7 @@ A plugin that shows records another way, on a calendar, a map or a report, reads
 set, err := admin.Rows(r, "reservations", admin.RowsQuery{
     Columns: []string{"arrival", "departure", "guest_id"},
     Where:   []admin.Where{{Column: "arrival", Op: "<", Value: "2027-02-01"}, {Column: "departure", Op: ">=", Value: "2027-01-01"}},
-    Order:   "arrival",
+    Sort:    "arrival",
 })
 // set.Data: one map per record, with its id; set.Labels["guest_id"][id]: the guest's name
 ```

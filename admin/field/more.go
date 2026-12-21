@@ -66,7 +66,7 @@ func (f Field) Shared(pool ...string) Field {
 	return f
 }
 
-// Translatable keeps one value per content language (Config.Locales) in
+// Translatable keeps one value per content language (Config.ContentLocales) in
 // the field's column, as JSON: {"en": "Tea", "tr": "Çay"}. The form shows
 // a language switcher; Required asks for the first (default) language
 // only, the other rules apply to each. Text, Textarea, Markdown and

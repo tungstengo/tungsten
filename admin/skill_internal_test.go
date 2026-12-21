@@ -37,8 +37,7 @@ var notTaught = map[string]bool{
 	"admin.TagsOf":          true, // shared tags from code; the docs have it
 	"column.Humanize":       true, // the header a column gets by default
 	"column.MinorDigits":    true, // a currency's digits, used by Money
-	"widget.CountStat":      true, // deprecated: TableCount; goes before 0.1
-	"widget.PerDay":         true, // deprecated: TableCountPerDay; goes before 0.1
+	"column.BadgeTones":     true, // the tones Tones takes; the skill names them
 }
 
 // otherMethods are methods the skill calls on Laravel for Go's types and

@@ -6,10 +6,12 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- **Changed,** names made to say what they do before 0.1 freezes them ([Upgrading](https://tungstengo.com/docs/upgrading/#names-that-changed)): `Config.Locales` is `Config.ContentLocales`; `admin.DashboardWidget.Title` is `Label` (saved dashboards keep working); `column.BadgeTones` is a function, `column.BadgeTones()`; the constants `column.Sum` and `column.Avg` are gone (the methods stay); `admin.RowsQuery.Order` is `Sort`, as `Meta.DefaultSort`, and `Order` works until 0.1.
+
 - `Config.IdleTimeout` (`ADMIN_IDLE_MINUTES`) signs a user out after that long without using the panel: the page goes to the sign-in page, which says why and leads back. The requests the panel sends by itself, such as the bell's, do not keep anyone signed in, and a page being typed into tells the server once a minute. With it, "Keep me signed in" is hidden and a remember-me cookie does not open the panel. Panel and app share one session, so the browser is signed out of the app too ([#12](https://github.com/tungstengo/tungsten/issues/12)).
 - In Arabic, a password field keeps the show-password button clear of the text.
 - A change to the role matrix dispatches `admin.RecordChanged` with the activity log off too, as every other write does, and names itself `admin.ResourceRoles` (`@roles`): as `roles` it could be taken for an app's own resource of that name. `admin.ResourceSettings` and `admin.ResourceAccount` name the other panel pages. **Changed:** a listener or a log reader that looked for `roles` should look for `@roles`; entries logged as `roles` before still show on the activity page.
-- `widget.TableCount` and `widget.TableCountPerDay` are the new names of `CountStat` and `PerDay`, which read a whole table (of the current tenant) where `Count` and `CountPerDay` read what a resource's list shows. The old names still work and go before 0.1.
+- **Changed:** `widget.CountStat` and `widget.PerDay` are now `widget.TableCount` and `widget.TableCountPerDay`: they read a whole table (of the current tenant), where `Count` and `CountPerDay` read what a resource's list shows.
 - A KeyValue field with `Min` or `Max` stops the app at startup, saying to use `MaxItems`: `Max` capped nothing there, though the docs said it capped the pairs.
 
 ## admin/v0.1.0-alpha.35 (2026-12-21)

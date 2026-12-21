@@ -25,13 +25,13 @@ func TestTranslatableIsChecked(t *testing.T) {
 		want    string
 	}{
 		"fine":       {[]string{"en", "tr"}, []field.Field{field.Text("name").Translatable()}, ""},
-		"no locales": {nil, []field.Field{field.Text("name").Translatable()}, "Config.Locales"},
-		"one locale": {[]string{"en"}, []field.Field{field.Markdown("name").Translatable()}, "Config.Locales"},
+		"no locales": {nil, []field.Field{field.Text("name").Translatable()}, "Config.ContentLocales"},
+		"one locale": {[]string{"en"}, []field.Field{field.Markdown("name").Translatable()}, "Config.ContentLocales"},
 		"a select":   {[]string{"en", "tr"}, []field.Field{field.Select("name").Options([]string{"a"}).Translatable()}, "a select field cannot be"},
 		"not at all": {nil, []field.Field{field.Text("name")}, ""},
 	}
 	for name, c := range cases {
-		p := &Panel{cfg: Config{Locales: c.locales, Resources: []Resource{translatedItems{form: c.form}}}}
+		p := &Panel{cfg: Config{ContentLocales: c.locales, Resources: []Resource{translatedItems{form: c.form}}}}
 		err := p.checkForms()
 		switch {
 		case c.want == "" && err != nil:

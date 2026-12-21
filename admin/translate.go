@@ -51,7 +51,7 @@ func Translation(value any, locales ...string) string {
 	return ""
 }
 
-// localesKey carries Config.Locales in a panel request's context, for the
+// localesKey carries Config.ContentLocales in a panel request's context, for the
 // code that names a record (titles, pickers, search, chart labels). It is
 // the request's, not the package's, so two panels in one process, or tests
 // side by side, never see each other's languages.
@@ -101,8 +101,8 @@ func translationsOf(value any, defaultLocale string) translations {
 }
 
 func (p *Panel) defaultLocale() string {
-	if len(p.cfg.Locales) > 0 {
-		return p.cfg.Locales[0]
+	if len(p.cfg.ContentLocales) > 0 {
+		return p.cfg.ContentLocales[0]
 	}
 	return ""
 }
@@ -118,8 +118,8 @@ func (p *Panel) checkTranslatable(res Resource, fields []field.Field) error {
 		if !slices.Contains(translatableTypes, s.Type) {
 			return fmt.Errorf("admin: field %s of %q is Translatable, but a %s field cannot be; Text, Textarea, Markdown and RichText can", s.Name, res.Meta().Slug, s.Type)
 		}
-		if len(p.cfg.Locales) < 2 {
-			return fmt.Errorf("admin: field %s of %q is Translatable; list the content languages in Config.Locales, the default first", s.Name, res.Meta().Slug)
+		if len(p.cfg.ContentLocales) < 2 {
+			return fmt.Errorf("admin: field %s of %q is Translatable; list the content languages in Config.ContentLocales, the default first", s.Name, res.Meta().Slug)
 		}
 	}
 	return nil
@@ -155,7 +155,7 @@ func (p *Panel) translatableInput(r *web.Request, res Resource, f field.Field, r
 		return nil, nil
 	}
 	out := translations{}
-	for _, locale := range p.cfg.Locales {
+	for _, locale := range p.cfg.ContentLocales {
 		value, rule := normalize(spec, in[locale])
 		if rule != "" {
 			errs.add(spec.Name, rule, nil)

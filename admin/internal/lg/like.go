@@ -77,7 +77,7 @@ func searchText(term string) string {
 // ContainsTranslated is Contains for a Translatable column: it matches the
 // text of each content language, not the JSON keys or punctuation around
 // them. A value stored as plain text (before the field was Translatable)
-// still matches as a whole. locales are Config.Locales; with none, this is
+// still matches as a whole. locales are Config.ContentLocales; with none, this is
 // Contains.
 func ContainsTranslated(ctx context.Context, column, term string, locales []string) (string, []any) {
 	pattern := "%" + EscapeLike(searchText(term)) + "%"

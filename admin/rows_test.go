@@ -46,7 +46,7 @@ func (rowsPlugin) Register(r *admin.Registry) error {
 	r.Routes(func(route *routing.Router) {
 		route.Get("/read", func(r *web.Request) *web.Response {
 			q := r.URL.Query()
-			rq := admin.RowsQuery{Columns: q["column"], Order: q.Get("order")}
+			rq := admin.RowsQuery{Columns: q["column"], Sort: q.Get("order")}
 			if from := q.Get("from"); from != "" {
 				rq.Where = append(rq.Where, admin.Where{Column: "founded_on", Op: ">=", Value: from})
 			}

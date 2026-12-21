@@ -64,7 +64,7 @@ type Spec struct {
 	ValueLabel string `json:"value_label,omitempty"`
 	// From is the field a Slug field is generated from.
 	From string `json:"from,omitempty"`
-	// Translatable fields keep one value per Config.Locales language.
+	// Translatable fields keep one value per Config.ContentLocales language.
 	Translatable bool `json:"translatable,omitempty"`
 	// Shared is a Tags field's tag pool when the panel keeps its tags; see
 	// Shared.

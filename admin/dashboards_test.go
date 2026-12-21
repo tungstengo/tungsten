@@ -239,7 +239,7 @@ func TestCreateDashboard(t *testing.T) {
 	client, owner, guest := newDashboardApp(t)
 	ctx := client.Context()
 	id, err := admin.CreateDashboard(ctx, owner.ID, admin.Dashboard{Name: " Overview ", Shared: true, Widgets: []admin.DashboardWidget{
-		{ID: "all", Title: "Products", Type: "stat", Resource: "products", Metric: "count"},
+		{ID: "all", Label: "Products", Type: "stat", Resource: "products", Metric: "count"},
 	}})
 	if err != nil {
 		t.Fatal(err)

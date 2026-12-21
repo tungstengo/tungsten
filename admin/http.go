@@ -221,7 +221,7 @@ func (p *Panel) schema(r *web.Request) *web.Response {
 
 func (p *Panel) schemaFor(r *web.Request) schemaResponse {
 	out := schemaResponse{Brand: p.cfg.Brand, Path: p.cfg.Path, Resources: []resourceSchema{}, Activity: p.cfg.ActivityLog, Profile: p.cfg.Profile != nil,
-		Themes: p.themeSpecs(), Theme: p.defaultTheme(), Density: p.defaultDensity(), Locales: p.cfg.Locales, Dashboards: p.cfg.Dashboards}
+		Themes: p.themeSpecs(), Theme: p.defaultTheme(), Density: p.defaultDensity(), Locales: p.cfg.ContentLocales, Dashboards: p.cfg.Dashboards}
 	out.Notifications, out.SavedViews = p.cfg.Notifications, p.cfg.SavedViews
 	out.Pages = p.pagesFor(r)
 	out.Roles = p.cfg.Roles != nil && superOnly(r) == nil

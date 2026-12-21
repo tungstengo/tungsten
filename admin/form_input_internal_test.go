@@ -90,7 +90,7 @@ func withForm(t *testing.T, do func(p *Panel, r *web.Request)) {
 	p := New(func(c *Config) {
 		c.CanAccess = func(*web.Request) error { return nil }
 		c.Resources = []Resource{formThings{}, formOthers{}}
-		c.Locales = []string{"en", "tr"}
+		c.ContentLocales = []string{"en", "tr"}
 	})
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    []db.Driver{sqlite.Driver},

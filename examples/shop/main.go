@@ -60,7 +60,7 @@ func Options() laravel.Options {
 				c.Notifications = true
 				c.SavedViews = true
 				// Product names and descriptions in English and Turkish.
-				c.Locales = []string{"en", "tr"}
+				c.ContentLocales = []string{"en", "tr"}
 				// Each member of staff may build and share dashboards.
 				c.Dashboards = true
 				// A demo: the seeder's local accounts, on the sign-in page.
