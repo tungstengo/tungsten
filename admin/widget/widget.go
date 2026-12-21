@@ -21,6 +21,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/web"
 
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 	"github.com/tungstengo/tungsten/admin/internal/scope"
 )
@@ -83,54 +84,25 @@ func (c Chart) check() error {
 // Widget is one dashboard tile. Build it with Count, CountPerDay,
 // TableCount, TableCountPerDay, NewStat, Line, Bar or Custom.
 type Widget struct {
-	spec   Spec
+	spec   def.Widget
 	stat   func(*web.Request) (Stat, error)
 	chart  func(*web.Request) (Chart, error)
 	custom func(*web.Request) (any, error)
 }
 
-// Spec is the widget as the frontend receives it, before its data.
-type Spec struct {
-	Type string `json:"type"` // stat, line, bar or custom
-	// Resource is the slug of the resource a Count or CountPerDay widget
-	// counts; the panel shows it only to users who may see that resource.
-	Resource string `json:"resource,omitempty"`
-	// Column is the timestamp column of that resource's model the widget
-	// reads: created_at for Count, the one CountPerDay names. The panel
-	// checks it at startup.
-	Column string `json:"-"`
-	// Component is a custom widget's React component.
-	Component   string `json:"component,omitempty"`
-	Label       string `json:"label"`
-	Description string `json:"description,omitempty"`
-	// Half makes a chart take half the row on wide screens.
-	Half bool `json:"half,omitempty"`
-	// DownIsGood colours a falling Stat green, e.g. for open complaints.
-	DownIsGood bool `json:"down_is_good,omitempty"`
-	// Currency shows the widget's values as amounts of it; the values are
-	// minor units (cents), as a Money field stores them.
-	Currency string `json:"currency,omitempty"`
-	// Visible, when set, decides per request whether the user sees the
-	// widget at all; the browser never needs it.
-	Visible func(r *web.Request) bool `json:"-"`
-	// Cache keeps the widget's data this long (CacheFor); zero computes it
-	// on every load.
-	Cache time.Duration `json:"-"`
-}
-
 // NewStat is a headline number computed by fn.
 func NewStat(label string, fn func(*web.Request) (Stat, error)) Widget {
-	return Widget{spec: Spec{Type: "stat", Label: label}, stat: fn}
+	return Widget{spec: def.Widget{Type: "stat", Label: label}, stat: fn}
 }
 
 // Line is a line chart, for a value over time.
 func Line(label string, fn func(*web.Request) (Chart, error)) Widget {
-	return Widget{spec: Spec{Type: "line", Label: label}, chart: fn}
+	return Widget{spec: def.Widget{Type: "line", Label: label}, chart: fn}
 }
 
 // Bar is a column chart, for comparing a few categories.
 func Bar(label string, fn func(*web.Request) (Chart, error)) Widget {
-	return Widget{spec: Spec{Type: "bar", Label: label}, chart: fn}
+	return Widget{spec: def.Widget{Type: "bar", Label: label}, chart: fn}
 }
 
 // Custom is a widget drawn by the app's own React component, registered
@@ -139,7 +111,7 @@ func Bar(label string, fn func(*web.Request) (Chart, error)) Widget {
 // Anything fn returns is sent to the browser, so return only what the
 // widget shows.
 func Custom(label, component string, fn func(*web.Request) (any, error)) Widget {
-	return Widget{spec: Spec{Type: "custom", Label: label, Component: component}, custom: fn}
+	return Widget{spec: def.Widget{Type: "custom", Label: label, Component: component}, custom: fn}
 }
 
 // Description adds a line under the label, e.g. "Last 30 days".
@@ -167,8 +139,11 @@ func (w Widget) CacheFor(d time.Duration) Widget { w.spec.Cache = d; return w }
 // DownIsGood marks a Stat whose value should fall.
 func (w Widget) DownIsGood() Widget { w.spec.DownIsGood = true; return w }
 
-// Spec returns the widget's description.
-func (w Widget) Spec() Spec { return w.spec }
+// The panel reads a widget's definition through def.Bridges; it is not
+// the apps' API.
+func init() {
+	def.Bridges.Widget = func(w Widget) def.Widget { return w.spec }
+}
 
 // Data runs the widget's function.
 func (w Widget) Data(r *web.Request) (any, error) {

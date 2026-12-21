@@ -266,11 +266,11 @@ func widgetsData(r *web.Request, widgets []widget.Widget) []widgetData {
 	// not for all of them in turn.
 	var shown []widget.Widget
 	for _, w := range widgets {
-		if v := w.Spec().Visible; v != nil && !v(r) {
+		if v := widgetDef(w).Visible; v != nil && !v(r) {
 			continue
 		}
 		// A resource widget is for those who may see the resource.
-		if slug := w.Spec().Resource; slug != "" && !CanView(slug)(r) {
+		if slug := widgetDef(w).Resource; slug != "" && !CanView(slug)(r) {
 			continue
 		}
 		shown = append(shown, w)
@@ -281,11 +281,11 @@ func widgetsData(r *web.Request, widgets []widget.Widget) []widgetData {
 		wg.Go(func() {
 			data, err := widgetValue(r, i, w)
 			if err != nil {
-				slog.ErrorContext(r, "admin: widget failed", "widget", w.Spec().Label, "error", err)
-				out[i] = widgetData{Spec: w.Spec(), Failed: true}
+				slog.ErrorContext(r, "admin: widget failed", "widget", widgetDef(w).Label, "error", err)
+				out[i] = widgetData{Widget: widgetDef(w), Failed: true}
 				return
 			}
-			out[i] = widgetData{Spec: w.Spec(), Data: data}
+			out[i] = widgetData{Widget: widgetDef(w), Data: data}
 		})
 	}
 	wg.Wait()
@@ -295,7 +295,7 @@ func widgetsData(r *web.Request, widgets []widget.Widget) []widgetData {
 // widgetValue runs a widget, or takes its kept value when it has CacheFor:
 // per user and tenant, since a widget may count only what they see.
 func widgetValue(r *web.Request, i int, w widget.Widget) (any, error) {
-	ttl := w.Spec().Cache
+	ttl := widgetDef(w).Cache
 	if ttl <= 0 {
 		return w.Data(r)
 	}
@@ -303,7 +303,7 @@ func widgetValue(r *web.Request, i int, w widget.Widget) (any, error) {
 	if t, ok := CurrentTenant(r); ok {
 		tenant = fmt.Sprint(t.ID)
 	}
-	return rememberedFor(r, ttl, false, "widget", w.Spec().Label, fmt.Sprint(i), []any{auth.ID(r), tenant}, func() (any, error) { return w.Data(r) })
+	return rememberedFor(r, ttl, false, "widget", widgetDef(w).Label, fmt.Sprint(i), []any{auth.ID(r), tenant}, func() (any, error) { return w.Data(r) })
 }
 
 // pageFieldOptions answers GET {path}/api/pages/{page}/forms/{form}/options/{field}:

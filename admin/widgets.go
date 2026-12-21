@@ -6,12 +6,12 @@ import (
 
 	"go.laravel.com/web"
 
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
-	"github.com/tungstengo/tungsten/admin/widget"
 )
 
 type widgetData struct {
-	widget.Spec
+	def.Widget
 	Data any `json:"data"`
 	// Failed hides one broken widget instead of failing the dashboard.
 	Failed bool `json:"failed,omitempty"`
@@ -27,7 +27,7 @@ func (p *Panel) widgets(r *web.Request) *web.Response {
 	if limitedRole(r) {
 		list = nil
 		for _, w := range p.cfg.Widgets {
-			if w.Spec().Visible != nil || w.Spec().Resource != "" {
+			if widgetDef(w).Visible != nil || widgetDef(w).Resource != "" {
 				list = append(list, w)
 			}
 		}
@@ -54,13 +54,13 @@ func (p *Panel) checkWidgets() error {
 		}
 	}
 	for _, w := range all {
-		if slug := w.Spec().Resource; slug != "" {
+		if slug := widgetDef(w).Resource; slug != "" {
 			res, ok := p.bySlug[slug]
 			if !ok {
-				return fmt.Errorf("admin: widget %q counts resource %q, which is not registered", w.Spec().Label, slug)
+				return fmt.Errorf("admin: widget %q counts resource %q, which is not registered", widgetDef(w).Label, slug)
 			}
-			if col := w.Spec().Column; col != "" && !lg.HasColumn(res.modelType(), col) {
-				return fmt.Errorf("admin: widget %q reads %s of %q, which is not a column of %s", w.Spec().Label, col, slug, res.modelType().Name())
+			if col := widgetDef(w).Column; col != "" && !lg.HasColumn(res.modelType(), col) {
+				return fmt.Errorf("admin: widget %q reads %s of %q, which is not a column of %s", widgetDef(w).Label, col, slug, res.modelType().Name())
 			}
 		}
 	}
