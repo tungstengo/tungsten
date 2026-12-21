@@ -6,9 +6,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.35 (2026-12-21)
+
 - Search ignores case beyond English on SQLite too: `ärger` finds `Ärger`, as on PostgreSQL and MySQL. Terms in English letters keep the fast path they had. Thanks to @OpenDeernet ([#11](https://github.com/tungstengo/tungsten/pull/11)).
 - `admin:doctor` warns of a PostgreSQL database created with the C or POSIX locale, where search matches letters beyond English only in the case they are typed.
-
 - `admin.RecordChanged` says what changed: `Title` is the record's name, `Changes` an update's fields with their old and new values (`admin.Change`), `Values` what a create, an import or an action's form wrote; passwords stay masked. The settings page and a user's own account dispatch it with the activity log off too, as every other write does. A new docs page, [Events](https://tungstengo.com/docs/events/), has what each panel write dispatches, `admin.RecordChanged` and Laravel for Go's model events side by side. **Changed:** holding maps, `RecordChanged` can no longer be compared with `==` or used as a map key; compare its fields instead.
 
 ## plugins/calendar/v0.1.0-alpha.3 (2026-12-21)

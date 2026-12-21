@@ -3,6 +3,15 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.35
+2026-12-21
+
+Search in every alphabet on SQLite, and events that say what changed. Nothing to do when you upgrade, unless your code compares `admin.RecordChanged` with `==`.
+
+- On SQLite, `ärger` now finds `Ärger`, as on PostgreSQL and MySQL; English terms keep their fast path. Thanks to [@OpenDeernet](https://github.com/OpenDeernet).
+- `admin.RecordChanged` carries the record's name, an update's changes with their old and new values, and what a create or an action wrote, passwords masked. The new [Events](/docs/events/) page shows what each panel write dispatches.
+- `admin:doctor` warns of a PostgreSQL database made with the C locale, where search folds A to Z only.
+
 ## plugins/calendar/v0.1.0-alpha.3
 2026-12-21
 

@@ -62,6 +62,7 @@ These do not stop the app, so nothing tells you about them:
 - **Limits** (alpha.16 or before). Exports, imports, dashboards and searches are limited per user and address. Behind a load balancer, tell the app to [trust the proxy](production.md#behind-a-load-balancer), or every visitor has the balancer's address and they use up each other's share.
 - **Links to `/new`** (alpha.28 or before). The form for a new record is at `/admin/r/{resource}/create`, as in Laravel; a link or bookmark of your own to a `/new` address no longer opens it.
 - **Calls to the panel's JSON API** (alpha.28 or before). It takes exactly one JSON object as a request body; an empty body or `null` is refused with 400. The panel's own screens always send one; a script of yours that posts nothing should send `{}`.
+- **Comparing `admin.RecordChanged`** (alpha.34 or before). The event now holds maps (`Changes`, `Values`), so Go no longer lets it be compared with `==` or be a map key; such code stops compiling. Compare its fields instead ([Events](events.md)).
 - **Listeners for sign-ins** (alpha.19 or before). Laravel for Go v0.4.0 announces each sign-in as `auth.LoggedIn`, and starting or ending an impersonation counts as one. If your app sends mail on it, skip those with [`impersonate.Switching(ctx)`](impersonation.md#sign-in-listeners).
 
 ### Plugins to update for security
