@@ -307,17 +307,36 @@ func (p *Panel) pluginScriptURLs() []string {
 //		return nil
 //	}
 //	func (b *Blog) reindex(ctx context.Context, e admin.RecordChanged) error { ... }
+//
+// The panel's own pages dispatch it too: Resource is "@settings" for the
+// settings page, "@account" for a user's change to their own account and
+// "roles" for the roles page.
 type RecordChanged struct {
 	// Resource is the resource's slug.
 	Resource string
 	// RecordID is the record's id; empty for a header action, which is
 	// about the resource as a whole.
 	RecordID string
+	// Title is the record's name as the panel shows it ("Harbour Market");
+	// empty when there is none.
+	Title string
 	// Action is created, updated, deleted, restored, force_deleted,
 	// imported, or an action's name.
 	Action string
 	// UserID is the signed-in user's id.
 	UserID string
+	// Changes are the fields an update changed, by field name, old and new
+	// value. A password shows only that it changed ("••••••").
+	Changes map[string]Change
+	// Values are what was written, by field name, with passwords masked:
+	// a new or imported record's fields, an action's form, or the names of
+	// the settings or account fields that changed ("fields").
+	Values map[string]any
+}
+
+// changeHeard tells whether anything listens to RecordChanged.
+func changeHeard(ctx context.Context) bool {
+	return event.HasListeners[RecordChanged](ctx)
 }
 
 func dispatchChange(ctx context.Context, e RecordChanged) error {

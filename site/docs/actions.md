@@ -136,7 +136,7 @@ Each id must also be within the resource's `Query`, so an id the user may not se
 
 ## Reacting to changes
 
-Every write made in the panel dispatches `admin.RecordChanged` after its transaction commits: `Action` is `created`, `updated`, `deleted`, `restored`, `force_deleted`, `imported` or an action's name. Listen to it to reindex search, clear a cache or notify someone:
+Every write made in the panel dispatches `admin.RecordChanged` after its transaction commits: `Action` is `created`, `updated`, `deleted`, `restored`, `force_deleted`, `imported` or an action's name. Listen to it to reindex search, clear a cache or notify someone ([Events](../events/) has what it holds):
 
 ```go
 laravel.Listen(func(ctx context.Context, e admin.RecordChanged) error {

@@ -2,6 +2,8 @@ package admin_test
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"sync"
 	"testing"
 
@@ -9,6 +11,7 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"github.com/tungstengo/tungsten/admin"
+	"github.com/tungstengo/tungsten/admin/field"
 )
 
 // changes collects the RecordChanged events a test app hears.
@@ -67,5 +70,52 @@ func TestWritesDispatchRecordChanged(t *testing.T) {
 	client.PatchJSON("/admin/api/r/companies/99", map[string]any{"name": "Nobody"}).AssertNotFound()
 	if n := len(heard.actions()); n != len(want) {
 		t.Fatalf("a failed write was dispatched: %v", heard.actions())
+	}
+}
+
+// An event says what changed, by field name, and never a password.
+func TestRecordChangedSaysWhatChanged(t *testing.T) {
+	heard := &changes{}
+	client := laraveltest.New(t, laravel.Options{
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
+		Listeners:  []laravel.Listener{laravel.Listen(heard.hear)},
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.Resources = []admin.Resource{auditUsers{}}
+			c.Settings = []field.Field{field.Text("site_name")}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+
+	client.PostJSON("/admin/api/r/users", map[string]any{"name": "Ada", "email": "ada@example.com", "password": "first-secret-1"}).AssertSuccessful()
+	heard.mu.Lock()
+	id := heard.got[0].RecordID
+	heard.mu.Unlock()
+	client.PatchJSON("/admin/api/r/users/"+id, map[string]any{"name": "Ada Lovelace", "password": "second-secret-2"}).AssertSuccessful()
+	// With the activity log off, the settings page is heard too.
+	client.PatchJSON("/admin/api/settings", map[string]any{"site_name": "Shop"}).AssertOK()
+
+	heard.mu.Lock()
+	defer heard.mu.Unlock()
+	if len(heard.got) != 3 {
+		t.Fatalf("heard %d events, want 3: %+v", len(heard.got), heard.got)
+	}
+	created, updated, settings := heard.got[0], heard.got[1], heard.got[2]
+	if created.Title != "Ada" || created.Values["email"] != "ada@example.com" || created.Changes != nil {
+		t.Errorf("created = %+v", created)
+	}
+	if updated.Title != "Ada Lovelace" || updated.Changes["name"] != (admin.Change{From: "Ada", To: "Ada Lovelace"}) || updated.Values != nil {
+		t.Errorf("updated = %+v", updated)
+	}
+	if _, ok := updated.Changes["email"]; ok {
+		t.Errorf("an unchanged field is in Changes: %+v", updated.Changes)
+	}
+	for _, e := range heard.got {
+		if s := fmt.Sprintf("%+v", e); strings.Contains(s, "first-secret-1") || strings.Contains(s, "second-secret-2") {
+			t.Errorf("an event holds a password: %s", s)
+		}
+	}
+	if settings.Resource != "@settings" || settings.Action != "settings" {
+		t.Errorf("settings = %+v", settings)
 	}
 }

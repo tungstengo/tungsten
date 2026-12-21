@@ -66,8 +66,8 @@ func createActivityTable(ctx context.Context) error {
 	})
 }
 
-// change is one field's before and after in an update.
-type change struct {
+// Change is one field's value before and after an update.
+type Change struct {
 	From any `json:"from"`
 	To   any `json:"to"`
 }
@@ -76,7 +76,14 @@ type change struct {
 // fails the write the user asked for.
 func (p *Panel) logActivity(r *web.Request, res Resource, recordID any, title, action string, changes any) {
 	// Listeners (the app's, a plugin's) hear of every write, log or not.
-	if err := dispatchChange(r, RecordChanged{Resource: res.Meta().Slug, RecordID: fmt.Sprint(recordID), Action: action, UserID: auth.ID(r)}); err != nil {
+	e := RecordChanged{Resource: res.Meta().Slug, RecordID: fmt.Sprint(recordID), Title: title, Action: action, UserID: auth.ID(r)}
+	switch c := changes.(type) {
+	case map[string]Change:
+		e.Changes = c
+	case map[string]any:
+		e.Values = c
+	}
+	if err := dispatchChange(r, e); err != nil {
 		slog.ErrorContext(r, "admin: a RecordChanged listener failed", "resource", res.Meta().Slug, "action", action, "error", err)
 	}
 	if !p.cfg.ActivityLog {
@@ -140,8 +147,8 @@ func loggedValues(fields []field.Field, values map[string]any) map[string]any {
 
 // diff lists the fields an update changed, old against new; a password
 // shows only that it changed.
-func diff(fields []field.Field, before, after map[string]any) map[string]change {
-	out := map[string]change{}
+func diff(fields []field.Field, before, after map[string]any) map[string]Change {
+	out := map[string]Change{}
 	for _, f := range fields {
 		s := f.Spec()
 		next, ok := after[s.Name]
@@ -149,14 +156,14 @@ func diff(fields []field.Field, before, after map[string]any) map[string]change 
 			continue
 		}
 		if s.Type == "password" {
-			out[s.Name] = change{From: "••••••", To: "••••••"}
+			out[s.Name] = Change{From: "••••••", To: "••••••"}
 			continue
 		}
 		prev := before[s.Name]
 		if sameValue(prev, next) {
 			continue
 		}
-		out[s.Name] = change{From: loggable(prev), To: loggable(next)}
+		out[s.Name] = Change{From: loggable(prev), To: loggable(next)}
 	}
 	return out
 }
@@ -272,9 +279,6 @@ const (
 // logPanel records a change to the panel's own pages, by the names of what
 // changed.
 func (p *Panel) logPanel(r *web.Request, entries, title, action string, names ...string) {
-	if !p.cfg.ActivityLog {
-		return
-	}
 	var changes any
 	if len(names) > 0 {
 		changes = map[string]any{"fields": names}
@@ -438,7 +442,8 @@ func titleHidden(r *web.Request, res Resource) bool {
 // the next text field would be shown to readers it is hidden from, who are
 // asked about the first one only (titleHidden).
 func (p *Panel) titleFor(r *web.Request, res Resource, key string) string {
-	if !p.cfg.ActivityLog {
+	// The name costs a query: only the log or a listener needs it.
+	if !p.cfg.ActivityLog && !changeHeard(r) {
 		return ""
 	}
 	return recordName(r, res, key)

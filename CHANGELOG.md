@@ -6,6 +6,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- `admin.RecordChanged` says what changed: `Title` is the record's name, `Changes` an update's fields with their old and new values (`admin.Change`), `Values` what a create, an import or an action's form wrote; passwords stay masked. The settings page and a user's own account dispatch it with the activity log off too, as every other write does. A new docs page, [Events](https://tungstengo.com/docs/events/), has what each panel write dispatches, `admin.RecordChanged` and Laravel for Go's model events side by side.
+
 ## plugins/calendar/v0.1.0-alpha.3 (2026-12-21)
 
 - Dates follow the panel's language, and the calendar's own words come in every language the panel speaks (English, Arabic, German, Spanish, French, Brazilian Portuguese, Turkish); in Arabic it reads right to left.

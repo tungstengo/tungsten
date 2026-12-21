@@ -73,7 +73,7 @@ func (*Plugin) Register(r *admin.Registry) error {
 | `Path()` | The panel's path, such as `/admin`, for links the plugin builds |
 | `Check(func() error)` | A check run once every plugin has registered and the panel knows all its resources; its error stops the app, with the plugin's name |
 | `ListColumns(slug)` | A resource's list columns, inside a `Check`: to refuse at startup a name the plugin was given that the list does not have |
-| `App()` | The app's own Laravel for Go registrar, for event listeners, scheduled tasks, commands and jobs; name them after the plugin |
+| `App()` | The app's own Laravel for Go registrar, for event listeners, scheduled tasks, commands and jobs; name them after the plugin. A listener on `admin.RecordChanged` hears every write the panel makes ([Events](../events/)) |
 
 ## Reading a resource's records
 

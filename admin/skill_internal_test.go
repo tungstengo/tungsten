@@ -47,7 +47,8 @@ var otherMethods = map[string]bool{
 	"GetJSON": true, "PostJSON": true,
 	"Skip": true, "Allow": true, "Action": true, // health, impersonate
 	"Show": true, "Until": true, "Title": true, "Tone": true, // calendar
-	"New": true,
+	"Listeners": true, // laravel.Registrar
+	"New":       true,
 }
 
 type goAPI struct {

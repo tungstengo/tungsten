@@ -46,6 +46,7 @@ Generated from the site's sources (`site/docs`) by `go run . module-docs` in `si
 ## Plugins
 
 - [Plugins](plugins.md): A plugin adds a part someone else wrote: a blog, a shop's orders, an audit report, a set of themes.
+- [Events](events.md): Every write made in the panel dispatches admin.RecordChanged, through Laravel for Go's events.
 - [Queue monitor](queue-monitor.md): The queue monitor shows the queue and the scheduler of a Laravel for Go app in its panel: how many jobs wait, which failed and why, how many ran each hour, and whether the scheduler runs at all.
 - [System health](system-health.md): The system health page checks, each time it opens, whether what the app depends on works: the database, the cache, the default disk, the queue, the scheduler and the settings that matter in production.
 - [Log viewer](log-viewer.md): The log viewer keeps the app's warnings and errors, from its web server and its queue workers, in the database and lists them in the panel.

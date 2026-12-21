@@ -20,7 +20,7 @@ var docsNav = []struct {
 	{"Features", []string{"dashboard", "user-dashboards", "media", "tags-and-translations", "pages-and-settings"}},
 	{"Appearance", []string{"branding", "themes"}},
 	{"Security", []string{"security", "roles", "tenancy"}},
-	{"Plugins", []string{"plugins", "queue-monitor", "system-health", "log-viewer", "backups", "impersonation", "calendar"}},
+	{"Plugins", []string{"plugins", "events", "queue-monitor", "system-health", "log-viewer", "backups", "impersonation", "calendar"}},
 	{"Going further", []string{"performance", "production", "custom-components", "upgrading", "versions", "help"}},
 	{"Parity", []string{"parity", "parity-scenarios"}},
 }
