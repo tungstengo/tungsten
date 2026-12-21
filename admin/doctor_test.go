@@ -11,6 +11,7 @@ import (
 	"github.com/tungstengo/tungsten/admin"
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
 // Office is a company with a region, which the companies table has no
@@ -32,6 +33,22 @@ func TestDoctorPassesAMigratedApp(t *testing.T) {
 
 	client.Command("admin:doctor").AssertSuccessful().
 		AssertErrorOutputContains("migrations have run, and its 2 resources match their tables")
+}
+
+// A PostgreSQL database that lowers only A to Z, made with the C locale,
+// is named as a warning: search works there, but misses ä typed as Ä.
+func TestDoctorWarnsOfADatabaseThatFoldsNoLetters(t *testing.T) {
+	client := newActivityApp(t)
+	folds, err := lg.FoldsLetters(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := client.Command("admin:doctor").AssertSuccessful()
+	if folds {
+		result.AssertErrorOutputMissing("C or POSIX locale")
+	} else {
+		result.AssertErrorOutputContains("C or POSIX locale")
+	}
 }
 
 // A migration recorded as not run, and a column a model has but its table

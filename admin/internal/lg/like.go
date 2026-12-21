@@ -189,3 +189,26 @@ func TextID(ctx context.Context, column string) string {
 	}
 	return "CAST(" + quote(dialect, column) + " AS TEXT)"
 }
+
+// FoldsLetters tells whether the database matches letters beyond English
+// in any case: on PostgreSQL, a database created with the C or POSIX
+// locale lowers only A to Z, so a search for "ärger" misses "Ärger". It
+// asks the database itself, which also covers ICU and builtin locales.
+// SQLite and MySQL fold them.
+func FoldsLetters(ctx context.Context) (bool, error) {
+	if db.From(ctx).Dialect() != db.Postgres {
+		return true, nil
+	}
+	rows, err := db.From(ctx).QueryContext(ctx, "select lower('ÄÖ') = 'äö'")
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = rows.Close() }()
+	var folds bool
+	if rows.Next() {
+		if err := rows.Scan(&folds); err != nil {
+			return false, err
+		}
+	}
+	return folds, rows.Err()
+}

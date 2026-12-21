@@ -21,6 +21,7 @@ import (
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
 	"github.com/tungstengo/tungsten/admin/filter"
+	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
 type Company struct {
@@ -314,6 +315,11 @@ func TestListSearchFoldsUnicodeCase(t *testing.T) {
 		}
 	}
 
+	// A PostgreSQL created with the C locale lowers A to Z only: the panel
+	// cannot fold the rest there (admin:doctor warns of it).
+	if folds, err := lg.FoldsLetters(client.Context()); err != nil || !folds {
+		t.Skip("this PostgreSQL database folds no letters beyond English (C locale)")
+	}
 	// SQLite's LIKE only folds ASCII; these must still match after folding.
 	for _, q := range []struct{ term, want string }{
 		{"ärger", "Ärger Öl"},
