@@ -15,7 +15,8 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 
 | Panel | Laravel for Go | Go | Databases | Status |
 | --- | --- | --- | --- | --- |
-| `admin/v0.1.0-alpha.33` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
+| `admin/v0.1.0-alpha.34` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
+| `admin/v0.1.0-alpha.33` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
 | `admin/v0.1.0-alpha.32` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
 | `admin/v0.1.0-alpha.31` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
 | `admin/v0.1.0-alpha.30` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
@@ -40,7 +41,7 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 | Log viewer | `plugins/logs/v0.1.0-alpha.1` | `alpha.7` |
 | Backups | `plugins/backup/v0.1.0-alpha.6` | `alpha.13` |
 | Impersonation | `plugins/impersonate/v0.1.0-alpha.4` | `alpha.7` |
-| Calendar | `plugins/calendar/v0.1.0-alpha.2` | `alpha.33` |
+| Calendar | `plugins/calendar/v0.1.0-alpha.3` | `alpha.33` |
 
 Only the current alpha gets fixes until 0.1; from 0.1 on, the newest patch of the newest minor does. A newer Laravel for Go is supported once a panel release names it here: until then, keep the version above, as the panel's own `go.mod` does.
 

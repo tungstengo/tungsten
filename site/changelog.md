@@ -3,6 +3,20 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## plugins/calendar/v0.1.0-alpha.3
+2026-12-21
+
+- Dates and the calendar's own words follow the panel's language, in all seven; in Arabic it reads right to left.
+
+## admin/v0.1.0-alpha.34
+2026-12-21
+
+The panel in seven languages. Nothing to do when you upgrade.
+
+- Arabic, German, Spanish, French and Brazilian Portuguese join English and Turkish: `ADMIN_LOCALE=de`, or `auto` for the browser's. Each user picks theirs under Language in the user menu. See [The panel's own language](/docs/tags-and-translations/#the-panel-s-own-language).
+- Arabic reads right to left: the whole panel is mirrored, while phone numbers, times and addresses keep reading left to right.
+- The new languages are machine translations: corrections from native speakers are welcome, one file per language.
+
 ## plugins/calendar/v0.1.0-alpha.2
 2026-12-20
 
