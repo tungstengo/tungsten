@@ -101,6 +101,9 @@ func TestTranslatableSearchMatchesTextNotJSON(t *testing.T) {
 	// Real text in any language still matches; hits show the default language.
 	client.GetJSON("/admin/api/r/gifts?search=tea").AssertOK().AssertJSONPath("total", 1)
 	client.GetJSON("/admin/api/r/gifts?search="+url.QueryEscape("Çay")).AssertOK().AssertJSONPath("total", 1)
+	if db.From(client.Context()).Dialect() == db.SQLite {
+		client.GetJSON("/admin/api/r/gifts?search="+url.QueryEscape("çay")).AssertOK().AssertJSONPath("total", 1)
+	}
 	client.GetJSON("/admin/api/r/gifts?search=biscotti").AssertOK().AssertJSONPath("total", 1)
 	client.GetJSON("/admin/api/r/gifts?search=mug").AssertOK().
 		AssertJSONPath("total", 1).

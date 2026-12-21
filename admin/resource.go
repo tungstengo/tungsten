@@ -512,7 +512,8 @@ func (b Base[T]) filtered(r *web.Request, self Resource, q listQuery, table []co
 			sql, args := lg.TaggedWith(r, id, self.Meta().Slug, tagType(r, v.Shared), v.Slug)
 			query = query.WhereRaw(sql, args...)
 		case "like":
-			query = query.WhereRaw(lg.Contains(r, c.Column, fmt.Sprint(c.Value)))
+			sql, args := lg.Contains(r, c.Column, fmt.Sprint(c.Value))
+			query = query.WhereRaw(sql, args...)
 		case noneOp:
 			query = query.WhereRaw("1 = 0")
 		case "null":
@@ -546,7 +547,8 @@ func (b Base[T]) filtered(r *web.Request, self Resource, q listQuery, table []co
 						g = g.OrWhereRaw(sql, args...)
 						continue
 					}
-					g = g.OrWhereRaw(lg.Contains(r, c, term))
+					sql, args := lg.Contains(r, c, term)
+					g = g.OrWhereRaw(sql, args...)
 				}
 				return g
 			})

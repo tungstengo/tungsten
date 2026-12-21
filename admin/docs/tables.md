@@ -54,6 +54,8 @@ func (Companies) Table() []column.Column {
 | `.Help("...")` | A hint next to the header |
 | `.VisibleTo(fn)` | Only for users `fn` allows; see [Resources](resources.md) |
 
+On SQLite, search keeps native case-insensitive matching for ordinary ASCII terms. Terms with non-ASCII case pairs also use Unicode default simple folding (not locale-specific folding). Characters typed as part of a search, such as `%` or `*`, are matched literally.
+
 ## Editing in the row
 
 `.Editable()` on a Text, Number, Money or Select column turns its cells into inputs: click, type, Enter saves, Escape cancels.

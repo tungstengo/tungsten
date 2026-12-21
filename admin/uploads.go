@@ -240,7 +240,8 @@ func (p *Panel) fileInUse(ctx context.Context, path string) (bool, error) {
 			if f.Spec().Type != "file" {
 				continue
 			}
-			n, err := db.Table(table).WhereRaw(lg.Contains(ctx, f.Spec().Name, path)).Count(ctx)
+			sql, args := lg.Contains(ctx, f.Spec().Name, path)
+			n, err := db.Table(table).WhereRaw(sql, args...).Count(ctx)
 			if err != nil || n > 0 {
 				return n > 0, err
 			}

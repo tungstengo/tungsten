@@ -369,7 +369,8 @@ func (b Base[T]) options(r *web.Request, self Resource, display, search string, 
 			sql, args := lg.ContainsTranslated(r, display, term, contentLocalesOf(r))
 			query = query.WhereRaw(sql, args...)
 		} else {
-			query = query.WhereRaw(lg.Contains(r, display, term))
+			sql, args := lg.Contains(r, display, term)
+			query = query.WhereRaw(sql, args...)
 		}
 	}
 
@@ -410,7 +411,8 @@ func (b Base[T]) byLabel(r *web.Request, self Resource, display, label string) (
 	if !lg.HasColumn(b.modelType(), display) || b.permits(r, self, OpView) != nil || slices.Contains(hiddenNames(r, self), display) {
 		return []field.Option{}, nil
 	}
-	rows, err := b.scoped(r, self).WhereRaw(lg.ILike(r, display, lg.EscapeLike(label))).OrderBy("id").Limit(50).Get(r)
+	sql, args := lg.ILike(r, display, lg.EscapeLike(lg.CleanText(label)))
+	rows, err := b.scoped(r, self).WhereRaw(sql, args...).OrderBy("id").Limit(50).Get(r)
 	if err != nil {
 		return nil, err
 	}
