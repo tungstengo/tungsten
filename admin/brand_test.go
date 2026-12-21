@@ -24,4 +24,6 @@ func TestShellLanguageDefaultsToEnglish(t *testing.T) {
 	newApp(t, allow).Get("/admin").AssertOK().AssertSee(`<html lang="en" data-theme="classic" data-density="comfortable"`).AssertSee(`data-locale="en"`)
 	newApp(t, allow, laraveltest.Env(map[string]string{"ADMIN_LOCALE": "tr"})).Get("/admin").AssertOK().
 		AssertSee(`<html lang="tr"`).AssertSee(`data-locale="tr"`)
+	newApp(t, allow, laraveltest.Env(map[string]string{"ADMIN_LOCALE": "pt-BR"})).Get("/admin").AssertOK().
+		AssertSee(`<html lang="pt-BR"`).AssertSee(`data-locale="pt-BR"`)
 }

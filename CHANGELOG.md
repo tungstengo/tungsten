@@ -6,6 +6,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- The panel speaks German, Spanish, French and Brazilian Portuguese besides English and Turkish (`ADMIN_LOCALE=de`, `es`, `fr`, `pt-BR`); `auto` takes the first of the browser's languages the panel speaks, another region included (`de-AT` gets German). The user menu's Language lists them all. The new languages are machine translations awaiting review by native speakers.
+- Calendar plugin: dates follow the panel's language, not only English or Turkish.
+- A line chart's last date label no longer runs into the one before it.
+
 ## plugins/calendar/v0.1.0-alpha.2 (2026-12-20)
 
 - A resource the panel does not have, or a column its list does not have, stops the app at startup with the option to fix, instead of failing when the calendar is first opened.

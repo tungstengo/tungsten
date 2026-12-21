@@ -16,8 +16,11 @@
     }
     var R = Admin.React;
     var h = Admin.h;
-    var tr = String(Admin.locale || 'en').toLowerCase().indexOf('tr') === 0;
-    var locale = tr ? 'tr-TR' : 'en-GB';
+    var lang = String(Admin.locale || 'en');
+    var tr = lang.toLowerCase().indexOf('tr') === 0;
+    // Dates follow the panel's language; English ones read as in Britain,
+    // with the week starting on Monday.
+    var locale = tr ? 'tr-TR' : lang === 'en' ? 'en-GB' : lang;
 
     var words = tr
         ? { today: 'Bugün', previous: 'Önceki', next: 'Sonraki', month: 'Ay', week: 'Hafta', list: 'Liste', view: 'Görünüm', more: function (n) { return '+' + n + ' daha'; }, none: 'Bu dönemde kayıt yok.', loading: 'Yükleniyor…', failed: 'Takvim yüklenemedi.', retry: 'Tekrar dene', truncated: 'Çok fazla kayıt var; ilk 1000’i gösteriliyor.', add: function (d) { return d + ' için yeni kayıt'; }, addTo: 'Yeni kayıt:', nothing: 'Bu takvimde görebileceğiniz bir şey yok.' }

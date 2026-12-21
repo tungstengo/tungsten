@@ -1,6 +1,9 @@
 package admin
 
 import (
+	"os"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,7 +15,9 @@ func TestCheckBrand(t *testing.T) {
 		cfg  Config
 		fine bool
 	}{
-		{Config{Locale: "de"}, false},
+		{Config{Locale: "nl"}, false},
+		{Config{Locale: "de"}, true},
+		{Config{Locale: "pt-BR"}, true},
 		{Config{Locale: "auto"}, true},
 		{Config{}, true},
 		{Config{Color: "#0e7c66", Logo: "/brand/logo.svg", LogoDark: "https://cdn.example.com/l.svg", Favicon: "/favicon.png"}, true},
@@ -66,5 +71,24 @@ func TestCheckWidgets(t *testing.T) {
 	p.cfg.Widgets = []widget.Widget{widget.CountStat("Rows", "ghosts")}
 	if err := p.checkWidgets(); err != nil {
 		t.Errorf("a table widget needs no resource: %v", err)
+	}
+}
+
+// The languages Config.Locale accepts are the ones the interface has.
+func TestPanelLocalesMatchTheInterface(t *testing.T) {
+	src, err := os.ReadFile("ui/src/i18n.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ui []string
+	for _, m := range regexp.MustCompile(`\{ code: '([^']+)'`).FindAllStringSubmatch(string(src), -1) {
+		ui = append(ui, m[1])
+	}
+	want := slices.Clone(ui)
+	want = append(want, "auto")
+	slices.Sort(want)
+	got := slices.Sorted(slices.Values(panelLocales))
+	if len(ui) < 2 || !slices.Equal(got, want) {
+		t.Errorf("panelLocales = %v, the interface has %v", panelLocales, ui)
 	}
 }

@@ -1,10 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ChevronsUpDown, Keyboard, LogOut, Palette, ShieldCheck, UserRound, Monitor, Moon, Sun } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Keyboard, Languages, LogOut, Palette, ShieldCheck, UserRound, Monitor, Moon, Sun } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { fetchMe, logout, type UserInfo } from './api';
-import { locale, setLocale, t } from './i18n';
-import { useMenuKeys } from './menu';
+import { languages, locale, setLocale, t } from './i18n';
+import { menuItems, useMenuKeys } from './menu';
 import { saveAppearance, storedAppearance, type Mode } from './theme';
 
 // UserMenu sits at the foot of the sidebar: who is signed in, and the way out.
@@ -12,11 +12,23 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
     const [mode, setMode] = useState<Mode>(() => storedAppearance().mode);
     const me = useQuery({ queryKey: ['me'], queryFn: () => fetchMe(path) });
     const [open, setOpen] = useState(false);
+    // picking: the menu shows the panel's languages in place of its items.
+    const [picking, setPicking] = useState(false);
     const root = useRef<HTMLDivElement>(null);
     const button = useRef<HTMLButtonElement>(null);
     const menu = useRef<HTMLDivElement>(null);
     const menuKeys = useMenuKeys(open, () => setOpen(false), menu, button);
     const out = useMutation({ mutationFn: () => logout(path), onSuccess: (res) => window.location.assign(res.redirect) });
+
+    // Switching between the items and the languages keeps the keyboard
+    // inside the menu.
+    const view = (list: boolean) => {
+        setPicking(list);
+        requestAnimationFrame(() => menuItems(menu.current)[0]?.focus());
+    };
+    useEffect(() => {
+        if (!open) setPicking(false);
+    }, [open]);
 
     useEffect(() => {
         if (!open) return;
@@ -32,6 +44,7 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
 
     if (!me.data) return null;
     const user = me.data;
+    const current = languages.find((l) => l.code === locale)?.name;
 
     return (
         <div ref={root} className="relative">
@@ -57,6 +70,30 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
             </button>
             {open && (
                 <div ref={menu} role="menu" aria-label={t.account} onKeyDown={menuKeys} className={`absolute z-30 min-w-52 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-pop animate-pop ${compact ? 'top-full right-0 mt-1' : 'bottom-full left-0 mb-1 w-full'}`}>
+                    {picking ? (
+                        <>
+                            <button role="menuitem" type="button" onClick={() => view(false)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium hover:bg-surface-sunken">
+                                <ChevronLeft className="size-4 text-ink-faint" />
+                                {t.language}
+                            </button>
+                            <div role="separator" className="my-1 border-t border-line" />
+                            {languages.map((l) => (
+                                <button
+                                    key={l.code}
+                                    role="menuitemradio"
+                                    type="button"
+                                    lang={l.code}
+                                    aria-checked={l.code === locale}
+                                    onClick={() => (l.code === locale ? setOpen(false) : setLocale(l.code))}
+                                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-sunken"
+                                >
+                                    <Check className={`size-4 text-accent ${l.code === locale ? '' : 'invisible'}`} />
+                                    {l.name}
+                                </button>
+                            ))}
+                        </>
+                    ) : (
+                    <>
                     {compact && (
                         <div role="none" className="border-b border-line px-3 py-2">
                             <p className="truncate text-sm font-medium">{user.name}</p>
@@ -79,18 +116,12 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
                             ]}
                         />
                     </div>
-                    <div role="none" className="flex items-center justify-between gap-3 px-3 py-1.5">
-                        <span aria-hidden="true" className="text-sm text-ink-muted">{t.language}</span>
-                        <Segmented
-                            label={t.language}
-                            value={locale}
-                            onChange={(v) => v !== locale && setLocale(v)}
-                            options={[
-                                { value: 'tr', label: 'Türkçe', text: 'TR' },
-                                { value: 'en', label: 'English', text: 'EN' },
-                            ]}
-                        />
-                    </div>
+                    <button role="menuitem" type="button" aria-haspopup="menu" onClick={() => view(true)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-sunken">
+                        <Languages className="size-4 text-ink-faint" />
+                        {t.language}
+                        <span className="ml-auto text-xs text-ink-faint">{current}</span>
+                        <ChevronRight className="size-3.5 text-ink-faint" />
+                    </button>
                     {onAppearance && (
                         <button role="menuitem" type="button" onClick={() => { setOpen(false); onAppearance(); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-surface-sunken">
                             <Palette className="size-4 text-ink-faint" />
@@ -121,6 +152,8 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
                         <LogOut className="size-4 text-ink-faint" />
                         {t.logout}
                     </button>
+                    </>
+                    )}
                 </div>
             )}
         </div>

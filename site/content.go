@@ -126,7 +126,7 @@ var tour = []Tour{
 		Points: []string{
 			"Register your own React field, column or widget",
 			"Notifications with an unread count",
-			"Ctrl+K search, light and dark, English and Turkish",
+			"Ctrl+K search, light and dark, six interface languages",
 		},
 	},
 }

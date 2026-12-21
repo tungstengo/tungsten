@@ -14,9 +14,10 @@ import (
 // accent (links, toggles, focus rings, the selected menu item's icon), and
 // Config.Logo the letter tile in the header and on the sign-in page.
 
-// panelLocales are the languages the panel's own text is written in, and
-// "auto" for the browser's choice among them.
-var panelLocales = []string{"en", "tr", "auto"}
+// panelLocales are the languages the panel's own text is written in (the
+// interface's ui/src/i18n.ts, which a test keeps in step), and "auto" for
+// the browser's choice among them.
+var panelLocales = []string{"en", "de", "es", "fr", "pt-BR", "tr", "auto"}
 
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 

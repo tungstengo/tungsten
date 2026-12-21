@@ -288,8 +288,11 @@ export function LineChart({ data, label, currency }: { data: ChartData; label: s
     const lineOf = (values: number[]) => values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
     // Only one series is filled below: fills of several would cover each other.
     const area = runs.length === 1 && n > 0 ? `${lineOf(runs[0].values)}L${x(n - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z` : '';
-    // About six date labels fit; always show the first and the last.
+    // About six date labels fit; the first and the last always show. The
+    // last stands right-aligned, so a label less than a step before it
+    // would run into it, the longer in languages that write "21 de dez.".
     const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(width / 90))));
+    const shows = (i: number) => i === n - 1 || (i % every === 0 && (i === 0 || n - 1 - i >= every));
 
     const onMove = (e: React.MouseEvent<SVGRectElement>) => {
         const box = e.currentTarget.getBoundingClientRect();
@@ -310,7 +313,7 @@ export function LineChart({ data, label, currency }: { data: ChartData; label: s
                     </defs>
                     <Frame fmt={axis} left={LEFT} ticks={ticks} width={width} scaleY={y} />
                     {data.labels.map((l, i) =>
-                        i % every === 0 || i === n - 1 ? (
+                        shows(i) ? (
                             <text key={i} x={x(i)} y={H - 6} textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'} className="fill-ink-faint text-[11px]">
                                 {labelText(l)}
                             </text>

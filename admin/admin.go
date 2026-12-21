@@ -53,8 +53,9 @@ type Config struct {
 	// one the tab shows the first letter of Brand on Color.
 	Favicon string
 	// Locale is the panel's language for users who have not picked one in
-	// the user menu: "en" (the default), "tr", or "auto" for the browser's
-	// language when the panel speaks it, else English. ADMIN_LOCALE sets it.
+	// the user menu: "en" (the default), "de", "es", "fr", "pt-BR", "tr",
+	// or "auto" for the first of the browser's languages the panel speaks,
+	// else English. ADMIN_LOCALE sets it.
 	Locale string
 	// UploadQuotaMB is how many megabytes of files one user may upload in
 	// 24 hours, counted over every File and Media field; 0 means 500.

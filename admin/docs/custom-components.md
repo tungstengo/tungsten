@@ -43,7 +43,7 @@ widget.Custom("Map", "city-map", cityCounts)
 | `column` | `column` (its spec), `value`, `full` (true on the record page) |
 | `widget` | `data` (what your Go function returned), `widget` |
 
-`window.Admin` also gives `React`, `h` (`React.createElement`) and `locale`, and, from `version` 2:
+`window.Admin` also gives `React`, `h` (`React.createElement`) and `locale` (the user's panel language: `en`, `de`, `es`, `fr`, `pt-BR` or `tr`), and, from `version` 2:
 
 | | |
 | --- | --- |

@@ -233,14 +233,22 @@ test('a forgotten password: the same answer for anyone, and a dead link says so'
     await expect(page.getByRole('heading', { name: 'Sign in to the admin panel' })).toBeVisible();
 });
 
-test('speaks Turkish when asked, and remembers', async ({ page }) => {
+test('speaks the language picked, and remembers', async ({ page }) => {
     await signIn(page, accounts.viewer);
     await page.getByRole('button', { name: 'Account' }).first().click();
+    await page.getByRole('menuitem', { name: /^Language/ }).click();
+    await expect(page.getByRole('menuitemradio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('menuitemradio', { name: 'Türkçe' }).click();
     await page.goto('r/companies');
     await expect(page.getByRole('button', { name: 'Sütunlar' })).toBeVisible();
     await page.reload();
     await page.getByRole('button', { name: 'Hesap' }).first().click();
+    await page.getByRole('menuitem', { name: /^Dil/ }).click();
+    await page.getByRole('menuitemradio', { name: 'Deutsch' }).click();
+    await expect(page.getByRole('button', { name: 'Spalten' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+    await page.getByRole('button', { name: 'Konto' }).first().click();
+    await page.getByRole('menuitem', { name: /^Sprache/ }).click();
     await page.getByRole('menuitemradio', { name: 'English' }).click();
     await expect(page.getByRole('button', { name: 'Columns' })).toBeVisible();
 });
