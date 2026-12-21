@@ -40,7 +40,7 @@ func (p *Panel) strangeIcons() []doctorProblem {
 		check("resource", res.Meta().Slug, res.Meta().Icon)
 	}
 	for _, pg := range p.cfg.Pages {
-		check("page", pg.Spec().Slug, pg.Spec().Icon)
+		check("page", readPage(pg).Def.Slug, readPage(pg).Def.Icon)
 	}
 	for _, res := range p.cfg.Resources {
 		for _, a := range actionsOf(res) {

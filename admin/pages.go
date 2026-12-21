@@ -14,6 +14,7 @@ import (
 	"github.com/tungstengo/tungsten/admin/action"
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/page"
 	"github.com/tungstengo/tungsten/admin/widget"
 )
@@ -37,7 +38,7 @@ var (
 func (p *Panel) checkPages() error {
 	seen := map[string]bool{}
 	for _, pg := range p.cfg.Pages {
-		slug := pg.Spec().Slug
+		slug := readPage(pg).Def.Slug
 		if !pageSlug.MatchString(slug) {
 			return fmt.Errorf("admin: page slug %q must be lowercase letters, digits and dashes", slug)
 		}
@@ -45,17 +46,17 @@ func (p *Panel) checkPages() error {
 			return fmt.Errorf("admin: two pages use the slug %q", slug)
 		}
 		seen[slug] = true
-		if pg.Spec().Label == "" {
+		if readPage(pg).Def.Label == "" {
 			return fmt.Errorf("admin: page %q has no label", slug)
 		}
 		forms := map[string]bool{}
-		for i, b := range pg.Content() {
+		for i, b := range readPage(pg).Blocks {
 			if err := checkBlock(slug, i, b, forms); err != nil {
 				return err
 			}
-			for _, f := range b.FieldList() {
+			for _, f := range readBlock(b).Fields {
 				if fs := f.Spec(); fs.Type == "belongs_to" && p.bySlug[fs.Resource] == nil {
-					return fmt.Errorf("admin: page %q, form %q: field %s picks from %q, which is not a registered resource", slug, b.Spec().Name, fs.Name, fs.Resource)
+					return fmt.Errorf("admin: page %q, form %q: field %s picks from %q, which is not a registered resource", slug, readBlock(b).Def.Name, fs.Name, fs.Resource)
 				}
 			}
 		}
@@ -64,17 +65,17 @@ func (p *Panel) checkPages() error {
 }
 
 func checkBlock(slug string, i int, b page.Block, forms map[string]bool) error {
-	s := b.Spec()
+	s := readBlock(b).Def
 	switch s.Type {
 	case "widgets":
-		if len(b.WidgetList()) == 0 {
+		if len(readBlock(b).Widgets) == 0 {
 			return fmt.Errorf("admin: page %q, block %d: Widgets has no widgets", slug, i+1)
 		}
 	case "table":
-		if len(b.ColumnList()) == 0 {
+		if len(readBlock(b).Columns) == 0 {
 			return fmt.Errorf("admin: page %q, table %q has no Columns", slug, s.Label)
 		}
-		for _, c := range b.ColumnList() {
+		for _, c := range readBlock(b).Columns {
 			if t := c.Spec().Type; slices.Contains(pageColumnRefused, t) {
 				return fmt.Errorf("admin: page %q, table %q: a %s column needs a resource and cannot go on a page", slug, s.Label, t)
 			}
@@ -87,11 +88,11 @@ func checkBlock(slug string, i int, b page.Block, forms map[string]bool) error {
 			return fmt.Errorf("admin: page %q has two forms named %q", slug, s.Name)
 		}
 		forms[s.Name] = true
-		if b.Handler() == nil {
+		if readBlock(b).Handle == nil {
 			return fmt.Errorf("admin: page %q, form %q has no function", slug, s.Name)
 		}
 		names := map[string]bool{}
-		for _, f := range b.FieldList() {
+		for _, f := range readBlock(b).Fields {
 			fs := f.Spec()
 			if slices.Contains(pageFieldRefused, fs.Type) {
 				return fmt.Errorf("admin: page %q, form %q: a %s field cannot go on a page form", slug, s.Name, fs.Type)
@@ -120,18 +121,18 @@ func checkBlock(slug string, i int, b page.Block, forms map[string]bool) error {
 }
 
 // pagesFor lists the pages the request's user may open, in menu order.
-func (p *Panel) pagesFor(r *web.Request) []page.Spec {
-	out := []page.Spec{}
+func (p *Panel) pagesFor(r *web.Request) []def.Page {
+	out := []def.Page{}
 	for _, pg := range p.cfg.Pages {
 		if p.pageAllowed(r, pg) == nil {
-			out = append(out, pg.Spec())
+			out = append(out, readPage(pg).Def)
 		}
 	}
 	return out
 }
 
 func (p *Panel) pageOf(r *web.Request) (page.Page, *web.Response) {
-	i := slices.IndexFunc(p.cfg.Pages, func(pg page.Page) bool { return pg.Spec().Slug == r.PathValue("page") })
+	i := slices.IndexFunc(p.cfg.Pages, func(pg page.Page) bool { return readPage(pg).Def.Slug == r.PathValue("page") })
 	if i < 0 {
 		return page.Page{}, web.Abort(http.StatusNotFound)
 	}
@@ -145,14 +146,14 @@ func (p *Panel) pageOf(r *web.Request) (page.Page, *web.Response) {
 // pageAllowed runs the page's Can; with a role matrix, a page without one is
 // the super role's, as nothing outside the matrix is given to other roles.
 func (p *Panel) pageAllowed(r *web.Request, pg page.Page) error {
-	if !pg.Guarded() && p.cfg.Roles != nil {
+	if readPage(pg).Can == nil && p.cfg.Roles != nil {
 		return superOnly(r)
 	}
-	return pg.Allowed(r)
+	return readPage(pg).Allowed(r)
 }
 
 type blockData struct {
-	page.BlockSpec
+	def.Block
 	Widgets []widgetData     `json:"widgets,omitempty"`
 	Text    string           `json:"text,omitempty"`
 	Columns []column.Spec    `json:"columns,omitempty"`
@@ -171,35 +172,35 @@ func (p *Panel) showPage(r *web.Request) *web.Response {
 	if resp != nil {
 		return resp
 	}
-	blocks := make([]blockData, 0, len(pg.Content()))
-	for _, b := range pg.Content() {
+	blocks := make([]blockData, 0, len(readPage(pg).Blocks))
+	for _, b := range readPage(pg).Blocks {
 		d, err := blockOf(r, b)
 		if err != nil {
-			slog.ErrorContext(r, "admin: page block failed", "page", pg.Spec().Slug, "block", b.Spec().Label, "error", err)
-			d = blockData{BlockSpec: b.Spec(), Failed: true}
+			slog.ErrorContext(r, "admin: page block failed", "page", readPage(pg).Def.Slug, "block", readBlock(b).Def.Label, "error", err)
+			d = blockData{Block: readBlock(b).Def, Failed: true}
 		}
 		blocks = append(blocks, d)
 	}
-	return web.JSON(map[string]any{"page": pg.Spec(), "blocks": blocks})
+	return web.JSON(map[string]any{"page": readPage(pg).Def, "blocks": blocks})
 }
 
 func blockOf(r *web.Request, b page.Block) (blockData, error) {
-	d := blockData{BlockSpec: b.Spec()}
+	d := blockData{Block: readBlock(b).Def}
 	switch d.Type {
 	case "widgets":
-		d.Widgets = widgetsData(r, b.WidgetList())
+		d.Widgets = widgetsData(r, readBlock(b).Widgets)
 	case "markdown":
-		text, err := b.Text(r)
+		text, err := readBlock(b).Text(r)
 		if err != nil {
 			return d, err
 		}
 		d.Text = text
 	case "table":
-		rows, err := b.Rows(r)
+		rows, err := readBlock(b).Rows(r)
 		if err != nil {
 			return d, err
 		}
-		for _, c := range b.ColumnList() {
+		for _, c := range readBlock(b).Columns {
 			if s := c.Spec(); columnVisible(r, s) {
 				d.Columns = append(d.Columns, s)
 			}
@@ -214,7 +215,7 @@ func blockOf(r *web.Request, b page.Block) (blockData, error) {
 			d.Rows[i] = kept
 		}
 	case "form":
-		fields := visibleFields(r, b.FieldList())
+		fields := visibleFields(r, readBlock(b).Fields)
 		d.Form = fieldSpecs(fields)
 		d.Values = map[string]any{}
 		for _, f := range fields {
@@ -233,19 +234,19 @@ func (p *Panel) runPageForm(r *web.Request) *web.Response {
 	if resp != nil {
 		return resp
 	}
-	i := slices.IndexFunc(pg.Content(), func(b page.Block) bool {
-		return b.Spec().Type == "form" && b.Spec().Name == r.PathValue("form")
+	i := slices.IndexFunc(readPage(pg).Blocks, func(b page.Block) bool {
+		return readBlock(b).Def.Type == "form" && readBlock(b).Def.Name == r.PathValue("form")
 	})
 	if i < 0 {
 		return web.Abort(http.StatusNotFound)
 	}
-	b := pg.Content()[i]
+	b := readPage(pg).Blocks[i]
 	body, resp := readBody(r)
 	if resp != nil {
 		return resp
 	}
-	res := formOnly[pageModel]{slug: "page " + pg.Spec().Slug}
-	fields := visibleFields(r, b.FieldList())
+	res := formOnly[pageModel]{slug: "page " + readPage(pg).Def.Slug}
+	fields := visibleFields(r, readBlock(b).Fields)
 	values, errs, err := p.formInput(r, res, fields, body, "")
 	if err != nil {
 		return web.Fail(err)
@@ -253,7 +254,7 @@ func (p *Panel) runPageForm(r *web.Request) *web.Response {
 	if len(errs) > 0 {
 		return invalid(errs)
 	}
-	result, err := b.Handler()(r, action.Input{Values: values})
+	result, err := readBlock(b).Handle(r, action.Input{Values: values})
 	if err != nil {
 		return failAction(err, fields)
 	}
@@ -316,11 +317,11 @@ func (p *Panel) pageFieldOptions(r *web.Request) *web.Response {
 		return resp
 	}
 	var spec *field.Spec
-	for _, b := range pg.Content() {
-		if b.Spec().Type != "form" || b.Spec().Name != r.PathValue("form") {
+	for _, b := range readPage(pg).Blocks {
+		if readBlock(b).Def.Type != "form" || readBlock(b).Def.Name != r.PathValue("form") {
 			continue
 		}
-		for _, f := range visibleFields(r, b.FieldList()) {
+		for _, f := range visibleFields(r, readBlock(b).Fields) {
 			if s := f.Spec(); s.Name == r.PathValue("field") && s.Type == "belongs_to" {
 				spec = &s
 			}

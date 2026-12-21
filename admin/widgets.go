@@ -49,8 +49,8 @@ func (p *Panel) scopedRows(r *web.Request, slug string) (string, []any, error) {
 func (p *Panel) checkWidgets() error {
 	all := slices.Clone(p.cfg.Widgets)
 	for _, pg := range p.cfg.Pages {
-		for _, b := range pg.Content() {
-			all = append(all, b.WidgetList()...)
+		for _, b := range readPage(pg).Blocks {
+			all = append(all, readBlock(b).Widgets...)
 		}
 	}
 	for _, w := range all {

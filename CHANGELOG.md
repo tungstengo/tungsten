@@ -6,7 +6,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
-- **Changed:** what the panel reads out of its builders to draw them leaves the public API, so it can change without breaking apps: `widget.Spec` and `Widget.Spec()` are gone. Building widgets is unchanged, and `Widget.Data(r)` stays.
+- **Changed:** what the panel reads out of its builders to draw them leaves the public API, so it can change without breaking apps: `widget.Spec` and `Widget.Spec()`, `page.Spec`, `page.BlockSpec` and what `page.Page` and `page.Block` gave the panel (`Spec`, `Content`, `Guarded`, `Allowed`, `WidgetList`, `ColumnList`, `FieldList`, `Handler`, `Text`, `Rows`) are gone. Building widgets and pages is unchanged, and `Widget.Data(r)` stays.
 
 - **Changed:** a user may hold several roles. `admin.Roles.Of` returns a `[]string`; for one role, write `[]string{user.Role}`. A user may do what any of their roles grants, and everything if one of them is `Super`: the matrix only grants, so roles never contradict each other. Names not in `List` grant nothing, as before.
 

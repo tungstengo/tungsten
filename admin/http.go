@@ -22,8 +22,8 @@ import (
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
 	"github.com/tungstengo/tungsten/admin/filter"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
-	"github.com/tungstengo/tungsten/admin/page"
 )
 
 const (
@@ -169,7 +169,7 @@ type schemaResponse struct {
 	// Roles is whether this user may edit the role matrix.
 	Roles bool `json:"roles,omitempty"`
 	// Pages are the app's own pages this user may open.
-	Pages []page.Spec `json:"pages"`
+	Pages []def.Page `json:"pages"`
 	// Banners are the plugins' lines above every page, for this request.
 	Banners []Banner `json:"banners,omitempty"`
 	// Locales are the content languages of Translatable fields.

@@ -1,12 +1,25 @@
 package admin
 
 import (
+	"github.com/tungstengo/tungsten/admin/action"
+	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
 	"github.com/tungstengo/tungsten/admin/internal/def"
+	"github.com/tungstengo/tungsten/admin/page"
 	"github.com/tungstengo/tungsten/admin/widget"
+)
+
+type (
+	pageParts  = def.PageParts[page.Block]
+	blockParts = def.BlockParts[widget.Widget, column.Column, field.Field, action.Handler]
 )
 
 // What the panel reads out of its builders, which keep it out of their
 // public API and hand it over through def.Bridges. Each is asserted once,
 // as the program starts, before any request: a bridge left unset stops
 // every program and test there, naming the type it lacks.
-var widgetDef = def.Bridges.Widget.(func(widget.Widget) def.Widget)
+var (
+	widgetDef = def.Bridges.Widget.(func(widget.Widget) def.Widget)
+	readPage  = def.Bridges.Page.(func(page.Page) pageParts)
+	readBlock = def.Bridges.Block.(func(page.Block) blockParts)
+)

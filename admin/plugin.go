@@ -86,7 +86,7 @@ func (r *Registry) Resources(resources ...Resource) {
 func (r *Registry) Pages(pages ...page.Page) {
 	r.panel.cfg.Pages = append(r.panel.cfg.Pages, pages...)
 	for _, pg := range pages {
-		r.panel.owners["page "+pg.Spec().Slug] = append(r.panel.owners["page "+pg.Spec().Slug], r.plugin)
+		r.panel.owners["page "+readPage(pg).Def.Slug] = append(r.panel.owners["page "+readPage(pg).Def.Slug], r.plugin)
 	}
 }
 
@@ -198,7 +198,7 @@ func (p *Panel) registerPlugins(app *laravel.Registrar) error {
 		p.owners["resource "+res.Meta().Slug] = append(p.owners["resource "+res.Meta().Slug], "the app")
 	}
 	for _, pg := range p.cfg.Pages {
-		p.owners["page "+pg.Spec().Slug] = append(p.owners["page "+pg.Spec().Slug], "the app")
+		p.owners["page "+readPage(pg).Def.Slug] = append(p.owners["page "+readPage(pg).Def.Slug], "the app")
 	}
 	for _, f := range p.cfg.Settings {
 		if f.IsInput() {

@@ -17,4 +17,9 @@ package def
 var Bridges struct {
 	// Widget is func(widget.Widget) Widget.
 	Widget any
+	// Page is func(page.Page) PageParts[page.Block].
+	Page any
+	// Block is func(page.Block) BlockParts[widget.Widget, column.Column,
+	// field.Field, action.Handler].
+	Block any
 }

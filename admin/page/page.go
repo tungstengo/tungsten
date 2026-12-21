@@ -20,29 +20,23 @@
 // with their rules before its function runs, as an action's form is.
 package page
 
-import "go.laravel.com/web"
+import (
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin/internal/def"
+)
 
 // Page is one page in the panel's menu. Build it with New.
 type Page struct {
-	spec   Spec
+	spec   def.Page
 	blocks []Block
 	can    func(*web.Request) error
-}
-
-// Spec is the page as the menu receives it.
-type Spec struct {
-	// Slug is the page's address: {path}/p/{slug}.
-	Slug        string `json:"slug"`
-	Label       string `json:"label"`
-	Icon        string `json:"icon,omitempty"`
-	Group       string `json:"group,omitempty"`
-	Description string `json:"description,omitempty"`
 }
 
 // New returns an empty page at {path}/p/{slug}. A slug is lowercase
 // letters, digits and dashes.
 func New(slug, label string) Page {
-	return Page{spec: Spec{Slug: slug, Label: label}}
+	return Page{spec: def.Page{Slug: slug, Label: label}}
 }
 
 // Icon names the page's menu icon, as a resource's Meta.Icon does.
@@ -65,19 +59,9 @@ func (p Page) Can(fn func(*web.Request) error) Page { p.can = fn; return p }
 // share it on wide screens.
 func (p Page) Blocks(blocks ...Block) Page { p.blocks = blocks; return p }
 
-// Spec returns the page's description.
-func (p Page) Spec() Spec { return p.spec }
-
-// Content returns the page's blocks.
-func (p Page) Content() []Block { return p.blocks }
-
-// Guarded reports whether the page has its own Can.
-func (p Page) Guarded() bool { return p.can != nil }
-
-// Allowed runs Can; a page without Can is allowed.
-func (p Page) Allowed(r *web.Request) error {
-	if p.can == nil {
-		return nil
+// The panel reads a page through def.Bridges; it is not the apps' API.
+func init() {
+	def.Bridges.Page = func(p Page) def.PageParts[Block] {
+		return def.PageParts[Block]{Def: p.spec, Blocks: p.blocks, Can: p.can}
 	}
-	return p.can(r)
 }
