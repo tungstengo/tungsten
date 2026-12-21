@@ -11,8 +11,8 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
-	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
@@ -184,7 +184,7 @@ func fileURLs(ctx context.Context, fields []field.Field, values map[string]any) 
 
 // imageURLs maps each Image column's paths on a page to their URLs, in the
 // same column → value → label shape as relation labels.
-func imageURLs(ctx context.Context, table []column.Spec, rows []map[string]any, into map[string]map[string]string) map[string]map[string]string {
+func imageURLs(ctx context.Context, table []def.Column, rows []map[string]any, into map[string]map[string]string) map[string]map[string]string {
 	for _, c := range table {
 		if c.Type != "image" {
 			continue

@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // Relation lists, on a record's detail page, the records of another
@@ -32,7 +33,7 @@ type RelationSpec struct {
 //		return []admin.Relation{admin.HasMany("companies", "category_id")}
 //	}
 func HasMany(resource, foreignKey string) Relation {
-	return Relation{RelationSpec{Resource: resource, ForeignKey: foreignKey, Label: column.Humanize(resource)}}
+	return Relation{RelationSpec{Resource: resource, ForeignKey: foreignKey, Label: def.Humanize(resource)}}
 }
 
 // Label replaces the relation's heading, which defaults to the resource's.
@@ -61,7 +62,7 @@ func relationsOf(p *Panel, res Resource) []RelationSpec {
 	}
 	for _, rel := range rr.Relations() {
 		spec := rel.spec
-		if related, ok := p.bySlug[spec.Resource]; ok && spec.Label == column.Humanize(spec.Resource) {
+		if related, ok := p.bySlug[spec.Resource]; ok && spec.Label == def.Humanize(spec.Resource) {
 			spec.Label = related.Meta().Label
 		}
 		out = append(out, spec)
@@ -141,7 +142,7 @@ func (p *Panel) checkRelated() error {
 	return nil
 }
 
-func detailOf(res Resource) []column.Spec {
+func detailOf(res Resource) []def.Column {
 	if d, ok := res.(detailResource); ok {
 		return specs(d.Detail())
 	}

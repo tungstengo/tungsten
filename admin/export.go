@@ -17,8 +17,8 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/web"
 
-	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
@@ -169,7 +169,7 @@ func (p *Panel) export(r *web.Request) *web.Response {
 
 // xlsxCells types a row for Excel: numbers and amounts as numbers it can
 // add up, dates as dates, the rest as the CSV's text.
-func xlsxCells(table []column.Spec, text []string, row map[string]any) []xlsxCell {
+func xlsxCells(table []def.Column, text []string, row map[string]any) []xlsxCell {
 	out := make([]xlsxCell, len(table))
 	for i, c := range table {
 		out[i] = xlsxCell{Text: text[i]}
@@ -184,7 +184,7 @@ func xlsxCells(table []column.Spec, text []string, row map[string]any) []xlsxCel
 			}
 		case "money":
 			if n, err := strconv.ParseInt(fmt.Sprint(v), 10, 64); err == nil {
-				digits := column.MinorDigits(c.Currency)
+				digits := def.MinorDigits(c.Currency)
 				amount := float64(n) / math.Pow10(digits)
 				out[i] = xlsxCell{Number: &amount, Style: moneyStyle(digits)}
 			}
@@ -203,25 +203,25 @@ func xlsxCells(table []column.Spec, text []string, row map[string]any) []xlsxCel
 
 // exportColumns drops image columns (a path is no use in a spreadsheet)
 // and, when the request names columns, the ones it leaves out.
-func exportColumns(table []column.Spec, only string) []column.Spec {
+func exportColumns(table []def.Column, only string) []def.Column {
 	var names []string
 	if only != "" {
 		names = strings.Split(only, ",")
 	}
-	var out []column.Spec
+	var out []def.Column
 	for _, c := range table {
 		if c.Type == "image" || (names != nil && !slices.Contains(names, c.Name)) {
 			continue
 		}
 		if c.Label == "" {
-			c.Label = column.Humanize(c.Name)
+			c.Label = def.Humanize(c.Name)
 		}
 		out = append(out, c)
 	}
 	return out
 }
 
-func exportRow(table []column.Spec, row map[string]any, labels map[string]map[string]string, subs map[string][]field.Field) []string {
+func exportRow(table []def.Column, row map[string]any, labels map[string]map[string]string, subs map[string][]field.Field) []string {
 	out := make([]string, len(table))
 	for i, c := range table {
 		v := row[c.Name]
@@ -242,7 +242,7 @@ func exportRow(table []column.Spec, row map[string]any, labels map[string]map[st
 		case c.Type == mediaType:
 			s = mediaNames(v)
 		case c.Type == "money":
-			s = amountText(v, column.MinorDigits(c.Currency))
+			s = amountText(v, def.MinorDigits(c.Currency))
 		case c.Type == "tags":
 			s = strings.Join(tagValues(v, c.Map), ", ")
 		case c.Type == "key_value":

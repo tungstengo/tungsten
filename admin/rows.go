@@ -7,7 +7,7 @@ import (
 
 	"go.laravel.com/web"
 
-	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // RowsQuery asks Rows for some of a resource's records.
@@ -77,7 +77,7 @@ func Rows(r *web.Request, slug string, q RowsQuery) (RowSet, error) {
 		if name == "id" {
 			continue
 		}
-		i := slices.IndexFunc(all, func(c column.Spec) bool { return c.Name == name })
+		i := slices.IndexFunc(all, func(c def.Column) bool { return c.Name == name })
 		if i < 0 {
 			return RowSet{}, fmt.Errorf("admin: Rows: %s has no list column %q this user may see", slug, name)
 		}

@@ -7,7 +7,6 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/action"
-	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
 	"github.com/tungstengo/tungsten/admin/internal/def"
 )
@@ -17,7 +16,7 @@ import (
 // hidden one is never sent, sorted, searched, filtered, exported, imported
 // or written for anyone else.
 
-func columnVisible(r *web.Request, c column.Spec) bool { return c.Visible == nil || c.Visible(r) }
+func columnVisible(r *web.Request, c def.Column) bool { return c.Visible == nil || c.Visible(r) }
 
 func fieldVisible(r *web.Request, f field.Field) bool {
 	v := f.Spec().Visible
@@ -27,8 +26,8 @@ func fieldVisible(r *web.Request, f field.Field) bool {
 // tableFor is the resource's table as this user may see it.
 // An Editable column whose field this user may not see in the form is
 // shown, but not editable: the save would leave it out.
-func tableFor(r *web.Request, res Resource) []column.Spec {
-	out := slices.DeleteFunc(specs(res.Table()), func(c column.Spec) bool { return !columnVisible(r, c) })
+func tableFor(r *web.Request, res Resource) []def.Column {
+	out := slices.DeleteFunc(specs(res.Table()), func(c def.Column) bool { return !columnVisible(r, c) })
 	var form []field.Field
 	for i, c := range out {
 		if !c.Editable {
@@ -45,8 +44,8 @@ func tableFor(r *web.Request, res Resource) []column.Spec {
 }
 
 // detailFor is the detail page's columns as this user may see them.
-func detailFor(r *web.Request, res Resource) []column.Spec {
-	return slices.DeleteFunc(detailOf(res), func(c column.Spec) bool { return !columnVisible(r, c) })
+func detailFor(r *web.Request, res Resource) []def.Column {
+	return slices.DeleteFunc(detailOf(res), func(c def.Column) bool { return !columnVisible(r, c) })
 }
 
 // formFor is the resource's form as this user may see and write it.

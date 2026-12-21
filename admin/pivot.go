@@ -11,8 +11,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/web"
 
-	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
@@ -92,7 +92,7 @@ type pivotRow struct {
 }
 
 // links returns, for each owner id, the related ids linked to it.
-func links(ctx context.Context, pv *column.Pivot, ownerType Resource, owners []string) (map[string][]string, error) {
+func links(ctx context.Context, pv *def.Pivot, ownerType Resource, owners []string) (map[string][]string, error) {
 	keys := parseKeys(ownerType, owners)
 	out := map[string][]string{}
 	if len(keys) == 0 {
@@ -213,9 +213,9 @@ func detach(r *web.Request, res Resource, key string) error {
 }
 
 // pivotsOf lists the distinct pivot tables a resource writes or shows.
-func pivotsOf(res Resource) []column.Pivot {
-	var out []column.Pivot
-	add := func(pv *column.Pivot) {
+func pivotsOf(res Resource) []def.Pivot {
+	var out []def.Pivot
+	add := func(pv *def.Pivot) {
 		if pv != nil && !slices.Contains(out, *pv) {
 			out = append(out, *pv)
 		}
@@ -224,11 +224,11 @@ func pivotsOf(res Resource) []column.Pivot {
 		add(f.Spec().Pivot)
 	}
 	for _, c := range res.Table() {
-		add(c.Spec().Pivot)
+		add(columnDef(c).Pivot)
 	}
 	if d, ok := res.(detailResource); ok {
 		for _, c := range d.Detail() {
-			add(c.Spec().Pivot)
+			add(columnDef(c).Pivot)
 		}
 	}
 	return out
@@ -293,7 +293,7 @@ func joinLabels(opts []field.Option) any {
 // manyColumnLabels fills a page's BelongsToMany columns: each row's value
 // becomes its list of related ids, and labels maps them to display values.
 // One pivot query and one label query per column.
-func (p *Panel) manyColumnLabels(r *web.Request, res Resource, c column.Spec, rows []map[string]any) (map[string]string, error) {
+func (p *Panel) manyColumnLabels(r *web.Request, res Resource, c def.Column, rows []map[string]any) (map[string]string, error) {
 	if c.Pivot == nil {
 		return nil, fmt.Errorf("admin: column %s of %s needs Through(pivot table, own column, related column)", c.Name, res.Meta().Slug)
 	}
@@ -391,7 +391,7 @@ func (p *Panel) withManyLabels(r *web.Request, res Resource, fields []field.Fiel
 func (p *Panel) checkPivots() error {
 	type many struct {
 		name, resource string
-		pivot          *column.Pivot
+		pivot          *def.Pivot
 	}
 	for _, res := range p.cfg.Resources {
 		var found []many
@@ -405,7 +405,7 @@ func (p *Panel) checkPivots() error {
 			cols = append(cols, d.Detail()...)
 		}
 		for _, c := range cols {
-			if s := c.Spec(); s.Type == manyType {
+			if s := columnDef(c); s.Type == manyType {
 				found = append(found, many{s.Name, s.Resource, s.Pivot})
 			}
 		}

@@ -22,6 +22,7 @@ type (
 var (
 	widgetDef = def.Bridges.Widget.(func(widget.Widget) def.Widget)
 	filterDef = def.Bridges.Filter.(func(filter.Filter) def.Filter)
+	columnDef = def.Bridges.Column.(func(column.Column) def.Column)
 	readPage  = def.Bridges.Page.(func(page.Page) pageParts)
 	readBlock = def.Bridges.Block.(func(page.Block) blockParts)
 )

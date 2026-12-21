@@ -7,7 +7,7 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
-	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // Rich text is stored as HTML, so it is cleaned on the way in and again on
@@ -49,7 +49,7 @@ func cleanRichText(v any) any {
 // cleanRichColumns cleans the table's rich text columns on rows bound for a
 // list or the dashboard, after expandTranslations: the page shows them as
 // text, but a column component may draw them as markup.
-func cleanRichColumns(cols []column.Spec, rows []map[string]any) {
+func cleanRichColumns(cols []def.Column, rows []map[string]any) {
 	for _, c := range cols {
 		if c.Type != "rich_text" {
 			continue

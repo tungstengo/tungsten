@@ -7,7 +7,7 @@ import (
 
 	"go.laravel.com/web"
 
-	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // searchPerResource is how many hits global search shows per resource.
@@ -65,7 +65,7 @@ func (p *Panel) search(r *web.Request) *web.Response {
 // hitOf names a row by its first text column, describes it by its first
 // relation and its second text column ("Volkswagen · 2021", so that four
 // Golfs can be told apart), and shows its first image.
-func hitOf(ctx context.Context, table []column.Spec, row map[string]any, labels map[string]map[string]string) searchHit {
+func hitOf(ctx context.Context, table []def.Column, row map[string]any, labels map[string]map[string]string) searchHit {
 	hit := searchHit{ID: row["id"]}
 	var texts []string
 	for _, c := range table {

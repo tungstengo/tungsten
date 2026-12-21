@@ -14,6 +14,7 @@ import (
 
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
@@ -30,12 +31,12 @@ type Resource interface {
 
 	// The rest is provided by Base[T]. Each takes the outer resource as
 	// self, so Base can find its optional Query and Can methods.
-	list(r *web.Request, self Resource, q listQuery, table []column.Spec, meta Meta) (listPage, error)
+	list(r *web.Request, self Resource, q listQuery, table []def.Column, meta Meta) (listPage, error)
 	find(r *web.Request, self Resource, key string, columns []string) (map[string]any, error)
 	create(r *web.Request, self Resource, values map[string]any) (any, error)
 	update(r *web.Request, self Resource, key string, values map[string]any) error
 	remove(r *web.Request, self Resource, key string) error
-	summarize(r *web.Request, self Resource, q listQuery, table []column.Spec, meta Meta, matched []any) (map[string]map[string]float64, error)
+	summarize(r *web.Request, self Resource, q listQuery, table []def.Column, meta Meta, matched []any) (map[string]map[string]float64, error)
 	restore(r *web.Request, self Resource, key string) error
 	forceRemove(r *web.Request, self Resource, key string) error
 	authorize(r *web.Request, self Resource, op Op, key string) error
@@ -52,7 +53,7 @@ type Resource interface {
 	countWhere(r *web.Request, self Resource, q listQuery) (int, error)
 	scopedSQL(r *web.Request, self Resource, q listQuery) (string, []any, error)
 	scopedIDs(r *web.Request, self Resource, q listQuery) (*db.Query, error)
-	sortedIDs(r *web.Request, self Resource, q listQuery, table []column.Spec, meta Meta, limit int) ([]any, error)
+	sortedIDs(r *web.Request, self Resource, q listQuery, table []def.Column, meta Meta, limit int) ([]any, error)
 	rowsByID(r *web.Request, self Resource, ids []any, names []string) ([]map[string]any, error)
 }
 
@@ -134,7 +135,7 @@ type listPage struct {
 	matched []any
 }
 
-func (b Base[T]) list(r *web.Request, self Resource, q listQuery, table []column.Spec, meta Meta) (listPage, error) {
+func (b Base[T]) list(r *web.Request, self Resource, q listQuery, table []def.Column, meta Meta) (listPage, error) {
 	query, unordered, sort, err := b.sorted(r, self, q, table, meta)
 	if err != nil {
 		return listPage{}, err
@@ -210,7 +211,7 @@ func totalSeen(total, page, per, got int) int {
 
 // sortedIDs lists the ids of every row a list query matches, in the list's
 // order, at most limit of them: an export reads its rows by these.
-func (b Base[T]) sortedIDs(r *web.Request, self Resource, q listQuery, table []column.Spec, meta Meta, limit int) ([]any, error) {
+func (b Base[T]) sortedIDs(r *web.Request, self Resource, q listQuery, table []def.Column, meta Meta, limit int) ([]any, error) {
 	var zero T
 	if !lg.HasColumn(reflect.TypeOf(zero), "id") {
 		return nil, fmt.Errorf("admin: %s has no id column to export by", self.Meta().Slug)
@@ -249,7 +250,7 @@ func (b Base[T]) rowsByID(r *web.Request, self Resource, ids []any, names []stri
 // may sort by it, else the resource's default, then the id as tie-breaker
 // so rows keep their page between requests. unordered is the same query
 // before ordering, for counting.
-func (b Base[T]) sorted(r *web.Request, self Resource, q listQuery, table []column.Spec, meta Meta) (query, unordered *model.Builder[T], sort string, err error) {
+func (b Base[T]) sorted(r *web.Request, self Resource, q listQuery, table []def.Column, meta Meta) (query, unordered *model.Builder[T], sort string, err error) {
 	if err := b.can(r, self, OpView, nil); err != nil {
 		return nil, nil, "", err
 	}
@@ -264,7 +265,7 @@ func (b Base[T]) sorted(r *web.Request, self Resource, q listQuery, table []colu
 }
 
 // ordered puts a list query in the order sorted describes, and names it.
-func (b Base[T]) ordered(ctx context.Context, query *model.Builder[T], q listQuery, table []column.Spec, meta Meta) (*model.Builder[T], string) {
+func (b Base[T]) ordered(ctx context.Context, query *model.Builder[T], q listQuery, table []def.Column, meta Meta) (*model.Builder[T], string) {
 	sort := q.Sort
 	if sort == "" {
 		sort = meta.DefaultSort
@@ -406,7 +407,7 @@ func (m Meta) defaultSortColumn() string {
 	return strings.TrimPrefix(m.DefaultSort, "-")
 }
 
-func sortable(table []column.Spec, name string) bool {
+func sortable(table []def.Column, name string) bool {
 	for _, c := range table {
 		if c.Name == name && c.Sortable {
 			return true
@@ -415,7 +416,7 @@ func sortable(table []column.Spec, name string) bool {
 	return false
 }
 
-func searchColumns(table []column.Spec, meta Meta) []string {
+func searchColumns(table []def.Column, meta Meta) []string {
 	cols := append([]string{}, meta.Search...)
 	for _, c := range table {
 		if c.Searchable && !slices.Contains(cols, c.Name) {
@@ -430,7 +431,7 @@ func searchColumns(table []column.Spec, meta Meta) []string {
 // by its guest's name. Only records the user may see in that resource
 // count, by its own Query and Can; one the user may not open matches
 // nothing (a nil entry).
-func relatedMatches(r *web.Request, table []column.Spec, term string) map[string]*db.Query {
+func relatedMatches(r *web.Request, table []def.Column, term string) map[string]*db.Query {
 	p, _ := r.Context().Value(panelKey{}).(*Panel)
 	out := map[string]*db.Query{}
 	for _, c := range table {
@@ -469,7 +470,7 @@ func (p *Panel) relatedFor(slug string) (Resource, bool) {
 }
 
 // columnNames lists the table's columns plus id, which rows need for links.
-func columnNames(table []column.Spec) []string {
+func columnNames(table []def.Column) []string {
 	names := []string{"id"}
 	for _, c := range table {
 		if c.Type != "section" && !slices.Contains(names, c.Name) {
@@ -481,7 +482,7 @@ func columnNames(table []column.Spec) []string {
 
 // filtered is the list's query before sorting and paging: the resource's
 // scope (or its trash), the filter and tab conditions and the search.
-func (b Base[T]) filtered(r *web.Request, self Resource, q listQuery, table []column.Spec, meta Meta) (*model.Builder[T], error) {
+func (b Base[T]) filtered(r *web.Request, self Resource, q listQuery, table []def.Column, meta Meta) (*model.Builder[T], error) {
 	query := b.scoped(r, self)
 	if q.Trashed {
 		query = b.trashed(r, self)
@@ -562,7 +563,7 @@ func (b Base[T]) filtered(r *web.Request, self Resource, q listQuery, table []co
 // would show, across all pages: same scope, filters, tab and search. One
 // query answers them all, since each reads every one of those rows. matched
 // are the rows' ids when the list already has them, else nil.
-func (b Base[T]) summarize(r *web.Request, self Resource, q listQuery, table []column.Spec, meta Meta, matched []any) (map[string]map[string]float64, error) {
+func (b Base[T]) summarize(r *web.Request, self Resource, q listQuery, table []def.Column, meta Meta, matched []any) (map[string]map[string]float64, error) {
 	var totals []lg.Total
 	for _, c := range table {
 		for _, fn := range c.Summary {

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 func TestCSVSafeKeepsNumbers(t *testing.T) {
@@ -26,7 +26,7 @@ func TestCSVSafeKeepsNumbers(t *testing.T) {
 func TestExportDatesAndTimes(t *testing.T) {
 	istanbul := time.FixedZone("+03:00", 3*60*60)
 	midnight := time.Date(2026, 6, 2, 0, 0, 0, 0, time.UTC)
-	table := []column.Spec{{Type: "date", Name: "at"}, {Type: "date", Name: "on"}}
+	table := []def.Column{{Type: "date", Name: "at"}, {Type: "date", Name: "on"}}
 	row := map[string]any{"at": localTime(midnight, istanbul, false), "on": localTime(&midnight, istanbul, true)}
 
 	text := exportRow(table, row, nil, nil)

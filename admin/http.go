@@ -182,22 +182,22 @@ type schemaResponse struct {
 }
 
 type resourceSchema struct {
-	Slug        string        `json:"slug"`
-	Label       string        `json:"label"`
-	Singular    string        `json:"singular,omitempty"`
-	Icon        string        `json:"icon,omitempty"`
-	DefaultSort string        `json:"default_sort,omitempty"`
-	SoftDeletes bool          `json:"soft_deletes,omitempty"`
-	Import      bool          `json:"import,omitempty"`
-	Group       string        `json:"group,omitempty"`
-	Searchable  bool          `json:"searchable"`
-	Table       []column.Spec `json:"table"`
+	Slug        string       `json:"slug"`
+	Label       string       `json:"label"`
+	Singular    string       `json:"singular,omitempty"`
+	Icon        string       `json:"icon,omitempty"`
+	DefaultSort string       `json:"default_sort,omitempty"`
+	SoftDeletes bool         `json:"soft_deletes,omitempty"`
+	Import      bool         `json:"import,omitempty"`
+	Group       string       `json:"group,omitempty"`
+	Searchable  bool         `json:"searchable"`
+	Table       []def.Column `json:"table"`
 	// Form is empty for a read-only resource.
 	Form      []field.Spec   `json:"form"`
 	Filters   []def.Filter   `json:"filters"`
 	Tabs      []TabSpec      `json:"tabs"`
 	Actions   []actionSchema `json:"actions"`
-	Detail    []column.Spec  `json:"detail"`
+	Detail    []def.Column   `json:"detail"`
 	Relations []RelationSpec `json:"relations"`
 	// Can answers the resource's Can for "any record", so the frontend can
 	// hide buttons; the server checks every request regardless.
@@ -234,7 +234,7 @@ func (p *Panel) schemaFor(r *web.Request) schemaResponse {
 		editable := len(formOf(res)) > 0
 		label := meta.Label
 		if label == "" {
-			label = column.Humanize(meta.Slug)
+			label = def.Humanize(meta.Slug)
 		}
 		out.Resources = append(out.Resources, resourceSchema{
 			Slug:        meta.Slug,
@@ -810,10 +810,10 @@ func failRecord(err error) *web.Response {
 	return web.Fail(err)
 }
 
-func specs(cols []column.Column) []column.Spec {
-	out := make([]column.Spec, len(cols))
+func specs(cols []column.Column) []def.Column {
+	out := make([]def.Column, len(cols))
 	for i, c := range cols {
-		out[i] = c.Spec()
+		out[i] = columnDef(c)
 	}
 	return out
 }

@@ -135,7 +135,7 @@ func (p *Panel) checkDisplays(res Resource) error {
 	type link struct{ name, resource, display string }
 	var links []link
 	for _, c := range res.Table() {
-		links = append(links, link{c.Spec().Name, c.Spec().Resource, c.Spec().Display})
+		links = append(links, link{columnDef(c).Name, columnDef(c).Resource, columnDef(c).Display})
 	}
 	for _, c := range detailOf(res) {
 		links = append(links, link{c.Name, c.Resource, c.Display})
@@ -148,7 +148,7 @@ func (p *Panel) checkDisplays(res Resource) error {
 	}
 	specs := detailOf(res)
 	for _, c := range res.Table() {
-		specs = append(specs, c.Spec())
+		specs = append(specs, columnDef(c))
 	}
 	for _, c := range specs {
 		for v, tone := range c.Tones {

@@ -190,7 +190,7 @@ var editableTypes = []string{"text", "email", "number", "money", "select"}
 // on its own (read-only, or shown only while another field holds a value).
 func checkEditable(res Resource, fields []field.Field) error {
 	for _, c := range res.Table() {
-		s := c.Spec()
+		s := columnDef(c)
 		if !s.Editable {
 			continue
 		}

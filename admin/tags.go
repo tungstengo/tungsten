@@ -13,8 +13,8 @@ import (
 	"go.laravel.com/schema"
 	"go.laravel.com/web"
 
-	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
@@ -223,7 +223,7 @@ func detachTags(r *web.Request, res Resource, key string) error {
 
 // sharedTagsColumn fills a Shared Tags column's value on each row as
 // "a, b", the shape a Tags column shows.
-func (p *Panel) sharedTagsColumn(r *web.Request, res Resource, c column.Spec, rows []map[string]any) error {
+func (p *Panel) sharedTagsColumn(r *web.Request, res Resource, c def.Column, rows []map[string]any) error {
 	keys := make([]string, 0, len(rows))
 	for _, row := range rows {
 		keys = append(keys, fmt.Sprint(deref(row["id"])))

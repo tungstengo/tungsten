@@ -18,7 +18,7 @@ import (
 	"go.laravel.com/schema"
 	"go.laravel.com/web"
 
-	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 	"github.com/tungstengo/tungsten/admin/widget"
 )
@@ -118,7 +118,7 @@ type sourceCol struct {
 	Currency string `json:"currency,omitempty"`
 }
 
-func groupable(c column.Spec) bool {
+func groupable(c def.Column) bool {
 	return slices.Contains([]string{"text", "badge", "relation", "boolean", "toggle"}, c.Type) && c.Shared == ""
 }
 
@@ -131,7 +131,7 @@ func (p *Panel) sourcesFor(r *web.Request) []source {
 		}
 		s := source{Slug: res.Meta().Slug, Label: res.Meta().Label, Numbers: []sourceCol{}, Dates: []sourceCol{}, Groups: []sourceCol{}, Tabs: tabSpecs(res)}
 		if s.Label == "" {
-			s.Label = column.Humanize(s.Slug)
+			s.Label = def.Humanize(s.Slug)
 		}
 		for _, c := range tableFor(r, res) {
 			if !lg.HasColumn(res.modelType(), c.Name) {
@@ -139,7 +139,7 @@ func (p *Panel) sourcesFor(r *web.Request) []source {
 			}
 			col := sourceCol{Name: c.Name, Label: c.Label, Currency: c.Currency}
 			if col.Label == "" {
-				col.Label = column.Humanize(c.Name)
+				col.Label = def.Humanize(c.Name)
 			}
 			switch {
 			case c.Type == "number" || c.Type == "money":
@@ -377,7 +377,7 @@ func (p *Panel) shaped(w DashboardWidget, c widget.Chart) any {
 // groupLabels names a grouping column's values: a relation's display, a
 // badge's map, yes/no, or the value itself.
 func (p *Panel) groupLabels[R any](r *web.Request, res Resource, name string, rows []R, key func(R) *string) (func(string) string, error) {
-	var spec column.Spec
+	var spec def.Column
 	for _, c := range tableFor(r, res) {
 		if c.Name == name {
 			spec = c

@@ -19,6 +19,8 @@ var Bridges struct {
 	Widget any
 	// Filter is func(filter.Filter) Filter.
 	Filter any
+	// Column is func(column.Column) Column.
+	Column any
 	// Page is func(page.Page) PageParts[page.Block].
 	Page any
 	// Block is func(page.Block) BlockParts[widget.Widget, column.Column,

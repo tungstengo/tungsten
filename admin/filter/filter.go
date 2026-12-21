@@ -64,7 +64,7 @@ func BelongsTo(name, resource string) Filter {
 }
 
 func newFilter(kind, name string) Filter {
-	return Filter{def.Filter{Type: kind, Name: name, Label: column.Humanize(name)}}
+	return Filter{def.Filter{Type: kind, Name: name, Label: def.Humanize(name)}}
 }
 
 // Label replaces the filter's label.

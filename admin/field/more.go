@@ -3,7 +3,7 @@ package field
 import (
 	"strings"
 
-	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // Money is an amount of a currency, stored in an integer column in minor
@@ -20,12 +20,12 @@ func Money(name string) Field {
 }
 
 // Currency sets a Money field's ISO 4217 code, "USD" by default; it decides
-// how many digits follow the point (column.MinorDigits).
+// how many digits follow the point (def.MinorDigits).
 func (f Field) Currency(code string) Field { f.spec.Currency = strings.ToUpper(code); return f }
 
 // MinorDigits is how many digits a Money field's currency has after the
 // point.
-func (s Spec) MinorDigits() int { return column.MinorDigits(s.Currency) }
+func (s Spec) MinorDigits() int { return def.MinorDigits(s.Currency) }
 
 // Time picks a time of day, stored as text: "09:30".
 func Time(name string) Field { return newField("time", name) }

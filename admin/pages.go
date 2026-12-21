@@ -12,7 +12,6 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/action"
-	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
 	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/page"
@@ -76,7 +75,7 @@ func checkBlock(slug string, i int, b page.Block, forms map[string]bool) error {
 			return fmt.Errorf("admin: page %q, table %q has no Columns", slug, s.Label)
 		}
 		for _, c := range readBlock(b).Columns {
-			if t := c.Spec().Type; slices.Contains(pageColumnRefused, t) {
+			if t := columnDef(c).Type; slices.Contains(pageColumnRefused, t) {
 				return fmt.Errorf("admin: page %q, table %q: a %s column needs a resource and cannot go on a page", slug, s.Label, t)
 			}
 		}
@@ -156,7 +155,7 @@ type blockData struct {
 	def.Block
 	Widgets []widgetData     `json:"widgets,omitempty"`
 	Text    string           `json:"text,omitempty"`
-	Columns []column.Spec    `json:"columns,omitempty"`
+	Columns []def.Column     `json:"columns,omitempty"`
 	Rows    []map[string]any `json:"rows,omitempty"`
 	Form    []field.Spec     `json:"form,omitempty"`
 	Values  map[string]any   `json:"values,omitempty"`
@@ -201,7 +200,7 @@ func blockOf(r *web.Request, b page.Block) (blockData, error) {
 			return d, err
 		}
 		for _, c := range readBlock(b).Columns {
-			if s := c.Spec(); columnVisible(r, s) {
+			if s := columnDef(c); columnVisible(r, s) {
 				d.Columns = append(d.Columns, s)
 			}
 		}

@@ -19,6 +19,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // Field is one form input. Build it with Text, Textarea, Markdown, Number,
@@ -49,7 +50,7 @@ type Spec struct {
 	Resource string `json:"resource,omitempty"`
 	Display  string `json:"display,omitempty"`
 	// Pivot is set on BelongsToMany fields; the browser never needs it.
-	Pivot *column.Pivot `json:"-"`
+	Pivot *def.Pivot `json:"-"`
 	// Image, Disk and MaxKB are set on File fields; Multiple and MaxFiles
 	// on a File field that holds a list of files.
 	Multiple bool   `json:"multiple,omitempty"`
@@ -389,12 +390,12 @@ func BelongsToMany(name, resource string) Field {
 // Through names a BelongsToMany field's pivot table: own holds this
 // resource's id, related the picked row's.
 func (f Field) Through(table, own, related string) Field {
-	f.spec.Pivot = &column.Pivot{Table: table, Own: own, Related: related}
+	f.spec.Pivot = &def.Pivot{Table: table, Own: own, Related: related}
 	return f
 }
 
 func newField(kind, name string) Field {
-	return Field{spec: Spec{Type: kind, Name: name, Label: column.Humanize(name)}}
+	return Field{spec: Spec{Type: kind, Name: name, Label: def.Humanize(name)}}
 }
 
 // Label replaces the field's label, which defaults to the humanized name.

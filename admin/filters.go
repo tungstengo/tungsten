@@ -10,7 +10,6 @@ import (
 
 	"go.laravel.com/web"
 
-	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/filter"
 	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
@@ -126,7 +125,7 @@ func day(s string) (time.Time, bool) {
 // relationLabels looks up the display values for a page's Relation and
 // BelongsToMany columns, one query per Relation column, two per
 // BelongsToMany.
-func (p *Panel) relationLabels(r *web.Request, res Resource, table []column.Spec, rows []map[string]any) (map[string]map[string]string, error) {
+func (p *Panel) relationLabels(r *web.Request, res Resource, table []def.Column, rows []map[string]any) (map[string]map[string]string, error) {
 	var out map[string]map[string]string
 	for _, c := range table {
 		if c.Type == "tags" && c.Shared != "" && len(rows) > 0 {

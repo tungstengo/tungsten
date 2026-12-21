@@ -24,8 +24,8 @@ import (
 	"go.laravel.com/storage"
 	"go.laravel.com/web"
 
-	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
@@ -654,7 +654,7 @@ func detachMedia(r *web.Request, res Resource, key string) error {
 
 // mediaColumn fills a Media column's value on each row: its files, for the
 // list's first thumbnail, the detail page's grid and the export's names.
-func (p *Panel) mediaColumn(r *web.Request, res Resource, c column.Spec, rows []map[string]any) error {
+func (p *Panel) mediaColumn(r *web.Request, res Resource, c def.Column, rows []map[string]any) error {
 	keys := make([]string, 0, len(rows))
 	for _, row := range rows {
 		keys = append(keys, fmt.Sprint(deref(row["id"])))

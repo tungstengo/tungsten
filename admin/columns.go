@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
@@ -43,7 +43,7 @@ func (p *Panel) checkColumns() error {
 			}
 			return kind != "tags" || !elsewhere[name]
 		}
-		check := func(part string, c column.Spec) error {
+		check := func(part string, c def.Column) error {
 			if !stored(c.Type, c.Name) || (c.Type == "tags" && c.Shared != "") || lg.HasColumn(model, c.Name) {
 				return nil
 			}

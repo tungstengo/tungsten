@@ -35,8 +35,6 @@ var notTaught = map[string]bool{
 	"admin.PassedTwoFactor": true, // called by the panel's own sign-in
 	"admin.MediaOfMany":     true, // MediaOf for a list; the docs have it
 	"admin.TagsOf":          true, // shared tags from code; the docs have it
-	"column.Humanize":       true, // the header a column gets by default
-	"column.MinorDigits":    true, // a currency's digits, used by Money
 	"column.BadgeTones":     true, // the tones Tones takes; the skill names them
 }
 

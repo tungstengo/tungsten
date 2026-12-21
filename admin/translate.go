@@ -10,8 +10,8 @@ import (
 
 	"go.laravel.com/web"
 
-	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // Translatable fields keep one value per content language as JSON in
@@ -196,7 +196,7 @@ func translatableNames(fields []field.Field) []string {
 
 // expandTranslations turns Translatable values on rows into objects, so the
 // browser shows each user's language; plain text becomes the default's.
-func (p *Panel) expandTranslations(res Resource, cols []column.Spec, rows []map[string]any) {
+func (p *Panel) expandTranslations(res Resource, cols []def.Column, rows []map[string]any) {
 	names := translatableNames(formOf(res))
 	if len(names) == 0 {
 		return
