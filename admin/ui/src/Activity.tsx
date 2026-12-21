@@ -126,7 +126,8 @@ function Entry({ entry, resources, path, go, showRecord }: {
 }) {
     const resource = resources.find((r) => r.slug === entry.resource);
     const whole = !entry.record_id;
-    const matrix = entry.resource === 'roles' && !resource;
+    // "roles" is how entries were written before alpha.36.
+    const matrix = entry.resource === '@roles' || (entry.resource === 'roles' && !resource);
     const settings = entry.resource === '@settings';
     // A user's change to their own account has no page the reader could open.
     const account = entry.resource === '@account';

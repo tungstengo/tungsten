@@ -119,3 +119,31 @@ func TestRecordChangedSaysWhatChanged(t *testing.T) {
 		t.Errorf("settings = %+v", settings)
 	}
 }
+
+// hearing is a plugin that listens to the panel's writes, as the docs
+// show a plugin doing it.
+type hearing struct{ heard *changes }
+
+func (hearing) Name() string { return "hearing" }
+
+func (h hearing) Register(r *admin.Registry) error {
+	r.App().Listeners(laravel.Listen(h.heard.hear))
+	return nil
+}
+
+// A change to the role matrix is heard once, as the roles page, with the
+// activity log off too: an app may keep another system in step with it.
+func TestRoleChangesAreHeardWithTheLogOff(t *testing.T) {
+	heard := &changes{}
+	client := newAuthApp(t, withRoles, func(c *admin.Config) {
+		c.ActivityLog = false
+		c.Plugins = append(c.Plugins, hearing{heard})
+	})
+	signIn(t, client, "admin@example.com")
+	client.PutJSON("/admin/api/roles", map[string]any{"editor": map[string]any{"companies": []any{"view"}}}).AssertOK()
+
+	got := heard.actions()
+	if len(got) != 1 || got[0] != admin.ResourceRoles+"::roles" {
+		t.Errorf("heard %v, want one %s change", got, admin.ResourceRoles)
+	}
+}

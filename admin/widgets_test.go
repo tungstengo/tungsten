@@ -23,8 +23,8 @@ func TestWidgets(t *testing.T) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{Companies{}, Categories{}}
 			c.Widgets = []widget.Widget{
-				widget.CountStat("Companies", "companies"),
-				widget.PerDay("New companies", "companies", "created_at", 7).Half(),
+				widget.TableCount("Companies", "companies"),
+				widget.TableCountPerDay("New companies", "companies", "created_at", 7).Half(),
 				widget.Bar("Broken", func(*web.Request) (widget.Chart, error) { return widget.Chart{}, errors.New("boom") }),
 			}
 		})},

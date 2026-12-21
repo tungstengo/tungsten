@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"slices"
 	"testing"
+	"time"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/web"
 
@@ -134,10 +136,10 @@ func TestRolesCoverThePanelsOwnPages(t *testing.T) {
 		c.Settings = []field.Field{field.Toggle("maintenance")}
 		c.Pages = []page.Page{page.New("tools", "Tools").Blocks(page.Markdown("hi"))}
 		c.Widgets = []widget.Widget{
-			widget.CountStat("Companies", "companies").VisibleTo(admin.CanView("companies")),
-			widget.CountStat("Users", "users").VisibleTo(func(r *web.Request) bool { return auth.User[User](r).IsAdmin }),
+			widget.TableCount("Companies", "companies").VisibleTo(admin.CanView("companies")),
+			widget.TableCount("Users", "users").VisibleTo(func(r *web.Request) bool { return auth.User[User](r).IsAdmin }),
 			// Saying nothing about who sees it, it is the super role's.
-			widget.CountStat("Sessions", "sessions"),
+			widget.TableCount("Sessions", "sessions"),
 		}
 	})
 	signIn(t, client, "user@example.com") // an editor
@@ -174,4 +176,22 @@ func TestSuperWithoutRoles(t *testing.T) {
 	})
 	signIn(t, open, "admin@example.com")
 	open.GetJSON("/admin/api/pages/vault").AssertOK()
+}
+
+// Role changes are logged as @roles; those written as "roles" before still
+// show, to the super role only.
+func TestRoleEntriesOldAndNew(t *testing.T) {
+	client := newAuthApp(t, withRoles)
+	if err := db.Table("admin_activity").Insert(client.Context(), db.Values{
+		"resource": "roles", "record_id": "", "action": "roles", "created_at": time.Now().UTC(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	signIn(t, client, "admin@example.com")
+	client.PutJSON("/admin/api/roles", map[string]any{"editor": map[string]any{"companies": []any{"view"}}}).AssertOK()
+	client.GetJSON("/admin/api/activity").AssertOK().AssertJSONCount("data", 2).
+		AssertJSONPath("data.0.resource", admin.ResourceRoles).AssertJSONPath("data.1.resource", "roles")
+
+	signIn(t, client, "user@example.com")
+	client.GetJSON("/admin/api/activity").AssertOK().AssertJSONCount("data", 0)
 }

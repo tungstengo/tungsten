@@ -19,12 +19,12 @@ c.Widgets = []widget.Widget{
 | --- | --- |
 | `widget.Count(label, resource)` | The records of a resource the user may see, the change against the 30 days before, and a sparkline of the last 12 weeks |
 | `widget.CountPerDay(label, resource, column, days)` | A line of how many of those records got their timestamp `column` on each of the last `days` days |
-| `widget.CountStat(label, table)` | As `Count`, over every row of a table |
-| `widget.PerDay(label, table, column, days)` | As `CountPerDay`, over every row of a table |
+| `widget.TableCount(label, table)` | As `Count`, over every row of a table in the current tenant |
+| `widget.TableCountPerDay(label, table, column, days)` | As `CountPerDay`, over every row of a table in the current tenant |
 
 `Count` and `CountPerDay` take a resource's slug and count what its list shows the user: its `Query`, tenant and `Can` apply, and trashed records are left out. A user who may not view the resource does not get the widget, with roles on or off, so they need no `VisibleTo`. A name that is not a registered resource stops the app at start, as does a column the resource's model lacks: `Count` reads `created_at` for its trend, `CountPerDay` the column it names.
 
-`CountStat` and `PerDay` read the table directly, inside the current tenant only: they count trashed rows and rows the resource's `Query` hides. Use them for a table without a resource, and give them `VisibleTo(admin.CanView("orders"))` or your own check.
+`TableCount` and `TableCountPerDay` read the table directly, inside the current tenant only: they count trashed rows and rows the resource's `Query` hides. Use them for a table without a resource, and give them `VisibleTo(admin.CanView("orders"))` or your own check. Their names said so less clearly before alpha.36: `CountStat` and `PerDay` still work, and go before 0.1.
 
 ## Your own
 

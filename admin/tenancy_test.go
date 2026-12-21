@@ -17,7 +17,7 @@ import (
 // İzmir, the other user only in Bursa.
 func withCityTenants(c *admin.Config) {
 	c.CanAccess = func(r *web.Request) error { return auth.Allow(auth.User[User](r) != nil) }
-	c.Widgets = []widget.Widget{widget.CountStat("Companies", "companies"), widget.CountStat("Users", "users")}
+	c.Widgets = []widget.Widget{widget.TableCount("Companies", "companies"), widget.TableCount("Users", "users")}
 	c.Tenancy = &admin.Tenancy{
 		Label:  "City",
 		Column: "city",

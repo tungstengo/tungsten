@@ -23,7 +23,7 @@ func (p *Panel) checkForms() error {
 		return err
 	}
 	checks := []func(Resource, []field.Field) error{
-		checkRepeaters, checkEditable, p.checkTranslatable, checkKeptColumns, checkMoney, checkConditions, checkSlugs,
+		checkRepeaters, checkEditable, p.checkTranslatable, checkKeptColumns, checkMoney, checkConditions, checkSlugs, checkKeyValues,
 	}
 	for _, res := range p.cfg.Resources {
 		fields := formOf(res)
@@ -56,6 +56,18 @@ func checkKeptColumns(res Resource, fields []field.Field) error {
 	for _, f := range fields {
 		if s := f.Spec(); f.IsInput() && !s.ReadOnly && slices.Contains(keptColumns, s.Name) {
 			return fmt.Errorf("admin: field %s of %q writes a column the panel keeps itself (%s); show it ReadOnly, or leave it out", s.Name, res.Meta().Slug, strings.Join(keptColumns, ", "))
+		}
+	}
+	return nil
+}
+
+// checkKeyValues refuses Min or Max on a KeyValue, which bound a number or a
+// text's length: there they would bound nothing, and the form would take
+// any number of pairs the developer meant to cap.
+func checkKeyValues(res Resource, fields []field.Field) error {
+	for _, f := range fields {
+		if s := f.Spec(); s.Type == "key_value" && (s.Rules.Min != nil || s.Rules.Max != nil) {
+			return fmt.Errorf("admin: KeyValue field %s of %q has Min or Max, which bound nothing there; cap the pairs with MaxItems(n)", s.Name, res.Meta().Slug)
 		}
 	}
 	return nil

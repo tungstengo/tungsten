@@ -298,19 +298,31 @@ func (p *Panel) pluginScriptURLs() []string {
 	return out
 }
 
+// The panel's own pages, as RecordChanged.Resource and the activity log
+// name them. A resource's slug never starts with @, so none is taken for
+// one of these.
+const (
+	// ResourceSettings is the settings page.
+	ResourceSettings = "@settings"
+	// ResourceAccount is a user's change to their own account.
+	ResourceAccount = "@account"
+	// ResourceRoles is the roles page.
+	ResourceRoles = "@roles"
+)
+
 // RecordChanged is dispatched, through the framework's events, after the
 // panel writes a record (inside a transaction, once it commits). Listen to
-// it in the app or a plugin with laravel.Listen:
+// it in the app's listeners.All with laravel.Listen, or in a plugin
+// through the app its Registry gives:
 //
-//	func (b *Blog) Register(app *laravel.Registrar) error {
-//		app.Listeners(laravel.Listen(b.reindex))
+//	func (b *Blog) Register(r *admin.Registry) error {
+//		r.App().Listeners(laravel.Listen(b.reindex))
 //		return nil
 //	}
 //	func (b *Blog) reindex(ctx context.Context, e admin.RecordChanged) error { ... }
 //
-// The panel's own pages dispatch it too: Resource is "@settings" for the
-// settings page, "@account" for a user's change to their own account and
-// "roles" for the roles page.
+// The panel's own pages dispatch it too, with Resource one of
+// ResourceSettings, ResourceAccount and ResourceRoles.
 type RecordChanged struct {
 	// Resource is the resource's slug.
 	Resource string

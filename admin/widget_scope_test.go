@@ -14,7 +14,7 @@ import (
 
 // widget.Count and CountPerDay count what the user's list shows: the
 // resource's Query hides Ankara from an İzmir user, so its count is 2
-// where CountStat, which reads the table, says 3.
+// where TableCount, which reads the table, says 3.
 func TestResourceWidgetsCountTheUsersRows(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
@@ -24,7 +24,7 @@ func TestResourceWidgetsCountTheUsersRows(t *testing.T) {
 			c.Resources = []admin.Resource{CityCompanies{}}
 			c.Widgets = []widget.Widget{
 				widget.Count("Companies", "companies"),
-				widget.CountStat("Every row", "companies"),
+				widget.TableCount("Every row", "companies"),
 				widget.CountPerDay("New", "companies", "created_at", 7),
 			}
 			c.Pages = []page.Page{page.New("numbers", "Numbers").Blocks(page.Widgets(widget.Count("Mine", "companies")))}

@@ -63,7 +63,7 @@ Every night, CI also runs the whole test suite against the newest published Lara
 
 ## Known limits
 
-- **Two ready-made widgets read the whole table.** `widget.CountStat` and `widget.PerDay` count rows inside the current tenant, but not through a resource's `Query`. Use `widget.Count` and `widget.CountPerDay`, which count what the user's list shows, or give the table ones `VisibleTo` ([Dashboard](../dashboard/)).
+- **Two ready-made widgets read the whole table.** `widget.TableCount` and `widget.TableCountPerDay` count rows inside the current tenant, but not through a resource's `Query`. Use `widget.Count` and `widget.CountPerDay`, which count what the user's list shows, or give the table ones `VisibleTo` ([Dashboard](../dashboard/)).
 - **Row visibility belongs in `Query`.** A `Can` that refuses to view one record does not take it out of a list; `Query` does ([Security](../security/)).
 - **Searching translated text on PostgreSQL needs version 16 or later.** The search asks PostgreSQL whether a value is JSON with a function that version 16 added ([Translations](../tags-and-translations/)).
 - **Search on a PostgreSQL made with the C locale folds A to Z only.** Such a database lowers no other letter, so a search for `ärger` misses `Ärger`. Create the database with a language locale (`en_US.UTF-8`, or the builtin `C.UTF-8` on PostgreSQL 17 and later); `admin:doctor` warns of it ([Production](../production/)).

@@ -5,7 +5,7 @@
 //	c.Pages = []page.Page{
 //		page.New("reports", "Reports").Icon("chart").Blocks(
 //			page.Markdown("Figures for the **current month**."),
-//			page.Widgets(widget.CountStat("Companies", "companies")),
+//			page.Widgets(widget.TableCount("Companies", "companies")),
 //			page.Table("Cities", citiesRows).With(
 //				column.Text("city"), column.Number("companies"),
 //			),

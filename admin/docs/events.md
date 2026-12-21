@@ -27,7 +27,7 @@ The event arrives after the write is saved: when the write runs in a transaction
 
 | Field | |
 | --- | --- |
-| `Resource` | The resource's slug, such as `companies`; `@settings` for the settings page, `@account` for a user's change to their own account, `roles` for the roles page |
+| `Resource` | The resource's slug, such as `companies`; for the panel's own pages `admin.ResourceSettings` (`@settings`), `admin.ResourceAccount` (`@account`, a user's change to their own account) and `admin.ResourceRoles` (`@roles`) |
 | `RecordID` | The record's id; empty for a header action, which is about the resource as a whole |
 | `Title` | The record's name as the panel shows it, such as `Harbour Market`; empty when it has none |
 | `Action` | `created`, `updated`, `deleted`, `restored`, `force_deleted`, `imported`, or the name of one of your actions |

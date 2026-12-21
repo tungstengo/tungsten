@@ -35,7 +35,7 @@ The panel needs Laravel for Go v0.4.0 since alpha.20, so updating the panel upda
 
 ### Mistakes that now stop the app
 
-*Coming from alpha.26 or before.*
+*Coming from alpha.35 or before.*
 
 Each of these used to start and then fail, or do nothing, when someone opened the screen. The app now refuses to start and names the place:
 
@@ -50,6 +50,7 @@ Each of these used to start and then fail, or do nothing, when someone opened th
 | Fields that are `VisibleWhen` each other, in a circle | alpha.22 | Take one of the conditions out; none of them was ever shown |
 | A Media, password or shared tags field in `Config.Settings` | alpha.17 | Take it out; keep secrets in `.env` |
 | A Media field on a page form | alpha.27 | Take it out; a page form has no record for the files to belong to, so it never saved them |
+| `Min` or `Max` on a KeyValue field | alpha.36 | Use `MaxItems(n)` to cap the pairs; `Max` never capped them |
 
 ### Things only you can check
 
@@ -62,6 +63,8 @@ These do not stop the app, so nothing tells you about them:
 - **Limits** (alpha.16 or before). Exports, imports, dashboards and searches are limited per user and address. Behind a load balancer, tell the app to [trust the proxy](../production/#behind-a-load-balancer), or every visitor has the balancer's address and they use up each other's share.
 - **Links to `/new`** (alpha.28 or before). The form for a new record is at `/admin/r/{resource}/create`, as in Laravel; a link or bookmark of your own to a `/new` address no longer opens it.
 - **Calls to the panel's JSON API** (alpha.28 or before). It takes exactly one JSON object as a request body; an empty body or `null` is refused with 400. The panel's own screens always send one; a script of yours that posts nothing should send `{}`.
+- **Role changes in listeners and the activity log** (alpha.35 or before). A change to the role matrix is now `@roles` (`admin.ResourceRoles`) in `RecordChanged.Resource` and in the log, not `roles`. Entries logged before still show.
+- **Table widgets** (alpha.35 or before). `widget.CountStat` and `widget.PerDay` are now `widget.TableCount` and `widget.TableCountPerDay`; the old names go before 0.1. Where a resource exists, `widget.Count` and `widget.CountPerDay` count only what the user's list shows ([Dashboard](../dashboard/)).
 - **Comparing `admin.RecordChanged`** (alpha.34 or before). The event now holds maps (`Changes`, `Values`), so Go no longer lets it be compared with `==` or be a map key; such code stops compiling. Compare its fields instead ([Events](../events/)).
 - **Listeners for sign-ins** (alpha.19 or before). Laravel for Go v0.4.0 announces each sign-in as `auth.LoggedIn`, and starting or ending an impersonation counts as one. If your app sends mail on it, skip those with [`impersonate.Switching(ctx)`](../impersonation/#sign-in-listeners).
 

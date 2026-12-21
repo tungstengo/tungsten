@@ -198,7 +198,7 @@ func matrixAllows(ctx context.Context, slug string, op Op) error {
 // Can(OpView) with no record. A slug the panel does not have shows it to
 // no one.
 //
-//	widget.CountStat("Orders", "orders").VisibleTo(admin.CanView("orders"))
+//	widget.TableCount("Orders", "orders").VisibleTo(admin.CanView("orders"))
 func CanView(slug string) func(r *web.Request) bool {
 	return func(r *web.Request) bool {
 		p, ok := r.Context().Value(panelKey{}).(*Panel)
@@ -336,9 +336,8 @@ func (p *Panel) updateRoles(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if p.cfg.ActivityLog {
-		p.logActivity(r, formOnly[settingsModel]{slug: "roles"}, "", "", "roles", map[string]any{"roles": roles})
-	}
+	// Listeners hear of it, log or not.
+	p.logActivity(r, formOnly[settingsModel]{slug: rolesEntries}, "", "", "roles", map[string]any{"roles": roles})
 	return web.JSON(map[string]bool{"saved": true})
 }
 

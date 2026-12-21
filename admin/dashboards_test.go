@@ -58,8 +58,8 @@ func newDashboardApp(t *testing.T) (*laraveltest.Client, User, User) {
 			c.Resources = []admin.Resource{DashProducts{}}
 			c.Dashboards = true
 			c.Widgets = []widget.Widget{
-				widget.CountStat("Products", "products").VisibleTo(admin.CanView("products")),
-				widget.CountStat("Nothing", "products").VisibleTo(admin.CanView("missing")),
+				widget.TableCount("Products", "products").VisibleTo(admin.CanView("products")),
+				widget.TableCount("Nothing", "products").VisibleTo(admin.CanView("missing")),
 			}
 		})},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)

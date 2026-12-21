@@ -116,7 +116,7 @@ Optional `Query(r, q)` narrows every query for a user (records outside it answer
 | Security | Strict CSP with a per-request nonce and security headers on every panel response; `Config.PasswordReset = admin.PasswordReset[models.User]()` (email links); `Config.TwoFactor = admin.TwoFactor[models.User]()` (authenticator codes, recovery codes); `Config.Roles` (a role × resource × operation matrix edited in the panel). See SECURITY.md |
 | Tenancy | `Config.Tenancy = &admin.Tenancy{Column: "team_id", Of: myTeams}`: a workspace picker in the menu; every model with the column is narrowed, new records get the tenant, other tenants' records 404; `admin.CurrentTenant(ctx)` for your own widgets |
 | Notifications | `Config.Notifications` and `admin.Notify(ctx, userID, admin.Notification{Title, URL})`: a bell with an unread count |
-| Dashboard | `Config.Widgets`: `widget.CountStat`, `widget.PerDay`, or your own `widget.NewStat`, `widget.Line`, `widget.Bar` |
+| Dashboard | `Config.Widgets`: `widget.Count`, `widget.CountPerDay` (what a resource's list shows), `widget.TableCount`, `widget.TableCountPerDay` (a whole table), or your own `widget.NewStat`, `widget.Line`, `widget.Bar` |
 | Everywhere | Sign-in page, Ctrl+K search across resources, menu groups (`Meta.Group`) and counts, light/dark/system theme, seven interface languages (English, Arabic right to left, German, Spanish, French, Brazilian Portuguese, Turkish), keyboard shortcuts (`?`), `Config.ActivityLog` for who changed what |
 | Filters | Select, Boolean, DateRange, BelongsTo |
 | Validation | Required, Min, Max, Email, Regex, Unique, plus option and relation checks; errors per field in the user's language |

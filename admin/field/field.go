@@ -344,7 +344,7 @@ func (f Field) IsInput() bool {
 // ("Monday" → "09:00–18:00") or specifications. The column stores them as a
 // JSON array, [{"key":"Monday","value":"09:00–18:00"}], so their order
 // survives. Keys must be filled in and unique; Required asks for one pair,
-// Max caps the number of pairs (50 without it).
+// MaxItems caps the number of pairs (50 without it).
 func KeyValue(name string) Field { return newField("key_value", name) }
 
 // Keys suggests the pairs a new record starts with, e.g. the weekdays;

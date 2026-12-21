@@ -1,8 +1,8 @@
 // Package widget describes the numbers and charts on the panel's dashboard.
 //
 //	c.Widgets = []widget.Widget{
-//		widget.CountStat("Companies", "companies"),
-//		widget.PerDay("New companies", "companies", "created_at", 30),
+//		widget.Count("Companies", "companies"),
+//		widget.CountPerDay("New companies", "companies", "created_at", 30),
 //		widget.Bar("Companies by city", companiesByCity).Half(),
 //	}
 //
@@ -80,8 +80,8 @@ func (c Chart) check() error {
 	return nil
 }
 
-// Widget is one dashboard tile. Build it with NewStat, Line, Bar or the
-// helpers CountStat and PerDay.
+// Widget is one dashboard tile. Build it with Count, CountPerDay,
+// TableCount, TableCountPerDay, NewStat, Line, Bar or Custom.
 type Widget struct {
 	spec   Spec
 	stat   func(*web.Request) (Stat, error)
@@ -192,7 +192,7 @@ func (w Widget) Data(r *web.Request) (any, error) {
 // see: the rows its list shows, with its Query, tenant and Can applied, so
 // a user sees the count of their own records only where the list shows
 // only those. Users who may not view the resource do not get the widget.
-// Its delta and trend are those of CountStat, from created_at.
+// Its delta and trend are those of TableCount, from created_at.
 //
 //	widget.Count("Companies", "companies")
 func Count(label, resource string) Widget {
@@ -267,12 +267,13 @@ func scopedTimes(r *web.Request, from string, args []any, column string, since t
 	return out, nil
 }
 
-// CountStat counts every row of a table, trashed ones included. It reads
-// the table itself, not a resource: rows a resource's Query hides from a
-// user count too, so give it VisibleTo, or use Count. Its delta compares rows created in the
-// last 30 days with the 30 before, and its trend is the last 12 weeks'
-// new rows; both read the created_at column.
-func CountStat(label, table string) Widget {
+// TableCount counts every row of a table in the current tenant, trashed
+// ones included. It reads the table itself, not a resource: rows a
+// resource's Query or Can hides from a user count too, so give it
+// VisibleTo, or use Count. Its delta compares rows created in the last 30
+// days with the 30 before, and its trend is the last 12 weeks' new rows;
+// both read the created_at column.
+func TableCount(label, table string) Widget {
 	return NewStat(label, func(r *web.Request) (Stat, error) {
 		q, err := lg.InTenant(r, db.Table(table), table)
 		if err != nil {
@@ -317,10 +318,11 @@ func countStat(now time.Time, total int64, times []time.Time) Stat {
 	return s
 }
 
-// PerDay charts how many rows of table got their column (a timestamp) on
-// each of the last days days, today included. Like CountStat it reads the
-// table, not a resource: give it VisibleTo, or use CountPerDay.
-func PerDay(label, table, column string, days int) Widget {
+// TableCountPerDay charts how many rows of table, in the current tenant,
+// got their column (a timestamp) on each of the last days days, today
+// included. Like TableCount it reads the table, not a resource: give it
+// VisibleTo, or use CountPerDay.
+func TableCountPerDay(label, table, column string, days int) Widget {
 	return Line(label, func(r *web.Request) (Chart, error) {
 		today := startOfDay(date.Now(r))
 		first := today.AddDate(0, 0, -(days - 1))
@@ -356,4 +358,18 @@ func createdSince(ctx context.Context, table, column string, since time.Time) ([
 func startOfDay(t time.Time) time.Time {
 	y, m, d := t.Date()
 	return time.Date(y, m, d, 0, 0, 0, 0, t.Location())
+}
+
+// CountStat is TableCount.
+//
+// Deprecated: use TableCount, whose name says it reads a whole table, or
+// Count, which reads what a resource's list shows. CountStat goes before 0.1.
+func CountStat(label, table string) Widget { return TableCount(label, table) }
+
+// PerDay is TableCountPerDay.
+//
+// Deprecated: use TableCountPerDay, or CountPerDay, which reads what a
+// resource's list shows. PerDay goes before 0.1.
+func PerDay(label, table, column string, days int) Widget {
+	return TableCountPerDay(label, table, column, days)
 }

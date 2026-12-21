@@ -272,8 +272,12 @@ type activityItem struct {
 // The log's entries about the panel itself, next to "roles". No resource's
 // slug can be one of these.
 const (
-	settingsEntries = "@settings"
-	accountEntries  = "@account"
+	settingsEntries = ResourceSettings
+	accountEntries  = ResourceAccount
+	rolesEntries    = ResourceRoles
+	// legacyRoles is how changes to the matrix were written before
+	// alpha.36, when an app's own resource could share the name.
+	legacyRoles = "roles"
 )
 
 // logPanel records a change to the panel's own pages, by the names of what
@@ -333,7 +337,10 @@ func (p *Panel) activity(r *web.Request) *web.Response {
 	}
 	// Changes to the role matrix are for the role that makes them.
 	if p.cfg.Roles != nil && superOnly(r) == nil {
-		slugs = append(slugs, "roles")
+		slugs = append(slugs, rolesEntries)
+		if _, taken := p.bySlug[legacyRoles]; !taken {
+			slugs = append(slugs, legacyRoles)
+		}
 	}
 	if p.settingsAllowed(r) == nil {
 		slugs = append(slugs, settingsEntries)
@@ -413,7 +420,7 @@ func (p *Panel) entryVisible(r *web.Request, row activityRow) bool {
 	res, ok := p.bySlug[row.Resource]
 	if !ok {
 		// The panel's own entries: the query left out those not for this user.
-		return slices.Contains([]string{"roles", settingsEntries, accountEntries}, row.Resource)
+		return slices.Contains([]string{rolesEntries, legacyRoles, settingsEntries, accountEntries}, row.Resource)
 	}
 	if row.RecordID == "" {
 		return res.permits(r, res, OpView) == nil

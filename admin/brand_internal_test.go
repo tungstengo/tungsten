@@ -68,7 +68,7 @@ func TestCheckWidgets(t *testing.T) {
 	if err := p.checkWidgets(); err == nil || !strings.Contains(err.Error(), `"ghosts"`) {
 		t.Errorf("checkWidgets = %v", err)
 	}
-	p.cfg.Widgets = []widget.Widget{widget.CountStat("Rows", "ghosts")}
+	p.cfg.Widgets = []widget.Widget{widget.TableCount("Rows", "ghosts")}
 	if err := p.checkWidgets(); err != nil {
 		t.Errorf("a table widget needs no resource: %v", err)
 	}
