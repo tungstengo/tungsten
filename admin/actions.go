@@ -50,7 +50,7 @@ func actionsOf(res Resource) []action.Action {
 	}
 	if a, ok := res.(actionResource); ok {
 		for _, x := range a.Actions() {
-			if n := x.Spec().Name; n != deleteAction && n != restoreAction && n != forceAction {
+			if n := readAction(x).Def.Name; n != deleteAction && n != restoreAction && n != forceAction {
 				out = append(out, x)
 			}
 		}
@@ -68,7 +68,7 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 
 	var found *action.Action
 	for _, a := range actionsOf(res) {
-		if a.Spec().Name == r.PathValue("action") {
+		if readAction(a).Def.Name == r.PathValue("action") {
 			found = &a
 			break
 		}
@@ -81,7 +81,7 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 	if resp != nil {
 		return resp
 	}
-	if found.Spec().Header {
+	if readAction(*found).Def.Header {
 		return p.runHeaderAction(r, res, *found, body)
 	}
 	raw, _ := body["ids"].([]any)
@@ -103,10 +103,10 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 		keys = append(keys, s)
 	}
 
-	if builtin := builtinAction(res, found.Spec().Name); builtin != nil && found.Handler() == nil {
+	if builtin := builtinAction(res, readAction(*found).Def.Name); builtin != nil && readAction(*found).Handle == nil {
 		// All of them or none: one refused record (Can, or out of scope)
 		// rolls the others back, so a failed request changed nothing.
-		name := found.Spec().Name
+		name := readAction(*found).Def.Name
 		titles := make([]string, len(keys))
 		err := db.Transaction(r, func(ctx context.Context) error {
 			tr := r.WithContext(ctx)
@@ -133,8 +133,8 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 		return web.JSON(map[string]any{"message": "", "count": len(keys)})
 	}
 
-	fields := visibleFields(r, found.Fields())
-	withForm := len(found.Fields()) > 0
+	fields := visibleFields(r, readAction(*found).Fields)
+	withForm := len(readAction(*found).Fields) > 0
 
 	// Every record must be in the resource's scope and allowed by Can.
 	for _, k := range keys {
@@ -165,7 +165,7 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 		}
 	}
 
-	result, err := found.Handler()(r, action.Input{IDs: ids, Values: values})
+	result, err := readAction(*found).Handle(r, action.Input{IDs: ids, Values: values})
 	if err != nil {
 		return failAction(err, fields)
 	}
@@ -174,7 +174,7 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 		logged = p.labelled(r, fields, loggedValues(fields, values))
 	}
 	for _, k := range keys {
-		p.logActivity(r, res, k, p.titleFor(r, res, k), found.Spec().Name, logged)
+		p.logActivity(r, res, k, p.titleFor(r, res, k), readAction(*found).Def.Name, logged)
 	}
 	return web.JSON(map[string]any{"message": result.Message, "count": len(ids), "redirect": sitePath(result.Redirect)})
 }
@@ -189,12 +189,12 @@ func (p *Panel) actionValues(r *web.Request) *web.Response {
 	}
 	var found *action.Action
 	for _, a := range actionsOf(res) {
-		if a.Spec().Name == r.PathValue("action") {
+		if readAction(a).Def.Name == r.PathValue("action") {
 			found = &a
 			break
 		}
 	}
-	if found == nil || !found.Spec().FromRecord || found.Spec().Header {
+	if found == nil || !readAction(*found).Def.FromRecord || readAction(*found).Def.Header {
 		return web.Abort(http.StatusNotFound)
 	}
 	key := r.PathValue("id")
@@ -206,7 +206,7 @@ func (p *Panel) actionValues(r *web.Request) *web.Response {
 	}
 	var cols []string
 	specs := map[string]def.Field{}
-	for _, f := range visibleFields(r, found.Fields()) {
+	for _, f := range visibleFields(r, readAction(*found).Fields) {
 		s := fieldDef(f)
 		if fieldDef(f).IsInput() && s.Type != "password" && s.Type != manyType && s.Type != mediaType && lg.HasColumn(res.modelType(), s.Name) {
 			cols = append(cols, s.Name)
@@ -240,8 +240,8 @@ func (p *Panel) runHeaderAction(r *web.Request, res Resource, found action.Actio
 	if err := res.permits(r, res, OpAction); err != nil {
 		return failRecord(err)
 	}
-	fields := visibleFields(r, found.Fields())
-	withForm := len(found.Fields()) > 0
+	fields := visibleFields(r, readAction(found).Fields)
+	withForm := len(readAction(found).Fields) > 0
 
 	values := action.Values{}
 	var logged any
@@ -260,11 +260,11 @@ func (p *Panel) runHeaderAction(r *web.Request, res Resource, found action.Actio
 		values = checked
 		logged = p.labelled(r, fields, loggedValues(fields, values))
 	}
-	result, err := found.Handler()(r, action.Input{Values: values})
+	result, err := readAction(found).Handle(r, action.Input{Values: values})
 	if err != nil {
 		return failAction(err, fields)
 	}
-	p.logActivity(r, res, "", "", found.Spec().Name, logged)
+	p.logActivity(r, res, "", "", readAction(found).Def.Name, logged)
 	return web.JSON(map[string]any{"message": result.Message, "count": 0, "redirect": sitePath(result.Redirect)})
 }
 
@@ -335,8 +335,8 @@ func (p *Panel) labelled(r *web.Request, fields []field.Field, values map[string
 func (p *Panel) checkActions() error {
 	for _, res := range p.cfg.Resources {
 		for _, a := range actionsOf(res) {
-			if a.Handler() == nil && builtinAction(res, a.Spec().Name) == nil {
-				return fmt.Errorf("admin: action %q of %s has no Handle function", a.Spec().Name, res.Meta().Slug)
+			if readAction(a).Handle == nil && builtinAction(res, readAction(a).Def.Name) == nil {
+				return fmt.Errorf("admin: action %q of %s has no Handle function", readAction(a).Def.Name, res.Meta().Slug)
 			}
 			if err := checkConditionColumns(res, a); err != nil {
 				return err
@@ -344,9 +344,9 @@ func (p *Panel) checkActions() error {
 			// Uploads belong to a resource's form: the upload endpoint
 			// knows only those fields, so a file in an action's form could
 			// never be uploaded, only typed in.
-			for _, f := range a.Fields() {
+			for _, f := range readAction(a).Fields {
 				if t := fieldDef(f).Type; t == "file" || t == mediaType {
-					return fmt.Errorf("admin: action %q of %s asks for a %s field (%s); uploads go in a resource's form", a.Spec().Name, res.Meta().Slug, t, fieldDef(f).Name)
+					return fmt.Errorf("admin: action %q of %s asks for a %s field (%s); uploads go in a resource's form", readAction(a).Def.Name, res.Meta().Slug, t, fieldDef(f).Name)
 				}
 			}
 		}

@@ -659,7 +659,7 @@ func (p *Panel) fieldOptions(r *web.Request) *web.Response {
 		}
 	}
 	for _, a := range actionsOf(res) {
-		for _, f := range visibleFields(r, a.Fields()) {
+		for _, f := range visibleFields(r, readAction(a).Fields) {
 			if s := fieldDef(f); s.Name == name && (s.Type == "belongs_to" || s.Type == manyType) && target == "" {
 				target, display = s.Resource, s.Display
 			}

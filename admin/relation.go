@@ -120,8 +120,8 @@ func (p *Panel) checkRelated() error {
 			}
 		}
 		for _, a := range actionsOf(res) {
-			for _, f := range a.Fields() {
-				if err := check(slug, "action "+a.Spec().Name+"'s field", fieldDef(f).Name, fieldDef(f).Resource); err != nil {
+			for _, f := range readAction(a).Fields {
+				if err := check(slug, "action "+readAction(a).Def.Name+"'s field", fieldDef(f).Name, fieldDef(f).Resource); err != nil {
 					return err
 				}
 			}

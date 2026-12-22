@@ -21,7 +21,7 @@ const unavailableKey = "_unavailable"
 func conditionColumns(res Resource) []string {
 	var out []string
 	for _, a := range actionsOf(res) {
-		for _, c := range a.Conditions() {
+		for _, c := range readAction(a).When {
 			if !slices.Contains(out, c.Field) {
 				out = append(out, c.Field)
 			}
@@ -42,8 +42,8 @@ func markUnavailable(res Resource, rows []map[string]any, shown []string) {
 	for _, row := range rows {
 		var off []string
 		for _, a := range actions {
-			if len(a.Conditions()) > 0 && !a.Holds(row) {
-				off = append(off, a.Spec().Name)
+			if len(readAction(a).When) > 0 && !readAction(a).Holds(row) {
+				off = append(off, readAction(a).Def.Name)
 			}
 		}
 		if len(off) > 0 {
@@ -72,8 +72,8 @@ func withConditions(res Resource, names []string) []string {
 // for: the browser hides it there, and a request made by hand is refused
 // the same.
 func checkActionWhen(r *web.Request, res Resource, a action.Action, keys []string) error {
-	cols := make([]string, 0, len(a.Conditions()))
-	for _, c := range a.Conditions() {
+	cols := make([]string, 0, len(readAction(a).When))
+	for _, c := range readAction(a).When {
 		cols = append(cols, c.Field)
 	}
 	if len(cols) == 0 {
@@ -85,7 +85,7 @@ func checkActionWhen(r *web.Request, res Resource, a action.Action, keys []strin
 		if err != nil {
 			return err
 		}
-		if !a.Holds(values) {
+		if !readAction(a).Holds(values) {
 			off = append(off, k)
 		}
 	}
@@ -99,7 +99,7 @@ func checkActionWhen(r *web.Request, res Resource, a action.Action, keys []strin
 			names = append(names, fmt.Sprintf("%q", n))
 		}
 	}
-	label := a.Spec().Label
+	label := readAction(a).Def.Label
 	switch {
 	case len(keys) == 1 && len(names) == 1:
 		return auth.Deny(fmt.Sprintf("%q does not apply to %s now.", label, names[0]))
@@ -120,12 +120,12 @@ func checkActionWhen(r *web.Request, res Resource, a action.Action, keys []strin
 // resource's model does not have, or on a header action, which runs on no
 // record.
 func checkConditionColumns(res Resource, a action.Action) error {
-	if len(a.Conditions()) > 0 && a.Spec().Header {
-		return fmt.Errorf("admin: header action %q of %s has a When rule; it runs on no record", a.Spec().Name, res.Meta().Slug)
+	if len(readAction(a).When) > 0 && readAction(a).Def.Header {
+		return fmt.Errorf("admin: header action %q of %s has a When rule; it runs on no record", readAction(a).Def.Name, res.Meta().Slug)
 	}
-	for _, c := range a.Conditions() {
+	for _, c := range readAction(a).When {
 		if !lg.HasColumn(res.modelType(), c.Field) {
-			return fmt.Errorf("admin: action %q of %s is shown When %q, which is not a column of its model", a.Spec().Name, res.Meta().Slug, c.Field)
+			return fmt.Errorf("admin: action %q of %s is shown When %q, which is not a column of its model", readAction(a).Def.Name, res.Meta().Slug, c.Field)
 		}
 	}
 	return nil

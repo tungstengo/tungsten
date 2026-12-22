@@ -27,6 +27,9 @@ var Bridges struct {
 	Field              any
 	FieldParts         any
 	FieldWithoutUnique any
+	// Action is func(action.Action) ActionParts[field.Field,
+	// action.Handler].
+	Action any
 	// Page is func(page.Page) PageParts[page.Block].
 	Page any
 	// Block is func(page.Block) BlockParts[widget.Widget, column.Column,

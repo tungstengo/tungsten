@@ -27,6 +27,7 @@ var (
 	readField = def.Bridges.FieldParts.(func(field.Field) def.FieldParts[field.Field])
 	// withoutUnique is the field without its Unique rule.
 	withoutUnique = def.Bridges.FieldWithoutUnique.(func(field.Field) field.Field)
+	readAction    = def.Bridges.Action.(func(action.Action) def.ActionParts[field.Field, action.Handler])
 	readPage      = def.Bridges.Page.(func(page.Page) pageParts)
 	readBlock     = def.Bridges.Block.(func(page.Block) blockParts)
 )

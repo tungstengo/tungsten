@@ -115,30 +115,10 @@ var fieldDef = def.Bridges.Field.(func(field.Field) def.Field)
 
 // Action is one action. Build it with Bulk, Row or Header.
 type Action struct {
-	spec    Spec
+	spec    def.Action
 	handler Handler
 	fields  []field.Field
 	when    []def.Condition
-}
-
-// Spec is the action as the panel's frontend receives it in the schema.
-type Spec struct {
-	Name  string `json:"name"`
-	Label string `json:"label"`
-	Bulk  bool   `json:"bulk"`
-	Row   bool   `json:"row"`
-	// Header actions are buttons above the list, run on no record.
-	Header      bool   `json:"header,omitempty"`
-	Confirm     string `json:"confirm,omitempty"`
-	Destructive bool   `json:"destructive,omitempty"`
-	// Trash actions are offered only in a SoftDeletes resource's trash.
-	Trash bool `json:"trash,omitempty"`
-	// Form is the input the action asks for before it runs.
-	Form []def.Field `json:"form,omitempty"`
-	// FromRecord opens the Form on one record with that record's values.
-	FromRecord bool `json:"from_record,omitempty"`
-	// Icon names one of the panel's icons, shown beside the action's label.
-	Icon string `json:"icon,omitempty"`
 }
 
 // Header is a button above the list, beside New, run on the resource as a
@@ -146,17 +126,17 @@ type Spec struct {
 // send a newsletter. Its Input has no IDs; it may ask for input with Form
 // and be confirmed with Confirm. Can is asked with OpAction and no record.
 func Header(name, label string) Action {
-	return Action{spec: Spec{Name: name, Label: label, Header: true}}
+	return Action{spec: def.Action{Name: name, Label: label, Header: true}}
 }
 
 // Bulk is an action on the records selected in the list.
 func Bulk(name, label string) Action {
-	return Action{spec: Spec{Name: name, Label: label, Bulk: true}}
+	return Action{spec: def.Action{Name: name, Label: label, Bulk: true}}
 }
 
 // Row is an action in each row's menu, run on that one record.
 func Row(name, label string) Action {
-	return Action{spec: Spec{Name: name, Label: label, Row: true}}
+	return Action{spec: def.Action{Name: name, Label: label, Row: true}}
 }
 
 // AlsoRow offers a Bulk action in each row's menu too.
@@ -241,29 +221,9 @@ func (a Action) When(column string, values ...any) Action {
 	return a
 }
 
-// Conditions returns the action's When rules.
-func (a Action) Conditions() []def.Condition { return a.when }
-
-// Holds tells whether a record, by its column values, meets the action's
-// When rules. A value matches as text, so 1 matches "1" and true "true".
-func (a Action) Holds(record map[string]any) bool {
-	for _, c := range a.when {
-		v := record[c.Field]
-		if v == nil {
-			v = ""
-		}
-		if !slices.ContainsFunc(c.Values, func(want any) bool { return fmt.Sprint(want) == fmt.Sprint(v) }) {
-			return false
-		}
+// The panel reads an action through def.Bridges; it is not the apps' API.
+func init() {
+	def.Bridges.Action = func(a Action) def.ActionParts[field.Field, Handler] {
+		return def.ActionParts[field.Field, Handler]{Def: a.spec, Fields: a.fields, Handle: a.handler, When: a.when}
 	}
-	return true
 }
-
-// Fields returns the action's Form fields.
-func (a Action) Fields() []field.Field { return a.fields }
-
-// Spec returns the action's description for the schema.
-func (a Action) Spec() Spec { return a.spec }
-
-// Handler returns the function that runs the action.
-func (a Action) Handler() Handler { return a.handler }

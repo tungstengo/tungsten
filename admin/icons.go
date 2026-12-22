@@ -44,7 +44,7 @@ func (p *Panel) strangeIcons() []doctorProblem {
 	}
 	for _, res := range p.cfg.Resources {
 		for _, a := range actionsOf(res) {
-			check("action", res.Meta().Slug+"/"+a.Spec().Name, a.Spec().Icon)
+			check("action", res.Meta().Slug+"/"+readAction(a).Def.Name, readAction(a).Def.Icon)
 		}
 	}
 	return out

@@ -125,7 +125,7 @@ func visibleFields(r *web.Request, fields []field.Field) []field.Field {
 // actionSchema is an action as the browser gets it. One the user may not
 // run is marked rather than left out: the activity log still names it.
 type actionSchema struct {
-	action.Spec
+	def.Action
 	Denied bool `json:"denied"`
 }
 
@@ -133,9 +133,9 @@ type actionSchema struct {
 func actionSpecsFor(r *web.Request, res Resource) []actionSchema {
 	out := []actionSchema{}
 	for _, a := range actionsOf(res) {
-		spec := actionSchema{Spec: a.Spec(), Denied: actionDenied(r, res, a)}
-		if len(a.Fields()) > 0 {
-			spec.Form = fieldSpecs(visibleFields(r, a.Fields()))
+		spec := actionSchema{Action: readAction(a).Def, Denied: actionDenied(r, res, a)}
+		if len(readAction(a).Fields) > 0 {
+			spec.Form = fieldSpecs(visibleFields(r, readAction(a).Fields))
 		}
 		out = append(out, spec)
 	}
@@ -147,11 +147,11 @@ func actionSpecsFor(r *web.Request, res Resource) []actionSchema {
 // The resource's Can is asked only for a header action, which runs on no
 // record; for the others it goes by the record, and is asked when one runs.
 func actionDenied(r *web.Request, res Resource, a action.Action) bool {
-	if a.Handler() == nil {
+	if readAction(a).Handle == nil {
 		return false // delete and the like have rights of their own
 	}
-	if a.Spec().Header {
-		return res.permits(asking(r, a.Spec().Name), res, OpAction) != nil
+	if readAction(a).Def.Header {
+		return res.permits(asking(r, readAction(a).Def.Name), res, OpAction) != nil
 	}
 	return matrixAllows(r, res.Meta().Slug, OpAction) != nil
 }

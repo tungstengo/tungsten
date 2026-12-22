@@ -44,6 +44,7 @@ Up to alpha.35 no release removed or changed one of the panel's public names. Be
 | `filter.Spec`, `Filter.Spec()` | gone: the panel's own reading of a filter |
 | `column.Spec`, `Column.Spec()`, `column.Pivot`, `column.Humanize`, `column.MinorDigits` | gone: the panel's own reading of a column and its helpers |
 | `field.Spec`, `field.Rules`, `field.Condition`, `Field.Spec()`, `IsInput()`, `Children()`, `Pattern()`, `WithoutUnique()` | gone: the panel's own reading of a field; building one is unchanged |
+| `action.Spec`, `Action.Spec()`, `Conditions()`, `Holds()`, `Fields()`, `Handler()` | gone: the panel's own reading of an action; `action.Handler`, `Input`, `Result`, `Values` and `Invalid` stay |
 | `admin.Roles.Of` returning a `string` | returning a `[]string`, the user's roles: write `[]string{user.Role}` for one |
 
 ### Your app moves to Laravel for Go v0.4.0
