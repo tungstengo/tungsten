@@ -8,7 +8,6 @@ import (
 	"path"
 	"strings"
 
-	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/field"
@@ -38,11 +37,7 @@ func (p *Panel) upload(r *web.Request) *web.Response {
 	}
 	// Each upload is written to disk before a save uses it: one user may
 	// not fill the disk by sending files in a loop.
-	who := auth.ID(r)
-	if who == "" {
-		who = r.IP()
-	}
-	if err := lg.Throttle(r, "admin-upload:"+who, uploadLimit); err != nil {
+	if err := lg.Throttle(r, "admin-upload:"+uploader(r), uploadLimit); err != nil {
 		return web.Fail(err)
 	}
 

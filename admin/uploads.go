@@ -133,7 +133,7 @@ func uploader(r *web.Request) string {
 	if id := auth.ID(r); id != "" {
 		return id
 	}
-	return r.IP()
+	return lg.Address(r)
 }
 
 // claimUploads marks the files a save has put in a record as claimed, so

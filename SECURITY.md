@@ -30,6 +30,8 @@ The panel aims to be safe without configuration; each item below is covered by t
 | The app's own scripts | `Config.Scripts` accepts only same-origin paths and https URLs, each loaded with the page's nonce |
 | Links in notifications | `admin.Notify` takes only a path on the site or an http(s) address, so a link built from user input never runs as `javascript:` |
 
+Where a limit counts an address, that is an IPv4 address or, on IPv6, the `/64` network it is in: one connection has that whole network, so a new address for each try changes nothing.
+
 ## What the panel relies on the app for
 
 Some protections live in the app's configuration, not in the panel's code. [Production](https://tungstengo.com/docs/production/) covers each:

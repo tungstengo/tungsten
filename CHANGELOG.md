@@ -6,6 +6,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- A security fix: on IPv6 the limits per address counted each address alone, while one connection has a whole `/64` network of them, so a new address for every try got around them: the sign-in, reset link, export, search and guest upload limits. They now count the network. The limit per account (30 tries an hour) held throughout, and IPv4 is as it was.
+
 ## admin/v0.1.0-alpha.37 (2026-12-22)
 
 - **Changed,** and a security fix: a column hidden with `VisibleTo` hides the form's field of the same name as well. The docs promised it, but the field needed a `VisibleTo` of its own: without one, a user who may edit the record could read the value in the form and change it. `VisibleTo` on the field alone still leaves the column in place, for a value many may read and few may change; [the docs](https://tungstengo.com/docs/resources/#hiding-a-column-or-field-from-some-users) say which to use.

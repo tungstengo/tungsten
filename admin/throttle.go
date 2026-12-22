@@ -35,7 +35,7 @@ func throttled(name string, limit lg.Limit, next web.Handler) web.Handler {
 }
 
 func count(r *web.Request, name string, limit lg.Limit) error {
-	return lg.Throttle(r, "admin-"+name+":"+auth.ID(r)+"|"+r.IP(), limit)
+	return lg.Throttle(r, "admin-"+name+":"+auth.ID(r)+"|"+lg.Address(r), limit)
 }
 
 // searching is throttled for a handler that only sometimes searches: a

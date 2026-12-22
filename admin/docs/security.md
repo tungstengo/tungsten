@@ -22,6 +22,8 @@ The panel aims to be safe without configuration: each protection below is on by 
 | Spreadsheet formulas | Exported CSV cells starting with `=`, `+`, `-` or `@` are escaped |
 | Links in notifications | Only a path on the site or an http(s) address |
 
+Where a limit counts an address, that is an IPv4 address or, on IPv6, the `/64` network it is in: one connection has that whole network, so a new address for each try changes nothing.
+
 ## Two-factor sign-in
 
 ```go

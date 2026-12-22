@@ -57,7 +57,7 @@ type loginBucket struct {
 }
 
 // loginAddressKey counts the wrong passwords from one address.
-func loginAddressKey(r *web.Request) string { return "admin-login-address:" + r.IP() }
+func loginAddressKey(r *web.Request) string { return "admin-login-address:" + lg.Address(r) }
 
 // loginBuckets are the counts a sign-in as email from r's address takes from. A
 // demo account's password is on the sign-in page, so guessing it means
@@ -69,8 +69,8 @@ func (p *Panel) loginBuckets(r *web.Request, email string) []loginBucket {
 		// In this order: someone who keeps trying while told to wait takes
 		// nothing from the address, which others share, and an address told
 		// to wait takes nothing from the account.
-		{"admin-login:" + email + "|" + r.IP(), loginLimit, true, false},
-		{"admin-login-tries:" + r.IP(), loginAddressTries, false, false},
+		{"admin-login:" + email + "|" + lg.Address(r), loginLimit, true, false},
+		{"admin-login-tries:" + lg.Address(r), loginAddressTries, false, false},
 	}
 	if !p.isDemoEmail(email) && !knownDevice(r, email) {
 		// MySQL finds admin@ under ádmin@ as well, and under more spellings
