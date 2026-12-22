@@ -211,7 +211,7 @@ func (OrderItems) Table() []column.Column {
 		column.BelongsTo("order_id", "orders").Label("Order"),
 		column.BelongsTo("product_id", "products").Label("Product"),
 		column.Number("quantity").Label("Qty").Sum(),
-		column.Money("unit_price").Label("Unit price").Currency(currency),
+		column.Money("unit_price").Label("Unit price").Currency(currency).VisibleTo(managers),
 	}
 }
 

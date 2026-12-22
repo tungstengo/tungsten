@@ -94,7 +94,7 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 	if len(errs) > 0 {
 		return invalid(errs)
 	}
-	header, rows, err := readCSV(form.File)
+	header, rows, err := readCSV(form.File, fields)
 	if err != nil {
 		errs.add("file", "csv", nil)
 		return invalid(errs)
@@ -210,7 +210,7 @@ func errorOrder(fields []field.Field, errs fieldErrors) []string {
 // readCSV reads an uploaded CSV: UTF-8 with or without a BOM, comma or
 // semicolon separated (Excel in many locales writes semicolons). Blank
 // lines are skipped.
-func readCSV(file *web.Upload) ([]string, [][]string, error) {
+func readCSV(file *web.Upload, fields []field.Field) ([]string, [][]string, error) {
 	f, err := file.Open()
 	if err != nil {
 		return nil, nil, err
@@ -225,11 +225,8 @@ func readCSV(file *web.Upload) ([]string, [][]string, error) {
 		return nil, nil, errors.New("the file is not UTF-8")
 	}
 
-	first, _, _ := bytes.Cut(data, []byte("\n"))
 	reader := csv.NewReader(bytes.NewReader(data))
-	if bytes.Count(first, []byte(";")) > bytes.Count(first, []byte(",")) {
-		reader.Comma = ';'
-	}
+	reader.Comma = csvSeparator(data, fields)
 	reader.FieldsPerRecord = -1
 	all, err := reader.ReadAll()
 	if err != nil {
@@ -247,9 +244,41 @@ func readCSV(file *web.Upload) ([]string, [][]string, error) {
 	return all[0], rows, nil
 }
 
+// csvSeparator is the separator, a comma or a semicolon, under which more of
+// the file's header names fields of the form: counting them would take
+// "Name, full";Email for commas. When both name as many, it is the one that
+// splits the header into more cells.
+func csvSeparator(data []byte, fields []field.Field) rune {
+	best, most, cells := ',', -1, 0
+	for _, separator := range []rune{',', ';'} {
+		reader := csv.NewReader(bytes.NewReader(data))
+		reader.Comma = separator
+		header, err := reader.Read()
+		if err != nil {
+			continue
+		}
+		named := 0
+		for _, f := range matchHeader(fields, header) {
+			if f != nil {
+				named++
+			}
+		}
+		if named > most || named == most && len(header) > cells {
+			best, most, cells = separator, named, len(header)
+		}
+	}
+	return best
+}
+
+// importable reports whether a CSV column can fill the field: files (Media
+// ones too), repeaters, read-only and edit-only fields are never imported.
+func importable(f def.Field) bool {
+	return f.IsInput() && f.Type != "file" && f.Type != mediaType && f.Type != repeaterType && !f.ReadOnly && f.Only != "edit"
+}
+
 // matchHeader maps each header cell to the form field it names, by column
-// name or label, ignoring case and spaces; nil for no match. Files, read-only
-// and edit-only fields are never imported.
+// name or label, ignoring case and spaces; nil for no match or for a field
+// that is not importable.
 func matchHeader(fields []field.Field, header []string) []*def.Field {
 	norm := func(s string) string { return strings.Join(strings.Fields(strings.ToLower(s)), " ") }
 	out := make([]*def.Field, len(header))
@@ -258,7 +287,7 @@ func matchHeader(fields []field.Field, header []string) []*def.Field {
 		want := norm(cell)
 		for _, f := range fields {
 			s := fieldDef(f)
-			if !fieldDef(f).IsInput() || s.Type == "file" || s.Type == repeaterType || s.ReadOnly || s.Only == "edit" || taken[s.Name] {
+			if !importable(s) || taken[s.Name] {
 				continue
 			}
 			if want != "" && (norm(s.Name) == want || norm(s.Label) == want) {
@@ -369,7 +398,7 @@ func (p *Panel) importTemplate(r *web.Request) *web.Response {
 	var header []string
 	for _, f := range fields {
 		s := fieldDef(f)
-		if fieldDef(f).IsInput() && s.Type != "file" && s.Type != mediaType && s.Type != repeaterType && !s.ReadOnly && s.Only != "edit" && s.Type != "hidden" {
+		if importable(s) && s.Type != "hidden" {
 			header = append(header, s.Label)
 		}
 	}

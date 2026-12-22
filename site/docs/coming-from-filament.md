@@ -109,7 +109,7 @@ A handler gets the request and the input and returns a result: no Livewire compo
 | `canAccessPanel()` on the user | `Config.CanAccess` |
 | A policy: `viewAny`, `view`, `create`, `update`, `delete`, `restore`, `forceDelete` | One `Can(r, op, record)` method, with `admin.OpView`, `OpCreate`, `OpUpdate`, `OpDelete`... |
 | `getEloquentQuery()` | `Query(r, q)` |
-| `->visible(fn () => auth()->user()->isAdmin())` on a field or column | `.VisibleTo(isAdmin)`, which also covers exports, search, filters and the activity log |
+| `->visible(fn () => auth()->user()->isAdmin())` on a field or column | `.VisibleTo(isAdmin)`; on a column it also covers the form, exports, search, filters and the activity log |
 | A roles and permissions plugin | `Config.Roles`, built in: a matrix of resources and operations |
 
 `Can` and `Query` run on every read and write, however it arrives: the list, a record by id, an export, a picker in another form. See [Resources](../resources/) and [Roles](../roles/).

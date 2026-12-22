@@ -34,7 +34,8 @@ func Select(name string) Filter { return newFilter("select", name) }
 // Boolean keeps rows whose column is true or false.
 func Boolean(name string) Filter { return newFilter("boolean", name) }
 
-// DateRange keeps rows whose date column falls between two days, inclusive.
+// DateRange keeps rows whose date column falls between two days, inclusive:
+// the days of the user's own time zone, as the list shows its times.
 func DateRange(name string) Filter { return newFilter("date_range", name) }
 
 // NumberRange keeps rows whose numeric column is between a minimum and a

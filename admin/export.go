@@ -67,7 +67,7 @@ func (p *Panel) export(r *web.Request) *web.Response {
 	translated := translatableNames(formOf(res))
 	// Times are written in the zone the list shows them in: the browser's,
 	// which the export link names, or else the app's.
-	zone := exportZone(r)
+	zone := viewerZone(r)
 	// Which date columns hold a date without a time is the database's to
 	// say: a time at midnight UTC is a time like any other.
 	dateOnly, err := lg.DateColumns(r, res.tableName(r))
@@ -351,9 +351,10 @@ func tagValues(v any, labels map[string]string) []string {
 	return list
 }
 
-// exportZone is the time zone an export writes times in: the tz the
-// browser sent ("Europe/Istanbul"), or the app's.
-func exportZone(r *web.Request) *time.Location {
+// viewerZone is the time zone an export writes times in and a date filter
+// takes its days in: the tz the browser sent ("Europe/Istanbul"), or the
+// server's.
+func viewerZone(r *web.Request) *time.Location {
 	if name := r.URL.Query().Get("tz"); name != "" && len(name) < 64 && !strings.Contains(name, "..") {
 		if loc, err := time.LoadLocation(name); err == nil {
 			return loc

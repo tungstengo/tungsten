@@ -2,11 +2,17 @@ package admin_test
 
 import (
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
+	laravel "go.laravel.com"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
+
+	"github.com/tungstengo/tungsten/admin"
+	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/filter"
 )
 
 // directory seeds six companies across two categories, cities and months.
@@ -86,3 +92,66 @@ func TestFilterOptions(t *testing.T) {
 }
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+type DatedCompanies struct{ admin.Base[Company] }
+
+func (DatedCompanies) Meta() admin.Meta { return admin.Meta{Slug: "companies"} }
+func (DatedCompanies) Table() []column.Column {
+	return []column.Column{column.Text("name"), column.Date("created_at"), column.Date("founded_on")}
+}
+func (DatedCompanies) Filters() []filter.Filter {
+	return []filter.Filter{filter.DateRange("created_at"), filter.DateRange("founded_on")}
+}
+
+// A date filter's day is the day the list shows: one in the browser's time
+// zone. A DATE column has no time, so its days are the same everywhere.
+func TestDateFilterTakesTheViewersDays(t *testing.T) {
+	client := laraveltest.New(t, laravel.Options{
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.Resources = []admin.Resource{DatedCompanies{}}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+	founded := time.Date(2020, 5, 17, 0, 0, 0, 0, time.UTC)
+	// 01:30 on 22 December in Istanbul, 17:30 on the 21st in New York.
+	night := Company{Name: "Night", FoundedOn: &founded, CreatedAt: time.Date(2026, 12, 21, 22, 30, 0, 0, time.UTC)}
+	if err := model.Create(client.Context(), &night); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, c := range []struct {
+		column, day, zone string
+		total             int
+	}{
+		{"created_at", "2026-12-22", "Europe/Istanbul", 1},
+		{"created_at", "2026-12-21", "Europe/Istanbul", 0},
+		{"created_at", "2026-12-21", "America/New_York", 1},
+		{"created_at", "2026-12-22", "America/New_York", 0},
+		// Without a zone, or with one nobody knows, the server's.
+		{"created_at", night.CreatedAt.Local().Format(time.DateOnly), "", 1},
+		{"created_at", night.CreatedAt.Local().Format(time.DateOnly), "Nowhere/Land", 1},
+		{"founded_on", "2020-05-17", "Europe/Istanbul", 1},
+		{"founded_on", "2020-05-17", "America/New_York", 1},
+		{"founded_on", "2020-05-16", "America/New_York", 0},
+		{"founded_on", "2020-05-18", "Europe/Istanbul", 0},
+	} {
+		query := "filter[" + c.column + "][from]=" + c.day + "&filter[" + c.column + "][to]=" + c.day + "&tz=" + c.zone
+		t.Run(c.column+" "+c.day+" "+c.zone, func(t *testing.T) {
+			client.GetJSON("/admin/api/r/companies?"+query).AssertOK().AssertJSONPath("total", c.total)
+			rows := strings.Count(client.Get("/admin/api/r/companies/export?"+query).AssertOK().Body, "Night")
+			if rows != c.total {
+				t.Errorf("the export has %d rows, the list %d", rows, c.total)
+			}
+		})
+	}
+
+	// The page cannot know the browser's zone, so it leaves the list to it.
+	if body := client.Get("/admin/r/companies?filter[created_at][from]=2026-12-22").AssertOK().Body; strings.Contains(body, "Night") || strings.Contains(body, "&#34;list&#34;") {
+		t.Error("the page came with a list filtered by days of another zone")
+	}
+	if body := client.Get("/admin/r/companies").AssertOK().Body; !strings.Contains(body, "Night") {
+		t.Error("without a date filter the page comes with its list")
+	}
+}

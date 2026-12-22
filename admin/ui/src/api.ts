@@ -636,9 +636,13 @@ export function exportURL(path: string, slug: string, params: ListParams, column
     q.delete('per_page');
     q.set('columns', columns.join(','));
     // Times in the file are in the zone the list shows them in.
+    setZone(q);
+    return `${path}/api/r/${encodeURIComponent(slug)}/export?${q}`;
+}
+
+function setZone(q: URLSearchParams) {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (zone) q.set('tz', zone);
-    return `${path}/api/r/${encodeURIComponent(slug)}/export?${q}`;
 }
 
 function listQuery(params: ListParams): URLSearchParams {
@@ -650,6 +654,8 @@ function listQuery(params: ListParams): URLSearchParams {
     if (params.search) q.set('search', params.search);
     for (const [key, value] of Object.entries(params.filters)) {
         if (!key.endsWith('.label')) q.set(filterParam(key), value);
+        // A date filter's days are days here, as the list shows its times.
+        if (value && (key.endsWith('.from') || key.endsWith('.to'))) setZone(q);
     }
     if (params.parent) {
         q.set('parent', params.parent.slug);

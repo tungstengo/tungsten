@@ -32,14 +32,15 @@ func (Products) Meta() admin.Meta {
 }
 
 // Table lets staff fix a price or a stock count without opening the
-// product: both are Editable, through the form's rules.
+// product: both are Editable, through the form's rules. Clerks see stock,
+// not prices: hiding the column hides the form's price as well.
 func (Products) Table() []column.Column {
 	return []column.Column{
 		column.Media("photos").Label(""),
 		column.Text("name").Label("Product").Sortable().Searchable(),
 		column.Text("sku").Label("SKU").Searchable(),
 		column.BelongsTo("category_id", "categories").Label("Category"),
-		column.Money("price").Label("Price").Currency(currency).Sortable().Editable(),
+		column.Money("price").Label("Price").Currency(currency).Sortable().Editable().VisibleTo(managers),
 		column.Number("stock").Label("Stock").Sortable().Editable().Sum(),
 		column.Badge("status").Label("Status").Map(labels(productStatuses)).Tones(map[any]string{
 			models.ProductActive: "positive", models.ProductDraft: "neutral", models.ProductArchived: "warning",
@@ -58,8 +59,6 @@ func (Products) Form() []field.Field {
 		field.BelongsTo("category_id", "categories").Label("Category").Display("name").Required(),
 		field.Select("status").Label("Status").Options(productStatuses).Default(models.ProductActive).Required(),
 		field.Section("Price and stock").Columns(3),
-		// Clerks see stock, not prices: the price field (and so its
-		// editable column) is a manager's.
 		field.Money("price").Label("Price").Currency(currency).Required().Min(0).Max(10000).VisibleTo(managers),
 		field.Number("stock").Label("In stock").Required().Min(0).Max(100000),
 		field.Toggle("featured").Label("Featured on the home page"),

@@ -226,7 +226,8 @@ func (f Field) VisibleWhen(field string, values ...any) Field {
 
 // VisibleTo offers the field only to users for whom allow returns true.
 // To others it is not sent, not shown, and never written, whatever the
-// request holds; a VisibleWhen rule on it applies on top.
+// request holds; a VisibleWhen rule on it applies on top. A column of the
+// same name still shows the value: to hide it, put VisibleTo on the column.
 func (f Field) VisibleTo(allow func(r *web.Request) bool) Field { f.spec.Visible = allow; return f }
 
 // OnlyOnCreate shows the field on the create form only; edits keep the

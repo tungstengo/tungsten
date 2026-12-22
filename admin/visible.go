@@ -14,7 +14,9 @@ import (
 // A column or field built with VisibleTo exists only for the users it
 // allows. Every handler reads a resource through these functions, so a
 // hidden one is never sent, sorted, searched, filtered, exported, imported
-// or written for anyone else.
+// or written for anyone else. A hidden column takes the form's field of its
+// name along: the form would show the value. A hidden field leaves a column
+// of its name in place, for a value many may read and few may change.
 
 func columnVisible(r *web.Request, c def.Column) bool { return c.Visible == nil || c.Visible(r) }
 
@@ -50,11 +52,16 @@ func detailFor(r *web.Request, res Resource) []def.Column {
 
 // formFor is the resource's form as this user may see and write it.
 func formFor(r *web.Request, res Resource) []field.Field {
-	return tenantFields(r, res, visibleFields(r, formOf(res)))
+	hidden := hiddenColumns(r, res)
+	form := slices.DeleteFunc(visibleFields(r, formOf(res)), func(f field.Field) bool {
+		return fieldDef(f).IsInput() && slices.Contains(hidden, fieldDef(f).Name)
+	})
+	return tenantFields(r, res, form)
 }
 
-// hiddenNames lists the columns and fields this user may not see.
-func hiddenNames(r *web.Request, res Resource) []string {
+// hiddenColumns lists the columns, of the list and the record page, this
+// user may not see.
+func hiddenColumns(r *web.Request, res Resource) []string {
 	var out []string
 	for _, c := range specs(res.Table()) {
 		if !columnVisible(r, c) {
@@ -66,6 +73,12 @@ func hiddenNames(r *web.Request, res Resource) []string {
 			out = append(out, c.Name)
 		}
 	}
+	return out
+}
+
+// hiddenNames lists the columns and fields this user may not see.
+func hiddenNames(r *web.Request, res Resource) []string {
+	out := hiddenColumns(r, res)
 	for _, f := range formOf(res) {
 		if !fieldVisible(r, f) {
 			out = append(out, fieldDef(f).Name)

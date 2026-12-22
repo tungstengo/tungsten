@@ -81,3 +81,47 @@ func TestVisibleTo(t *testing.T) {
 	client.GetJSON("/admin/api/activity?resource=companies&record=2&boss=1").AssertJSONPath("data.0.changes.tier.to", "silver")
 	client.GetJSON("/admin/api/activity?resource=companies&record=2").AssertJSONMissingPath("data.0.changes")
 }
+
+// OneSidedCompanies hide the city as a column only and the tier as a field
+// only.
+type OneSidedCompanies struct{ admin.Base[Company] }
+
+func (OneSidedCompanies) Meta() admin.Meta { return admin.Meta{Slug: "companies", Import: true} }
+func (OneSidedCompanies) Table() []column.Column {
+	return []column.Column{column.Text("name"), column.Text("city").VisibleTo(boss), column.Text("tier").Editable()}
+}
+func (OneSidedCompanies) Form() []field.Field {
+	return []field.Field{field.Text("name"), field.Text("city"), field.Text("tier").VisibleTo(boss)}
+}
+
+// A hidden column takes the form's field along, which would show the value
+// and let it be changed; a hidden field leaves the column: many may read a
+// price that few may change.
+func TestVisibleToOnOneSide(t *testing.T) {
+	client := laraveltest.New(t, laravel.Options{
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.Resources = []admin.Resource{OneSidedCompanies{}}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+	gold := "gold"
+	if err := model.Create(client.Context(), &Company{Name: "Ada", City: "Rize", Tier: &gold}); err != nil {
+		t.Fatal(err)
+	}
+
+	client.GetJSON("/admin/api/schema").AssertJSONCount("resources.0.form", 1).AssertJSONCount("resources.0.table", 2).
+		AssertJSONPath("resources.0.table.1.name", "tier").AssertJSONPath("resources.0.table.1.editable", false)
+	client.GetJSON("/admin/api/schema?boss=1").AssertJSONCount("resources.0.form", 3).AssertJSONCount("resources.0.table", 3).
+		AssertJSONPath("resources.0.table.2.editable", true)
+	client.GetJSON("/admin/api/r/companies/1").AssertJSONMissingPath("data.city").AssertJSONMissingPath("data.tier")
+	client.GetJSON("/admin/api/r/companies/1?boss=1").AssertJSONPath("data.city", "Rize").AssertJSONPath("data.tier", "gold")
+	client.GetJSON("/admin/api/r/companies").AssertJSONMissingPath("data.0.city").AssertJSONPath("data.0.tier", "gold")
+
+	client.PatchJSON("/admin/api/r/companies/1", map[string]any{"name": "Ada B", "city": "Bursa", "tier": "silver"}).AssertOK()
+	client.AssertDatabaseHas("companies", db.Values{"id": 1, "name": "Ada B", "city": "Rize", "tier": "gold"})
+	if header := client.Get("/admin/api/r/companies/import/template").AssertOK().Body; strings.Contains(header, "City") || strings.Contains(header, "Tier") {
+		t.Errorf("the import template names a hidden field: %q", header)
+	}
+}

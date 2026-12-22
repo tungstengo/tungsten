@@ -160,7 +160,8 @@ func (c Column) Since() Column { c.spec.Since = true; return c }
 
 // VisibleTo shows the column only to users for whom allow returns true,
 // e.g. only admins see a cost column. To others the panel neither sends
-// nor sorts, searches or filters by it, and CSV exports leave it out.
+// nor sorts, searches or filters by it, CSV exports leave it out, and the
+// form goes without its field.
 func (c Column) VisibleTo(allow func(r *web.Request) bool) Column { c.spec.Visible = allow; return c }
 
 // HiddenByDefault starts the column switched off; the user can show it from the

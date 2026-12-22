@@ -337,12 +337,20 @@ func (p *Panel) listQueryOf(r *web.Request, res Resource) (listQuery, *web.Respo
 }
 
 func (p *Panel) listQueryFrom(r *web.Request, res Resource, params url.Values) (listQuery, *web.Response) {
+	filters := filtersFor(r, res)
+	var dateOnly map[string]bool
+	if filtersByDate(params, filters) {
+		var err error
+		if dateOnly, err = lg.DateColumns(r, res.tableName(r)); err != nil {
+			return listQuery{}, web.Fail(err)
+		}
+	}
 	q := listQuery{
 		Page:    atoi(params.Get("page"), 1),
 		PerPage: min(max(atoi(params.Get("per_page"), defaultPerPage), 1), maxPerPage),
 		Sort:    params.Get("sort"),
 		Search:  params.Get("search"),
-		Where:   conditions(params, filtersFor(r, res)),
+		Where:   conditions(params, filters, viewerZone(r), dateOnly),
 		Trashed: res.Meta().SoftDeletes && params.Get("trashed") == "1",
 	}
 	if !q.Trashed {
@@ -903,6 +911,9 @@ func (p *Panel) bootList(r *web.Request) string {
 		return ""
 	}
 	params := r.URL.Query()
+	if filtersByDate(params, filtersFor(r, res)) {
+		return "" // the days are the browser's, whose time zone is not known yet
+	}
 	if params.Get("page") == "" {
 		params.Set("page", "1")
 	}

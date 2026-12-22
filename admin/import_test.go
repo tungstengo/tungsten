@@ -133,3 +133,41 @@ func TestImportOfAnEndlessLabel(t *testing.T) {
 		AssertUnprocessable().AssertJSONPath("errors.0.field", "category_id").AssertJSONPath("errors.0.rule", "exists")
 	client.AssertDatabaseCount("companies", 0)
 }
+
+// The separator is the one under which the header names the form's fields,
+// whatever other cells hold.
+func TestImportFindsTheSeparator(t *testing.T) {
+	for name, content := range map[string]string{
+		"semicolons, commas in quotes": "\"Company\";\"City\";\"notes, a, b\"\nAda;Ankara;x\n",
+		"semicolons, commas as typed":  "Company;City;first, second, third, fourth\nAda;Ankara;x\n",
+		"commas, semicolons in quotes": "Company,City,\"a;b;c;d\"\nAda,Ankara,x\n",
+		"every cell quoted":            "\"City\";\"Company\"\n\"Ankara\";\"Ada\"\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := newImportApp(t)
+			client.Upload("/admin/api/r/companies/import", nil, csvFile(content)).AssertOK().AssertJSONPath("imported", 1)
+			client.AssertDatabaseHas("companies", db.Values{"name": "Ada", "city": "Ankara"})
+		})
+	}
+}
+
+// A header that names no field is told so, in either kind of file.
+func TestImportNamesNoField(t *testing.T) {
+	client := newImportApp(t)
+	for _, content := range []string{"\"Firma\";\"Ort\"\nAda;Ankara\n", "\"Firma\",\"Ort\"\nAda,Ankara\n"} {
+		client.Upload("/admin/api/r/companies/import", nil, csvFile(content)).AssertUnprocessable().AssertJSONPath("errors.file.0.rule", "no_columns")
+	}
+}
+
+// What the panel exports it takes back: a Media column is left out, as the
+// template leaves it out.
+func TestImportLeavesMediaOut(t *testing.T) {
+	client := newGiftApp(t)
+	client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Mug"}).AssertCreated()
+	exported := client.Get("/admin/api/r/gifts/export").AssertOK().Body
+	if !strings.Contains(exported, "Photos") {
+		t.Fatalf("the export has no photos column: %q", exported)
+	}
+	client.Upload("/admin/api/r/gifts/import", nil, webtest.File{Field: "file", Name: "gifts.csv", Content: []byte(exported)}).AssertOK().
+		AssertJSONPath("imported", 1).AssertJSONPath("ignored.0", "Photos").AssertJSONCount("errors", 0)
+}

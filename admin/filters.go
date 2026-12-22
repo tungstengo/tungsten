@@ -58,7 +58,10 @@ func filtersOf(res Resource) []def.Filter {
 //	filter[category_id]=3
 //	filter[employees][min]=10&filter[employees][max]=50
 //	filter[phone]=212
-func conditions(params url.Values, specs []def.Filter) []condition {
+//
+// A date filter's days are days in zone, as the list shows its times; in a
+// column that holds dates without a time (dateOnly) a day is that day.
+func conditions(params url.Values, specs []def.Filter, zone *time.Location, dateOnly map[string]bool) []condition {
 	var out []condition
 	for _, f := range specs {
 		key := "filter[" + f.Name + "]"
@@ -102,11 +105,15 @@ func conditions(params url.Values, specs []def.Filter) []condition {
 				}
 			}
 		case "date_range":
-			if from, ok := day(params.Get(key + "[from]")); ok {
-				out = append(out, condition{f.Name, ">=", from})
+			in := zone
+			if dateOnly[f.Name] {
+				in = time.UTC
 			}
-			if to, ok := day(params.Get(key + "[to]")); ok {
-				out = append(out, condition{f.Name, "<", to.AddDate(0, 0, 1)})
+			if from, ok := day(params.Get(key+"[from]"), in); ok {
+				out = append(out, condition{f.Name, ">=", from.UTC()})
+			}
+			if to, ok := day(params.Get(key+"[to]"), in); ok {
+				out = append(out, condition{f.Name, "<", to.AddDate(0, 0, 1).UTC()})
 			}
 		}
 	}
@@ -117,9 +124,19 @@ func conditions(params url.Values, specs []def.Filter) []condition {
 // not a number.
 const noneOp = "none"
 
-func day(s string) (time.Time, bool) {
-	t, err := time.Parse("2006-01-02", strings.TrimSpace(s))
+// day is the start of a day written 2026-12-22, in zone.
+func day(s string, zone *time.Location) (time.Time, bool) {
+	t, err := time.ParseInLocation(time.DateOnly, strings.TrimSpace(s), zone)
 	return t, err == nil
+}
+
+// filtersByDate reports whether params narrow a list by one of its date
+// filters.
+func filtersByDate(params url.Values, specs []def.Filter) bool {
+	return slices.ContainsFunc(specs, func(f def.Filter) bool {
+		key := "filter[" + f.Name + "]"
+		return f.Type == "date_range" && (params.Get(key+"[from]") != "" || params.Get(key+"[to]") != "")
+	})
 }
 
 // relationLabels looks up the display values for a page's Relation and

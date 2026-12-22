@@ -71,6 +71,33 @@ test('number, date, text and looked-up filters', async ({ page }) => {
     await expect(page).not.toHaveURL(/employees/);
 });
 
+// Fourteen hours ahead of UTC, most records fall on another day than in UTC.
+test.describe('in a time zone far from UTC', () => {
+    test.use({ timezoneId: 'Pacific/Kiritimati' });
+    const dayThere = (iso: string) => new Date(Date.parse(iso) + 14 * 3600_000).toISOString().slice(0, 10);
+
+    test('a date filter takes the days the list shows', async ({ page }) => {
+        await page.goto('r/companies');
+        await expect(rows(page)).toHaveCount(25);
+        const added = () => rows(page).locator('time').evaluateAll((all) => all.map((t) => (t as HTMLTimeElement).dateTime));
+        const between = (await added()).find((iso) => iso.length > 10 && dayThere(iso) !== iso.slice(0, 10));
+        expect(between).toBeTruthy();
+        const day = dayThere(between!);
+
+        await chip(page, 'Added').click();
+        await page.getByLabel('From', { exact: true }).fill(day);
+        await page.getByLabel('To', { exact: true }).fill(day);
+        await page.getByRole('button', { name: 'Apply' }).click();
+        const onlyThatDay = async () => (await added()).every((iso) => dayThere(iso) === day) && (await added()).includes(between!);
+        await expect.poll(onlyThatDay).toBe(true);
+
+        // Opened from its address, the list is the same.
+        await page.reload();
+        await expect(rows(page).first()).toBeVisible();
+        await expect.poll(onlyThatDay).toBe(true);
+    });
+});
+
 test('a list with nothing to choose between has no tab bar', async ({ page }) => {
     await page.goto('r/categories');
     await expect(rows(page).first()).toBeVisible();

@@ -15,7 +15,7 @@ The rules a shop needs live in each resource's `Can`, not in the interface:
 - Orders come from the checkout, so they are never created or deleted in the panel. They are cancelled or refunded instead.
 - Only paid orders ship.
 - Only managers refund. A refund puts the items back in stock, in one transaction, and tells every manager under the bell (an `admin.RecordChanged` listener).
-- Clerks keep stock up to date but never see prices. The price field is the manager's (`VisibleTo`), so for clerks the editable price column is plain text and the API ignores a price they send.
+- Clerks keep stock up to date but do not see what a product costs. The price is the manager's (`VisibleTo`) in the product list, its form and the order lines, and the API ignores a price a clerk sends. An order's total stays in sight: they ship it.
 - Coupons give money away, so only managers change them.
 
 Amounts are stored as integer cents (`field.Money`, `column.Money`), so no price is ever rounded.

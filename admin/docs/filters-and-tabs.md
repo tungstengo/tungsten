@@ -23,7 +23,7 @@ func (Companies) Filters() []filter.Filter {
 | `filter.Select(name)` | One of the options; `.Options` as on a form field |
 | `filter.Boolean(name)` | Yes or no; `.Labels("Live", "Draft")` names them |
 | `filter.BelongsTo(name, resource)` | A record of another resource, picked by search |
-| `filter.DateRange(name)` | Between two dates, either end optional |
+| `filter.DateRange(name)` | Between two dates, either end optional: days in the user's own time zone, as the list shows its times |
 | `filter.NumberRange(name)` | Between two numbers |
 | `filter.Text(name)` | Rows whose column contains the text |
 | `filter.Tags(name)` | Rows with a shared tag |
@@ -62,4 +62,4 @@ The search box matches the columns marked `Searchable()` in `Table()` and those 
 
 ## CSV import
 
-`Meta{Import: true}` adds an import button to the list. The file's header names form fields by name or label; every row goes through the form's rules and the resource's `Can`, and one bad row imports nothing. A dry run lists the problems without writing. Cells may hold a BelongsTo's label instead of its id. Media fields are left out of imports.
+`Meta{Import: true}` adds an import button to the list. The file's header names form fields by name or label; every row goes through the form's rules and the resource's `Can`, and one bad row imports nothing. A dry run lists the problems without writing. Cells may hold a BelongsTo's label instead of its id. Files and Media fields are left out of imports: a column that names one is reported as ignored.

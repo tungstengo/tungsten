@@ -112,12 +112,16 @@ func TestClerksKeepStockButNotPrices(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The clerk's form has no price, so the price column is not editable for them.
-	clerk.GetJSON("/admin/api/schema").AssertOK()
+	// The price is not the clerk's: not in the list, the form or the order lines.
+	clerk.GetJSON("/admin/api/r/products").AssertOK().AssertJSONMissingPath("data.0.price")
+	clerk.GetJSON("/admin/api/r/products/" + itoa(p.ID)).AssertOK().AssertJSONMissingPath("data.price")
+	clerk.GetJSON("/admin/api/r/order_items").AssertOK().AssertJSONMissingPath("data.0.unit_price")
 	clerk.PatchJSON("/admin/api/r/products/"+itoa(p.ID), map[string]any{"stock": 42, "price": 1}).AssertOK()
 	client.AssertDatabaseHas("products", db.Values{"id": p.ID, "stock": 42, "price": p.Price})
 
-	staff(t, client, models.RoleManager).PatchJSON("/admin/api/r/products/"+itoa(p.ID), map[string]any{"price": "19,90"}).AssertOK()
+	manager := staff(t, client, models.RoleManager)
+	manager.GetJSON("/admin/api/r/products/"+itoa(p.ID)).AssertOK().AssertJSONPath("data.price", p.Price)
+	manager.PatchJSON("/admin/api/r/products/"+itoa(p.ID), map[string]any{"price": "19,90"}).AssertOK()
 	client.AssertDatabaseHas("products", db.Values{"id": p.ID, "price": 1990})
 }
 

@@ -98,11 +98,18 @@ A record that others still point to with a foreign key is not deleted: the panel
 
 ## Hiding a column or field from some users
 
-`VisibleTo` on a column or field removes it for users it does not allow, everywhere at once: the list, the record page, the form, exports, search, filters, writes and the activity log. Other resources that show the column as a label, through a `BelongsTo`, show the record's number to those users, such as `#12`.
+`VisibleTo` on a column removes it for users it does not allow, everywhere at once: the list, the record page, the form's field of the same name, exports, search, filters, writes and the activity log. Other resources that show the column as a label, through a `BelongsTo`, show the record's number to those users, such as `#12`.
 
 ```go
 column.Money("cost").Currency("EUR").VisibleTo(isManager)
-field.Money("cost").Currency("EUR").VisibleTo(isManager)
+field.Money("cost").Currency("EUR")
+```
+
+On a field, `VisibleTo` is about the form: others do not get the field, and a value they send for it is ignored. A column of the same name stays, for a value many may read and few may change, such as a price: an `Editable()` one is then plain text to them. To hide the value itself, put `VisibleTo` on the column; a value that has no column needs it on the field.
+
+```go
+column.Money("price").Currency("EUR").Editable()
+field.Money("price").Currency("EUR").VisibleTo(isManager)
 ```
 
 Prefer it to leaving a field out of the form by hand: a hand-made rule tends to forget the export.

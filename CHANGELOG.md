@@ -12,6 +12,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - Fixed: in dark mode, "Delete" in the bar that shows while rows are selected could hardly be read.
 - The filters are picked from the keyboard as the form's lists are: the arrows move, Enter picks, and the focus goes back to the filter. An option is now one element, without a button inside it, which a browser test of your own may have clicked. The checkbox and the menu of a row say whose they are ("Row actions: Harbour Market"). On a page of your own, a table wider than the screen can be scrolled from the keyboard.
 - With `Config.Color`, the pale tint of the accent is fainter in light mode, so that text in the accent can be read on it.
+- **Changed:** a column hidden with `VisibleTo` hides the form's field of the same name as well. The docs promised it, but the field needed a `VisibleTo` of its own: without one, a user who may edit the record could read the value in the form and change it. `VisibleTo` on the field alone still leaves the column in place, for a value many may read and few may change; [the docs](https://tungstengo.com/docs/resources/#hiding-a-column-or-field-from-some-users) say which to use.
+- Fixed: a date filter took its days in UTC, while the list shows its times in the browser's time zone: a record added at 01:30 in Istanbul was found under the day before. Its days are now the viewer's, in the list and its export; a column that holds dates without a time is as it was. Code that calls the list's API itself may send `tz` (`Europe/Istanbul`); without it the days are the server's.
+- Fixed: a CSV with a Media column, such as the panel's own export, could not be imported; the column is now ignored, as a file's is. A file separated by semicolons is also read when its header has commas.
+- The docs say that `Unique` needs a unique index beside it to hold against two saves in the same instant, and that the check for someone else's changes needs an `UpdatedAt` field.
 - `plugins/calendar`: the events, "+n more" and the button that adds a record are at least 24 pixels high, easier to hit on a phone.
 
 ## admin/v0.1.0-alpha.36 (2026-12-22)
