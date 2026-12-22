@@ -1,6 +1,6 @@
 // A small history router: the panel has few screens and needs no library.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { t } from './i18n';
 
@@ -32,18 +32,20 @@ export function useUnsavedGuard(dirty: boolean) {
 
 export function useLocation(): [URL, (to: string, replace?: boolean) => void] {
     const [url, setURL] = useState(() => new URL(window.location.href));
+    // The address of what is on the screen: by the time the panel hears of
+    // a Back, the browser's own is already the other page's.
+    const shown = useRef(window.location.href);
 
     useEffect(() => {
-        let shown = window.location.href;
         const onPop = () => {
             // Back/forward cannot be cancelled, only undone.
             if (leaveGuard && !leaveGuard()) {
-                window.history.pushState(null, '', shown);
+                window.history.pushState(null, '', shown.current);
                 return;
             }
             leaveGuard = null;
-            shown = window.location.href;
-            setURL(new URL(shown));
+            shown.current = window.location.href;
+            setURL(new URL(shown.current));
         };
         window.addEventListener('popstate', onPop);
         return () => window.removeEventListener('popstate', onPop);
@@ -57,7 +59,8 @@ export function useLocation(): [URL, (to: string, replace?: boolean) => void] {
         } else {
             window.history.pushState(null, '', to);
         }
-        setURL(new URL(window.location.href));
+        shown.current = window.location.href;
+        setURL(new URL(shown.current));
     }, []);
 
     return [url, navigate];

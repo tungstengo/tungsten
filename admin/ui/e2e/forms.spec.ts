@@ -371,3 +371,17 @@ test('rich text takes pasted words, not their markup', async ({ page }) => {
     await toast(page, 'Saved.');
     await expect(shown(page, 'Special offer').locator('i, em')).toHaveText('Pasted');
 });
+
+test('staying on an unsaved form keeps its address', async ({ page }) => {
+    await page.goto('r/companies');
+    await page.getByRole('link', { name: 'New company' }).click();
+    await page.locator('#field-name').fill('Not saved yet');
+    page.once('dialog', (d) => d.dismiss());
+    await page.evaluate(() => history.back());
+    await expect(page).toHaveURL(/companies\/create$/);
+    await expect(page.locator('#field-name')).toHaveValue('Not saved yet');
+    page.once('dialog', (d) => d.accept());
+    await page.evaluate(() => history.back());
+    await expect(page).toHaveURL(/r\/companies$/);
+    await expect(rows(page).first()).toBeVisible();
+});

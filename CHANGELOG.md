@@ -7,6 +7,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 ## Unreleased
 
 - A public demo (`Config.DemoAccounts`) says which version of the panel it runs, under its accounts on the sign-in page and in the user menu, linked to the changelog. Any other panel keeps its version to itself.
+- Fixed: Back from an unsaved form, then staying on it, left the address of the page before in the address bar: a reload then lost the form. The address stays the form's.
 
 ## admin/v0.1.0-alpha.36 (2026-12-22)
 
