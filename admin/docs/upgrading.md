@@ -38,7 +38,7 @@ Up to alpha.35 no release removed or changed one of the panel's public names. Be
 | `admin.DashboardWidget.Title` | `Label`, as everywhere else; saved dashboards keep working |
 | `column.BadgeTones` | `column.BadgeTones()`, a function |
 | `column.Sum`, `column.Avg` (constants) | gone; the `.Sum()` and `.Avg()` methods stay |
-| `admin.RowsQuery.Order` | `Sort`, as `Meta.DefaultSort`; `Order` works until 0.1 |
+| `admin.RowsQuery.Order` | `Sort`, as `Meta.DefaultSort`; `Order` still works, and goes with 0.2 |
 | `widget.Spec`, `Widget.Spec()` | gone: the panel's own reading of a widget; `Widget.Data(r)` stays |
 | `page.Spec`, `page.BlockSpec`, `Page.Spec()`, `Content()`, `Guarded()`, `Allowed()`, `Block.Spec()`, `WidgetList()`, `ColumnList()`, `FieldList()`, `Handler()`, `Text()`, `Rows()` | gone: the panel's own reading of a page; building one is unchanged |
 | `filter.Spec`, `Filter.Spec()` | gone: the panel's own reading of a filter |

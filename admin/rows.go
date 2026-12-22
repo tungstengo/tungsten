@@ -23,7 +23,7 @@ type RowsQuery struct {
 	// Order is Sort.
 	//
 	// Deprecated: use Sort, the name Meta.DefaultSort uses too. Order goes
-	// before 0.1; Sort wins when both are set.
+	// with 0.2; Sort wins when both are set.
 	Order string
 	// Limit is how many at most; 0 or more than MaxRows means MaxRows.
 	Limit int

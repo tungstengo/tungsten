@@ -83,7 +83,7 @@ An app whose customers stay signed in for days may want its panel to sign out so
 c.IdleTimeout = 15 * time.Minute
 ```
 
-- **What counts as use.** A click, a key or a request the user makes. The requests the panel sends by itself, such as the bell's poll, do not, so a tab left open still times out. While someone types a long form without saving, the page tells the server once a minute that they are at work.
+- **What counts as use.** A click, a key or a request the user makes. The requests the panel sends by itself, such as the bell's poll, do not, so a tab left open still times out. While someone types a long form without saving, the page tells the server that they are at work.
 - **When it runs out,** the page reloads to the sign-in page, which says why and brings the user back to where they were after they sign in. A page with unsaved changes stays as it is; its save then asks to sign in again.
 - **The whole browser is signed out.** The panel and your app share one session, so the user is signed out of the app in that browser too; their other devices stay signed in. Coming back from the app after the timeout, they sign in again.
 - **No "Keep me signed in".** The sign-in page hides it and the panel gives no remember-me cookie, and a remember-me cookie from your app's own sign-in does not open the panel: it would bring back whoever just timed out.

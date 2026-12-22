@@ -54,7 +54,7 @@ const queries = new QueryClient({
 if (root.dataset.boot) {
     // A signed-in page: with Config.IdleTimeout, follow the user's activity.
     const idle = Number(root.dataset.idle);
-    if (idle > 0) watchIdle(idle, hasUnsaved, () => alive(path));
+    if (idle > 0) watchIdle(idle, hasUnsaved, () => alive(path), toLogin);
     try {
         const boot = JSON.parse(root.dataset.boot) as { schema: unknown; me: unknown; list?: Parameters<typeof primeList>[0] };
         queries.setQueryData(['schema'], boot.schema);
