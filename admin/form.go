@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 var errNotFound = errors.New("record not found")
@@ -51,8 +52,8 @@ func (p *Panel) formInput(ctx *web.Request, res Resource, fields []field.Field, 
 	}
 
 	for _, f := range fields {
-		spec := f.Spec()
-		if !f.IsInput() || !visible(spec) {
+		spec := fieldDef(f)
+		if !fieldDef(f).IsInput() || !visible(spec) {
 			continue
 		}
 		raw, sent := body[spec.Name]
@@ -97,7 +98,7 @@ func (in *formTaker) creating() bool { return in.key == "" }
 
 // refuse notes a broken rule; it returns take's results for a field that
 // has no value to write.
-func (in *formTaker) refuse(spec field.Spec, rule string, param any) (any, bool, error) {
+func (in *formTaker) refuse(spec def.Field, rule string, param any) (any, bool, error) {
 	in.errs.add(spec.Name, rule, param)
 	return nil, false, nil
 }
@@ -105,7 +106,7 @@ func (in *formTaker) refuse(spec field.Spec, rule string, param any) (any, bool,
 // take checks a field's raw value and returns the one to write. ok is false
 // when the field is refused, which errs then says.
 func (in *formTaker) take(f field.Field, raw any) (value any, ok bool, err error) {
-	spec := f.Spec()
+	spec := fieldDef(f)
 	switch {
 	case spec.Type == manyType:
 		return in.takeMany(spec, raw)
@@ -124,7 +125,7 @@ func (in *formTaker) take(f field.Field, raw any) (value any, ok bool, err error
 }
 
 // takeMany takes the ids of the records a BelongsToMany field links.
-func (in *formTaker) takeMany(spec field.Spec, raw any) (any, bool, error) {
+func (in *formTaker) takeMany(spec def.Field, raw any) (any, bool, error) {
 	ids, ok := manyIDs(raw)
 	if !ok {
 		return in.refuse(spec, "exists", nil)
@@ -142,7 +143,7 @@ func (in *formTaker) takeMany(spec field.Spec, raw any) (any, bool, error) {
 	return ids, true, nil
 }
 
-func (in *formTaker) takeMedia(spec field.Spec, raw any) (any, bool, error) {
+func (in *formTaker) takeMedia(spec def.Field, raw any) (any, bool, error) {
 	list, ok := mediaInputOf(raw)
 	if !ok {
 		return in.refuse(spec, "file_path", nil)
@@ -157,7 +158,7 @@ func (in *formTaker) takeMedia(spec field.Spec, raw any) (any, bool, error) {
 // takeValue takes a field kept in a column of its own: it is read for its
 // type, held to its rules and written as the column stores it.
 func (in *formTaker) takeValue(f field.Field, raw any) (any, bool, error) {
-	spec := f.Spec()
+	spec := fieldDef(f)
 	value, rule := normalize(spec, raw)
 	switch {
 	case rule == "max_length" && spec.Type == "tags":
@@ -188,7 +189,7 @@ func (in *formTaker) takeValue(f field.Field, raw any) (any, bool, error) {
 
 // storedValue is a checked value as its column keeps it: a password hashed,
 // a list as JSON, an amount as a whole number.
-func storedValue(ctx context.Context, spec field.Spec, value any) (any, error) {
+func storedValue(ctx context.Context, spec def.Field, value any) (any, error) {
 	if spec.Type == "password" {
 		return hash.Make(ctx, value.(string))
 	}
@@ -208,10 +209,10 @@ func storedValue(ctx context.Context, spec field.Spec, value any) (any, error) {
 // that leaves it out, the stored one. A field whose controlling field is
 // hidden by a condition of its own is hidden with it, whatever the request
 // says that field holds.
-func (p *Panel) visibility(ctx *web.Request, res Resource, fields []field.Field, body map[string]any, currentKey string) (func(field.Spec) bool, error) {
-	byName := map[string]field.Spec{}
+func (p *Panel) visibility(ctx *web.Request, res Resource, fields []field.Field, body map[string]any, currentKey string) (func(def.Field) bool, error) {
+	byName := map[string]def.Field{}
 	for _, f := range fields {
-		byName[f.Spec().Name] = f.Spec()
+		byName[fieldDef(f).Name] = fieldDef(f)
 	}
 	// The request's value of a controlling field counts only if this write
 	// takes it: a read-only, other-form or (by VisibleTo) hidden field would
@@ -228,7 +229,7 @@ func (p *Panel) visibility(ctx *web.Request, res Resource, fields []field.Field,
 
 	var stored []string
 	for _, f := range fields {
-		if w := f.Spec().When; w != nil && !from(w.Field) && currentKey != "" && !slices.Contains(stored, w.Field) {
+		if w := fieldDef(f).When; w != nil && !from(w.Field) && currentKey != "" && !slices.Contains(stored, w.Field) {
 			stored = append(stored, w.Field)
 		}
 	}
@@ -240,8 +241,8 @@ func (p *Panel) visibility(ctx *web.Request, res Resource, fields []field.Field,
 		}
 	}
 
-	var holds func(s field.Spec) bool
-	holds = func(s field.Spec) bool {
+	var holds func(s def.Field) bool
+	holds = func(s def.Field) bool {
 		if s.When == nil {
 			return true
 		}
@@ -259,7 +260,7 @@ func (p *Panel) visibility(ctx *web.Request, res Resource, fields []field.Field,
 		}
 		return slices.ContainsFunc(s.When.Values, func(want any) bool { return fmt.Sprint(want) == fmt.Sprint(v) })
 	}
-	return func(s field.Spec) bool {
+	return func(s def.Field) bool {
 		otherForm := (s.Only == "create" && currentKey != "") || (s.Only == "edit" && currentKey == "")
 		return !otherForm && holds(s)
 	}, nil

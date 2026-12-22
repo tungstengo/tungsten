@@ -23,6 +23,10 @@ var (
 	widgetDef = def.Bridges.Widget.(func(widget.Widget) def.Widget)
 	filterDef = def.Bridges.Filter.(func(filter.Filter) def.Filter)
 	columnDef = def.Bridges.Column.(func(column.Column) def.Column)
-	readPage  = def.Bridges.Page.(func(page.Page) pageParts)
-	readBlock = def.Bridges.Block.(func(page.Block) blockParts)
+	fieldDef  = def.Bridges.Field.(func(field.Field) def.Field)
+	readField = def.Bridges.FieldParts.(func(field.Field) def.FieldParts[field.Field])
+	// withoutUnique is the field without its Unique rule.
+	withoutUnique = def.Bridges.FieldWithoutUnique.(func(field.Field) field.Field)
+	readPage      = def.Bridges.Page.(func(page.Page) pageParts)
+	readBlock     = def.Bridges.Block.(func(page.Block) blockParts)
 )

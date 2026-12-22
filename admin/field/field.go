@@ -27,80 +27,10 @@ import (
 // Slug, Date, DateTime, Time, File, BelongsTo, BelongsToMany or Hidden;
 // Section groups the fields after it.
 type Field struct {
-	spec  Spec
+	spec  def.Field
 	regex *regexp.Regexp
 	// children are a Repeater's sub-fields.
 	children []Field
-}
-
-// Spec is the field as the panel's frontend receives it in the schema.
-type Spec struct {
-	Type string `json:"type"`
-	// Component names a React component the app registered with
-	// window.Admin.register("field", name, ...), drawn instead of the
-	// built-in input.
-	Component   string   `json:"component,omitempty"`
-	Name        string   `json:"name"`
-	Label       string   `json:"label"`
-	Help        string   `json:"help,omitempty"`
-	Placeholder string   `json:"placeholder,omitempty"`
-	Options     []Option `json:"options,omitempty"`
-	Searchable  bool     `json:"searchable,omitempty"`
-	// Resource and Display are set on BelongsTo and BelongsToMany fields.
-	Resource string `json:"resource,omitempty"`
-	Display  string `json:"display,omitempty"`
-	// Pivot is set on BelongsToMany fields; the browser never needs it.
-	Pivot *def.Pivot `json:"-"`
-	// Image, Disk and MaxKB are set on File fields; Multiple and MaxFiles
-	// on a File field that holds a list of files.
-	Multiple bool   `json:"multiple,omitempty"`
-	MaxFiles int    `json:"max_files,omitempty"`
-	Image    bool   `json:"image,omitempty"`
-	Disk     string `json:"disk,omitempty"`
-	MaxKB    int    `json:"max_kb,omitempty"`
-	// Keys are a KeyValue field's suggested keys, filled in on create.
-	Keys []string `json:"keys,omitempty"`
-	// KeyLabel and ValueLabel head a KeyValue field's two columns.
-	KeyLabel   string `json:"key_label,omitempty"`
-	ValueLabel string `json:"value_label,omitempty"`
-	// From is the field a Slug field is generated from.
-	From string `json:"from,omitempty"`
-	// Translatable fields keep one value per Config.ContentLocales language.
-	Translatable bool `json:"translatable,omitempty"`
-	// Shared is a Tags field's tag pool when the panel keeps its tags; see
-	// Shared.
-	Shared string `json:"shared,omitempty"`
-	// Currency is a Money field's ISO 4217 code.
-	Currency string `json:"currency,omitempty"`
-	// Width is "half" for a field that shares its row with its neighbour.
-	Width string `json:"width,omitempty"`
-	// Columns is a Section's grid, 1 to 4 columns on wide screens.
-	Columns int `json:"columns,omitempty"`
-	// Span is how many of its section's columns a field takes.
-	Span int `json:"span,omitempty"`
-	// Fields are a Repeater's sub-fields; MinItems and MaxItems bound how
-	// many items it holds; AddLabel names its add button; ItemLabel is the
-	// sub-field whose value titles each item.
-	Fields    []Spec `json:"fields,omitempty"`
-	MinItems  int    `json:"min_items,omitempty"`
-	MaxItems  int    `json:"max_items,omitempty"`
-	AddLabel  string `json:"add_label,omitempty"`
-	ItemLabel string `json:"item_label,omitempty"`
-	// Default fills the field on the create form, and is written when a
-	// create request leaves the field out.
-	Default any `json:"default,omitempty"`
-	// ReadOnly fields are shown but never written; on create a read-only
-	// field with a Default writes it.
-	ReadOnly bool `json:"read_only,omitempty"`
-	// When shows the field, and accepts its value, only while another
-	// field holds one of the listed values.
-	When *Condition `json:"when,omitempty"`
-	// Only is "create" or "edit" for a field shown on one form only.
-	Only string `json:"only,omitempty"`
-	// Visible, when set, decides per request whether the user may see and
-	// write the field at all.
-	Visible func(r *web.Request) bool `json:"-"`
-	Rules   Rules                     `json:"rules"`
 }
 
 // File uploads a file to a storage disk; the column stores its path.
@@ -138,18 +68,6 @@ func (f Field) MaxKB(kb int) Field { f.spec.MaxKB = kb; return f }
 // Option is one choice of a Select, Radio or CheckboxList field: the same
 // type as filter.Option.
 type Option = column.Option
-
-// Rules are the field's validation rules; the frontend uses them for hints,
-// and the server checks them on every save.
-type Rules struct {
-	Required bool     `json:"required,omitempty"`
-	Min      *float64 `json:"min,omitempty"`
-	Max      *float64 `json:"max,omitempty"`
-	Email    bool     `json:"email,omitempty"`
-	Regex    string   `json:"regex,omitempty"`
-	// Unique is "table.column": no other row may hold the same value.
-	Unique string `json:"unique,omitempty"`
-}
 
 // Text is a one-line text input.
 func Text(name string) Field { return newField("text", name) }
@@ -223,7 +141,7 @@ var slugPattern = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 //	field.Section("Contact").Help("Shown on the public page"),
 //	field.Text("phone").Half(), field.Email("email").Half(),
 func Section(title string) Field {
-	return Field{spec: Spec{Type: "section", Label: title}}
+	return Field{spec: def.Field{Type: "section", Label: title}}
 }
 
 // Tab starts a tab of the form: every field and Section after it, up to the
@@ -233,7 +151,7 @@ func Section(title string) Field {
 //	field.Tab("General"), field.Text("name"), ...,
 //	field.Tab("Contact"), field.Section("Phone"), field.Text("phone"), ...
 func Tab(title string) Field {
-	return Field{spec: Spec{Type: "tab", Label: title}}
+	return Field{spec: def.Field{Type: "tab", Label: title}}
 }
 
 // Step starts a step of a wizard: the form shows one step at a time, with
@@ -241,7 +159,7 @@ func Tab(title string) Field {
 // fields; every rule is checked again on save, and a refused save opens the
 // first step with an error.
 func Step(title string) Field {
-	return Field{spec: Spec{Type: "step", Label: title}}
+	return Field{spec: def.Field{Type: "step", Label: title}}
 }
 
 // Repeater is a list of small forms, stored as JSON in one text column:
@@ -260,15 +178,12 @@ func Repeater(name string) Field { return newField("repeater", name) }
 // Schema sets a Repeater's sub-fields, in order.
 func (f Field) Schema(fields ...Field) Field {
 	f.children = fields
-	f.spec.Fields = make([]Spec, len(fields))
+	f.spec.Fields = make([]def.Field, len(fields))
 	for i, c := range fields {
 		f.spec.Fields[i] = c.spec
 	}
 	return f
 }
-
-// Children returns a Repeater's sub-fields.
-func (f Field) Children() []Field { return f.children }
 
 // MinItems and MaxItems bound how many items a Repeater holds.
 func (f Field) MinItems(n int) Field { f.spec.MinItems = n; return f }
@@ -292,12 +207,6 @@ func (f Field) Columns(n int) Field { f.spec.Columns = n; return f }
 // Span makes the field n columns wide in a Section with Columns.
 func (f Field) Span(n int) Field { f.spec.Span = n; return f }
 
-// Condition is a VisibleWhen rule: Field must hold one of Values.
-type Condition struct {
-	Field  string `json:"field"`
-	Values []any  `json:"values"`
-}
-
 // Default pre-fills the field on the create form, e.g. Default("Ankara") or
 // Default(true); a create request that leaves the field out gets it too.
 func (f Field) Default(v any) Field { f.spec.Default = v; return f }
@@ -311,7 +220,7 @@ func (f Field) ReadOnly() Field { f.spec.ReadOnly = true; return f }
 // VisibleWhen("published", true). While hidden it is neither checked nor
 // written, so its Required rule applies only when it shows.
 func (f Field) VisibleWhen(field string, values ...any) Field {
-	f.spec.When = &Condition{Field: field, Values: values}
+	f.spec.When = &def.Condition{Field: field, Values: values}
 	return f
 }
 
@@ -330,16 +239,6 @@ func (f Field) OnlyOnEdit() Field { f.spec.Only = "edit"; return f }
 // Half lets the field share its row with the next half-width field on wide
 // screens.
 func (f Field) Half() Field { f.spec.Width = "half"; return f }
-
-// IsInput reports whether the field writes a column; layout markers
-// (Section, Tab, Step) do not.
-func (f Field) IsInput() bool {
-	switch f.spec.Type {
-	case "section", "tab", "step":
-		return false
-	}
-	return true
-}
 
 // KeyValue is an ordered list of key and value pairs, e.g. opening hours
 // ("Monday" → "09:00–18:00") or specifications. The column stores them as a
@@ -395,7 +294,7 @@ func (f Field) Through(table, own, related string) Field {
 }
 
 func newField(kind, name string) Field {
-	return Field{spec: Spec{Type: kind, Name: name, Label: def.Humanize(name)}}
+	return Field{spec: def.Field{Type: kind, Name: name, Label: def.Humanize(name)}}
 }
 
 // Label replaces the field's label, which defaults to the humanized name.
@@ -456,11 +355,14 @@ func (f Field) Options(options any) Field {
 	return f
 }
 
-// Spec returns the field's description for the schema.
-func (f Field) Spec() Spec { return f.spec }
-
-// Pattern returns the compiled Regex rule, or nil.
-func (f Field) Pattern() *regexp.Regexp { return f.regex }
+// The panel reads a field through def.Bridges; it is not the apps' API.
+func init() {
+	def.Bridges.Field = func(f Field) def.Field { return f.spec }
+	def.Bridges.FieldParts = func(f Field) def.FieldParts[Field] {
+		return def.FieldParts[Field]{Pattern: f.regex, Children: f.children}
+	}
+	def.Bridges.FieldWithoutUnique = func(f Field) Field { f.spec.Rules.Unique = ""; return f }
+}
 
 func toOptions(options any) []Option {
 	switch o := options.(type) {

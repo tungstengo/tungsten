@@ -7,30 +7,30 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // readers turn a JSON value into a field's Go value, one for each type of
 // field that is not plain text. Each returns nil for an empty value, and
 // the name of a rule when the value has the wrong shape.
-var readers = map[string]func(spec field.Spec, raw any) (any, string){
-	"toggle":        func(_ field.Spec, raw any) (any, string) { return toggleOf(raw) },
-	"number":        func(_ field.Spec, raw any) (any, string) { return numberOf(raw) },
-	"date":          func(_ field.Spec, raw any) (any, string) { return dateOf(raw) },
-	"datetime":      func(_ field.Spec, raw any) (any, string) { return dateOf(raw) },
-	"time":          func(_ field.Spec, raw any) (any, string) { return timeOf(raw) },
+var readers = map[string]func(spec def.Field, raw any) (any, string){
+	"toggle":        func(_ def.Field, raw any) (any, string) { return toggleOf(raw) },
+	"number":        func(_ def.Field, raw any) (any, string) { return numberOf(raw) },
+	"date":          func(_ def.Field, raw any) (any, string) { return dateOf(raw) },
+	"datetime":      func(_ def.Field, raw any) (any, string) { return dateOf(raw) },
+	"time":          func(_ def.Field, raw any) (any, string) { return timeOf(raw) },
 	"money":         moneyOf,
-	"key_value":     func(_ field.Spec, raw any) (any, string) { return keyValues(raw) },
-	"checkbox_list": func(_ field.Spec, raw any) (any, string) { return checkedOf(raw) },
+	"key_value":     func(_ def.Field, raw any) (any, string) { return keyValues(raw) },
+	"checkbox_list": func(_ def.Field, raw any) (any, string) { return checkedOf(raw) },
 	"file":          fileOf,
-	"rich_text":     func(_ field.Spec, raw any) (any, string) { return richTextOf(raw) },
-	"tags":          func(_ field.Spec, raw any) (any, string) { return tagsOf(raw) },
-	"belongs_to":    func(_ field.Spec, raw any) (any, string) { return belongsToOf(raw) },
+	"rich_text":     func(_ def.Field, raw any) (any, string) { return richTextOf(raw) },
+	"tags":          func(_ def.Field, raw any) (any, string) { return tagsOf(raw) },
+	"belongs_to":    func(_ def.Field, raw any) (any, string) { return belongsToOf(raw) },
 }
 
 // normalize converts a JSON value to the field's Go value; nil means empty.
 // It returns a rule name when the value has the wrong shape.
-func normalize(spec field.Spec, raw any) (any, string) {
+func normalize(spec def.Field, raw any) (any, string) {
 	if raw == nil {
 		if spec.Type == "toggle" {
 			return false, ""
@@ -45,7 +45,7 @@ func normalize(spec field.Spec, raw any) (any, string) {
 
 // textOf reads what is kept as text: text, textarea, email, password,
 // select, hidden. A password keeps the spaces around it.
-func textOf(spec field.Spec, raw any) (any, string) {
+func textOf(spec def.Field, raw any) (any, string) {
 	var s string
 	switch v := raw.(type) {
 	case string:
@@ -129,7 +129,7 @@ func dateOf(raw any) (any, string) {
 	return nil, "date"
 }
 
-func fileOf(spec field.Spec, raw any) (any, string) {
+func fileOf(spec def.Field, raw any) (any, string) {
 	if spec.Multiple {
 		return fileListOf(raw)
 	}

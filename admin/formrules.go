@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
@@ -23,7 +24,7 @@ const maxPairs = 50
 // passed them all. The rules that ask the database come last, Unique only
 // for a value nothing else is wrong with.
 func (p *Panel) checkRules(ctx *web.Request, res Resource, f field.Field, value any, currentKey string, errs fieldErrors) (bool, error) {
-	spec := f.Spec()
+	spec := fieldDef(f)
 	before := len(errs[spec.Name])
 
 	checkValue(res, f, value, errs)
@@ -53,7 +54,7 @@ func (p *Panel) checkRules(ctx *web.Request, res Resource, f field.Field, value 
 // checkValue checks the rules a value is held to for what it is: a text's
 // length and pattern, a number's bounds, a list's length.
 func checkValue(res Resource, f field.Field, value any, errs fieldErrors) {
-	spec := f.Spec()
+	spec := fieldDef(f)
 	switch v := value.(type) {
 	case string:
 		checkText(f, v, errs)
@@ -79,7 +80,7 @@ func checkValue(res Resource, f field.Field, value any, errs fieldErrors) {
 
 // checkBounds holds n to the field's Min and Max; low and high name the
 // rules, which differ for a number and a text's length.
-func checkBounds(spec field.Spec, n float64, low, high string, errs fieldErrors) {
+func checkBounds(spec def.Field, n float64, low, high string, errs fieldErrors) {
 	if least := spec.Rules.Min; least != nil && n < *least {
 		errs.add(spec.Name, low, *least)
 	}
@@ -89,21 +90,21 @@ func checkBounds(spec field.Spec, n float64, low, high string, errs fieldErrors)
 }
 
 func checkText(f field.Field, s string, errs fieldErrors) {
-	spec := f.Spec()
+	spec := fieldDef(f)
 	checkBounds(spec, float64(utf8.RuneCountInString(s)), "min_length", "max_length", errs)
 	if spec.Rules.Email {
 		if addr, err := mail.ParseAddress(s); err != nil || addr.Address != s || !strings.Contains(s, ".") {
 			errs.add(spec.Name, "email", nil)
 		}
 	}
-	if re := f.Pattern(); re != nil && !re.MatchString(s) {
+	if re := readField(f).Pattern; re != nil && !re.MatchString(s) {
 		errs.add(spec.Name, "regex", nil)
 	}
 }
 
 // checkTicked holds a CheckboxList to its options. A CSV cell may name one
 // by its label; list is changed to hold it by its value, as it is stored.
-func checkTicked(spec field.Spec, list checkedList, errs fieldErrors) {
+func checkTicked(spec def.Field, list checkedList, errs fieldErrors) {
 	for i, item := range list {
 		at := slices.IndexFunc(spec.Options, func(o field.Option) bool {
 			return fmt.Sprint(o.Value) == item || strings.EqualFold(o.Label, item)
@@ -120,7 +121,7 @@ func checkTicked(spec field.Spec, list checkedList, errs fieldErrors) {
 }
 
 // checkPaths refuses too many files, and a path that leads out of the disk.
-func checkPaths(spec field.Spec, value any, errs fieldErrors) {
+func checkPaths(spec def.Field, value any, errs fieldErrors) {
 	var paths []string
 	switch v := value.(type) {
 	case fileList:
@@ -136,7 +137,7 @@ func checkPaths(spec field.Spec, value any, errs fieldErrors) {
 	}
 }
 
-func checkChoice(spec field.Spec, value any, errs fieldErrors) {
+func checkChoice(spec def.Field, value any, errs fieldErrors) {
 	if len(spec.Options) == 0 {
 		return
 	}
@@ -146,7 +147,7 @@ func checkChoice(spec field.Spec, value any, errs fieldErrors) {
 }
 
 // checkBelongsTo refuses a record that is not there for this user.
-func (p *Panel) checkBelongsTo(ctx *web.Request, spec field.Spec, value any, errs fieldErrors) error {
+func (p *Panel) checkBelongsTo(ctx *web.Request, spec def.Field, value any, errs fieldErrors) error {
 	related, ok := p.bySlug[spec.Resource]
 	if !ok {
 		return fmt.Errorf("admin: field %s belongs to unknown resource %q", spec.Name, spec.Resource)

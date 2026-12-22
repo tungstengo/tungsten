@@ -96,10 +96,10 @@ func tagType(ctx context.Context, shared string) string {
 // maxTagLength is the most characters one tag may have.
 const maxTagLength = 100
 
-func isSharedTags(s field.Spec) bool { return s.Type == "tags" && s.Shared != "" }
+func isSharedTags(s def.Field) bool { return s.Type == "tags" && s.Shared != "" }
 
 func hasSharedTags(res Resource) bool {
-	return slices.ContainsFunc(formOf(res), func(f field.Field) bool { return isSharedTags(f.Spec()) })
+	return slices.ContainsFunc(formOf(res), func(f field.Field) bool { return isSharedTags(fieldDef(f)) })
 }
 
 func (p *Panel) usesTags() bool {
@@ -158,7 +158,7 @@ func sharedTagList(v any) []string {
 func takeTags(fields []field.Field, values map[string]any) map[string][]string {
 	out := map[string][]string{}
 	for _, f := range fields {
-		s := f.Spec()
+		s := fieldDef(f)
 		if !isSharedTags(s) {
 			continue
 		}
@@ -174,7 +174,7 @@ func takeTags(fields []field.Field, values map[string]any) map[string][]string {
 // sent, in order, creating tags the pool does not have yet.
 func (p *Panel) syncTags(r *web.Request, res Resource, fields []field.Field, key string, taken map[string][]string) error {
 	for _, f := range fields {
-		s := f.Spec()
+		s := fieldDef(f)
 		names, ok := taken[s.Name]
 		if !isSharedTags(s) || !ok {
 			continue
@@ -253,16 +253,16 @@ func (p *Panel) tagSuggestions(r *web.Request) *web.Response {
 	if err := res.permits(r, res, OpView); err != nil {
 		return web.Fail(err)
 	}
-	var spec *field.Spec
+	var spec *def.Field
 	for _, f := range formFor(r, res) {
-		if s := f.Spec(); s.Name == r.PathValue("field") && isSharedTags(s) {
+		if s := fieldDef(f); s.Name == r.PathValue("field") && isSharedTags(s) {
 			spec = &s
 		}
 	}
 	if spec == nil {
 		for _, f := range filtersFor(r, res) {
 			if f.Name == r.PathValue("field") && f.Type == "tags" && f.Shared != "" {
-				spec = &field.Spec{Type: "tags", Name: f.Name, Shared: f.Shared}
+				spec = &def.Field{Type: "tags", Name: f.Name, Shared: f.Shared}
 			}
 		}
 	}
@@ -287,7 +287,7 @@ func (p *Panel) tagSuggestions(r *web.Request) *web.Response {
 	var sources []source
 	for _, other := range p.cfg.Resources {
 		if !slices.ContainsFunc(formOf(other), func(f field.Field) bool {
-			s := f.Spec()
+			s := fieldDef(f)
 			return isSharedTags(s) && s.Shared == spec.Shared
 		}) && other.Meta().Slug != res.Meta().Slug {
 			continue

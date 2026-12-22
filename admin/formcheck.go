@@ -41,7 +41,7 @@ func (p *Panel) checkForms() error {
 
 func checkRepeaters(res Resource, fields []field.Field) error {
 	for _, f := range fields {
-		if f.Spec().Type == repeaterType {
+		if fieldDef(f).Type == repeaterType {
 			if err := checkRepeater(res.Meta().Slug, f); err != nil {
 				return err
 			}
@@ -54,7 +54,7 @@ func checkRepeaters(res Resource, fields []field.Field) error {
 // it could move a record to another id, or trash it past Can(OpDelete).
 func checkKeptColumns(res Resource, fields []field.Field) error {
 	for _, f := range fields {
-		if s := f.Spec(); f.IsInput() && !s.ReadOnly && slices.Contains(keptColumns, s.Name) {
+		if s := fieldDef(f); fieldDef(f).IsInput() && !s.ReadOnly && slices.Contains(keptColumns, s.Name) {
 			return fmt.Errorf("admin: field %s of %q writes a column the panel keeps itself (%s); show it ReadOnly, or leave it out", s.Name, res.Meta().Slug, strings.Join(keptColumns, ", "))
 		}
 	}
@@ -66,7 +66,7 @@ func checkKeptColumns(res Resource, fields []field.Field) error {
 // any number of pairs the developer meant to cap.
 func checkKeyValues(res Resource, fields []field.Field) error {
 	for _, f := range fields {
-		if s := f.Spec(); s.Type == "key_value" && (s.Rules.Min != nil || s.Rules.Max != nil) {
+		if s := fieldDef(f); s.Type == "key_value" && (s.Rules.Min != nil || s.Rules.Max != nil) {
 			return fmt.Errorf("admin: KeyValue field %s of %q has Min or Max, which bound nothing there; cap the pairs with MaxItems(n)", s.Name, res.Meta().Slug)
 		}
 	}
@@ -77,7 +77,7 @@ func checkKeyValues(res Resource, fields []field.Field) error {
 // in the app would read them as a hundred times the amount.
 func checkMoney(res Resource, fields []field.Field) error {
 	for _, f := range fields {
-		if s := f.Spec(); s.Type == "money" && lg.HasColumn(res.modelType(), s.Name) && !lg.IsInteger(res.modelType(), s.Name) {
+		if s := fieldDef(f); s.Type == "money" && lg.HasColumn(res.modelType(), s.Name) && !lg.IsInteger(res.modelType(), s.Name) {
 			return fmt.Errorf("admin: Money field %s of %q needs an integer model field (minor units, e.g. int64 cents)", s.Name, res.Meta().Slug)
 		}
 	}
@@ -88,13 +88,13 @@ func checkMoney(res Resource, fields []field.Field) error {
 // fields that wait for each other: none of them would ever be shown.
 func checkConditions(res Resource, fields []field.Field) error {
 	for _, f := range fields {
-		if s := f.Spec(); s.When != nil && !hasInput(fields, s.When.Field) {
+		if s := fieldDef(f); s.When != nil && !hasInput(fields, s.When.Field) {
 			return fmt.Errorf("admin: field %s of %q is VisibleWhen(%q), which is not a field of its form", s.Name, res.Meta().Slug, s.When.Field)
 		}
 	}
 	waits := map[string]string{}
 	for _, f := range fields {
-		if s := f.Spec(); s.When != nil {
+		if s := fieldDef(f); s.When != nil {
 			waits[s.Name] = s.When.Field
 		}
 	}
@@ -113,7 +113,7 @@ func checkConditions(res Resource, fields []field.Field) error {
 // from there as the user types.
 func checkSlugs(res Resource, fields []field.Field) error {
 	for _, f := range fields {
-		if s := f.Spec(); s.Type == "slug" && s.From != "" && !hasInput(fields, s.From) {
+		if s := fieldDef(f); s.Type == "slug" && s.From != "" && !hasInput(fields, s.From) {
 			return fmt.Errorf("admin: Slug field %s of %q is made from %q, which is not a field of its form", s.Name, res.Meta().Slug, s.From)
 		}
 	}
@@ -121,7 +121,7 @@ func checkSlugs(res Resource, fields []field.Field) error {
 }
 
 func hasInput(fields []field.Field, name string) bool {
-	return slices.ContainsFunc(fields, func(f field.Field) bool { return f.IsInput() && f.Spec().Name == name })
+	return slices.ContainsFunc(fields, func(f field.Field) bool { return fieldDef(f).IsInput() && fieldDef(f).Name == name })
 }
 
 // checkProfile holds the profile page's fields to the rules of a resource
@@ -133,8 +133,8 @@ func (p *Panel) checkProfile() error {
 		return nil
 	}
 	for _, f := range p.cfg.Profile.fields {
-		s := f.Spec()
-		if !f.IsInput() || s.ReadOnly {
+		s := fieldDef(f)
+		if !fieldDef(f).IsInput() || s.ReadOnly {
 			continue
 		}
 		if slices.Contains(keptColumns, s.Name) {
@@ -154,7 +154,7 @@ func checkLayout(fields []field.Field) error {
 	var group string // "tab" or "step", once the form has one
 	seenInput, empty := false, ""
 	for _, f := range fields {
-		s := f.Spec()
+		s := fieldDef(f)
 		switch s.Type {
 		case "tab", "step":
 			if group != "" && group != s.Type {
@@ -168,7 +168,7 @@ func checkLayout(fields []field.Field) error {
 			}
 			group, empty = s.Type, s.Label
 		default:
-			if f.IsInput() {
+			if fieldDef(f).IsInput() {
 				seenInput, empty = true, ""
 			}
 		}
@@ -194,13 +194,13 @@ func checkEditable(res Resource, fields []field.Field) error {
 		if !s.Editable {
 			continue
 		}
-		at := slices.IndexFunc(fields, func(f field.Field) bool { return f.IsInput() && f.Spec().Name == s.Name })
+		at := slices.IndexFunc(fields, func(f field.Field) bool { return fieldDef(f).IsInput() && fieldDef(f).Name == s.Name })
 		switch {
 		case at < 0:
 			return fmt.Errorf("admin: column %s of %q is Editable, but the form has no field %s to save it through", s.Name, res.Meta().Slug, s.Name)
-		case !slices.Contains(editableTypes, fields[at].Spec().Type):
-			return fmt.Errorf("admin: column %s of %q is Editable, but its field is a %s; a table cell edits text, email, number, money and select fields", s.Name, res.Meta().Slug, fields[at].Spec().Type)
-		case fields[at].Spec().ReadOnly, fields[at].Spec().When != nil, fields[at].Spec().Only == "create":
+		case !slices.Contains(editableTypes, fieldDef(fields[at]).Type):
+			return fmt.Errorf("admin: column %s of %q is Editable, but its field is a %s; a table cell edits text, email, number, money and select fields", s.Name, res.Meta().Slug, fieldDef(fields[at]).Type)
+		case fieldDef(fields[at]).ReadOnly, fieldDef(fields[at]).When != nil, fieldDef(fields[at]).Only == "create":
 			return fmt.Errorf("admin: column %s of %q is Editable, but its field is read-only, conditional or create-only", s.Name, res.Meta().Slug)
 		}
 	}

@@ -39,8 +39,8 @@ func TestCheckLayout(t *testing.T) {
 
 func TestLayoutMarkersAreNotInputs(t *testing.T) {
 	for _, f := range []field.Field{field.Section("S"), field.Tab("T"), field.Step("S")} {
-		if f.IsInput() {
-			t.Errorf("%s is an input", f.Spec().Type)
+		if fieldDef(f).IsInput() {
+			t.Errorf("%s is an input", fieldDef(f).Type)
 		}
 	}
 }

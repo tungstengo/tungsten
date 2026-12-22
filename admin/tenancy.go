@@ -130,5 +130,5 @@ func tenantFields(ctx context.Context, res Resource, fields []field.Field) []fie
 	if s == nil || !lg.HasColumn(res.modelType(), s.column) {
 		return fields
 	}
-	return slices.DeleteFunc(slices.Clone(fields), func(f field.Field) bool { return f.Spec().Name == s.column })
+	return slices.DeleteFunc(slices.Clone(fields), func(f field.Field) bool { return fieldDef(f).Name == s.column })
 }

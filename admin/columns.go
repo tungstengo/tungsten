@@ -32,8 +32,8 @@ func (p *Panel) checkColumns() error {
 		}
 		elsewhere := map[string]bool{}
 		for _, f := range formOf(res) {
-			if isSharedTags(f.Spec()) {
-				elsewhere[f.Spec().Name] = true
+			if isSharedTags(fieldDef(f)) {
+				elsewhere[fieldDef(f).Name] = true
 			}
 		}
 		stored := func(kind, name string) bool {
@@ -60,8 +60,8 @@ func (p *Panel) checkColumns() error {
 			}
 		}
 		for _, f := range formOf(res) {
-			s := f.Spec()
-			if !f.IsInput() || !stored(s.Type, s.Name) || lg.HasColumn(model, s.Name) {
+			s := fieldDef(f)
+			if !fieldDef(f).IsInput() || !stored(s.Type, s.Name) || lg.HasColumn(model, s.Name) {
 				continue
 			}
 			return fmt.Errorf("admin: form field %q of %q is not a column of %s; fix the name, or add the field to the model", s.Name, slug, model.Name())

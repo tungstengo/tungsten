@@ -13,6 +13,7 @@ import (
 
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
@@ -88,7 +89,7 @@ func (p *Panel) updateProfile(r *web.Request) *web.Response {
 	errs := fieldErrors{}
 	sensitive := false
 	for _, f := range page.fields {
-		s := f.Spec()
+		s := fieldDef(f)
 		switch {
 		case s.Type == "password" && !isBlank(body[s.Name]):
 			sensitive = true
@@ -137,7 +138,7 @@ func (p *Panel) updateProfile(r *web.Request) *web.Response {
 	if _, ok := values[accountPassword]; ok && isPasswordField(page.fields, accountPassword) {
 		// As the form's rules read it: a number sent for it is its digits.
 		// Asserted to a string it would be "", an account anyone could open.
-		plain, _ := textOf(field.Spec{Type: "password"}, body[accountPassword])
+		plain, _ := textOf(def.Field{Type: "password"}, body[accountPassword])
 		password, _ = plain.(string)
 		delete(values, accountPassword)
 		changing = true
@@ -185,7 +186,7 @@ const accountPassword = "password"
 
 func isPasswordField(fields []field.Field, name string) bool {
 	for _, f := range fields {
-		if f.Spec().Name == name && f.Spec().Type == "password" {
+		if fieldDef(f).Name == name && fieldDef(f).Type == "password" {
 			return true
 		}
 	}

@@ -28,14 +28,14 @@ var repeaterSubTypes = []string{"text", "textarea", "markdown", "number", "email
 // a Unique rule (an item has no row of its own), or two sub-fields with one
 // name.
 func checkRepeater(slug string, f field.Field) error {
-	s := f.Spec()
-	subs := f.Children()
+	s := fieldDef(f)
+	subs := readField(f).Children
 	if len(subs) == 0 {
 		return fmt.Errorf("admin: Repeater %s of %q has no Schema", s.Name, slug)
 	}
 	seen := map[string]bool{}
 	for _, sub := range subs {
-		ss := sub.Spec()
+		ss := fieldDef(sub)
 		if !slices.Contains(repeaterSubTypes, ss.Type) {
 			return fmt.Errorf("admin: Repeater %s of %q: a %s field cannot go in a Repeater (allowed: %s)", s.Name, slug, ss.Type, strings.Join(repeaterSubTypes, ", "))
 		}
@@ -47,7 +47,7 @@ func checkRepeater(slug string, f field.Field) error {
 		if ss.Visible != nil {
 			return fmt.Errorf("admin: Repeater %s of %q: sub-field %s cannot have VisibleTo; put VisibleTo on the Repeater", s.Name, slug, ss.Name)
 		}
-		if sub.IsInput() {
+		if fieldDef(sub).IsInput() {
 			if seen[ss.Name] {
 				return fmt.Errorf("admin: Repeater %s of %q has two sub-fields named %s", s.Name, slug, ss.Name)
 			}
@@ -95,7 +95,7 @@ func repeaterItems(raw any) ([]map[string]any, bool) {
 // repeaterInput checks a Repeater's items and returns them as JSON text, or
 // nil for none. Item errors are added to errs under "name.index.sub".
 func (p *Panel) repeaterInput(r *web.Request, res Resource, f field.Field, raw any, errs fieldErrors) (any, error) {
-	spec := f.Spec()
+	spec := fieldDef(f)
 	items, ok := repeaterItems(raw)
 	if !ok {
 		errs.add(spec.Name, "repeater", nil)
@@ -120,7 +120,7 @@ func (p *Panel) repeaterInput(r *web.Request, res Resource, f field.Field, raw a
 	for i, item := range items {
 		// Each item is a create of its own: defaults fill what it leaves out,
 		// and its VisibleWhen rules look at its own values.
-		values, itemErrs, err := p.formInput(r, res, f.Children(), item, "")
+		values, itemErrs, err := p.formInput(r, res, readField(f).Children, item, "")
 		if err != nil {
 			return nil, err
 		}
@@ -157,10 +157,10 @@ func repeaterText(subs []field.Field, v any) string {
 	for _, item := range items {
 		var vals []string
 		for _, sub := range subs {
-			if !sub.IsInput() {
+			if !fieldDef(sub).IsInput() {
 				continue
 			}
-			if x, ok := item[sub.Spec().Name]; ok && x != nil && fmt.Sprint(x) != "" {
+			if x, ok := item[fieldDef(sub).Name]; ok && x != nil && fmt.Sprint(x) != "" {
 				vals = append(vals, fmt.Sprint(x))
 			}
 		}

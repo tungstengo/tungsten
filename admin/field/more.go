@@ -1,10 +1,6 @@
 package field
 
-import (
-	"strings"
-
-	"github.com/tungstengo/tungsten/admin/internal/def"
-)
+import "strings"
 
 // Money is an amount of a currency, stored in an integer column in minor
 // units (cents), so no amount is ever rounded by floating point: the user
@@ -20,12 +16,8 @@ func Money(name string) Field {
 }
 
 // Currency sets a Money field's ISO 4217 code, "USD" by default; it decides
-// how many digits follow the point (def.MinorDigits).
+// how many digits follow the point (2 for most, 0 for JPY, 3 for KWD).
 func (f Field) Currency(code string) Field { f.spec.Currency = strings.ToUpper(code); return f }
-
-// MinorDigits is how many digits a Money field's currency has after the
-// point.
-func (s Spec) MinorDigits() int { return def.MinorDigits(s.Currency) }
 
 // Time picks a time of day, stored as text: "09:30".
 func Time(name string) Field { return newField("time", name) }
@@ -73,6 +65,3 @@ func (f Field) Shared(pool ...string) Field {
 // RichText fields may be Translatable. Read a value in the app with
 // admin.Translation(value, "tr").
 func (f Field) Translatable() Field { f.spec.Translatable = true; return f }
-
-// WithoutUnique is the field without its Unique rule.
-func (f Field) WithoutUnique() Field { f.spec.Rules.Unique = ""; return f }

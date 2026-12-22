@@ -19,7 +19,7 @@ import (
 func columnVisible(r *web.Request, c def.Column) bool { return c.Visible == nil || c.Visible(r) }
 
 func fieldVisible(r *web.Request, f field.Field) bool {
-	v := f.Spec().Visible
+	v := fieldDef(f).Visible
 	return v == nil || v(r)
 }
 
@@ -36,7 +36,7 @@ func tableFor(r *web.Request, res Resource) []def.Column {
 		if form == nil {
 			form = formFor(r, res)
 		}
-		if !slices.ContainsFunc(form, func(f field.Field) bool { return f.Spec().Name == c.Name }) {
+		if !slices.ContainsFunc(form, func(f field.Field) bool { return fieldDef(f).Name == c.Name }) {
 			out[i].Editable = false
 		}
 	}
@@ -68,7 +68,7 @@ func hiddenNames(r *web.Request, res Resource) []string {
 	}
 	for _, f := range formOf(res) {
 		if !fieldVisible(r, f) {
-			out = append(out, f.Spec().Name)
+			out = append(out, fieldDef(f).Name)
 		}
 	}
 	return out

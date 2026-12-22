@@ -101,8 +101,8 @@ func (r *Registry) Widgets(widgets ...widget.Widget) {
 func (r *Registry) Settings(fields ...field.Field) {
 	r.panel.cfg.Settings = append(r.panel.cfg.Settings, fields...)
 	for _, f := range fields {
-		if f.IsInput() {
-			key := "setting " + f.Spec().Name
+		if fieldDef(f).IsInput() {
+			key := "setting " + fieldDef(f).Name
 			r.panel.owners[key] = append(r.panel.owners[key], r.plugin)
 		}
 	}
@@ -201,8 +201,8 @@ func (p *Panel) registerPlugins(app *laravel.Registrar) error {
 		p.owners["page "+readPage(pg).Def.Slug] = append(p.owners["page "+readPage(pg).Def.Slug], "the app")
 	}
 	for _, f := range p.cfg.Settings {
-		if f.IsInput() {
-			p.owners["setting "+f.Spec().Name] = append(p.owners["setting "+f.Spec().Name], "the app")
+		if fieldDef(f).IsInput() {
+			p.owners["setting "+fieldDef(f).Name] = append(p.owners["setting "+fieldDef(f).Name], "the app")
 		}
 	}
 	for _, name := range panelMigrations {
@@ -225,8 +225,8 @@ func (p *Panel) registerPlugins(app *laravel.Registrar) error {
 		}
 		prefix := strings.ReplaceAll(name, "-", "_") + "_"
 		for _, f := range p.cfg.Settings[settingsBefore:] {
-			if f.IsInput() && !strings.HasPrefix(f.Spec().Name, prefix) {
-				return fmt.Errorf("admin: plugin %s: setting %q must start with %q", name, f.Spec().Name, prefix)
+			if fieldDef(f).IsInput() && !strings.HasPrefix(fieldDef(f).Name, prefix) {
+				return fmt.Errorf("admin: plugin %s: setting %q must start with %q", name, fieldDef(f).Name, prefix)
 			}
 		}
 	}

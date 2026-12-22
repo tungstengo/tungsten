@@ -17,6 +17,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // Import limits: one file holds at most this many rows and bytes.
@@ -194,7 +195,7 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 func errorOrder(fields []field.Field, errs fieldErrors) []string {
 	var out []string
 	for _, f := range fields {
-		if name := f.Spec().Name; len(errs[name]) > 0 && !slices.Contains(out, name) {
+		if name := fieldDef(f).Name; len(errs[name]) > 0 && !slices.Contains(out, name) {
 			out = append(out, name)
 		}
 	}
@@ -249,15 +250,15 @@ func readCSV(file *web.Upload) ([]string, [][]string, error) {
 // matchHeader maps each header cell to the form field it names, by column
 // name or label, ignoring case and spaces; nil for no match. Files, read-only
 // and edit-only fields are never imported.
-func matchHeader(fields []field.Field, header []string) []*field.Spec {
+func matchHeader(fields []field.Field, header []string) []*def.Field {
 	norm := func(s string) string { return strings.Join(strings.Fields(strings.ToLower(s)), " ") }
-	out := make([]*field.Spec, len(header))
+	out := make([]*def.Field, len(header))
 	taken := map[string]bool{}
 	for i, cell := range header {
 		want := norm(cell)
 		for _, f := range fields {
-			s := f.Spec()
-			if !f.IsInput() || s.Type == "file" || s.Type == repeaterType || s.ReadOnly || s.Only == "edit" || taken[s.Name] {
+			s := fieldDef(f)
+			if !fieldDef(f).IsInput() || s.Type == "file" || s.Type == repeaterType || s.ReadOnly || s.Only == "edit" || taken[s.Name] {
 				continue
 			}
 			if want != "" && (norm(s.Name) == want || norm(s.Label) == want) {
@@ -271,7 +272,7 @@ func matchHeader(fields []field.Field, header []string) []*field.Spec {
 
 // importBody turns one CSV row into a request body like the create form's,
 // translating the cells people write into the values fields expect.
-func (p *Panel) importBody(r *web.Request, columns []*field.Spec, row []string) (map[string]any, error) {
+func (p *Panel) importBody(r *web.Request, columns []*def.Field, row []string) (map[string]any, error) {
 	body := map[string]any{}
 	for i, spec := range columns {
 		if spec == nil {
@@ -330,7 +331,7 @@ const maxLabel = 10_000
 // the first by id if several share it);
 // a cell that matches none is passed on as written, so an id still works
 // and anything else fails the field's "exists" rule.
-func (p *Panel) idByLabel(r *web.Request, spec field.Spec, label string) (any, error) {
+func (p *Panel) idByLabel(r *web.Request, spec def.Field, label string) (any, error) {
 	related, ok := p.bySlug[spec.Resource]
 	if !ok || label == "" || len(label) > maxLabel {
 		return label, nil
@@ -367,8 +368,8 @@ func (p *Panel) importTemplate(r *web.Request) *web.Response {
 	}
 	var header []string
 	for _, f := range fields {
-		s := f.Spec()
-		if f.IsInput() && s.Type != "file" && s.Type != mediaType && s.Type != repeaterType && !s.ReadOnly && s.Only != "edit" && s.Type != "hidden" {
+		s := fieldDef(f)
+		if fieldDef(f).IsInput() && s.Type != "file" && s.Type != mediaType && s.Type != repeaterType && !s.ReadOnly && s.Only != "edit" && s.Type != "hidden" {
 			header = append(header, s.Label)
 		}
 	}

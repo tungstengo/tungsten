@@ -132,9 +132,9 @@ func nilIfEmpty(s string) any {
 func loggedValues(fields []field.Field, values map[string]any) map[string]any {
 	out := map[string]any{}
 	for _, f := range fields {
-		s := f.Spec()
+		s := fieldDef(f)
 		v, ok := values[s.Name]
-		if !ok || !f.IsInput() {
+		if !ok || !fieldDef(f).IsInput() {
 			continue
 		}
 		if s.Type == "password" {
@@ -150,9 +150,9 @@ func loggedValues(fields []field.Field, values map[string]any) map[string]any {
 func diff(fields []field.Field, before, after map[string]any) map[string]Change {
 	out := map[string]Change{}
 	for _, f := range fields {
-		s := f.Spec()
+		s := fieldDef(f)
 		next, ok := after[s.Name]
-		if !ok || !f.IsInput() {
+		if !ok || !fieldDef(f).IsInput() {
 			continue
 		}
 		if s.Type == "password" {
@@ -436,7 +436,7 @@ func (p *Panel) entryVisible(r *web.Request, row activityRow) bool {
 // this user may not see.
 func titleHidden(r *web.Request, res Resource) bool {
 	for _, f := range formOf(res) {
-		if f.Spec().Type == "text" {
+		if fieldDef(f).Type == "text" {
 			return !fieldVisible(r, f)
 		}
 	}
@@ -460,7 +460,7 @@ func (p *Panel) titleFor(r *web.Request, res Resource, key string) string {
 // when there is none or it is hidden from them.
 func recordName(r *web.Request, res Resource, key string) string {
 	for _, f := range formOf(res) {
-		if s := f.Spec(); s.Type == "text" {
+		if s := fieldDef(f); s.Type == "text" {
 			if !fieldVisible(r, f) {
 				return ""
 			}

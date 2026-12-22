@@ -169,7 +169,7 @@ func (p *Panel) diagnose(ctx context.Context) (doctorReport, error) {
 	for _, slug := range slugs {
 		res := p.bySlug[slug]
 		for _, f := range formOf(res) {
-			s := f.Spec()
+			s := fieldDef(f)
 			table, col, ok := strings.Cut(s.Rules.Unique, ".")
 			if !ok {
 				continue

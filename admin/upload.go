@@ -24,9 +24,9 @@ func (p *Panel) upload(r *web.Request) *web.Response {
 	if !ok {
 		return web.Abort(http.StatusNotFound)
 	}
-	var spec *field.Spec
+	var spec *def.Field
 	for _, f := range formFor(r, res) {
-		if s := f.Spec(); s.Name == r.URL.Query().Get("field") && (s.Type == "file" || s.Type == mediaType) {
+		if s := fieldDef(f); s.Name == r.URL.Query().Get("field") && (s.Type == "file" || s.Type == mediaType) {
 			spec = &s
 		}
 	}
@@ -118,7 +118,7 @@ func (p *Panel) upload(r *web.Request) *web.Response {
 // record's already, or one this user uploaded for this field. Without it, a
 // user who may edit could point a record at any file on the disk, another
 // record's or the app's own, and open it from the panel.
-func (p *Panel) filesAllowed(r *web.Request, res Resource, spec field.Spec, value any, currentKey string) (bool, error) {
+func (p *Panel) filesAllowed(r *web.Request, res Resource, spec def.Field, value any, currentKey string) (bool, error) {
 	var paths []string
 	switch v := value.(type) {
 	case fileList:
@@ -163,7 +163,7 @@ func safePath(p string) bool {
 func fileURLs(ctx context.Context, fields []field.Field, values map[string]any) map[string]string {
 	out := map[string]string{}
 	for _, f := range fields {
-		s := f.Spec()
+		s := fieldDef(f)
 		if s.Type != "file" {
 			continue
 		}

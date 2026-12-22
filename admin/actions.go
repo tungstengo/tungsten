@@ -14,6 +14,7 @@ import (
 
 	"github.com/tungstengo/tungsten/admin/action"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
@@ -204,10 +205,10 @@ func (p *Panel) actionValues(r *web.Request) *web.Response {
 		return failRecord(err)
 	}
 	var cols []string
-	specs := map[string]field.Spec{}
+	specs := map[string]def.Field{}
 	for _, f := range visibleFields(r, found.Fields()) {
-		s := f.Spec()
-		if f.IsInput() && s.Type != "password" && s.Type != manyType && s.Type != mediaType && lg.HasColumn(res.modelType(), s.Name) {
+		s := fieldDef(f)
+		if fieldDef(f).IsInput() && s.Type != "password" && s.Type != manyType && s.Type != mediaType && lg.HasColumn(res.modelType(), s.Name) {
 			cols = append(cols, s.Name)
 			specs[s.Name] = s
 		}
@@ -277,7 +278,7 @@ func failAction(err error, fields []field.Field) *web.Response {
 		return web.Fail(err)
 	}
 	for _, f := range fields {
-		if f.Spec().Name == refused.Field {
+		if fieldDef(f).Name == refused.Field {
 			return invalid(fieldErrors{refused.Field: {{Rule: "message", Value: refused.Message}}})
 		}
 	}
@@ -313,7 +314,7 @@ func idString(v any) string {
 // labels, so the activity log reads "Category: Cafe", not "Category: 3".
 func (p *Panel) labelled(r *web.Request, fields []field.Field, values map[string]any) map[string]any {
 	for _, f := range fields {
-		s := f.Spec()
+		s := fieldDef(f)
 		id, ok := values[s.Name]
 		if s.Type != "belongs_to" || !ok || id == nil {
 			continue
@@ -344,8 +345,8 @@ func (p *Panel) checkActions() error {
 			// knows only those fields, so a file in an action's form could
 			// never be uploaded, only typed in.
 			for _, f := range a.Fields() {
-				if t := f.Spec().Type; t == "file" || t == mediaType {
-					return fmt.Errorf("admin: action %q of %s asks for a %s field (%s); uploads go in a resource's form", a.Spec().Name, res.Meta().Slug, t, f.Spec().Name)
+				if t := fieldDef(f).Type; t == "file" || t == mediaType {
+					return fmt.Errorf("admin: action %q of %s asks for a %s field (%s); uploads go in a resource's form", a.Spec().Name, res.Meta().Slug, t, fieldDef(f).Name)
 				}
 			}
 		}

@@ -105,7 +105,7 @@ func (p *Panel) checkRelated() error {
 	for _, res := range p.cfg.Resources {
 		slug := res.Meta().Slug
 		for _, f := range formOf(res) {
-			if err := check(slug, "field", f.Spec().Name, f.Spec().Resource); err != nil {
+			if err := check(slug, "field", fieldDef(f).Name, fieldDef(f).Resource); err != nil {
 				return err
 			}
 		}
@@ -121,7 +121,7 @@ func (p *Panel) checkRelated() error {
 		}
 		for _, a := range actionsOf(res) {
 			for _, f := range a.Fields() {
-				if err := check(slug, "action "+a.Spec().Name+"'s field", f.Spec().Name, f.Spec().Resource); err != nil {
+				if err := check(slug, "action "+a.Spec().Name+"'s field", fieldDef(f).Name, fieldDef(f).Resource); err != nil {
 					return err
 				}
 			}
@@ -135,7 +135,7 @@ func (p *Panel) checkRelated() error {
 		}
 	}
 	for _, f := range p.cfg.Settings {
-		if err := check("settings", "field", f.Spec().Name, f.Spec().Resource); err != nil {
+		if err := check("settings", "field", fieldDef(f).Name, fieldDef(f).Resource); err != nil {
 			return err
 		}
 	}

@@ -54,7 +54,7 @@ func manyIDs(raw any) ([]string, bool) {
 
 // checkMany reports whether every id is a row of the related resource the
 // user may see.
-func (p *Panel) checkMany(r *web.Request, spec field.Spec, ids []string) (bool, error) {
+func (p *Panel) checkMany(r *web.Request, spec def.Field, ids []string) (bool, error) {
 	if len(ids) == 0 {
 		return true, nil
 	}
@@ -74,7 +74,7 @@ func (p *Panel) checkMany(r *web.Request, spec field.Spec, ids []string) (bool, 
 func takeMany(fields []field.Field, values map[string]any) map[string][]string {
 	out := map[string][]string{}
 	for _, f := range fields {
-		s := f.Spec()
+		s := fieldDef(f)
 		if s.Type != manyType {
 			continue
 		}
@@ -115,7 +115,7 @@ func links(ctx context.Context, pv *def.Pivot, ownerType Resource, owners []stri
 
 // visibleLinks is links for one record, narrowed to the related rows the
 // user may see, with their labels in pivot order.
-func (p *Panel) visibleLinks(r *web.Request, res Resource, spec field.Spec, key string) ([]field.Option, error) {
+func (p *Panel) visibleLinks(r *web.Request, res Resource, spec def.Field, key string) ([]field.Option, error) {
 	related, ok := p.bySlug[spec.Resource]
 	if !ok {
 		return nil, fmt.Errorf("admin: field %s belongs to unknown resource %q", spec.Name, spec.Resource)
@@ -144,7 +144,7 @@ func (p *Panel) syncMany(r *web.Request, res Resource, fields []field.Field, key
 		return errNotFound
 	}
 	for _, f := range fields {
-		spec := f.Spec()
+		spec := fieldDef(f)
 		ids, ok := picked[spec.Name]
 		if spec.Type != manyType || !ok {
 			continue
@@ -221,7 +221,7 @@ func pivotsOf(res Resource) []def.Pivot {
 		}
 	}
 	for _, f := range formOf(res) {
-		add(f.Spec().Pivot)
+		add(fieldDef(f).Pivot)
 	}
 	for _, c := range res.Table() {
 		add(columnDef(c).Pivot)
@@ -266,7 +266,7 @@ func (p *Panel) deleting(r *web.Request, res Resource, key string, forGood bool,
 func (p *Panel) manyLabels(r *web.Request, res Resource, fields []field.Field, key string) (map[string]any, error) {
 	out := map[string]any{}
 	for _, f := range fields {
-		spec := f.Spec()
+		spec := fieldDef(f)
 		if spec.Type != manyType {
 			continue
 		}
@@ -396,7 +396,7 @@ func (p *Panel) checkPivots() error {
 	for _, res := range p.cfg.Resources {
 		var found []many
 		for _, f := range formOf(res) {
-			if s := f.Spec(); s.Type == manyType {
+			if s := fieldDef(f); s.Type == manyType {
 				found = append(found, many{s.Name, s.Resource, s.Pivot})
 			}
 		}

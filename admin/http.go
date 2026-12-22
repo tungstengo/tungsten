@@ -193,7 +193,7 @@ type resourceSchema struct {
 	Searchable  bool         `json:"searchable"`
 	Table       []def.Column `json:"table"`
 	// Form is empty for a read-only resource.
-	Form      []field.Spec   `json:"form"`
+	Form      []def.Field    `json:"form"`
 	Filters   []def.Filter   `json:"filters"`
 	Tabs      []TabSpec      `json:"tabs"`
 	Actions   []actionSchema `json:"actions"`
@@ -372,8 +372,8 @@ func (p *Panel) show(r *web.Request) *web.Response {
 
 	var cols []string
 	for _, f := range fields {
-		if f.IsInput() && f.Spec().Type != "password" && f.Spec().Type != manyType && f.Spec().Type != mediaType {
-			cols = append(cols, f.Spec().Name)
+		if fieldDef(f).IsInput() && fieldDef(f).Type != "password" && fieldDef(f).Type != manyType && fieldDef(f).Type != mediaType {
+			cols = append(cols, fieldDef(f).Name)
 		}
 	}
 	// The version comes from the same read as the values. Read after them, it
@@ -392,25 +392,25 @@ func (p *Panel) show(r *web.Request) *web.Response {
 		delete(values, updatedAt)
 	}
 	for _, f := range fields {
-		if s := f.Spec(); s.Translatable && values[s.Name] != nil {
+		if s := fieldDef(f); s.Translatable && values[s.Name] != nil {
 			values[s.Name] = translationsOf(values[s.Name], p.defaultLocale())
 		}
-		if s := f.Spec(); isSharedTags(s) {
+		if s := fieldDef(f); isSharedTags(s) {
 			names, err := tagsFor(r, res.Meta().Slug, []string{r.PathValue("id")}, s.Shared)
 			if err != nil {
 				return web.Fail(err)
 			}
 			values[s.Name] = joinTags(names[r.PathValue("id")])
 		}
-		if f.Spec().Type == mediaType {
-			items, err := MediaOf(r, res.Meta().Slug, r.PathValue("id"), f.Spec().Name)
+		if fieldDef(f).Type == mediaType {
+			items, err := MediaOf(r, res.Meta().Slug, r.PathValue("id"), fieldDef(f).Name)
 			if err != nil {
 				return web.Fail(err)
 			}
 			if items == nil {
 				items = []MediaItem{}
 			}
-			values[f.Spec().Name] = items
+			values[fieldDef(f).Name] = items
 		}
 	}
 	// Rich text goes into the editor as HTML, so it is cleaned on the way
@@ -418,15 +418,15 @@ func (p *Panel) show(r *web.Request) *web.Response {
 	// never reaches the panel's page as markup.
 	// A translatable field's value is its languages by now: each is cleaned.
 	for _, f := range fields {
-		if f.Spec().Type == "rich_text" && values[f.Spec().Name] != nil {
-			values[f.Spec().Name] = cleanRichText(values[f.Spec().Name])
+		if fieldDef(f).Type == "rich_text" && values[fieldDef(f).Name] != nil {
+			values[fieldDef(f).Name] = cleanRichText(values[fieldDef(f).Name])
 		}
 	}
 
 	// A BelongsToMany value is its linked ids; choices labels them.
 	choices := map[string][]field.Option{}
 	for _, f := range fields {
-		spec := f.Spec()
+		spec := fieldDef(f)
 		if spec.Type != manyType {
 			continue
 		}
@@ -443,7 +443,7 @@ func (p *Panel) show(r *web.Request) *web.Response {
 
 	labels := map[string]string{}
 	for _, f := range fields {
-		spec := f.Spec()
+		spec := fieldDef(f)
 		if spec.Type != "belongs_to" || values[spec.Name] == nil {
 			continue
 		}
@@ -633,8 +633,8 @@ func (p *Panel) destroy(r *web.Request) *web.Response {
 func inputNames(fields []field.Field) []string {
 	var out []string
 	for _, f := range fields {
-		if f.IsInput() && f.Spec().Type != "password" && f.Spec().Type != manyType && f.Spec().Type != mediaType {
-			out = append(out, f.Spec().Name)
+		if fieldDef(f).IsInput() && fieldDef(f).Type != "password" && fieldDef(f).Type != manyType && fieldDef(f).Type != mediaType {
+			out = append(out, fieldDef(f).Name)
 		}
 	}
 	return out
@@ -654,13 +654,13 @@ func (p *Panel) fieldOptions(r *web.Request) *web.Response {
 	name := r.PathValue("field")
 	var target, display string
 	for _, f := range formFor(r, res) {
-		if s := f.Spec(); s.Name == name && (s.Type == "belongs_to" || s.Type == manyType) {
+		if s := fieldDef(f); s.Name == name && (s.Type == "belongs_to" || s.Type == manyType) {
 			target, display = s.Resource, s.Display
 		}
 	}
 	for _, a := range actionsOf(res) {
 		for _, f := range visibleFields(r, a.Fields()) {
-			if s := f.Spec(); s.Name == name && (s.Type == "belongs_to" || s.Type == manyType) && target == "" {
+			if s := fieldDef(f); s.Name == name && (s.Type == "belongs_to" || s.Type == manyType) && target == "" {
 				target, display = s.Resource, s.Display
 			}
 		}
@@ -715,10 +715,10 @@ func formOf(res Resource) []field.Field {
 	return nil
 }
 
-func fieldSpecs(fields []field.Field) []field.Spec {
-	out := make([]field.Spec, len(fields))
+func fieldSpecs(fields []field.Field) []def.Field {
+	out := make([]def.Field, len(fields))
 	for i, f := range fields {
-		out[i] = f.Spec()
+		out[i] = fieldDef(f)
 	}
 	return out
 }
@@ -780,11 +780,11 @@ func brokeUnique(err error, fields []field.Field) *web.Response {
 	msg := err.Error()
 	errs := fieldErrors{}
 	for _, f := range fields {
-		name := f.Spec().Name
+		name := fieldDef(f).Name
 		// PostgreSQL and MySQL name the index (users_email_unique), SQLite
 		// the column (users.email).
 		q := regexp.QuoteMeta(name)
-		if f.IsInput() && regexp.MustCompile(`_`+q+`_unique\b|\.`+q+`\b`).MatchString(msg) {
+		if fieldDef(f).IsInput() && regexp.MustCompile(`_`+q+`_unique\b|\.`+q+`\b`).MatchString(msg) {
 			errs.add(name, "unique", nil)
 			return invalid(errs)
 		}

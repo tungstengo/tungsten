@@ -111,7 +111,7 @@ func (p *Panel) defaultLocale() string {
 // and one in a panel with fewer than two content languages.
 func (p *Panel) checkTranslatable(res Resource, fields []field.Field) error {
 	for _, f := range fields {
-		s := f.Spec()
+		s := fieldDef(f)
 		if !s.Translatable {
 			continue
 		}
@@ -131,7 +131,7 @@ func (p *Panel) checkTranslatable(res Resource, fields []field.Field) error {
 // languages keep what they had, so an API call or an inline edit sending
 // one string never erases the translations.
 func (p *Panel) translatableInput(r *web.Request, res Resource, f field.Field, raw any, currentKey string, errs fieldErrors) (any, error) {
-	spec := f.Spec()
+	spec := fieldDef(f)
 	var in map[string]any
 	switch v := raw.(type) {
 	case nil:
@@ -170,7 +170,7 @@ func (p *Panel) translatableInput(r *web.Request, res Resource, f field.Field, r
 		}
 		// Unique compares whole stored values, which a translated value is
 		// not: Max, Min and the format still apply to each language.
-		one := f.WithoutUnique()
+		one := withoutUnique(f)
 		if ok, err := p.checkRules(r, res, one, value, currentKey, errs); err != nil || !ok {
 			return nil, err
 		}
@@ -187,8 +187,8 @@ func (p *Panel) translatableInput(r *web.Request, res Resource, f field.Field, r
 func translatableNames(fields []field.Field) []string {
 	var out []string
 	for _, f := range fields {
-		if f.Spec().Translatable {
-			out = append(out, f.Spec().Name)
+		if fieldDef(f).Translatable {
+			out = append(out, fieldDef(f).Name)
 		}
 	}
 	return out

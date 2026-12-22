@@ -56,7 +56,7 @@ func createUploadsTable(ctx context.Context) error {
 // hasUploads reports whether a resource's form takes files.
 func hasUploads(res Resource) bool {
 	return slices.ContainsFunc(formOf(res), func(f field.Field) bool {
-		t := f.Spec().Type
+		t := fieldDef(f).Type
 		return t == "file" || t == mediaType
 	})
 }
@@ -142,7 +142,7 @@ func uploader(r *web.Request) string {
 func claimUploads(r *web.Request, fields []field.Field, values map[string]any, media map[string]mediaList) error {
 	var paths []string
 	for _, f := range fields {
-		s := f.Spec()
+		s := fieldDef(f)
 		switch s.Type {
 		case "file":
 			// One path, or a gallery's list, as a list or as the JSON the
@@ -237,10 +237,10 @@ func (p *Panel) fileInUse(ctx context.Context, path string) (bool, error) {
 			return true, nil
 		}
 		for _, f := range formOf(res) {
-			if f.Spec().Type != "file" {
+			if fieldDef(f).Type != "file" {
 				continue
 			}
-			sql, args := lg.Contains(ctx, f.Spec().Name, path)
+			sql, args := lg.Contains(ctx, fieldDef(f).Name, path)
 			n, err := db.Table(table).WhereRaw(sql, args...).Count(ctx)
 			if err != nil || n > 0 {
 				return n > 0, err

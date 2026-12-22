@@ -12,7 +12,6 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/action"
-	"github.com/tungstengo/tungsten/admin/field"
 	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/page"
 	"github.com/tungstengo/tungsten/admin/widget"
@@ -54,7 +53,7 @@ func (p *Panel) checkPages() error {
 				return err
 			}
 			for _, f := range readBlock(b).Fields {
-				if fs := f.Spec(); fs.Type == "belongs_to" && p.bySlug[fs.Resource] == nil {
+				if fs := fieldDef(f); fs.Type == "belongs_to" && p.bySlug[fs.Resource] == nil {
 					return fmt.Errorf("admin: page %q, form %q: field %s picks from %q, which is not a registered resource", slug, readBlock(b).Def.Name, fs.Name, fs.Resource)
 				}
 			}
@@ -92,14 +91,14 @@ func checkBlock(slug string, i int, b page.Block, forms map[string]bool) error {
 		}
 		names := map[string]bool{}
 		for _, f := range readBlock(b).Fields {
-			fs := f.Spec()
+			fs := fieldDef(f)
 			if slices.Contains(pageFieldRefused, fs.Type) {
 				return fmt.Errorf("admin: page %q, form %q: a %s field cannot go on a page form", slug, s.Name, fs.Type)
 			}
 			if fs.Rules.Unique != "" {
 				return fmt.Errorf("admin: page %q, form %q: field %s cannot be Unique", slug, s.Name, fs.Name)
 			}
-			if !f.IsInput() {
+			if !fieldDef(f).IsInput() {
 				continue
 			}
 			if fs.Name == "" || names[fs.Name] {
@@ -157,7 +156,7 @@ type blockData struct {
 	Text    string           `json:"text,omitempty"`
 	Columns []def.Column     `json:"columns,omitempty"`
 	Rows    []map[string]any `json:"rows,omitempty"`
-	Form    []field.Spec     `json:"form,omitempty"`
+	Form    []def.Field      `json:"form,omitempty"`
 	Values  map[string]any   `json:"values,omitempty"`
 	// Failed hides one broken block instead of failing the page.
 	Failed bool `json:"failed,omitempty"`
@@ -218,7 +217,7 @@ func blockOf(r *web.Request, b page.Block) (blockData, error) {
 		d.Form = fieldSpecs(fields)
 		d.Values = map[string]any{}
 		for _, f := range fields {
-			if s := f.Spec(); f.IsInput() && s.Default != nil {
+			if s := fieldDef(f); fieldDef(f).IsInput() && s.Default != nil {
 				d.Values[s.Name] = s.Default
 			}
 		}
@@ -315,13 +314,13 @@ func (p *Panel) pageFieldOptions(r *web.Request) *web.Response {
 	if resp != nil {
 		return resp
 	}
-	var spec *field.Spec
+	var spec *def.Field
 	for _, b := range readPage(pg).Blocks {
 		if readBlock(b).Def.Type != "form" || readBlock(b).Def.Name != r.PathValue("form") {
 			continue
 		}
 		for _, f := range visibleFields(r, readBlock(b).Fields) {
-			if s := f.Spec(); s.Name == r.PathValue("field") && s.Type == "belongs_to" {
+			if s := fieldDef(f); s.Name == r.PathValue("field") && s.Type == "belongs_to" {
 				spec = &s
 			}
 		}

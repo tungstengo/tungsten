@@ -181,7 +181,7 @@ func conversionsOf(ctx context.Context, row mediaRow) map[string]string {
 
 // hasMedia reports whether a resource's form has a Media field.
 func hasMedia(res Resource) bool {
-	return slices.ContainsFunc(formOf(res), func(f field.Field) bool { return f.Spec().Type == mediaType })
+	return slices.ContainsFunc(formOf(res), func(f field.Field) bool { return fieldDef(f).Type == mediaType })
 }
 
 func (p *Panel) usesMedia() bool {
@@ -326,7 +326,7 @@ func utf8Len(s string) int { return len([]rune(s)) }
 // checkMediaInput checks a Media value against its field: how many files,
 // and that each kept file belongs to this record and collection and each
 // new one was uploaded in this session for this field.
-func (p *Panel) checkMediaInput(r *web.Request, res Resource, spec field.Spec, list mediaList, key string, errs fieldErrors) error {
+func (p *Panel) checkMediaInput(r *web.Request, res Resource, spec def.Field, list mediaList, key string, errs fieldErrors) error {
 	limit := 1
 	if spec.Multiple {
 		limit = spec.MaxFiles
@@ -386,7 +386,7 @@ func (p *Panel) checkMediaInput(r *web.Request, res Resource, spec field.Spec, l
 func takeMedia(fields []field.Field, values map[string]any) map[string]mediaList {
 	out := map[string]mediaList{}
 	for _, f := range fields {
-		s := f.Spec()
+		s := fieldDef(f)
 		if s.Type != mediaType {
 			continue
 		}
@@ -404,7 +404,7 @@ func takeMedia(fields []field.Field, values map[string]any) map[string]mediaList
 // the transaction, their files once it commits.
 func (p *Panel) syncMedia(r *web.Request, res Resource, fields []field.Field, key string, taken map[string]mediaList) error {
 	for _, f := range fields {
-		spec := f.Spec()
+		spec := fieldDef(f)
 		list, ok := taken[spec.Name]
 		if spec.Type != mediaType || !ok {
 			continue
@@ -517,7 +517,7 @@ func AddMedia(ctx context.Context, m NewMedia) (MediaItem, error) {
 // the thumbnails again.
 func prepareMedia(ctx context.Context, fields []field.Field, taken map[string]mediaList) error {
 	for _, f := range fields {
-		spec := f.Spec()
+		spec := fieldDef(f)
 		if spec.Type != mediaType {
 			continue
 		}
@@ -540,7 +540,7 @@ func prepareMedia(ctx context.Context, fields []field.Field, taken map[string]me
 // did not happen; the uploads stay, for the user to save again.
 func discardPrepared(ctx context.Context, fields []field.Field, taken map[string]mediaList) {
 	for _, f := range fields {
-		spec := f.Spec()
+		spec := fieldDef(f)
 		for _, in := range taken[spec.Name] {
 			text, _ := in.described["conversions"].(string)
 			if text == "" {

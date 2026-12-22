@@ -17,6 +17,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // Handler runs an action. It has one shape for every kind of action, with
@@ -108,12 +109,16 @@ func Redirect(path string) Result {
 	return Result{Redirect: path}
 }
 
+// fieldDef reads a form field's definition through def.Bridges, as the
+// panel does.
+var fieldDef = def.Bridges.Field.(func(field.Field) def.Field)
+
 // Action is one action. Build it with Bulk, Row or Header.
 type Action struct {
 	spec    Spec
 	handler Handler
 	fields  []field.Field
-	when    []field.Condition
+	when    []def.Condition
 }
 
 // Spec is the action as the panel's frontend receives it in the schema.
@@ -129,7 +134,7 @@ type Spec struct {
 	// Trash actions are offered only in a SoftDeletes resource's trash.
 	Trash bool `json:"trash,omitempty"`
 	// Form is the input the action asks for before it runs.
-	Form []field.Spec `json:"form,omitempty"`
+	Form []def.Field `json:"form,omitempty"`
 	// FromRecord opens the Form on one record with that record's values.
 	FromRecord bool `json:"from_record,omitempty"`
 	// Icon names one of the panel's icons, shown beside the action's label.
@@ -198,9 +203,9 @@ func (a Action) Handle(h Handler) Action { a.handler = h; return a }
 //		Handle(func(r *web.Request, in action.Input) (action.Result, error) { ... })
 func (a Action) Form(fields ...field.Field) Action {
 	a.fields = fields
-	a.spec.Form = make([]field.Spec, len(fields))
+	a.spec.Form = make([]def.Field, len(fields))
 	for i, f := range fields {
-		a.spec.Form[i] = f.Spec()
+		a.spec.Form[i] = fieldDef(f)
 	}
 	return a
 }
@@ -232,12 +237,12 @@ func (a Action) FromRecord() Action { a.spec.FromRecord = true; return a }
 // The column need not be in the table: the panel reads it on its own and
 // sends only which actions apply.
 func (a Action) When(column string, values ...any) Action {
-	a.when = append(slices.Clone(a.when), field.Condition{Field: column, Values: values})
+	a.when = append(slices.Clone(a.when), def.Condition{Field: column, Values: values})
 	return a
 }
 
 // Conditions returns the action's When rules.
-func (a Action) Conditions() []field.Condition { return a.when }
+func (a Action) Conditions() []def.Condition { return a.when }
 
 // Holds tells whether a record, by its column values, meets the action's
 // When rules. A value matches as text, so 1 matches "1" and true "true".

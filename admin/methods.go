@@ -141,7 +141,7 @@ func (p *Panel) checkDisplays(res Resource) error {
 		links = append(links, link{c.Name, c.Resource, c.Display})
 	}
 	for _, f := range formOf(res) {
-		links = append(links, link{f.Spec().Name, f.Spec().Resource, f.Spec().Display})
+		links = append(links, link{fieldDef(f).Name, fieldDef(f).Resource, fieldDef(f).Display})
 	}
 	for _, f := range filtersOf(res) {
 		links = append(links, link{f.Name, f.Resource, f.Display})

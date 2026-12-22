@@ -96,8 +96,8 @@ func (p *Panel) settings(r *web.Request) *web.Response {
 	values := map[string]any{}
 	fields := visibleFields(r, p.cfg.Settings)
 	for _, f := range fields {
-		s := f.Spec()
-		if !f.IsInput() {
+		s := fieldDef(f)
+		if !fieldDef(f).IsInput() {
 			continue
 		}
 		v, ok, err := Setting(r, s.Name)
@@ -126,7 +126,7 @@ func (p *Panel) updateSettings(r *web.Request) *web.Response {
 	// out keeps its value rather than falling back to its default.
 	var fields []field.Field
 	for _, f := range visibleFields(r, p.cfg.Settings) {
-		if _, sent := body[f.Spec().Name]; sent || !f.IsInput() {
+		if _, sent := body[fieldDef(f).Name]; sent || !fieldDef(f).IsInput() {
 			fields = append(fields, f)
 		}
 	}
@@ -141,7 +141,7 @@ func (p *Panel) updateSettings(r *web.Request) *web.Response {
 
 	rows := make([]db.Values, 0, len(values))
 	for _, f := range fields {
-		name := f.Spec().Name
+		name := fieldDef(f).Name
 		v, ok := values[name]
 		if !ok {
 			continue
@@ -175,10 +175,10 @@ func (p *Panel) updateSettings(r *web.Request) *web.Response {
 // cannot keep, at startup.
 func (p *Panel) checkSettings() error {
 	for _, f := range p.cfg.Settings {
-		if f.IsInput() && f.Spec().Name == "" {
+		if fieldDef(f).IsInput() && fieldDef(f).Name == "" {
 			return fmt.Errorf("admin: a setting field has no name")
 		}
-		switch s := f.Spec(); {
+		switch s := fieldDef(f); {
 		case s.Type == manyType || s.Type == "file" || s.Type == mediaType:
 			return fmt.Errorf("admin: setting %q is a %s field, which settings do not support: they keep values, not files or links to records", s.Name, s.Type)
 		case isSharedTags(s):

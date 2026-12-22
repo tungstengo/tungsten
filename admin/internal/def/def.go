@@ -21,6 +21,12 @@ var Bridges struct {
 	Filter any
 	// Column is func(column.Column) Column.
 	Column any
+	// Field is func(field.Field) Field; FieldParts is
+	// func(field.Field) FieldParts[field.Field], and FieldWithoutUnique
+	// func(field.Field) field.Field, the field without its Unique rule.
+	Field              any
+	FieldParts         any
+	FieldWithoutUnique any
 	// Page is func(page.Page) PageParts[page.Block].
 	Page any
 	// Block is func(page.Block) BlockParts[widget.Widget, column.Column,

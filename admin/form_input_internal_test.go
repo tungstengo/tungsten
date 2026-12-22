@@ -246,7 +246,7 @@ func TestFormInputOfEveryType(t *testing.T) {
 					if err := json.Unmarshal([]byte(raw), &v); err != nil {
 						t.Error(err)
 					}
-					values, errs, err := p.formInput(r, formThings{}, []field.Field{f}, map[string]any{f.Spec().Name: v, "not_a_field": "x"}, key)
+					values, errs, err := p.formInput(r, formThings{}, []field.Field{f}, map[string]any{fieldDef(f).Name: v, "not_a_field": "x"}, key)
 					results[i] = toldResult(values, errs, err)
 				}
 				result := results[0]
@@ -254,8 +254,8 @@ func TestFormInputOfEveryType(t *testing.T) {
 					result = "create: " + results[0] + "; edit: " + results[1]
 				}
 				// Most text is kept as it is: one line says so for all of it.
-				if text, ok := strings.CutPrefix(result, f.Spec().Name+" = string "); ok && text == strings.TrimSpace(raw) {
-					result = f.Spec().Name + " as it was sent"
+				if text, ok := strings.CutPrefix(result, fieldDef(f).Name+" = string "); ok && text == strings.TrimSpace(raw) {
+					result = fieldDef(f).Name + " as it was sent"
 				}
 				if sent[result] == nil {
 					order = append(order, result)

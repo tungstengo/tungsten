@@ -59,8 +59,8 @@ func (p *Panel) export(r *web.Request) *web.Response {
 	// A Repeater column is written with its form's sub-field order.
 	subs := map[string][]field.Field{}
 	for _, f := range formOf(res) {
-		if f.Spec().Type == repeaterType {
-			subs[f.Spec().Name] = f.Children()
+		if fieldDef(f).Type == repeaterType {
+			subs[fieldDef(f).Name] = readField(f).Children
 		}
 	}
 	names := columnNames(table)

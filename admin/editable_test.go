@@ -11,6 +11,7 @@ import (
 	"github.com/tungstengo/tungsten/admin"
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // QuickProducts edits names and prices in the table.
@@ -53,7 +54,7 @@ type HiddenPriceProducts struct{ QuickProducts }
 func (HiddenPriceProducts) Form() []field.Field {
 	out := Products{}.Form()
 	for i, f := range out {
-		if f.Spec().Name == "price" {
+		if def.Bridges.Field.(func(field.Field) def.Field)(f).Name == "price" {
 			out[i] = f.VisibleTo(func(*web.Request) bool { return false })
 		}
 	}

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // minorUnits is a checked Money value: the amount times 10^digits, as the
@@ -18,7 +18,7 @@ type minorUnits int64
 // moneyOf reads a Money value. A number is minor units already (what the
 // panel's form and the JSON API send); a string is an amount as a person
 // writes it, "12.50", "12,5" or "1.234,50", read without floating point.
-func moneyOf(spec field.Spec, raw any) (any, string) {
+func moneyOf(spec def.Field, raw any) (any, string) {
 	switch v := raw.(type) {
 	case float64:
 		if v != math.Trunc(v) || math.Abs(v) > 1<<53 {
