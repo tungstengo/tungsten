@@ -3,6 +3,16 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.36
+2026-12-22 action
+
+The public API, tidied before 0.1 freezes it. A few names change: the compiler finds every one, and [Names that changed](/docs/upgrading/#names-that-changed) says what to write instead. The official plugins keep working as they are.
+
+- A user may hold several [roles](/docs/roles/), such as front desk and billing, and may do what any of them allows. `Roles.Of` returns a list: `[]string{user.Role}` for one role.
+- An [idle timeout](/docs/access/#an-idle-timeout-for-the-panel) of the panel's own: `ADMIN_IDLE_MINUTES=15` signs a user out after that long without using it, and the sign-in page says why.
+- `Config.Locales` is `ContentLocales`, and the widgets that count a whole table are `TableCount` and `TableCountPerDay`. What only the panel used of its builders is no longer public.
+- A change to the role matrix is announced with the activity log off too, as `@roles`. A KeyValue field with `Max` stops the app and says to use `MaxItems`: `Max` never capped the pairs.
+
 ## admin/v0.1.0-alpha.35
 2026-12-21
 
