@@ -2,6 +2,7 @@ package admin
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -221,13 +222,14 @@ func (p *Panel) schema(r *web.Request) *web.Response {
 
 func (p *Panel) schemaFor(r *web.Request) schemaResponse {
 	out := schemaResponse{Brand: p.cfg.Brand, Path: p.cfg.Path, Resources: []resourceSchema{}, Activity: p.cfg.ActivityLog, Profile: p.cfg.Profile != nil,
-		Themes: p.themeSpecs(), Theme: p.defaultTheme(), Density: p.defaultDensity(), Locales: p.cfg.ContentLocales, Dashboards: p.cfg.Dashboards}
+		Themes: p.themeSpecs(r), Theme: p.defaultTheme(), Density: p.defaultDensity(), Locales: p.cfg.ContentLocales, Dashboards: p.cfg.Dashboards}
 	out.Notifications, out.SavedViews = p.cfg.Notifications, p.cfg.SavedViews
 	out.Pages = p.pagesFor(r)
 	out.Roles = p.cfg.Roles != nil && superOnly(r) == nil
 	out.TwoFactor = p.cfg.TwoFactor != nil
 	if s := tenantOf(r); s != nil {
 		out.Tenants, out.Tenant, out.TenantLabel = s.all, &s.current, p.cfg.Tenancy.Label
+		say(r, &out.TenantLabel)
 	}
 	out.Settings = len(p.cfg.Settings) > 0 && p.settingsAllowed(r) == nil
 	for _, res := range p.visible(r) {
@@ -237,6 +239,7 @@ func (p *Panel) schemaFor(r *web.Request) schemaResponse {
 		if label == "" {
 			label = def.Humanize(meta.Slug)
 		}
+		say(r, &label, &meta.Singular, &meta.Group)
 		out.Resources = append(out.Resources, resourceSchema{
 			Slug:        meta.Slug,
 			Label:       label,
@@ -247,13 +250,13 @@ func (p *Panel) schemaFor(r *web.Request) schemaResponse {
 			SoftDeletes: meta.SoftDeletes && editable,
 			Import:      meta.Import && editable,
 			Searchable:  len(searchColumns(table, meta)) > 0,
-			Table:       table,
-			Form:        fieldSpecs(formFor(r, res)),
-			Filters:     filtersFor(r, res),
-			Tabs:        tabSpecs(res),
+			Table:       sayAll(r, table, sayColumn),
+			Form:        fieldSpecs(r, formFor(r, res)),
+			Filters:     sayAll(r, filtersFor(r, res), sayFilter),
+			Tabs:        sayAll(r, tabSpecs(res), sayTab),
 			Actions:     actionSpecsFor(r, res),
-			Detail:      detailFor(r, res),
-			Relations:   relationsOf(p, res),
+			Detail:      sayAll(r, detailFor(r, res), sayColumn),
+			Relations:   sayAll(r, relationsOf(p, res), sayRelation),
 			Can: permissions{
 				Create:      editable && res.permits(r, res, OpCreate) == nil,
 				Update:      editable && res.permits(r, res, OpUpdate) == nil,
@@ -726,10 +729,12 @@ func formOf(res Resource) []field.Field {
 	return nil
 }
 
-func fieldSpecs(fields []field.Field) []def.Field {
+// fieldSpecs are the fields as the browser receives them, in ctx's language.
+func fieldSpecs(ctx context.Context, fields []field.Field) []def.Field {
 	out := make([]def.Field, len(fields))
 	for i, f := range fields {
 		out[i] = fieldDef(f)
+		sayField(ctx, &out[i])
 	}
 	return out
 }

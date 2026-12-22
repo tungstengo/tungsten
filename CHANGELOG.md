@@ -10,6 +10,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A new record is always added in a transaction. Laravel for Go v0.5.0 runs a write outside one again when the connection to the database drops, so a record could have been added twice.
 - **Changed:** the panel opens in your app's own language (`APP_LOCALE`) when neither `ADMIN_LOCALE` nor `Config.Locale` names one; it was English. To keep English in an app that speaks another language the panel has, set `ADMIN_LOCALE=en`.
 - Your own code in the panel runs in the language the user picked: `lang.Get(r, …)` in a widget, an action or a rule gives the text from your `lang` files, where the server did not know the pick before. A pick made earlier is kept.
+- Your labels in the user's language: a line in your app's `lang/tr.json`, such as `"Price": "Fiyat"`, translates the label everywhere in the panel. Resources, columns, fields and their help, options, filters, tabs, actions, pages, widgets, themes and roles all follow, without a change in your code ([docs](https://tungstengo.com/docs/tags-and-translations/#your-labels-in-the-user-s-language)).
 
 ## admin/v0.1.0-alpha.38 (2026-12-22)
 

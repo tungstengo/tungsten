@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 	"slices"
@@ -78,9 +79,10 @@ func (p *Panel) themes() []Theme {
 	return append(out, p.pluginThemeList()...)
 }
 
-func (p *Panel) themeSpecs() []themeSpec {
+func (p *Panel) themeSpecs(ctx context.Context) []themeSpec {
 	var out []themeSpec
 	for _, t := range p.themes() {
+		say(ctx, &t.Label, &t.Description)
 		out = append(out, themeSpec{Name: t.Name, Label: t.Label, Description: t.Description, Pack: t.Pack})
 	}
 	return out

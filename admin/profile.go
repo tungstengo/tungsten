@@ -67,7 +67,7 @@ func (p *Panel) profile(r *web.Request) *web.Response {
 	if err != nil {
 		return failRecord(err)
 	}
-	return web.JSON(map[string]any{"data": values, "form": fieldSpecs(page.fields)})
+	return web.JSON(map[string]any{"data": values, "form": fieldSpecs(r, page.fields)})
 }
 
 func (p *Panel) updateProfile(r *web.Request) *web.Response {

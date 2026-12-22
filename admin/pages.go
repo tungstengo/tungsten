@@ -127,7 +127,7 @@ func (p *Panel) pagesFor(r *web.Request) []def.Page {
 			out = append(out, readPage(pg).Def)
 		}
 	}
-	return out
+	return sayAll(r, out, sayPage)
 }
 
 func (p *Panel) pageOf(r *web.Request) (page.Page, *web.Response) {
@@ -178,9 +178,12 @@ func (p *Panel) showPage(r *web.Request) *web.Response {
 			slog.ErrorContext(r, "admin: page block failed", "page", readPage(pg).Def.Slug, "block", readBlock(b).Def.Label, "error", err)
 			d = blockData{Block: readBlock(b).Def, Failed: true}
 		}
+		sayBlock(r, &d.Block)
 		blocks = append(blocks, d)
 	}
-	return web.JSON(map[string]any{"page": readPage(pg).Def, "blocks": blocks})
+	about := readPage(pg).Def
+	sayPage(r, &about)
+	return web.JSON(map[string]any{"page": about, "blocks": blocks})
 }
 
 func blockOf(r *web.Request, b page.Block) (blockData, error) {
@@ -201,6 +204,7 @@ func blockOf(r *web.Request, b page.Block) (blockData, error) {
 		}
 		for _, c := range readBlock(b).Columns {
 			if s := columnDef(c); columnVisible(r, s) {
+				sayColumn(r, &s)
 				d.Columns = append(d.Columns, s)
 			}
 		}
@@ -215,7 +219,7 @@ func blockOf(r *web.Request, b page.Block) (blockData, error) {
 		}
 	case "form":
 		fields := visibleFields(r, readBlock(b).Fields)
-		d.Form = fieldSpecs(fields)
+		d.Form = fieldSpecs(r, fields)
 		d.Values = map[string]any{}
 		for _, f := range fields {
 			if s := fieldDef(f); fieldDef(f).IsInput() && s.Default != nil {
@@ -279,13 +283,15 @@ func widgetsData(r *web.Request, widgets []widget.Widget) []widgetData {
 	var wg sync.WaitGroup
 	for i, w := range shown {
 		wg.Go(func() {
+			about := widgetDef(w)
+			sayWidget(r, &about)
 			data, err := widgetValue(r, i, w)
 			if err != nil {
 				slog.ErrorContext(r, "admin: widget failed", "widget", widgetDef(w).Label, "error", err)
-				out[i] = widgetData{Widget: widgetDef(w), Failed: true}
+				out[i] = widgetData{Widget: about, Failed: true}
 				return
 			}
-			out[i] = widgetData{Widget: widgetDef(w), Data: data}
+			out[i] = widgetData{Widget: about, Data: data}
 		})
 	}
 	wg.Wait()

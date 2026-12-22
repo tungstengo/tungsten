@@ -10,10 +10,8 @@
 package filter
 
 import (
-	"cmp"
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/internal/def"
@@ -84,6 +82,7 @@ func (f Filter) Labels(trueLabel, falseLabel string) Filter {
 // Options sets a Select filter's choices: a []string, a map[string]string
 // (value → label, sorted by label) or a []filter.Option.
 func (f Filter) Options(options any) Filter {
+	_, f.spec.ByLabel = options.(map[string]string)
 	switch o := options.(type) {
 	case []Option:
 		f.spec.Options = slices.Clone(o)
@@ -97,9 +96,7 @@ func (f Filter) Options(options any) Filter {
 		for v, l := range o {
 			f.spec.Options = append(f.spec.Options, Option{Value: v, Label: l})
 		}
-		slices.SortFunc(f.spec.Options, func(a, b Option) int {
-			return cmp.Or(strings.Compare(a.Label, b.Label), strings.Compare(fmt.Sprint(a.Value), fmt.Sprint(b.Value)))
-		})
+		def.SortOptions(f.spec.Options)
 	default:
 		panic(fmt.Sprintf("filter: Options takes []string, map[string]string or []filter.Option, not %T", options))
 	}

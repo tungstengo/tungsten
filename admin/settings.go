@@ -109,7 +109,7 @@ func (p *Panel) settings(r *web.Request) *web.Response {
 		}
 		values[s.Name] = v
 	}
-	return web.JSON(map[string]any{"data": values, "form": fieldSpecs(fields)})
+	return web.JSON(map[string]any{"data": values, "form": fieldSpecs(r, fields)})
 }
 
 // updateSettings answers PATCH {path}/api/settings: the fields go through

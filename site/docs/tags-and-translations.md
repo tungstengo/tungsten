@@ -64,6 +64,24 @@ The panel's own interface language is separate from the content's. It speaks Eng
 
 Your own code runs in the user's language too: in a widget, an action or a rule, `lang.Get(r, "Order shipped")` gives the text from your `lang` files, and `lang.Locale(r)` is the language's code. An email or a job sent from the panel is in that language as well, which is the admin's and not always the customer's: give your user model a `PreferredLocale` method, or name the language with `mail.To(&user).Locale("tr")`.
 
+### Your labels in the user's language
+
+Write your labels in English, as anywhere in these docs, and translate them in your app's `lang` files. The label itself is the key, so nothing changes in your resources:
+
+```json
+{
+    "Products": "Ürünler",
+    "Price": "Fiyat",
+    "In stock": "Stokta"
+}
+```
+
+With that in `lang/tr.json`, a user who picked Turkish sees `column.Money("price").Label("Price")` as "Fiyat". It holds for everything you name: resources, menu groups, columns, fields with their help and placeholders, options, badges (`Map`), filters, tabs, actions and their questions, relations, pages, widgets, themes and roles. A label the panel made from a column's name is a key too: `contact_email` is "Contact email". A text without a translation stays as you wrote it.
+
+What your records hold is not translated: a product's name, or a badge without a `Map`. For content in several languages, see [Translations](#translations).
+
+A new app has no `lang` folder: `laravel lang:publish tr` makes it, and says how to register it in `bootstrap/app.go`.
+
 Dates, numbers and amounts follow the language too: an amount is typed as `12,50` in German.
 
 In Arabic the panel reads right to left: the menu stands on the right and the arrows point the other way. A value keeps its own direction, so a phone number or a time range still reads left to right, and an email address is typed left to right. A custom component that places things with `left` and `right` should use `start` and `end` (`ms-2`, `ps-3`, `text-start`) to follow along.

@@ -147,8 +147,10 @@ func actionSpecsFor(r *web.Request, res Resource) []actionSchema {
 	out := []actionSchema{}
 	for _, a := range actionsOf(res) {
 		spec := actionSchema{Action: readAction(a).Def, Denied: actionDenied(r, res, a)}
+		say(r, &spec.Label)
+		sayConfirm(r, &spec.Confirm)
 		if len(readAction(a).Fields) > 0 {
-			spec.Form = fieldSpecs(visibleFields(r, readAction(a).Fields))
+			spec.Form = fieldSpecs(r, visibleFields(r, readAction(a).Fields))
 		}
 		out = append(out, spec)
 	}

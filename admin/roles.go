@@ -283,6 +283,7 @@ func (p *Panel) roles(r *web.Request) *web.Response {
 	out := make([]matrixRole, 0, len(p.cfg.Roles.List))
 	for _, role := range p.cfg.Roles.List {
 		m := matrixRole{Name: role.Name, Label: cmpOr(role.Label, role.Name), Grants: map[string][]string{}}
+		say(r, &m.Label)
 		for _, row := range rows {
 			if row.Role == role.Name && p.bySlug[row.Resource] != nil {
 				m.Grants[row.Resource] = append(m.Grants[row.Resource], row.Op)
@@ -293,13 +294,17 @@ func (p *Panel) roles(r *web.Request) *web.Response {
 	resources := make([]matrixResource, 0, len(p.cfg.Resources))
 	for _, res := range p.cfg.Resources {
 		meta := res.Meta()
-		resources = append(resources, matrixResource{Slug: meta.Slug, Label: cmpOr(meta.Label, meta.Slug), Group: meta.Group})
+		about := matrixResource{Slug: meta.Slug, Label: cmpOr(meta.Label, meta.Slug), Group: meta.Group}
+		say(r, &about.Label, &about.Group)
+		resources = append(resources, about)
 	}
 	ops := make([]string, len(matrixOps))
 	for i, o := range matrixOps {
 		ops[i] = string(o)
 	}
-	return web.JSON(map[string]any{"roles": out, "resources": resources, "ops": ops, "super": cmpOr(p.cfg.Roles.SuperLabel, p.cfg.Roles.Super)})
+	super := cmpOr(p.cfg.Roles.SuperLabel, p.cfg.Roles.Super)
+	say(r, &super)
+	return web.JSON(map[string]any{"roles": out, "resources": resources, "ops": ops, "super": super})
 }
 
 // updateRoles answers PUT {path}/api/roles with {"role": {"resource":

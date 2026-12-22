@@ -10,11 +10,9 @@
 package field
 
 import (
-	"cmp"
 	"fmt"
 	"regexp"
 	"slices"
-	"strings"
 
 	"go.laravel.com/web"
 
@@ -353,6 +351,7 @@ func (f Field) Display(column string) Field { f.spec.Display = column; return f 
 // []field.Option.
 func (f Field) Options(options any) Field {
 	f.spec.Options = toOptions(options)
+	_, f.spec.ByLabel = options.(map[string]string)
 	return f
 }
 
@@ -380,17 +379,9 @@ func toOptions(options any) []Option {
 		for v, l := range o {
 			out = append(out, Option{Value: v, Label: l})
 		}
-		sortOptions(out)
+		def.SortOptions(out)
 		return out
 	default:
 		panic(fmt.Sprintf("field: Options takes []string, map[string]string or []field.Option, not %T", options))
 	}
-}
-
-func sortOptions(opts []Option) {
-	// By label, then value: two equal labels must not swap places between
-	// loads, as a map's order would make them.
-	slices.SortFunc(opts, func(a, b Option) int {
-		return cmp.Or(strings.Compare(a.Label, b.Label), strings.Compare(fmt.Sprint(a.Value), fmt.Sprint(b.Value)))
-	})
 }

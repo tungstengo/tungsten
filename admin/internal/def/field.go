@@ -18,7 +18,10 @@ type Field struct {
 	Help        string   `json:"help,omitempty"`
 	Placeholder string   `json:"placeholder,omitempty"`
 	Options     []Option `json:"options,omitempty"`
-	Searchable  bool     `json:"searchable,omitempty"`
+	// ByLabel is set for Options given as a map: they stand in the order of
+	// their labels, in each language.
+	ByLabel    bool `json:"-"`
+	Searchable bool `json:"searchable,omitempty"`
 	// Resource and Display are set on BelongsTo and BelongsToMany fields.
 	Resource string `json:"resource,omitempty"`
 	Display  string `json:"display,omitempty"`

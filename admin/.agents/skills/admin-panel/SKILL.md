@@ -217,6 +217,7 @@ Rules that matter:
 
 ## Translations
 
+- Labels in the user's language: write them in English and put the translation in the app's `lang/tr.json`, the label as the key (`"Price": "Fiyat"`). Never call `lang.Get` in `Label(...)`: a resource's methods have no request.
 - `c.ContentLocales = []string{"en", "tr"}` (default first) and `field.Text("name").Translatable()` (Text, Textarea, Markdown, RichText): the column keeps JSON per language. Read it with `admin.Translation(value, "tr", "en")`, never by parsing the JSON yourself. Columns need no change.
 
 ## Shared tags

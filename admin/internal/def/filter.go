@@ -6,6 +6,7 @@ type Filter struct {
 	Name     string   `json:"name"`
 	Label    string   `json:"label"`
 	Options  []Option `json:"options,omitempty"`
+	ByLabel  bool     `json:"-"` // as a Field's
 	Resource string   `json:"resource,omitempty"`
 	Display  string   `json:"display,omitempty"`
 	// Shared is a Tags filter's tag pool.
