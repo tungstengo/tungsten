@@ -3,17 +3,24 @@
 // opening the company list and an edit form again and again for DURATION,
 // and saving the form one time in SAVE_EVERY.
 //
-// Each step does what the panel's own page does, with no shortcut:
+// Each step sends every request the panel's own page sends, besides static
+// files: bench/measure.mjs records them in a browser ("requests" in its
+// results), and those after the page itself go out together, as the browser
+// sends them:
 //
 //   sign in   go: GET the sign-in page, POST /admin/api/login with its CSRF token
 //             filament, octane: GET /admin/login, then Livewire's update call
 //             with the form's snapshot ("authenticate")
-//   list      go: GET /admin/r/companies (the page carries the list's first answer)
+//   list      go: GET /admin/r/companies (it carries the first rows), then the
+//             notifications, the saved views, the tab counts and the menu's totals
 //             filament, octane: GET /admin/companies (Livewire renders the table)
-//   edit      go: GET /admin/r/companies/{id}/edit and GET /admin/api/r/companies/{id}
+//   edit      go: GET /admin/r/companies/{id}/edit, then the record, the
+//             notifications and the menu's totals
 //             filament, octane: GET /admin/companies/{id}/edit
-//   save      go: PATCH /admin/api/r/companies/{id} with a new phone number
-//             filament, octane: Livewire's update call with the form's snapshot ("save")
+//   save      go: PATCH /admin/api/r/companies/{id} with a new phone number, then
+//             what the record's page, which opens after a save, asks for
+//             filament, octane: Livewire's update call with the form's snapshot
+//             ("save"), then the one that fetches the "Saved" notification
 //
 // A step counts when every request answers 200 and, for a save, the record
 // is saved without a validation error. The browser's static files are left
@@ -51,25 +58,28 @@ const saves = new Counter('saves');
 const meta = (html, name) => (html.match(new RegExp(`<meta name="${name}" content="([^"]*)"`)) ?? [])[1];
 const attr = (html, name) => (html.match(new RegExp(`${name}="([^"]*)"`)) ?? [])[1];
 const unescape = (s) => s.replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+// Components go by name (filament.auth.pages.login) or, with Filament's
+// caches on, by class (Filament\Auth\Pages\Login).
+const plain = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 function snapshot(html, component) {
     for (const m of html.matchAll(/wire:snapshot="([^"]*)"/g)) {
         const s = unescape(m[1]);
-        if (JSON.parse(s).memo.name.includes(component)) return s;
+        if (plain(JSON.parse(s).memo.name).includes(plain(component))) return s;
     }
     return null;
 }
 
 // livewire calls a method of a component on the page, as Livewire's script
 // does, and returns the component's new snapshot.
-function livewire(page, component, updates, method, opts) {
+function livewire(page, component, updates, method, opts, args = []) {
     const snap = snapshot(page.body, component);
     const uri = attr(page.body, 'data-update-uri');
     const token = attr(page.body, 'data-csrf');
     if (!snap || !uri || !token) return null;
-    const res = http.post(origin + unescape(uri), JSON.stringify({
+    const res = http.post(unescape(uri).replace(/^(?=\/)/, origin), JSON.stringify({
         _token: token,
-        components: [{ snapshot: snap, updates, calls: [{ path: '', method, params: [] }] }],
-    }), { ...opts, headers: { ...opts.headers, 'Content-Type': 'application/json', 'X-Livewire': 'true' } });
+        components: [{ snapshot: snap, updates, calls: [{ method, params: args, metadata: {} }] }],
+    }), { ...opts, headers: { ...opts.headers, 'Content-Type': 'application/json', 'X-Livewire': '1' } });
     if (res.status !== 200) return { res };
     return { res, snap: JSON.parse(JSON.parse(res.body).components[0].snapshot) };
 }
@@ -83,8 +93,9 @@ const keep = (cookies, res) => {
     return res;
 };
 // params gives a request the user's cookies and a jar of its own, so k6
-// adds none.
-const params = (cookies, extra = {}) => ({ ...extra, jar: new http.CookieJar(), redirects: 0, headers: { ...extra.headers, Cookie: cookieHeader(cookies) } });
+// adds none, and the address it comes from.
+let address = '';
+const params = (cookies, extra = {}) => ({ ...extra, jar: new http.CookieJar(), redirects: 0, headers: { ...(address && { 'X-Forwarded-For': address }), ...extra.headers, Cookie: cookieHeader(cookies) } });
 
 // signIn signs user n in and returns the session's cookies.
 function signIn(n) {
@@ -98,7 +109,7 @@ function signIn(n) {
     if (filament) {
         const out = livewire(page, 'login', { 'data.email': email, 'data.password': 'password' }, 'authenticate', params(cookies, { headers }));
         if (out?.res) keep(cookies, out.res);
-        if (!out?.snap || Object.keys(out.snap.memo.errors ?? {}).length) throw new Error(`${email} could not sign in to Filament: ${out?.res?.status}`);
+        if (!out?.snap || Object.keys(out.snap.memo.errors ?? {}).length) throw new Error(`${email} could not sign in to Filament: ${out ? out.res.status : 'no form on the page'}`);
     } else {
         const res = keep(cookies, http.post(`${base}/api/login`, JSON.stringify({ email, password: 'password' }), params(cookies, {
             headers: { ...headers, 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': meta(page.body, 'csrf-token') },
@@ -129,12 +140,20 @@ let session = {};
 let reported = 0;
 
 const get = (path, name, accept = 'text/html') => {
-    const res = http.get(base + path, params(session, { headers: { Accept: accept }, tags: { page: name } }));
+    const res = http.get(base + path, params(session, { headers: { Accept: accept, 'Sec-Fetch-Dest': 'document' }, tags: { page: name } }));
     if (!check(res, { [`${name} 200`]: (r) => r.status === 200 }) && reported++ < 3) {
         console.warn(`VU ${__VU}: ${name} ${path} answered ${res.status} ${res.headers.Location ?? ''}`);
     }
     return res;
 };
+
+// getAll sends GETs of the panel's API at once and reports whether each
+// answered 200.
+const getAll = (name, paths) => http.batch(paths.map((path) => ['GET', base + path, null, params(session, { headers: { Accept: 'application/json' }, tags: { page: name } })])).map((res, i) => {
+    const ok = check(res, { [`${name} 200`]: (r) => r.status === 200 });
+    if (!ok && reported++ < 3) console.warn(`VU ${__VU}: ${name} ${paths[i]} answered ${res.status}`);
+    return ok;
+}).every(Boolean);
 
 let iteration = 0;
 
@@ -142,15 +161,25 @@ export default function (data) {
     // This user's own session, signed in during setup.
     session = data.sessions[__VU - 1];
     iteration++;
+    // Tungsten counts the menu's totals at most 60 times a minute for one
+    // user at one address. A person does not reach that; a user here, who
+    // opens a page every few milliseconds, does. So the address changes every
+    // ten rounds, for both panels.
+    const n = Math.floor(iteration / 10);
+    address = `10.${__VU & 255}.${(n >> 8) & 255}.${n & 255}`;
     const id = ids[Math.floor(Math.random() * ids.length)];
 
-    timed(listPage, () => get(filament ? '/companies' : '/r/companies', 'list').status === 200);
+    timed(listPage, () => {
+        if (filament) return get('/companies', 'list').status === 200;
+        return get('/r/companies', 'list').status === 200
+            && getAll('list', ['/api/notifications', '/api/views?resource=companies', '/api/r/companies/counts', '/api/totals']);
+    });
 
     let edit;
     timed(editPage, () => {
         edit = get(filament ? `/companies/${id}/edit` : `/r/companies/${id}/edit`, 'edit');
         if (filament) return edit.status === 200;
-        return edit.status === 200 && get(`/api/r/companies/${id}`, 'edit', 'application/json').status === 200;
+        return edit.status === 200 && getAll('edit', [`/api/r/companies/${id}`, '/api/notifications', '/api/totals']);
     });
 
     if (iteration % saveEvery !== 0 || edit.status !== 200) return;
@@ -158,13 +187,19 @@ export default function (data) {
     const ok = timed(savePage, () => {
         if (filament) {
             const out = livewire(edit, 'edit-company', { 'data.phone': phone }, 'save', params(session, { tags: { page: 'save' } }));
-            return check(out?.res, { 'save 200': (r) => r?.status === 200 }) && Object.keys(out.snap?.memo.errors ?? {}).length === 0;
+            if (!check(out?.res, { 'save 200': (r) => r?.status === 200 }) || Object.keys(out.snap?.memo.errors ?? {}).length > 0) return false;
+            // The answer names the notification's batch; a component of its
+            // own then asks for it.
+            const batch = JSON.parse(out.res.body).filamentNotificationBatch;
+            const note = batch && livewire(edit, 'livewire.notifications', {}, 'pullNotifications', params(session, { tags: { page: 'save' } }), [[batch]]);
+            return check(note?.res, { 'notification 200': (r) => r?.status === 200 });
         }
         const res = http.patch(`${base}/api/r/companies/${id}`, JSON.stringify({ phone }), params(session, {
             headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': meta(edit.body, 'csrf-token') },
             tags: { page: 'save' },
         }));
-        return check(res, { 'save 200': (r) => r.status === 200 });
+        return check(res, { 'save 200': (r) => r.status === 200 })
+            && getAll('save', ['/api/totals', `/api/r/companies/${id}`, `/api/view/companies/${id}`, `/api/activity?resource=companies&record=${id}`]);
     });
     if (ok) saves.add(1);
 }
