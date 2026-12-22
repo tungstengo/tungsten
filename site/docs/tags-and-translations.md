@@ -82,7 +82,13 @@ A CSV or Excel export has its headers and badges in the user's language too, and
 
 What your records hold is not translated: a product's name, or a badge without a `Map`. For content in several languages, see [Translations](#translations).
 
-A new app has no `lang` folder: `laravel lang:publish tr` makes it, and says how to register it in `bootstrap/app.go`.
+You need not collect the labels yourself:
+
+```sh
+laravel admin:lang tr
+```
+
+adds every label of your panel to `lang/tr.json` with an empty translation for you to fill in, plugins and the texts only some users see included. An empty one shows as you wrote the label. Run it again after you add a field: it adds what is new and leaves your translations alone. In an app without a `lang` folder it makes one, and says how to register it in `bootstrap/app.go`. `laravel lang:publish tr` adds Laravel's own messages to the same file.
 
 Dates, numbers and amounts follow the language too: an amount is typed as `12,50` in German.
 

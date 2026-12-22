@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -358,7 +359,8 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 		})
 	}
 	app.Web(p.routes)
-	app.Commands(&resourceCommand{}, &skillsCommand{}, &doctorCommand{p: p})
+	app.Commands(&resourceCommand{}, &skillsCommand{}, &doctorCommand{p: p},
+		&langCommand{p: p, dir: filepath.Join(app.Config().App.BasePath, "lang")})
 	if p.usesUploads() {
 		app.Commands(&pruneCommand{p: p})
 	}

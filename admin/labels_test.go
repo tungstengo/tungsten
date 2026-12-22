@@ -88,6 +88,12 @@ func (spokenCompanies) Relations() []admin.Relation {
 // spokenApp is an app whose every text has a Turkish one.
 func spokenApp(t *testing.T, texts ...string) *laraveltest.Client {
 	t.Helper()
+	return spokenAppIn(t, ".", texts...)
+}
+
+// spokenAppIn is spokenApp with its files under base.
+func spokenAppIn(t *testing.T, base string, texts ...string) *laraveltest.Client {
+	t.Helper()
 	// "default" and "city" are words the panel itself uses in the schema:
 	// having a translation must not change them.
 	words := map[string]string{"default": "WRONG", "city": "WRONG", "name": "WRONG", "send": "WRONG"}
@@ -107,6 +113,7 @@ func spokenApp(t *testing.T, texts ...string) *laraveltest.Client {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{spokenCompanies{}}
 			c.Settings = []field.Field{field.Text("site_name").Label("en setting")}
+			c.Profile = admin.Profile[User](field.Text("name").Label("en your name"), field.Email("email"))
 			c.Themes = []admin.Theme{{Name: "ours", Label: "en theme", Description: "en theme text", Stylesheet: "/ours.css"}}
 			c.Roles = &admin.Roles{
 				Of: func(*web.Request) []string { return []string{"owner"} }, Super: "owner", SuperLabel: "en owner",
@@ -121,7 +128,7 @@ func spokenApp(t *testing.T, texts ...string) *laraveltest.Client {
 				page.Widgets(widget.TableCount("en page widget", "companies")),
 			)}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL(), "APP_BASE_PATH": base}), resetIDs, laraveltest.RefreshDatabase)
 }
 
 // spoken are the texts of an answer, wherever they stand in it.

@@ -11,6 +11,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - **Changed:** the panel opens in your app's own language (`APP_LOCALE`) when neither `ADMIN_LOCALE` nor `Config.Locale` names one; it was English. To keep English in an app that speaks another language the panel has, set `ADMIN_LOCALE=en`.
 - Your own code in the panel runs in the language the user picked: `lang.Get(r, …)` in a widget, an action or a rule gives the text from your `lang` files, where the server did not know the pick before. A pick made earlier is kept.
 - Your labels in the user's language: a line in your app's `lang/tr.json`, such as `"Price": "Fiyat"`, translates the label everywhere in the panel. Resources, columns, fields and their help, options, filters, tabs, actions, pages, widgets, themes and roles all follow, without a change in your code ([docs](https://tungstengo.com/docs/tags-and-translations/#your-labels-in-the-user-s-language)). Exports are written with them, and an import reads headers and options in English or in the user's language.
+- `laravel admin:lang tr` adds every label of your panel to `lang/tr.json` with an empty translation for you to fill in. It can run again after each change: a translation you wrote stays.
 - Fixed: an import refused a Select, Radio or CheckboxList cell that held an option's label where the value differs, as the panel's own export writes for a badge with a `Map`. It now takes the label or the value.
 - Fixed: a number on a dashboard said its period ("last 7 days") in English in every language.
 

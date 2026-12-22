@@ -74,3 +74,24 @@ func holdsText(typ reflect.Type) bool {
 		return false
 	}
 }
+
+// The parts of a panel few apps have together are looked through for
+// admin:lang too.
+func TestLabelsOfTenantsAndRoles(t *testing.T) {
+	p := &Panel{cfg: Config{
+		Tenancy: &Tenancy{Label: "Team"},
+		Roles:   &Roles{Super: "owner", List: []Role{{Name: "clerk"}, {Name: "vip", Label: "$$$"}}},
+	}}
+	got := p.labels(t.Context())
+	for _, want := range []string{"Team", "owner", "clerk", "Classic"} {
+		if !slices.Contains(got, want) {
+			t.Errorf("%q is missing from %q", want, got)
+		}
+	}
+	if slices.Contains(got, "$$$") {
+		t.Error("a label without a letter in it is not a text to translate")
+	}
+	if !slices.IsSorted(got) {
+		t.Errorf("the labels are not in order: %q", got)
+	}
+}

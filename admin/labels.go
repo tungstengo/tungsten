@@ -20,8 +20,13 @@ import (
 // say puts each text into ctx's language. An empty one stays empty: the
 // interface has words of its own for it.
 func say(ctx context.Context, texts ...*string) {
+	note, only := ctx.(noting)
 	for _, t := range texts {
-		if *t != "" {
+		switch {
+		case *t == "":
+		case only:
+			note.texts[*t] = true
+		default:
 			*t = lang.Get(ctx, *t)
 		}
 	}
