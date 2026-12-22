@@ -554,7 +554,7 @@ func book(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := rate.Attempt(r, "book:"+r.IP(), bookLimit); err != nil {
+	if _, err := rate.Attempt(r, "book:"+r.IPNetwork(), bookLimit); err != nil {
 		return web.Back().WithInput().WithError("stay", "You have tried several times just now. Please wait a minute, or call us.")
 	}
 	arrival, err1 := date.Parse(form.Arrival)
@@ -700,7 +700,7 @@ func review(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := rate.Attempt(r, "words:"+r.IP(), wordsLimit); err != nil {
+	if _, err := rate.Attempt(r, "words:"+r.IPNetwork(), wordsLimit); err != nil {
 		return web.Back().WithInput().WithError("review", "You have sent several just now. Please wait a minute.")
 	}
 	_, err = reviews.Write(r, res, reviews.Words{Signed: form.Signed, Rating: form.Rating, Title: form.Title, Text: form.Text})
@@ -739,7 +739,7 @@ func ask(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	back := "/houses/" + h.Slug + "#ask"
-	if _, err := rate.Attempt(r, "words:"+r.IP(), wordsLimit); err != nil {
+	if _, err := rate.Attempt(r, "words:"+r.IPNetwork(), wordsLimit); err != nil {
 		return web.Redirect(back).WithInput().WithError("ask", "You have sent several just now. Please wait a minute, or call us.")
 	}
 	q := models.Inquiry{HotelID: h.ID, Name: strings.TrimSpace(form.Name), Email: strings.TrimSpace(form.Email), Dates: form.Dates,

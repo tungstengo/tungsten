@@ -19,6 +19,6 @@ if [ -n "${GITHUB_OUTPUT:-}" ]; then
 	{ echo "version=${version}"; echo "pinned=${pinned}"; } >> "$GITHUB_OUTPUT"
 fi
 
-for m in admin demo-app examples/shop examples/gallery examples/plugin-starter plugins/*; do
+for m in admin demo-app examples/shop examples/gallery examples/hotel examples/plugin-starter plugins/*; do
 	(cd "$m" && go mod edit -require="go.laravel.com@${version}" && GOWORK=off go mod tidy)
 done

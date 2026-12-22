@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"net/netip"
 	"strconv"
 	"strings"
 	"time"
@@ -14,7 +13,6 @@ import (
 	"go.laravel.com/cache"
 	"go.laravel.com/date"
 	"go.laravel.com/rate"
-	"go.laravel.com/web"
 )
 
 // Limit is how many attempts a span of time allows.
@@ -24,23 +22,6 @@ type Limit = rate.Limit
 func PerMinute(max int) Limit { return rate.PerMinute(max) }
 func PerHour(max int) Limit   { return rate.PerHour(max) }
 func PerDay(max int) Limit    { return rate.PerDay(max) }
-
-// Address is who a limit counts r against: the client's IPv4 address, or the
-// /64 network of an IPv6 one. A single connection has that whole network and
-// may send each request from a new address in it. Laravel for Go has it as
-// Request.IPNetwork from v0.5.0; the panel still runs on v0.4.
-func Address(r *web.Request) string { return network(r.IP()) }
-
-func network(ip string) string {
-	addr, err := netip.ParseAddr(ip)
-	if err != nil {
-		return ip
-	}
-	if addr = addr.Unmap(); addr.Is4() {
-		return addr.String()
-	}
-	return netip.PrefixFrom(addr, 64).Masked().String()
-}
 
 // Take counts one attempt of key, or answers how many whole seconds it must
 // wait and counts nothing. Looking and counting are one step, so of many

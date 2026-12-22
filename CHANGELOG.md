@@ -6,6 +6,9 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- **Changed:** the panel needs Laravel for Go v0.5.0, so updating it updates your app as well. If your app has mailables or notifications of its own, `Build` and `Messages` now take a `context.Context` first; the compiler names each place ([Upgrading](https://tungstengo.com/docs/upgrading/#your-app-moves-to-laravel-for-go-v0-5-0)). Nothing changes in the panel's own API.
+- A new record is always added in a transaction. Laravel for Go v0.5.0 runs a write outside one again when the connection to the database drops, so a record could have been added twice.
+
 ## admin/v0.1.0-alpha.38 (2026-12-22)
 
 - A security fix: on IPv6 the limits per address counted each address alone, while one connection has a whole `/64` network of them, so a new address for every try got around them: the sign-in, reset link, export, search and guest upload limits. They now count the network. The limit per account (30 tries an hour) held throughout, and IPv4 is as it was.

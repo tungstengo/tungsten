@@ -36,7 +36,7 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 | `admin/v0.1.0-alpha.20` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
 | `admin/v0.1.0-alpha.19` | v0.3.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: for apps still on v0.3.0 |
 | `admin/v0.1.0-alpha.1` to `alpha.18` | v0.3.0 | 1.27 | SQLite, PostgreSQL 17, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `main` | v0.4.0, and the newest each night | 1.27, and the newest stable each night | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | In development |
+| `main` | v0.5.0, and the newest each night | 1.27, and the newest stable each night | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | In development |
 
 | Official plugin | Release | Needs the panel at least |
 | --- | --- | --- |

@@ -12,7 +12,7 @@ require (
 	github.com/tungstengo/tungsten/plugins/impersonate v0.0.0
 	github.com/tungstengo/tungsten/plugins/logs v0.0.0
 	github.com/tungstengo/tungsten/plugins/queue v0.0.0
-	go.laravel.com v0.4.0
+	go.laravel.com v0.5.0
 )
 
 require (

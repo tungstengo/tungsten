@@ -232,7 +232,7 @@ func ask(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := rate.Attempt(r, "ask:"+r.IP(), askLimit); err != nil {
+	if _, err := rate.Attempt(r, "ask:"+r.IPNetwork(), askLimit); err != nil {
 		return web.Back().WithInput().WithError("message", "You have sent several questions just now. Please wait a minute.")
 	}
 	q := models.Inquiry{CarID: car.ID, Name: form.Name, Email: form.Email, Phone: form.Phone, Message: form.Message, Status: models.InquiryNew}

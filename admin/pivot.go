@@ -359,8 +359,8 @@ func toStrings(v []any) []string {
 	return out
 }
 
-// inTransaction runs fn in a database transaction when the write touches
-// pivot tables too, so the record and its links are saved together.
+// inTransaction runs fn in a database transaction when the write needs one:
+// a new record, or one saved together with its links.
 func (p *Panel) inTransaction(r *web.Request, needed bool, fn func(*web.Request) error) error {
 	if !needed {
 		return fn(r)

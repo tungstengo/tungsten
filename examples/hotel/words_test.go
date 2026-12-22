@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
+	"hotel/booking"
 	"hotel/models"
 	"hotel/reviews"
 )
@@ -210,4 +211,36 @@ func TestAQuestionReachesTheDesk(t *testing.T) {
 	press(desk, "inquiries", "book", q.ID, nil).AssertOK().AssertJSONPathWhere[string]("redirect", func(s string) bool {
 		return strings.HasPrefix(s, "/admin/r/reservations?") && strings.Contains(s, "action=book") && strings.Contains(s, "action.email=ada%40example.com")
 	})
+}
+
+// The forms of the site count a visitor, not an address: on IPv6 one
+// connection has a whole network of those.
+func TestTheFormsAreLimitedPerVisitor(t *testing.T) {
+	client := newHotel(t).Freeze()
+	from := func(network, i int) *laraveltest.Client {
+		return client.WithIP(fmt.Sprintf("2001:db8:0:%x::%x", network, i+1))
+	}
+	house := "/houses/pilot-station"
+	question := url.Values{"name": {"Ada Byrne"}, "email": {"ada@example.com"}, "message": {"Can we bring a dog?"}}
+	for i := range 3 {
+		from(1, i).From(house).Post(house+"/ask", question).AssertRedirect(house + "#ask").AssertValid()
+	}
+	from(1, 3).From(house).Post(house+"/ask", question).AssertInvalidMessage("ask", "several")
+	from(2, 0).From(house).Post(house+"/ask", question).AssertValid()
+
+	// A review counts with the questions.
+	stay := "/stay/" + unreviewed(t, client, houseCalled(t, client, "pilot-station").ID, models.Departed).Token
+	from(1, 4).From(stay).Post(stay+"/review", written).AssertInvalidMessage("review", "several")
+	from(3, 0).From(stay).Post(stay+"/review", written).AssertValid()
+
+	// Five tries at a booking, here for dates that make no stay.
+	room := house + "/rooms/pilots-suite"
+	arrival, departure := far(client, 3)
+	page := room + asked(arrival, departure)
+	wrong := form(t, client, page, url.Values{"departure": {arrival.String()}})
+	for i := range 5 {
+		from(4, i).From(page).Post(room+"/book", wrong).AssertInvalidMessage("stay", booking.ErrDates.Error())
+	}
+	from(4, 5).From(page).Post(room+"/book", form(t, client, page, nil)).AssertInvalidMessage("stay", "several times")
+	from(5, 0).From(page).Post(room+"/book", form(t, client, page, nil)).AssertOK().AssertSee("The room is yours")
 }

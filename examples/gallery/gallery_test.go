@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net/url"
 	"strconv"
 	"testing"
@@ -8,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
+	"go.laravel.com/webtest"
 
 	"gallery/models"
 )
@@ -135,4 +137,19 @@ func TestTheDemoStrip(t *testing.T) {
 	t.Setenv("DEMO", "true")
 	client.Get("/").AssertOK().AssertSee("A public demo of").AssertSee("resets every hour")
 	client.Get("/cars/" + car(t, client, models.Available).Slug).AssertOK().AssertSee("A public demo of")
+}
+
+// A visitor sends three questions a minute, and on IPv6 a new address in the
+// same network, which one connection has whole, does not make a new visitor.
+func TestQuestionsAreLimitedPerVisitor(t *testing.T) {
+	client := newGallery(t).Freeze()
+	page := "/cars/" + car(t, client, models.Available).Slug
+	ask := func(ip string) *webtest.Response {
+		return client.WithIP(ip).From(page).Post(page+"/questions", url.Values{"name": {"Kim"}, "email": {"kim@example.com"}, "message": {"Still for sale?"}})
+	}
+	for i := range 3 {
+		ask(fmt.Sprintf("2001:db8:0:1::%x", i+1)).AssertRedirect(page).AssertValid()
+	}
+	ask("2001:db8:0:1::4").AssertRedirect(page).AssertInvalidMessage("message", "several questions")
+	ask("2001:db8:0:2::1").AssertRedirect(page).AssertValid()
 }

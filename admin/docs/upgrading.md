@@ -47,6 +47,19 @@ Up to alpha.35 no release removed or changed one of the panel's public names. Be
 | `action.Spec`, `Action.Spec()`, `Conditions()`, `Holds()`, `Fields()`, `Handler()` | gone: the panel's own reading of an action; `action.Handler`, `Input`, `Result`, `Values` and `Invalid` stay |
 | `admin.Roles.Of` returning a `string` | returning a `[]string`, the user's roles: write `[]string{user.Role}` for one |
 
+### Your app moves to Laravel for Go v0.5.0
+
+*Coming from alpha.38 or before.*
+
+The panel needs Laravel for Go v0.5.0 since alpha.39, so updating the panel updates your app as well. An app that writes its own mailables or notifications has one thing to change, and the compiler names each place: both now take a context first.
+
+| Before | After |
+| --- | --- |
+| `func (m OrderShipped) Build() mail.Message` | `func (m OrderShipped) Build(ctx context.Context) mail.Message` |
+| `func (n InvoicePaid) Messages(user *models.User) (notification.Messages, error)` | `func (n InvoicePaid) Messages(ctx context.Context, user *models.User) (notification.Messages, error)` |
+
+If the database connection drops while a query outside a transaction runs, Laravel now runs it once more, writes included. A write the database had already kept then happens twice. The panel adds each new record in a transaction, which is never run again; for writes of your own that must not happen twice, use a transaction or keep a unique index. Laravel's [upgrade guide](https://github.com/laravel/go-framework/blob/v0.5.0/docs/upgrade.md#v0-5-0) lists every change.
+
 ### Your app moves to Laravel for Go v0.4.0
 
 *Coming from alpha.19 or before.*

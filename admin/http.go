@@ -495,8 +495,10 @@ func (p *Panel) store(r *web.Request) *web.Response {
 		return invalid(errs)
 	}
 
+	// Always in a transaction: outside one, Laravel for Go inserts a record
+	// again when the connection drops, though the database may have kept it.
 	var id any
-	picked, err := p.saveForm(r, res, fields, values, false, func(tr *web.Request) (string, error) {
+	picked, err := p.saveForm(r, res, fields, values, true, func(tr *web.Request) (string, error) {
 		var err error
 		id, err = res.create(tr, res, values)
 		return fmt.Sprint(id), err

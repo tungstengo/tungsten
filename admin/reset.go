@@ -90,7 +90,7 @@ func (p *Panel) forgotPassword(r *web.Request) *web.Response {
 		return invalid(errs)
 	}
 
-	wait, err := lg.Take(r, "admin-forgot:"+lg.Address(r), forgotLimit)
+	wait, err := lg.Take(r, "admin-forgot:"+r.IPNetwork(), forgotLimit)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -134,7 +134,7 @@ var resetCheckLimit = lg.PerMinute(10)
 // resetThrottled counts one try, and answers 429 once an address has had too
 // many, or nil.
 func resetThrottled(r *web.Request) *web.Response {
-	wait, err := lg.Take(r, "admin-reset-check:"+lg.Address(r), resetCheckLimit)
+	wait, err := lg.Take(r, "admin-reset-check:"+r.IPNetwork(), resetCheckLimit)
 	if err != nil {
 		return web.Fail(err)
 	}
