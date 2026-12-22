@@ -4,8 +4,8 @@
 // script prints the median and the 90th percentile in milliseconds.
 //
 //   node bench/measure.mjs go        # our panel   (BENCH_GO, default http://127.0.0.1:8001/admin)
-//   node bench/measure.mjs filament  # Filament 4  (BENCH_FILAMENT, default http://127.0.0.1:8002/admin)
-//   node bench/measure.mjs octane    # Filament 4 on Octane (BENCH_OCTANE, default http://127.0.0.1:8003/admin)
+//   node bench/measure.mjs filament  # Filament 5  (BENCH_FILAMENT, default http://127.0.0.1:8002/admin)
+//   node bench/measure.mjs octane    # Filament 5 on Octane (BENCH_OCTANE, default http://127.0.0.1:8003/admin)
 //
 // Results go to BENCH_OUT (default bench/data) as <target>.json, with the
 // signed-in session's cookies in <target>-cookies.txt for bench/load.js.
@@ -244,6 +244,37 @@ const cold = Math.round(performance.now() - coldStart);
 await sleep(1500);
 results.cold = { ms: cold, kb: Math.round(bytes / 1024), requests };
 console.log(`${'First visit, empty cache'.padEnd(34)} ${cold} ms, ${results.cold.kb} KB in ${requests} requests`);
+
+// 6. What the list, the form and a save ask the server for besides static
+// files: load.js has to make the same requests, no fewer.
+await send('Network.setCacheDisabled', { cacheDisabled: false });
+let asked = [];
+listeners.push((m) => {
+    if (m.method !== 'Network.requestWillBeSent' || !['Document', 'XHR', 'Fetch', 'Ping'].includes(m.params.type)) return;
+    const url = new URL(m.params.request.url);
+    if (url.protocol.startsWith('http')) asked.push(`${m.params.request.method} ${url.pathname}${url.search}`);
+});
+results.requests = {};
+for (const [page, path, ready] of [['list', target.list, `${rows}.length >= 10`], ['edit', target.edit, `document.querySelector(${JSON.stringify(target.editReady)})?.value`]]) {
+    await load('about:blank');
+    asked = [];
+    await send('Page.navigate', { url: target.base + path });
+    await waitFor(ready);
+    await sleep(2000);
+    results.requests[page] = [...asked];
+    console.log(`${`Requests of the ${page}`.padEnd(34)} ${asked.join(', ')}`);
+}
+// The form is still open: save it with a changed name.
+asked = [];
+const saved = `${await evaluate(`document.querySelector(${JSON.stringify(target.editReady)}).value`)} saved`;
+await typeInto(target.editReady, saved);
+await sleep(300);
+await evaluate(`document.querySelector(${JSON.stringify(target.editReady)}).form.requestSubmit()`);
+await sleep(3000);
+results.requests.save = [...asked];
+console.log(`${'Requests of a save'.padEnd(34)} ${asked.join(', ')}`);
+await load(target.base + target.edit);
+await waitFor(`document.querySelector(${JSON.stringify(target.editReady)})?.value === ${JSON.stringify(saved)}`);
 
 writeFileSync(join(out, `${which}.json`), JSON.stringify(results, null, 2));
 ws.close();

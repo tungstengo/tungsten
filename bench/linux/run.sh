@@ -5,8 +5,8 @@
 # and for its memory after the load.
 #
 #   go        Tungsten: the demo app's binary
-#   filament  Filament 4: nginx and a PHP-FPM pool with opcache
-#   octane    Filament 4 on Laravel Octane with FrankenPHP
+#   filament  Filament 5: nginx and a PHP-FPM pool with opcache
+#   octane    Filament 5 on Laravel Octane with FrankenPHP
 #
 # GitHub Actions runs it from .github/workflows/bench.yml. Locally it needs
 # Go, PHP 8.5 with composer, php-fpm and phpredis, nginx, Node, Chrome, k6,
@@ -84,15 +84,17 @@ psql "$pg/go_bench" -q -v count="$max_vus" -f "$root/bench/linux/users.sql"
 psql "$pg/postgres" -q -c "create database filament_bench template go_bench"
 # The edit pages the load test opens and saves: live companies both panels show.
 ids=$(psql "$pg/go_bench" -tAc "select string_agg(id::text, ',') from (select id from companies where deleted_at is null order by id limit 100) s")
-echo "{\"rows\": $rows, \"cpus\": $(nproc), \"duration\": \"$duration\", \"vus\": \"$vus_list\", \"go\": \"$(go version | awk '{print $3}')\", \"php\": \"$(php -r 'echo PHP_VERSION;')\"}" > "$out/setup.json"
+echo "{\"rows\": $rows, \"cpus\": $(nproc), \"duration\": \"$duration\", \"vus\": \"$vus_list\", \"go\": \"$(go version | awk '{print $3}')\", \"php\": \"$(php -r 'echo PHP_VERSION;')\", \"cpu\": \"$(awk -F': ' '/model name/ { print $2; exit }' /proc/cpuinfo)\", \"filament\": \"$(php -r 'foreach (json_decode(file_get_contents($argv[1]))->packages as $p) if ($p->name === "filament/filament") echo $p->version;' "$root/bench/filament/composer.lock")\", \"commit\": \"$(git -C "$root" rev-parse --short HEAD)\"}" > "$out/setup.json"
 endgroup
 
 if [[ " $targets " == *" go "* ]]; then
     group "Tungsten"
     cd "$root/demo-app"
+    # TRUST_PROXY: the load test's users each come from an address of their
+    # own (X-Forwarded-For), which the Filament app trusts as well.
     env APP_ENV=production APP_DEBUG=false APP_KEY="$("$app" key:generate --show)" APP_URL=http://127.0.0.1:8001 \
         SERVER_PORT=8001 DATABASE_URL="$pg/go_bench?sslmode=disable" SESSION_DRIVER=redis CACHE_STORE=redis \
-        REDIS_URL="redis://$redis" LOG_LEVEL=warning \
+        REDIS_URL="redis://$redis" LOG_LEVEL=warning TRUST_PROXY=true \
         "$app" > /tmp/bench-go.log 2>&1 &
     go_pid=$!
     wait_up http://127.0.0.1:8001/up

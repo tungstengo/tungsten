@@ -1,6 +1,6 @@
 name: Benchmark
 
-# Tungsten against Filament 4 (on PHP-FPM and on Octane) on one GitHub
+# Tungsten against Filament 5 (on PHP-FPM and on Octane) on one GitHub
 # runner with PostgreSQL: bench/linux/run.sh. Started by hand from the
 # Actions tab; the tables land on the run's summary page and the raw
 # results in its "bench" artifact.

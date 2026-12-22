@@ -24,7 +24,8 @@ const head = (cells) => {
     row(cells.map((_, i) => (i === 0 ? '---' : '---:')));
 };
 
-lines.push(`## Benchmark: ${setup.rows ?? '?'} companies, ${setup.cpus ?? '?'} CPUs, ${setup.go ?? ''}, PHP ${setup.php ?? ''}`, '');
+lines.push(`## Benchmark: ${setup.rows ?? '?'} companies, ${setup.cpus ?? '?'} CPUs, ${setup.go ?? ''}, PHP ${setup.php ?? ''}, Filament ${setup.filament ?? ''}`, '');
+if (setup.cpu) lines.push(`${setup.cpu}, commit ${setup.commit ?? '?'}`, '');
 lines.push('### In the browser (median ms, 90th percentile in brackets)', '');
 head(['', ...targets.map((t) => names[t])]);
 const scenarios = ['Open list (warm cache)', 'Search "Oak Dental"', 'Sort by name', 'Open edit form'];
@@ -38,6 +39,16 @@ row(['First visit, empty cache', ...targets.map((t) => {
     const c = read(`${t}.json`)?.cold;
     return c ? `${c.ms} ms, ${c.kb} KB` : '';
 })]);
+
+// What each page asks the server for besides static files; load.js sends the
+// same.
+if (targets.some((t) => read(`${t}.json`)?.requests)) {
+    lines.push('', '### Requests to the server, static files left out', '');
+    head(['', ...targets.map((t) => names[t])]);
+    for (const [page, label] of [['list', 'Open list'], ['edit', 'Open edit form'], ['save', 'Save the form']]) {
+        row([label, ...targets.map((t) => read(`${t}.json`)?.requests?.[page]?.length ?? '')]);
+    }
+}
 
 const ms = (t) => (t ? `${Math.round(t.med)} / ${Math.round(t['p(99)'])}` : '–');
 // Rates are counts over the load itself: k6's own rate also counts the
