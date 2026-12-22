@@ -3,6 +3,14 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.38
+2026-12-22 security
+
+A small release with one security fix. Please update if visitors reach your app over IPv6; nothing else changes, and there is nothing to do but update.
+
+- **On IPv6 the limits per address count the visitor's whole network.** One connection has a whole network of addresses, so a new one for each try got around the limits on sign-ins, reset links, exports, searches and guest uploads. The limit per account, 30 tries an hour, held throughout. [Security](/docs/security/).
+- Tested on Laravel for Go v0.5.0 as well, which a new app now starts with. An app on v0.4.0 can stay on it.
+
 ## admin/v0.1.0-alpha.37
 2026-12-22 security action
 

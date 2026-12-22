@@ -6,7 +6,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.38 (2026-12-22)
+
 - A security fix: on IPv6 the limits per address counted each address alone, while one connection has a whole `/64` network of them, so a new address for every try got around them: the sign-in, reset link, export, search and guest upload limits. They now count the network. The limit per account (30 tries an hour) held throughout, and IPv4 is as it was.
+- Tested on Laravel for Go v0.5.0 as well, which `laravel new` now gives a new app. The panel still runs on v0.4.0 and moves no app to a newer one.
 
 ## admin/v0.1.0-alpha.37 (2026-12-22)
 
