@@ -183,6 +183,12 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
     const toggleable = (c: ColumnSpec) => editable && resource.form.some((f) => f.name === c.name && f.type === 'toggle');
     const relationLabel = (c: ColumnSpec, row: Row) =>
         (c.type === 'relation' || c.type === 'image') && row[c.name] != null ? data?.labels?.[c.name]?.[String(row[c.name])] : undefined;
+    // What a row is called, for the controls that every row has.
+    const rowName = (row: Row) => {
+        const c = columns[linkColumn];
+        const name = c && (relationLabel(c, row) ?? row[c.name]);
+        return typeof name === 'string' && name !== '' ? name : `#${row.id}`;
+    };
     const filtered = Object.keys(filters).length > 0;
     const from = data && data.total > 0 ? (data.current_page - 1) * data.per_page + 1 : 0;
     const to = data ? from + data.data.length - 1 : 0;
@@ -306,7 +312,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                                         <SortIcon state={activeSort === c.name ? 'asc' : activeSort === `-${c.name}` ? 'desc' : 'none'} />
                                                     </button>
                                                 ) : (
-                                                    c.label
+                                                    c.label || <span className="sr-only">{c.name.replaceAll('_', ' ')}</span>
                                                 )}
                                             </th>
                                         ))}
@@ -323,7 +329,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                         >
                                             {selectable && (
                                                 <td className="w-10 ps-4" onClick={(e) => e.stopPropagation()}>
-                                                    <Checkbox label={t.selectRow} checked={selected.has(row.id)} onChange={(on) => toggle(row.id, on)} />
+                                                    <Checkbox label={`${t.selectRow}: ${rowName(row)}`} checked={selected.has(row.id)} onChange={(on) => toggle(row.id, on)} />
                                                 </td>
                                             )}
                                             {columns.map((c, i) => (
@@ -344,6 +350,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                             {hasMenu && (
                                                 <td className={`w-12 pe-2 text-end ${pinned} ${selected.has(row.id) ? 'bg-[color-mix(in_oklab,var(--color-accent-soft)_60%,var(--color-surface))]' : 'bg-surface group-hover:bg-[color-mix(in_oklab,var(--color-surface-sunken)_50%,var(--color-surface))]'}`}>
                                                     <RowMenu
+                                                        name={rowName(row)}
                                                         actions={available(allowed, row)}
                                                         editHref={editable && !trashed ? `${listURL}/${row.id}/edit` : undefined}
                                                         onEdit={inDialog({ id: String(row.id) }, `${listURL}/${row.id}/edit`)}

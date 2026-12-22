@@ -95,8 +95,9 @@ func imageAddress(v string) bool {
 // brandCSS makes the brand colour the accent of the Classic theme, the
 // panel's own look. Other themes bring their own palette, which is what a
 // user picks one for. Dark mode gets a lighter mix of the colour, so it
-// reads on dark surfaces; the soft tints are mixed from it in both. The
-// colour is checked by checkBrand.
+// reads on dark surfaces; the soft tints are mixed from it in both, faint
+// enough in light mode for text in the colour to read on them. The colour
+// is checked by checkBrand.
 func (p *Panel) brandCSS() template.CSS {
 	c := strings.ToLower(p.cfg.Color)
 	if c == "" {
@@ -105,7 +106,7 @@ func (p *Panel) brandCSS() template.CSS {
 	// light-dark() picks by the mode, as the panel's own tokens do; the
 	// selector also reaches Classic's card on the Appearance page.
 	accent := fmt.Sprintf("light-dark(%[1]s,color-mix(in oklab,%[1]s 62%%,#ffffff))", c)
-	soft := fmt.Sprintf("light-dark(color-mix(in oklab,%[1]s 12%%,#ffffff),color-mix(in oklab,%[1]s 24%%,#1c1b1a))", c)
+	soft := fmt.Sprintf("light-dark(color-mix(in oklab,%[1]s 8%%,#ffffff),color-mix(in oklab,%[1]s 24%%,#1c1b1a))", c)
 	return template.CSS("[data-theme='classic']{--color-accent:" + accent + ";--color-accent-soft:" + soft + "}")
 }
 

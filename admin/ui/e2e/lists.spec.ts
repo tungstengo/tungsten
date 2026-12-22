@@ -12,14 +12,14 @@ test('filters narrow the list, stay in the address and clear', async ({ page }) 
     const all = await total(page);
 
     await chip(page, 'City').click();
-    await page.getByRole('option', { name: 'Berlin' }).getByRole('button').click();
+    await page.getByRole('option', { name: 'Berlin' }).click();
     await expect(page).toHaveURL(/filter%5Bcity%5D=Berlin/);
     await everyRow(page, 'Berlin');
     const berlin = await total(page);
     expect(berlin).toBeLessThan(all);
 
     await chip(page, 'Status').click();
-    await page.getByRole('option', { name: 'Draft' }).getByRole('button').click();
+    await page.getByRole('option', { name: 'Draft' }).click();
     await expect.poll(() => total(page)).toBeLessThan(berlin);
     for (const s of await rows(page).getByRole('switch').all()) await expect(s).toHaveAttribute('aria-checked', 'false');
     const both = await total(page);
@@ -46,7 +46,7 @@ test('number, date, text and looked-up filters', async ({ page }) => {
 
     await chip(page, 'Category').click();
     await page.getByPlaceholder('Type to search…').fill('Pharm');
-    await page.getByRole('option', { name: 'Pharmacy' }).getByRole('button').click();
+    await page.getByRole('option', { name: 'Pharmacy' }).click();
     await expect(page.getByRole('button', { name: 'Category: Pharmacy' })).toBeVisible();
     await everyRow(page, 'Pharmacy');
     await page.getByRole('button', { name: 'Clear Category filter' }).click();
@@ -184,7 +184,7 @@ test('an action with a form checks it, then runs', async ({ page }) => {
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('button', { name: 'New category' })).toContainText('Café');
     await dialog.getByRole('button', { name: 'New category' }).click();
-    await dialog.getByRole('option', { name: 'Grocery' }).getByRole('button').click();
+    await dialog.getByRole('option', { name: 'Grocery' }).click();
     await dialog.getByRole('switch').click();
     await dialog.getByRole('button', { name: 'Move to category' }).click();
     await toast(page, 'Moved 1 company.');

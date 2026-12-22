@@ -84,7 +84,7 @@ test('every kind of field keeps what was entered', async ({ page }) => {
     await field(page, 'amenities').click();
     const amenity = page.getByRole('option').first();
     const amenityName = (await amenity.innerText()).trim();
-    await amenity.getByRole('button').click();
+    await amenity.click();
     await page.keyboard.press('Escape');
     await field(page, 'tags').fill('terrace');
     await field(page, 'tags').press('Enter');

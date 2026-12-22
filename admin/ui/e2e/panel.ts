@@ -104,7 +104,7 @@ export const unique = (name: string) => `${name} ${Date.now().toString(36)}`;
 export async function pick(page: Page, label: string, option: string) {
     await page.getByRole('button', { name: label }).click();
     await page.locator('input[placeholder="Type to search…"]:focus').fill(option);
-    await page.getByRole('option', { name: option, exact: true }).getByRole('button').click();
+    await page.getByRole('option', { name: option, exact: true }).click();
 }
 
 // newCompany makes a company of the test's own, so that no test depends on

@@ -114,7 +114,7 @@ export function Gallery({ field, id, value, onChange, invalid, describedBy, path
                     </li>
                 )}
             </ul>
-            <input ref={picker} type="file" multiple accept={field.image ? 'image/*' : undefined} className="sr-only" tabIndex={-1} onChange={(e) => { pick(e.target.files); e.target.value = ''; }} />
+            <input ref={picker} type="file" multiple accept={field.image ? 'image/*' : undefined} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => { pick(e.target.files); e.target.value = ''; }} />
             <p className="text-xs text-ink-faint">{field.max_files ? t.imagesLimit(files.length, field.max_files) : null}</p>
             {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         </div>

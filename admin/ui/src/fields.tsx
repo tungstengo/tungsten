@@ -12,6 +12,7 @@ import { CheckboxListInput, ColorInput, KeyValueInput, MarkdownInput, MoneyInput
 import { t } from './i18n';
 import { Boundary, useExtension } from './extensions';
 import { isTranslations, useContentLocale } from './contentLocale';
+import { Option } from './options';
 
 const inputClass =
     'adm-input h-9 w-full rounded-md border bg-surface px-3 text-sm placeholder:text-ink-faint focus:ring-2 focus:outline-none disabled:opacity-60';
@@ -348,15 +349,14 @@ function BelongsTo({ field, id, value, onChange, onBlur, invalid, describedBy, p
                             className="h-9 w-full bg-transparent pe-3 ps-9 text-sm focus:outline-none"
                         />
                     </label>
-                    <ul id={listId} role="listbox" className="max-h-60 overflow-auto py-1">
-                        {options.isPending && (
-                            <li className="flex justify-center py-3"><LoaderCircle className="size-4 animate-spin text-ink-faint" /></li>
-                        )}
-                        {options.data?.data.length === 0 && <li className="px-3 py-2 text-sm text-ink-muted">{t.noOptions}</li>}
+                    {options.isPending && <p className="flex justify-center py-3"><LoaderCircle className="size-4 animate-spin text-ink-faint" /></p>}
+                    {options.data?.data.length === 0 && <p role="status" className="px-3 py-2 text-sm text-ink-muted">{t.noOptions}</p>}
+                    <ul id={listId} role="listbox" aria-label={field.label} className={rows.length ? 'max-h-60 overflow-auto py-1' : ''}>
                         {rows.map((row, i) => (
-                            <Item key={row.key} id={optionId(i)} selected={row.selected} active={i === active} onHover={() => setActive(i)} onClick={() => choose(row)}>
+                            <Option key={row.key} id={optionId(i)} selected={row.selected} active={i === active} onHover={() => setActive(i)} onPick={() => choose(row)} className="justify-between">
                                 {row.label}
-                            </Item>
+                                {row.selected && <Check className="size-4 text-accent" />}
+                            </Option>
                         ))}
                     </ul>
                 </div>
@@ -458,6 +458,7 @@ function BelongsToMany({ field, id, value, onChange, onBlur, invalid, describedB
                     aria-expanded={open}
                     aria-controls={listId}
                     aria-autocomplete="list"
+                    aria-activedescendant={open && list[active] ? `${listId}-${active}` : undefined}
                     aria-invalid={invalid || undefined}
                     aria-describedby={describedBy}
                     value={query}
@@ -491,31 +492,23 @@ function BelongsToMany({ field, id, value, onChange, onBlur, invalid, describedB
             </div>
 
             {open && (
-                <ul id={listId} role="listbox" aria-multiselectable="true" className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md border border-line bg-surface py-1 shadow-pop animate-pop">
-                    {options.isPending && (
-                        <li className="flex justify-center py-3"><LoaderCircle className="size-4 animate-spin text-ink-faint" /></li>
-                    )}
-                    {options.data && list.length === 0 && <li className="px-3 py-2 text-sm text-ink-muted">{t.noOptions}</li>}
-                    {list.map((o, i) => {
-                        const on = picked.includes(String(o.value));
-                        return (
-                            <li key={String(o.value)} role="option" aria-selected={on}>
-                                <button
-                                    type="button"
-                                    tabIndex={-1}
-                                    onMouseEnter={() => setActive(i)}
-                                    onClick={() => toggle(o)}
-                                    className={`flex w-full items-center gap-2.5 px-3 py-1.5 text-start text-sm ${i === active ? 'bg-surface-sunken' : ''}`}
-                                >
+                <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-line bg-surface shadow-pop animate-pop">
+                    {options.isPending && <p className="flex justify-center py-3"><LoaderCircle className="size-4 animate-spin text-ink-faint" /></p>}
+                    {options.data && list.length === 0 && <p role="status" className="px-3 py-2 text-sm text-ink-muted">{t.noOptions}</p>}
+                    <ul id={listId} role="listbox" aria-label={field.label} aria-multiselectable="true" className={list.length ? 'max-h-60 overflow-auto py-1' : ''}>
+                        {list.map((o, i) => {
+                            const on = picked.includes(String(o.value));
+                            return (
+                                <Option key={String(o.value)} id={`${listId}-${i}`} selected={on} active={i === active} onHover={() => setActive(i)} onPick={() => toggle(o)} className="gap-2.5">
                                     <span className={`grid size-4 shrink-0 place-items-center rounded border ${on ? 'border-accent bg-accent text-on-accent' : 'border-line-strong'}`}>
                                         {on && <Check className="size-3" strokeWidth={3} />}
                                     </span>
                                     {o.label}
-                                </button>
-                            </li>
-                        );
-                    })}
-                </ul>
+                                </Option>
+                            );
+                        })}
+                    </ul>
+                </div>
             )}
         </div>
     );
@@ -612,21 +605,5 @@ function FileInput({ field, id, value, onChange, invalid, describedBy, path, slu
             )}
             {error && <p className="mt-1.5 text-sm text-danger">{error}</p>}
         </div>
-    );
-}
-
-function Item({ id, selected, active, onHover, onClick, children }: { id: string; selected: boolean; active: boolean; onHover: () => void; onClick: () => void; children: React.ReactNode }) {
-    const ref = useRef<HTMLLIElement>(null);
-    // The option the keyboard is on stays in view as it moves.
-    useEffect(() => {
-        if (active) ref.current?.scrollIntoView({ block: 'nearest' });
-    }, [active]);
-    return (
-        <li ref={ref} id={id} role="option" aria-selected={selected}>
-            <button type="button" tabIndex={-1} onMouseEnter={onHover} onClick={onClick} className={`flex w-full items-center justify-between px-3 py-1.5 text-start text-sm ${active ? 'bg-surface-sunken' : ''}`}>
-                {children}
-                {selected && <Check className="size-4 text-accent" />}
-            </button>
-        </li>
     );
 }

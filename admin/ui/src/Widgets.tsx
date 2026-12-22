@@ -84,7 +84,7 @@ export function WidgetGrid({ widgets, className = '' }: { widgets: WidgetData[];
                         // component, inside its card: it scrolls there
                         // instead of pushing the page past a phone's screen.
                         <section key={i} className={`adm-card min-w-0 rounded-xl border border-line bg-surface shadow-card p-5 ${w.half ? '' : 'lg:col-span-2'}`}>
-                            <h2 className="text-[15px] font-semibold tracking-tight">{w.label}</h2>
+                            {w.label && <h2 className="text-[15px] font-semibold tracking-tight">{w.label}</h2>}
                             {w.description && <p className="mt-0.5 text-sm text-ink-muted">{w.description}</p>}
                             {/* A chart fits its width; an app's own component may not, and scrolls. */}
                             <div className={`mt-4 ${w.type === 'custom' ? 'overflow-x-auto' : ''}`}>

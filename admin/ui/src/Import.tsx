@@ -78,7 +78,7 @@ function ImportDialog({ path, resource, notify, onClose }: { path: string; resou
                     <h2 id={`${id}-title`} className="text-base font-semibold">{t.importTitle(resource.label)}</h2>
                     <p id={`${id}-intro`} className="mt-0.5 text-sm text-ink-muted">
                         {t.importIntro}{' '}
-                        <a href={importTemplateURL(path, resource.slug)} download className="text-accent hover:underline">{t.importTemplate}</a>
+                        <a href={importTemplateURL(path, resource.slug)} download className="text-accent underline underline-offset-2">{t.importTemplate}</a>
                     </p>
                 </div>
                 <button type="button" aria-label={t.close} onClick={onClose} disabled={busy} className="grid size-8 shrink-0 place-items-center rounded-md text-ink-faint hover:bg-surface-sunken hover:text-ink">
@@ -98,7 +98,7 @@ function ImportDialog({ path, resource, notify, onClose }: { path: string; resou
                     <button type="button" onClick={() => picker.current?.click()} disabled={busy} className="h-8 shrink-0 rounded-md border border-line-strong bg-surface px-2.5 text-[13px] hover:bg-surface-sunken">
                         {file ? t.change : t.chooseFile}
                     </button>
-                    <input ref={picker} type="file" accept=".csv,text/csv" className="sr-only" tabIndex={-1} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+                    <input ref={picker} type="file" accept=".csv,text/csv" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
                 </div>
 
                 {busy && (

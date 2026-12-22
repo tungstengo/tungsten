@@ -149,7 +149,7 @@ export function MediaInput({ field, id, value, onChange, invalid, describedBy, p
                     {upload.isPending ? t.uploading : limit === 1 && items.length ? t.replaceFile : t.dropFiles(field.image)}
                 </button>
             )}
-            <input ref={picker} type="file" multiple={limit > 1} accept={field.image ? 'image/*' : undefined} className="sr-only" tabIndex={-1} onChange={(e) => { pick(e.target.files); e.target.value = ''; }} />
+            <input ref={picker} type="file" multiple={limit > 1} accept={field.image ? 'image/*' : undefined} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => { pick(e.target.files); e.target.value = ''; }} />
             {field.multiple && field.max_files ? <p className="text-xs text-ink-faint">{t.filesLimit(items.length, field.max_files)}</p> : null}
             {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         </div>

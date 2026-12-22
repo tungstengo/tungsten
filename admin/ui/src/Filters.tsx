@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { fetchOptions, type FilterSpec } from './api';
 import { useTagSuggestions } from './fields-extra';
 import { locale, t } from './i18n';
+import { Option, useActive } from './options';
 
 export type FilterValues = Record<string, string>;
 
@@ -58,15 +59,22 @@ interface ChipProps {
 function FilterChip({ filter, values, label, set, path, slug }: ChipProps) {
     const [open, setOpen] = useState(false);
     const root = useRef<HTMLDivElement>(null);
+    const chip = useRef<HTMLButtonElement>(null);
     const popId = useId();
     const keys = filter.type === 'date_range' ? [`${filter.name}.from`, `${filter.name}.to`]
         : filter.type === 'number_range' ? [`${filter.name}.min`, `${filter.name}.max`] : [filter.name];
     const summary = summarize(filter, values, label);
 
+    // Picking and Escape give the focus back to the chip it was opened from.
+    const close = () => {
+        setOpen(false);
+        chip.current?.focus();
+    };
+
     useEffect(() => {
         if (!open) return;
         const onDown = (e: MouseEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
-        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
         document.addEventListener('mousedown', onDown);
         document.addEventListener('keydown', onKey);
         return () => {
@@ -74,8 +82,6 @@ function FilterChip({ filter, values, label, set, path, slug }: ChipProps) {
             document.removeEventListener('keydown', onKey);
         };
     }, [open]);
-
-    const close = () => setOpen(false);
 
     return (
         <div ref={root} className="relative shrink-0">
@@ -85,6 +91,7 @@ function FilterChip({ filter, values, label, set, path, slug }: ChipProps) {
                 }`}
             >
                 <button
+                    ref={chip}
                     type="button"
                     aria-expanded={open}
                     aria-controls={popId}
@@ -114,6 +121,7 @@ function FilterChip({ filter, values, label, set, path, slug }: ChipProps) {
                 <div id={popId} className="absolute top-full start-0 z-20 mt-1.5 min-w-56 overflow-hidden rounded-lg border border-line bg-surface shadow-pop animate-pop max-sm:fixed max-sm:inset-x-3 max-sm:top-auto max-sm:bottom-3 max-sm:mt-0">
                     {filter.type === 'select' && (
                         <OptionList
+                            label={filter.label}
                             options={(filter.options ?? []).map((o) => ({ value: String(o.value), label: o.label }))}
                             current={values[filter.name]}
                             onPick={(v) => { set({ [filter.name]: v }); close(); }}
@@ -121,6 +129,7 @@ function FilterChip({ filter, values, label, set, path, slug }: ChipProps) {
                     )}
                     {filter.type === 'boolean' && (
                         <OptionList
+                            label={filter.label}
                             options={[
                                 { value: '1', label: filter.true_label ?? t.yes },
                                 { value: '0', label: filter.false_label ?? t.no },
@@ -134,6 +143,7 @@ function FilterChip({ filter, values, label, set, path, slug }: ChipProps) {
                             path={path}
                             slug={slug}
                             name={filter.name}
+                            label={filter.label}
                             current={values[filter.name]}
                             onPick={(v, l) => { set({ [filter.name]: v, [`${filter.name}.label`]: l }); close(); }}
                         />
@@ -164,22 +174,42 @@ function FilterChip({ filter, values, label, set, path, slug }: ChipProps) {
     );
 }
 
-function OptionList({ options, current, onPick }: { options: { value: string; label: string }[]; current?: string; onPick: (v: string) => void }) {
+interface Choice {
+    value: string;
+    label: string;
+}
+
+// Lines draws the options of a filter; whatever has the focus moves through them.
+function Lines({ id, options, current, keys, onPick }: { id: string; options: Choice[]; current?: string; keys: ReturnType<typeof useActive>; onPick: (v: string) => void }) {
+    return options.map((o, i) => (
+        <Option key={o.value} id={`${id}-${i}`} selected={o.value === current} active={i === keys.active} onHover={() => keys.setActive(i)} onPick={() => onPick(o.value)} className="justify-between gap-6">
+            {o.label}
+            {o.value === current && <Check className="size-4 text-accent" />}
+        </Option>
+    ));
+}
+
+function OptionList({ label, options, current, onPick }: { label: string; options: Choice[]; current?: string; onPick: (v: string) => void }) {
+    const id = useId();
+    const list = useRef<HTMLUListElement>(null);
+    const keys = useActive(options.length, (i) => onPick(options[i]!.value), Math.max(0, options.findIndex((o) => o.value === current)));
+    useEffect(() => list.current?.focus(), []);
     return (
-        <ul role="listbox" className="max-h-72 overflow-auto py-1">
-            {options.map((o) => (
-                <li key={o.value} role="option" aria-selected={o.value === current}>
-                    <button type="button" onClick={() => onPick(o.value)} className="flex w-full items-center justify-between gap-6 px-3 py-1.5 text-start text-sm hover:bg-surface-sunken">
-                        {o.label}
-                        {o.value === current && <Check className="size-4 text-accent" />}
-                    </button>
-                </li>
-            ))}
+        <ul
+            ref={list}
+            role="listbox"
+            tabIndex={0}
+            aria-label={label}
+            aria-activedescendant={options.length ? `${id}-${keys.active}` : undefined}
+            onKeyDown={keys.onKeyDown}
+            className="max-h-72 overflow-auto py-1 focus-visible:outline-none"
+        >
+            <Lines id={id} options={options} current={current} keys={keys} onPick={onPick} />
         </ul>
     );
 }
 
-function RemoteOptions({ path, slug, name, current, onPick }: { path: string; slug: string; name: string; current?: string; onPick: (v: string, label: string) => void }) {
+function RemoteOptions({ path, slug, name, label, current, onPick }: { path: string; slug: string; name: string; label: string; current?: string; onPick: (v: string, label: string) => void }) {
     const [query, setQuery] = useState('');
     const [debounced, setDebounced] = useState('');
     useEffect(() => {
@@ -191,25 +221,38 @@ function RemoteOptions({ path, slug, name, current, onPick }: { path: string; sl
         queryKey: ['options', slug, name, debounced],
         queryFn: () => fetchOptions(path, slug, name, { q: debounced }),
     });
+    const list = (options.data?.data ?? []).map((o) => ({ value: String(o.value), label: o.label }));
+    const id = useId();
+    const pick = (v: string) => onPick(v, list.find((o) => o.value === v)?.label ?? v);
+    // Enter waits for the answer to what was typed.
+    const keys = useActive(list.length, (i) => debounced === query.trim() && pick(list[i]!.value));
+    const { setActive } = keys;
+    useEffect(() => setActive(0), [debounced, setActive]);
 
     return (
         <div>
             <label className="relative block border-b border-line">
                 <span className="sr-only">{t.search}</span>
                 <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-ink-faint" />
-                <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.searchOptions} className="h-9 w-full bg-transparent pe-3 ps-9 text-sm focus:outline-none" />
-            </label>
-            {options.isPending ? (
-                <div className="flex justify-center py-3"><LoaderCircle className="size-4 animate-spin text-ink-faint" /></div>
-            ) : options.data?.data.length === 0 ? (
-                <p className="px-3 py-2 text-sm text-ink-muted">{t.noOptions}</p>
-            ) : (
-                <OptionList
-                    options={(options.data?.data ?? []).map((o) => ({ value: String(o.value), label: o.label }))}
-                    current={current}
-                    onPick={(v) => onPick(v, options.data?.data.find((o) => String(o.value) === v)?.label ?? v)}
+                <input
+                    autoFocus
+                    role="combobox"
+                    aria-expanded
+                    aria-controls={id}
+                    aria-autocomplete="list"
+                    aria-activedescendant={list[keys.active] ? `${id}-${keys.active}` : undefined}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={keys.onKeyDown}
+                    placeholder={t.searchOptions}
+                    className="h-9 w-full bg-transparent pe-3 ps-9 text-sm focus:outline-none"
                 />
-            )}
+            </label>
+            {options.isPending && <p className="flex justify-center py-3"><LoaderCircle className="size-4 animate-spin text-ink-faint" /></p>}
+            {options.data?.data.length === 0 && <p role="status" className="px-3 py-2 text-sm text-ink-muted">{t.noOptions}</p>}
+            <ul id={id} role="listbox" aria-label={label} className={list.length ? 'max-h-72 overflow-auto py-1' : ''}>
+                <Lines id={id} options={list} current={current} keys={keys} onPick={pick} />
+            </ul>
         </div>
     );
 }

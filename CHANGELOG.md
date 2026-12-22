@@ -10,6 +10,9 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - Fixed: Back from an unsaved form, then staying on it, left the address of the page before in the address bar: a reload then lost the form. The address stays the form's.
 - Keyboard and screen readers: each page names the browser tab and takes the focus when the user moves to it, where the tab always said the panel's name and the focus was lost; "Skip to content" goes past the menu; a list says how it is sorted and how many records a search found, and reads out the value of a cell that can be edited in place, not only "Edit City".
 - Fixed: in dark mode, "Delete" in the bar that shows while rows are selected could hardly be read.
+- The filters are picked from the keyboard as the form's lists are: the arrows move, Enter picks, and the focus goes back to the filter. An option is now one element, without a button inside it, which a browser test of your own may have clicked. The checkbox and the menu of a row say whose they are ("Row actions: Harbour Market"). On a page of your own, a table wider than the screen can be scrolled from the keyboard.
+- With `Config.Color`, the pale tint of the accent is fainter in light mode, so that text in the accent can be read on it.
+- `plugins/calendar`: the events, "+n more" and the button that adds a record are at least 24 pixels high, easier to hit on a phone.
 
 ## admin/v0.1.0-alpha.36 (2026-12-22)
 

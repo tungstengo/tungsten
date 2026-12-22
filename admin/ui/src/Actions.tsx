@@ -152,7 +152,8 @@ export function available(actions: ActionSpec[], record: Record<string, unknown>
     return Array.isArray(off) && off.length > 0 ? actions.filter((a) => !off.includes(a.name)) : actions;
 }
 
-export function RowMenu({ actions, editHref, onEdit, onRun }: { actions: ActionSpec[]; editHref?: string; onEdit?: (e: React.MouseEvent) => void; onRun: (a: ActionSpec) => void }) {
+// name is the record's, where a page has many of these menus.
+export function RowMenu({ name, actions, editHref, onEdit, onRun }: { name?: string; actions: ActionSpec[]; editHref?: string; onEdit?: (e: React.MouseEvent) => void; onRun: (a: ActionSpec) => void }) {
     const [open, setOpen] = useState(false);
     const [pos, setPos] = useState<{ top: number; left?: number; right?: number; up: boolean }>();
     const root = useRef<HTMLDivElement>(null);
@@ -211,7 +212,7 @@ export function RowMenu({ actions, editHref, onEdit, onRun }: { actions: ActionS
             <button
                 ref={button}
                 type="button"
-                aria-label={t.rowActions}
+                aria-label={name ? `${t.rowActions}: ${name}` : t.rowActions}
                 aria-haspopup="menu"
                 aria-expanded={open}
                 onClick={(e) => toggleOpen(e.currentTarget)}

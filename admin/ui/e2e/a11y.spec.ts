@@ -61,3 +61,58 @@ test('a list says how it is sorted, what a search found and what a cell holds', 
     await page.getByRole('main').getByRole('searchbox').fill('zzzzqq');
     await expect(page.getByRole('main').getByRole('status').first()).toHaveText('0 records');
 });
+
+test('a filter is picked from the keyboard', async ({ page }) => {
+    await page.goto('r/companies');
+    const chip = (name: string) => page.getByRole('main').getByRole('button', { name: new RegExp(`^${name}`) });
+    const pointed = (name: string) => page.getByRole('option', { name, exact: true });
+    // The list and the search box say which option the keyboard is on.
+    const on = async (name: string) => {
+        const id = await pointed(name).getAttribute('id');
+        await expect(page.locator(':focus')).toHaveAttribute('aria-activedescendant', id!);
+    };
+
+    await chip('City').last().focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('listbox', { name: 'City' })).toBeFocused();
+    const second = (await page.getByRole('listbox', { name: 'City' }).getByRole('option').nth(1).innerText()).trim();
+    await page.keyboard.press('ArrowDown');
+    await on(second);
+    await page.keyboard.press('Enter');
+    await expect(chip(`City: ?${second}`)).toBeFocused();
+    await expect(page).toHaveURL(new RegExp(`city.*=${second}`));
+
+    await chip('Category').last().focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('combobox', { name: 'Search' })).toBeFocused();
+    await page.keyboard.type('pharm');
+    await expect(page.getByRole('listbox', { name: 'Category' }).getByRole('option')).toHaveCount(1);
+    await on('Pharmacy');
+    await page.keyboard.press('Enter');
+    await expect(chip('Category: ?Pharmacy')).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('combobox', { name: 'Search' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(chip('Category: ?Pharmacy')).toBeFocused();
+});
+
+test('the controls of a row say whose they are', async ({ page }) => {
+    await page.goto('r/companies');
+    const row = rows(page).first();
+    const name = (await row.getByRole('link').first().innerText()).trim();
+    await expect(row.getByRole('checkbox', { name: `Select row: ${name}`, exact: true })).toBeVisible();
+    await expect(row.getByRole('button', { name: `Row actions: ${name}`, exact: true })).toBeVisible();
+    for (const th of await page.getByRole('main').getByRole('columnheader').all()) await expect(th).toHaveAccessibleName(/\S/);
+});
+
+test('a table wider than the page scrolls from the keyboard', async ({ page }) => {
+    await page.goto('p/health');
+    const boxes = page.getByRole('main').getByRole('region');
+    await expect(page.getByRole('main').getByRole('table').first()).toBeVisible();
+    await expect(boxes).toHaveCount(0);
+    await page.setViewportSize({ width: 375, height: 800 });
+    await boxes.first().focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => boxes.first().evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+});

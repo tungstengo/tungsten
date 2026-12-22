@@ -3,7 +3,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LoaderCircle, TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { Centered, ErrorState } from './App';
@@ -86,6 +86,24 @@ function Card({ block, children, aside }: { block: BlockData; children: React.Re
     );
 }
 
+// Sideways scrolls a table wider than the page. While it does it is a stop for
+// Tab, so that the arrow keys can scroll it: nothing inside takes the focus.
+function Sideways({ label, children }: { label?: string; children: React.ReactNode }) {
+    const box = useRef<HTMLDivElement>(null);
+    const [wide, setWide] = useState(false);
+    useEffect(() => {
+        const el = box.current!;
+        const watch = new ResizeObserver(() => setWide(el.scrollWidth > el.clientWidth));
+        for (const each of [el, el.firstElementChild]) if (each) watch.observe(each);
+        return () => watch.disconnect();
+    }, []);
+    return (
+        <div ref={box} {...(wide && { tabIndex: 0, role: 'region', 'aria-label': label })} className="overflow-x-auto border-t border-line focus-visible:-outline-offset-2">
+            {children}
+        </div>
+    );
+}
+
 function TableBlock({ block }: { block: BlockData }) {
     const columns = block.columns ?? [];
     const rows = block.rows ?? [];
@@ -94,8 +112,8 @@ function TableBlock({ block }: { block: BlockData }) {
             {rows.length === 0 ? (
                 <p className="border-t border-line px-5 py-8 text-center text-sm text-ink-muted">{block.empty || t.nothingYet}</p>
             ) : (
-                <div className="overflow-x-auto border-t border-line">
-                    <table className="adm-table w-full text-sm">
+                <Sideways label={block.label}>
+                    <table aria-label={block.label} className="adm-table w-full text-sm">
                         <thead>
                             <tr className="border-b border-line bg-surface-sunken/60">
                                 {columns.map((c) => (
@@ -117,7 +135,7 @@ function TableBlock({ block }: { block: BlockData }) {
                             ))}
                         </tbody>
                     </table>
-                </div>
+                </Sideways>
             )}
         </Card>
     );
