@@ -30,6 +30,23 @@ export function useUnsavedGuard(dirty: boolean) {
     }, [dirty]);
 }
 
+// left is what had the focus as the panel moved to another page, until that
+// page's title is there to take it.
+let left: Element | null | undefined;
+
+const leaves = (from: string, to: string) => new URL(from).pathname !== new URL(to).pathname;
+
+// arrive gives the focus to the title of the page just moved to. Not on the
+// first load, which the browser announces itself, and not from someone who
+// has already gone on: in the page, or in a dialog.
+export function arrive(title: HTMLElement | null) {
+    if (left === undefined) return;
+    const now = document.activeElement;
+    const busy = now !== left && now?.closest('main, dialog[open], [role=dialog]');
+    left = undefined;
+    if (!busy) title?.focus({ preventScroll: true });
+}
+
 export function useLocation(): [URL, (to: string, replace?: boolean) => void] {
     const [url, setURL] = useState(() => new URL(window.location.href));
     // The address of what is on the screen: by the time the panel hears of
@@ -44,6 +61,7 @@ export function useLocation(): [URL, (to: string, replace?: boolean) => void] {
                 return;
             }
             leaveGuard = null;
+            if (leaves(shown.current, window.location.href)) left = document.activeElement;
             shown.current = window.location.href;
             setURL(new URL(shown.current));
         };
@@ -59,6 +77,7 @@ export function useLocation(): [URL, (to: string, replace?: boolean) => void] {
         } else {
             window.history.pushState(null, '', to);
         }
+        if (leaves(shown.current, window.location.href)) left = document.activeElement;
         shown.current = window.location.href;
         setURL(new URL(shown.current));
     }, []);

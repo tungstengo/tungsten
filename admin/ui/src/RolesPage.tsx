@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Centered, ErrorState } from './App';
 import { fetchRoles, saveRoles, type RoleMatrix } from './api';
 import { t } from './i18n';
+import { PageTitle } from './PageTitle';
 import { Checkbox } from './ResourceList';
 
 type Grants = Record<string, Record<string, string[]>>;
@@ -56,7 +57,7 @@ function Matrix({ path, notify, matrix }: { path: string; notify: (msg: string) 
     return (
         <div className="relative min-h-0 flex-1 overflow-auto">
             <div className="mx-auto max-w-4xl px-8 pt-8 pb-16 max-md:px-4 max-md:pt-5">
-                <h1 className="text-2xl font-semibold tracking-[-0.02em]">{t.roles}</h1>
+                <PageTitle>{t.roles}</PageTitle>
                 <p className="mt-0.5 mb-6 text-sm text-ink-muted">{t.rolesIntro(matrix.super)}</p>
 
                 <div role="tablist" aria-label={t.roles} className="mb-4 flex flex-wrap gap-1 border-b border-line">

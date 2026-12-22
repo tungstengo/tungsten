@@ -12,6 +12,7 @@ import { filesOf, plainText } from './fields-rich';
 import { repeaterItems } from './fields-repeater';
 import { locale, t } from './i18n';
 import { formatMoney } from './money';
+import { PageTitle } from './PageTitle';
 
 const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 const stamp = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
@@ -182,7 +183,7 @@ export function ActivityPage({ path, resources, go }: { path: string; resources:
     return (
         <div className="relative min-h-0 flex-1 overflow-auto">
             <div className="mx-auto max-w-3xl px-8 pt-8 pb-16 max-md:px-4 max-md:pt-5">
-                <h1 className="text-2xl font-semibold tracking-[-0.02em]">{t.activity}</h1>
+                <PageTitle>{t.activity}</PageTitle>
                 <p className="mt-0.5 mb-6 text-sm text-ink-muted">{t.activityIntro}</p>
                 <section className="adm-card rounded-xl border border-line bg-surface shadow-card p-5">
                     {data.data.length === 0 ? (

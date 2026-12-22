@@ -101,6 +101,7 @@ export const ar: Dict = {
     selectRow: 'تحديد الصف',
     rowActions: 'إجراءات الصف',
     searchEverything: 'ابحث في السجلات والصفحات والإجراءات…',
+    skipToContent: 'الانتقال إلى المحتوى',
     searchShort: 'بحث',
     activity: 'النشاط',
     activityIntro: 'كل تغيير أُجري في اللوحة، الأحدث أولًا.',

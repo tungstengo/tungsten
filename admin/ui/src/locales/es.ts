@@ -101,6 +101,7 @@ export const es: Dict = {
     selectRow: 'Seleccionar fila',
     rowActions: 'Acciones de la fila',
     searchEverything: 'Buscar registros, páginas y acciones…',
+    skipToContent: 'Saltar al contenido',
     searchShort: 'Buscar',
     activity: 'Actividad',
     activityIntro: 'Cada cambio hecho en el panel, del más reciente al más antiguo.',

@@ -15,6 +15,7 @@ import { t } from './i18n';
 import { ErrorBanner } from './ErrorBanner';
 import { renderMarkdown } from './markdown';
 import { conditionsOf } from './conditions';
+import { PageTitle } from './PageTitle';
 import { cellClass, FieldRow, gridClass, initialValues, missingRequired, sectionsOf, ShownWhen, type Values } from './RecordForm';
 import { WidgetGrid } from './Widgets';
 
@@ -28,7 +29,7 @@ export function CustomPage({ path, slug, notify }: { path: string; slug: string;
         <div className="relative min-h-0 flex-1 overflow-auto">
             <div className="mx-auto max-w-6xl px-8 pt-8 pb-16 max-md:px-4 max-md:pt-5">
                 <header className="mb-7">
-                    <h1 className="text-2xl font-semibold tracking-[-0.02em]">{spec.label}</h1>
+                    <PageTitle>{spec.label}</PageTitle>
                     {spec.description && <p className="mt-0.5 text-sm text-ink-muted">{spec.description}</p>}
                 </header>
                 <div className="grid items-start gap-5 lg:grid-cols-2">

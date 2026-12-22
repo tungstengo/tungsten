@@ -61,6 +61,7 @@ It appears on the Appearance page with a live preview. A theme name that is not 
 | Lines | `--color-line`, `--color-line-strong` |
 | Text | `--color-ink`, `--color-ink-muted`, `--color-ink-faint` |
 | Accent and states | `--color-accent`, `--color-accent-soft`, `--color-positive(-soft)`, `--color-warning(-soft)`, `--color-danger(-soft)` |
+| On an ink fill (the selection bar, notices) | `--color-positive-on-ink`, `--color-danger-on-ink` |
 | Shape | `--radius-md`, `--radius-lg`, `--radius-xl`, `--shadow-card`, `--shadow-lift`, `--shadow-pop` |
 | Type | `--font-sans`, `--font-heading`, `--font-mono` |
 

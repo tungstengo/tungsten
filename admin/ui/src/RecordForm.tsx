@@ -14,6 +14,7 @@ import { repeaterItems, RepeaterInput } from './fields-repeater';
 import { locale, t } from './i18n';
 import { ErrorBanner } from './ErrorBanner';
 import { setContentLocale, textOf, useContentLocale } from './contentLocale';
+import { PageTitle } from './PageTitle';
 import { setLeaveGuard, useUnsavedGuard } from './router';
 
 interface Props {
@@ -212,7 +213,7 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
                 {!embedded && <Breadcrumbs items={crumbs} go={go} />}
                 {!embedded && (
                     <div className="mt-3 mb-6 flex flex-wrap items-center justify-between gap-3">
-                        <h1 className="text-2xl font-semibold tracking-[-0.02em]">{title}</h1>
+                        <PageTitle>{title}</PageTitle>
                         {resource.form.some((f) => f.translatable) && <ContentLanguage />}
                     </div>
                 )}

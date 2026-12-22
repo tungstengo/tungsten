@@ -101,6 +101,7 @@ export const tr: Dict = {
     selectRow: 'Satırı seç',
     rowActions: 'Satır işlemleri',
     searchEverything: 'Kayıt, sayfa ya da işlem arayın…',
+    skipToContent: 'İçeriğe geç',
     searchShort: 'Ara',
     activity: 'Etkinlik',
     activityIntro: 'Panelde yapılan her değişiklik, en yeni üstte.',

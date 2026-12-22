@@ -5,7 +5,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { ApiError, updateRecord, type ColumnSpec, type FieldSpec, type ListPage, type Row } from './api';
 import { Cell } from './cells';
@@ -27,6 +27,7 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
     label?: string;
 }) {
     const queries = useQueryClient();
+    const id = useId();
     const value = row[column.name];
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState('');
@@ -97,12 +98,15 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
                     setDraft(asText(value));
                     setEditing(true);
                 }}
+                // Named by what it shows, then by what it does: "Lisbon, Edit City".
+                id={id}
                 aria-label={t.editValue(column.label || field.label)}
+                aria-labelledby={`${id}-value ${id}`}
                 className={`group/edit -mx-1.5 inline-flex items-center whitespace-nowrap gap-1.5 rounded px-1.5 py-0.5 text-start hover:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:outline-none ${
                     column.type === 'number' || column.type === 'money' ? 'justify-end' : ''
                 }`}
             >
-                <span>
+                <span id={`${id}-value`}>
                     {value === null || value === undefined || value === '' ? <span className="text-ink-faint">—</span> : <Cell column={column} value={value} label={label} />}
                 </span>
                 <Pencil className="size-3 shrink-0 text-ink-faint opacity-0 transition-opacity group-hover/edit:opacity-100 group-focus-visible/edit:opacity-100" aria-hidden />

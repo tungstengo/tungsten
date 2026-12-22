@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react';
 import { Centered, ErrorState } from './App';
 import { ApiError, confirmTwoFactor, disableTwoFactor, enableTwoFactor, fetchTwoFactor, newRecoveryCodes } from './api';
 import { t } from './i18n';
+import { PageTitle } from './PageTitle';
 import { authInput } from './PasswordPages';
 
 type Step = { kind: 'idle' } | { kind: 'password'; after: 'enable' | 'disable' | 'recovery' } | { kind: 'scan'; secret: string; uri: string } | { kind: 'codes'; codes: string[] };
@@ -38,7 +39,7 @@ export function SecurityPage({ path, notify }: { path: string; notify: (msg: str
     return (
         <div className="relative min-h-0 flex-1 overflow-auto">
             <div className="mx-auto max-w-2xl px-8 pt-8 pb-16 max-md:px-4 max-md:pt-5">
-                <h1 className="text-2xl font-semibold tracking-[-0.02em]">{t.security}</h1>
+                <PageTitle>{t.security}</PageTitle>
                 <p className="mt-0.5 mb-6 text-sm text-ink-muted">{t.securityIntro}</p>
 
                 <section className="adm-card rounded-xl border border-line bg-surface shadow-card">

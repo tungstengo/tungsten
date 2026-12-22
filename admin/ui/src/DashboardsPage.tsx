@@ -22,6 +22,7 @@ import {
 import { Centered, ErrorState } from './App';
 import { locale, t } from './i18n';
 import { formatMoney } from './money';
+import { PageTitle, titleStyle } from './PageTitle';
 import { PartFailed, WidgetGrid } from './Widgets';
 
 const box = 'adm-card rounded-xl border border-line bg-surface shadow-card';
@@ -43,7 +44,7 @@ function DashboardList({ path, navigate }: { path: string; navigate: (to: string
     return (
         <div className="relative min-h-0 flex-1 overflow-auto">
             <div className="mx-auto max-w-3xl px-8 pt-8 pb-16 max-md:px-4">
-                <h1 className="text-2xl font-semibold tracking-[-0.02em]">{t.dashboardsTitle}</h1>
+                <PageTitle>{t.dashboardsTitle}</PageTitle>
                 <p className="mt-0.5 mb-6 text-sm text-ink-muted">{t.dashboardsIntro}</p>
                 <form
                     className="mb-6 flex gap-2"
@@ -116,7 +117,7 @@ function DashboardView({ path, id, navigate, notify }: { path: string; id: strin
         <div className="relative min-h-0 flex-1 overflow-auto">
             <div className="mx-auto max-w-6xl px-8 pt-8 pb-16 max-md:px-4">
                 <div className="mb-6 flex flex-wrap items-center gap-3">
-                    <h1 className="me-auto text-2xl font-semibold tracking-[-0.02em]">{d.name}</h1>
+                    <PageTitle className={`me-auto ${titleStyle}`}>{d.name}</PageTitle>
                     {d.mine && (
                         <>
                             <label className="inline-flex items-center gap-2 text-sm text-ink-muted">

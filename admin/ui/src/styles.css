@@ -54,7 +54,9 @@
     --color-danger-soft: light-dark(#fdecea, #3a1f1d);
     --color-on-danger: light-dark(#ffffff, #2b0b08);
     --color-sidebar: light-dark(#f2f1ed, #181817);
+    /* On an ink fill, which is dark in light mode and light in dark mode. */
     --color-positive-on-ink: light-dark(#7fd3a1, #1f6b42);
+    --color-danger-on-ink: light-dark(#fca5a5, #b42318);
 
     /* Depth: warm, layered shadows (a tight contact shadow under a soft
        ambient one), never a flat halo. Dark mode deepens them below. */
@@ -170,6 +172,12 @@ body {
 :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+}
+/* A page's title and its content take the focus only to be read from there
+   on: they are no controls. */
+h1[tabindex]:focus-visible,
+main[tabindex]:focus-visible {
+    outline: none;
 }
 /* Fields draw their own ring instead, around the box rather than the bare
    input inside it: an accent border and a 2px accent ring (ring-accent/70,

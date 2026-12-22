@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { ApiError, checkReset, forgotPassword, resetPassword } from './api';
 import { BrandMark } from './Brand';
 import { t } from './i18n';
+import { PageTitle } from './PageTitle';
 
 export function AuthCard({ brand, title, intro, children }: { brand: string; title: string; intro?: string; children: React.ReactNode }) {
     return (
@@ -18,7 +19,7 @@ export function AuthCard({ brand, title, intro, children }: { brand: string; tit
                     <span className="text-[15px] font-semibold tracking-tight">{brand}</span>
                 </div>
                 <div className="adm-card rounded-xl border border-line bg-surface p-8 shadow-card max-sm:p-6">
-                    <h1 className="text-2xl font-semibold tracking-[-0.02em]">{title}</h1>
+                    <PageTitle>{title}</PageTitle>
                     {intro && <p className="mt-1.5 text-sm text-ink-muted">{intro}</p>}
                     <div className="mt-6">{children}</div>
                 </div>

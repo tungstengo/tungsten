@@ -9,6 +9,7 @@ import { Breadcrumbs } from './Breadcrumbs';
 import { Cell } from './cells';
 import { InlineEdit, inlineField } from './DetailEdit';
 import { t } from './i18n';
+import { PageTitle, titleStyle } from './PageTitle';
 import { ResourceList } from './ResourceList';
 import { textOf } from './contentLocale';
 
@@ -67,7 +68,7 @@ export function RecordView({ path, resources, resource, id, url, navigate, notif
                         {columns.filter((c) => c.type === 'image').slice(0, 1).map((c) => (
                             label(c) ? <img key={c.name} src={label(c)} alt="" className="size-11 shrink-0 rounded-lg border border-line object-cover" /> : null
                         ))}
-                        <h1 className="truncate text-2xl font-semibold tracking-[-0.02em]">{title}</h1>
+                        <PageTitle className={`truncate ${titleStyle}`}>{title}</PageTitle>
                     </div>
                     <div className="flex items-center gap-2">
                         {editable && (

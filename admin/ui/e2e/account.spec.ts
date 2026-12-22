@@ -276,11 +276,12 @@ test('signs in as a user and comes back', async ({ page }) => {
     await page.getByRole('dialog').getByRole('button', { name: 'Sign in as' }).click();
     await expect(page).not.toHaveURL(/admin\/r\/users/);
     await page.goto('r/companies');
-    await expect(page.getByRole('status')).toContainText('You are signed in as');
+    const banner = page.getByRole('status').filter({ hasText: 'You are signed in as' });
+    await expect(banner).toBeVisible();
     await expect(menu(page).getByText('Users')).toHaveCount(0);
     await page.getByRole('button', { name: 'Back to my account' }).click();
     await expect(menu(page).getByText('Users')).toBeVisible();
-    await expect(page.getByRole('status')).toHaveCount(0);
+    await expect(banner).toHaveCount(0);
 });
 
 test('on a phone the menu is a picker', async ({ page }) => {

@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight, ChevronsUpDown, Keyboard, Languages, LogOut, Palette, ShieldCheck, UserRound, Monitor, Moon, Sun } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { fetchMe, logout, type UserInfo } from './api';
 import { languages, locale, setLocale, t } from './i18n';
@@ -12,6 +12,7 @@ import { saveAppearance, storedAppearance, type Mode } from './theme';
 export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onProfile, onSecurity }: { path: string; compact?: boolean; onShortcuts?: () => void; onAppearance?: () => void; onProfile?: () => void; onSecurity?: () => void }) {
     const [mode, setMode] = useState<Mode>(() => storedAppearance().mode);
     const me = useQuery({ queryKey: ['me'], queryFn: () => fetchMe(path) });
+    const id = useId();
     const [open, setOpen] = useState(false);
     // picking: the menu shows the panel's languages in place of its items.
     const [picking, setPicking] = useState(false);
@@ -54,14 +55,16 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
                 type="button"
                 aria-haspopup="menu"
                 aria-expanded={open}
+                id={id}
                 aria-label={t.account}
+                aria-labelledby={compact ? undefined : `${id}-user ${id}`}
                 onClick={() => setOpen(!open)}
                 className={`flex w-full items-center gap-2.5 rounded-md text-start hover:bg-surface-sunken ${compact ? 'p-1' : 'px-2 py-2'}`}
             >
                 <Avatar user={user} />
                 {!compact && (
                     <>
-                        <span className="min-w-0 flex-1">
+                        <span id={`${id}-user`} className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium">{user.name}</span>
                             {user.email && <span className="block truncate text-xs text-ink-muted">{user.email}</span>}
                         </span>

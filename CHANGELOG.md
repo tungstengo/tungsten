@@ -8,6 +8,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 - A public demo (`Config.DemoAccounts`) says which version of the panel it runs, under its accounts on the sign-in page and in the user menu, linked to the changelog. Any other panel keeps its version to itself.
 - Fixed: Back from an unsaved form, then staying on it, left the address of the page before in the address bar: a reload then lost the form. The address stays the form's.
+- Keyboard and screen readers: each page names the browser tab and takes the focus when the user moves to it, where the tab always said the panel's name and the focus was lost; "Skip to content" goes past the menu; a list says how it is sorted and how many records a search found, and reads out the value of a cell that can be edited in place, not only "Edit City".
+- Fixed: in dark mode, "Delete" in the bar that shows while rows are selected could hardly be read.
 
 ## admin/v0.1.0-alpha.36 (2026-12-22)
 

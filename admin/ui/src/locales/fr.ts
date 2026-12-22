@@ -101,6 +101,7 @@ export const fr: Dict = {
     selectRow: 'Sélectionner la ligne',
     rowActions: 'Actions sur la ligne',
     searchEverything: 'Rechercher des enregistrements, des pages et des actions…',
+    skipToContent: 'Aller au contenu',
     searchShort: 'Rechercher',
     activity: 'Activité',
     activityIntro: 'Toutes les modifications faites dans le panneau, les plus récentes en premier.',

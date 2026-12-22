@@ -102,6 +102,7 @@ export const en = {
     selectRow: 'Select row',
     rowActions: 'Row actions',
     searchEverything: 'Search records, pages and actions…',
+    skipToContent: 'Skip to content',
     searchShort: 'Search',
     activity: 'Activity',
     activityIntro: 'Every change made in the panel, newest first.',

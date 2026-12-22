@@ -10,6 +10,7 @@ import { ApiError, fetchProfile, fetchSettings, saveProfile, saveSettings, type 
 import { FieldInput } from './fields';
 import { t } from './i18n';
 import { ErrorBanner } from './ErrorBanner';
+import { PageTitle } from './PageTitle';
 import { useUnsavedGuard } from './router';
 import { conditionsOf } from './conditions';
 import { cellClass, FieldRow, FormFailed, gridClass, initialValues, sectionsOf, ShownWhen, type Values } from './RecordForm';
@@ -118,7 +119,7 @@ function PageEditor({ path, notify, queryKey, title, intro, page, save, withCurr
     return (
         <div className="relative min-h-0 flex-1 overflow-auto">
             <div className="mx-auto max-w-2xl px-8 pt-8 pb-16 max-md:px-4 max-md:pt-5">
-                <h1 className="text-2xl font-semibold tracking-[-0.02em]">{title}</h1>
+                <PageTitle>{title}</PageTitle>
                 <p className="mt-0.5 mb-6 text-sm text-ink-muted">{intro}</p>
                 <form noValidate onSubmit={handleSubmit((v) => mutation.mutate(v))} className="adm-card rounded-xl border border-line bg-surface shadow-card">
                     <ErrorBanner errors={Object.keys(formState.errors).length} submits={formState.submitCount} />

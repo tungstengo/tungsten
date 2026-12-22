@@ -6,6 +6,7 @@ import { available, RowMenu, SelectionBar, useActionRunner } from './Actions';
 import { ErrorState } from './App';
 import { ImportButton } from './Import';
 import { InlineEdit, inlineTypes } from './InlineEdit';
+import { PageTitle } from './PageTitle';
 import { SavedViewTabs, sameQuery, viewQuery } from './Views';
 import { exportURL, fetchCounts, fetchList, fetchViews, takePrimedList, type ColumnSpec, type ResourceSchema, type Row } from './api';
 import { FilterBar } from './Filters';
@@ -193,9 +194,10 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                     {parent ? (
                         <h2 className="text-base font-semibold">{parent.label}</h2>
                     ) : (
-                        <h1 className="text-2xl font-semibold tracking-[-0.02em]">{resource.label}</h1>
+                        <PageTitle>{resource.label}</PageTitle>
                     )}
-                    <p className="mt-0.5 text-sm text-ink-muted tabular-nums">{data ? t.records(data.total) : ' '}</p>
+                    {/* Read out as a search or a filter changes it; a list on a record's page only once it is searched. */}
+                    <p role={parent && !search ? undefined : 'status'} className="mt-0.5 text-sm text-ink-muted tabular-nums">{data ? t.records(data.total) : ' '}</p>
                 </div>
                 <div className="flex items-center gap-2 max-md:w-full max-md:flex-wrap">
                 {resource.searchable && (
@@ -283,7 +285,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                 ) : (
                     <div className="overflow-hidden adm-card rounded-xl border border-line bg-surface shadow-card">
                         <div className="relative overflow-x-auto">
-                            <table className="adm-table w-full text-sm">
+                            <table aria-label={parent ? parent.label : resource.label} className="adm-table w-full text-sm">
                                 <thead>
                                     <tr className="border-b border-line bg-surface-sunken/60">
                                         {selectable && (
@@ -297,7 +299,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                             </th>
                                         )}
                                         {columns.map((c) => (
-                                            <th key={c.name} scope="col" className={`h-10 text-start text-xs font-medium whitespace-nowrap text-ink-muted ${cellPad(c)} ${c.type === 'number' ? 'text-end' : ''}`}>
+                                            <th key={c.name} scope="col" aria-sort={!c.sortable ? undefined : activeSort === c.name ? 'ascending' : activeSort === `-${c.name}` ? 'descending' : 'none'} className={`h-10 text-start text-xs font-medium whitespace-nowrap text-ink-muted ${cellPad(c)} ${c.type === 'number' ? 'text-end' : ''}`}>
                                                 {c.sortable ? (
                                                     <button onClick={() => toggleSort(c)} aria-label={t.sortBy(c.label)} className="-mx-1 inline-flex items-center gap-1 rounded px-1 py-0.5 hover:text-ink">
                                                         {c.label}

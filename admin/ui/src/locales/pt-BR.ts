@@ -101,6 +101,7 @@ export const ptBR: Dict = {
     selectRow: 'Selecionar linha',
     rowActions: 'Ações da linha',
     searchEverything: 'Pesquisar registros, páginas e ações…',
+    skipToContent: 'Pular para o conteúdo',
     searchShort: 'Pesquisar',
     activity: 'Atividade',
     activityIntro: 'Todas as alterações feitas no painel, das mais recentes às mais antigas.',

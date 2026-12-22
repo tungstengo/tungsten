@@ -8,6 +8,7 @@ import { useState } from 'react';
 
 import type { ThemeSpec } from './api';
 import { t } from './i18n';
+import { PageTitle } from './PageTitle';
 import { saveAppearance, storedAppearance, type Appearance, type Density, type Mode } from './theme';
 
 export function AppearancePage({ themes }: { themes: ThemeSpec[] }) {
@@ -21,7 +22,7 @@ export function AppearancePage({ themes }: { themes: ThemeSpec[] }) {
     return (
         <div className="relative min-h-0 flex-1 overflow-auto">
             <div className="mx-auto max-w-5xl px-8 pt-8 pb-16 max-md:px-4 max-md:pt-5">
-                <h1 className="text-2xl font-semibold tracking-[-0.02em]">{t.appearance}</h1>
+                <PageTitle>{t.appearance}</PageTitle>
                 <p className="mt-0.5 text-sm text-ink-muted">{t.appearanceIntro}</p>
 
                 <h2 id="theme-heading" className="mt-8 mb-3 text-[15px] font-semibold tracking-tight">{t.themeHeading}</h2>

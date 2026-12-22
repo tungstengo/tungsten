@@ -80,6 +80,9 @@ export const test = base.extend<Fixtures>({
 export { expect, type Page };
 
 export async function signIn(page: Page, email: string) {
+    // Off the page first: an answer still on its way to it would bring the
+    // old session's cookie back, and the sign-in page would lead past itself.
+    await page.goto('about:blank');
     await page.context().clearCookies();
     await page.goto('login');
     await page.getByLabel('Email').fill(email);

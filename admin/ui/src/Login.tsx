@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ApiError, login, loginTwoFactor } from './api';
 import { BrandMark } from './Brand';
 import { t } from './i18n';
+import { PageTitle, titleStyle } from './PageTitle';
 import { PanelVersion } from './PanelVersion';
 import { AuthCard, authInput, ResetDone } from './PasswordPages';
 
@@ -64,7 +65,7 @@ export function LoginPage({ path, brand }: { path: string; brand: string }) {
                     <span className="text-[15px] font-semibold tracking-tight">{brand}</span>
                 </div>
                 <div className="adm-card rounded-xl border border-line bg-surface p-8 shadow-card max-sm:p-6">
-                    <h1 className="mb-6 text-2xl font-semibold tracking-[-0.02em]">{t.signInTitle}</h1>
+                    <PageTitle className={`mb-6 ${titleStyle}`}>{t.signInTitle}</PageTitle>
 
                     <form
                         noValidate

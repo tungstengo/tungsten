@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ChartColumn, ChevronsUpDown, CircleCheck, History, Settings, LayoutDashboard, LoaderCircle, Search, ShieldCheck } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ActivityPage } from './Activity';
 import { Bell } from './Bell';
@@ -24,6 +24,7 @@ import { ForgotPasswordPage, ResetPasswordPage } from './PasswordPages';
 import { RecordForm } from './RecordForm';
 import { RolesPage } from './RolesPage';
 import { SecurityPage } from './SecurityPage';
+import { PageTitle } from './PageTitle';
 import { RecordView } from './RecordView';
 import { ResourceList } from './ResourceList';
 import { useLocation } from './router';
@@ -37,6 +38,7 @@ export function App({ path, brand }: { path: string; brand: string }) {
     const schema = useQuery({ queryKey: ['schema'], queryFn: () => fetchSchema(path), enabled: !onLogin });
     const [toast, setToast] = useState<{ id: number; message: string }>();
     const [palette, setPalette] = useState(false);
+    const content = useRef<HTMLElement>(null);
     usePaletteHotkey(useCallback(() => setPalette(true), []));
     // Menu counts are the dashboard's totals without its rows. The key sits
     // under 'dashboard', so whatever refreshes the dashboard after a write
@@ -110,6 +112,17 @@ export function App({ path, brand }: { path: string; brand: string }) {
 
     return (
         <div className="flex h-full">
+            {/* Past the menu, for those who come by keyboard: shown once Tab reaches it. */}
+            <a
+                href="#content"
+                onClick={(e) => {
+                    e.preventDefault();
+                    (content.current?.querySelector('h1') ?? content.current)?.focus();
+                }}
+                className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-ink focus:px-3.5 focus:py-2 focus:text-sm focus:font-medium focus:text-canvas focus:shadow-pop"
+            >
+                {t.skipToContent}
+            </a>
             <aside className="adm-sidebar flex w-60 shrink-0 flex-col border-e border-line bg-sidebar max-md:hidden">
                 <div className="flex h-14 items-center gap-2 pe-3 ps-4">
                     <a href={path || '/'} onClick={go(path || '/')} className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -212,7 +225,7 @@ export function App({ path, brand }: { path: string; brand: string }) {
                 </div>
             </aside>
 
-            <main className="adm-main flex min-w-0 flex-1 flex-col overflow-hidden">
+            <main ref={content} id="content" tabIndex={-1} className="adm-main flex min-w-0 flex-1 flex-col overflow-hidden">
                 <MobileMenu brand={schema.data?.brand ?? brand} resources={resources} current={current} path={path} navigate={navigate} bell={!!schema.data?.notifications} profile={!!schema.data?.profile} security={!!schema.data?.two_factor} activity={!!schema.data?.activity} dashboards={!!schema.data?.dashboards} settings={!!schema.data?.settings} roles={!!schema.data?.roles} pages={pages} page={url.pathname} onSearch={() => setPalette(true)} />
                 {schema.data?.tenant && schema.data.tenants && <TenantPicker compact path={path} tenant={schema.data.tenant} tenants={schema.data.tenants} label={schema.data.tenant_label} />}
                 {schema.data?.banners?.map((b, i) => <BannerBar key={i} banner={b} notify={notify} />)}
@@ -458,7 +471,7 @@ function NotFound({ path, go }: { path: string; go: (to: string) => (e: React.Mo
     return (
         <Centered>
             <div className="max-w-sm">
-                <p className="font-medium">{t.notFound}</p>
+                <PageTitle className="text-base font-medium">{t.notFound}</PageTitle>
                 <a href={path} onClick={go(path)} className="mt-4 inline-flex h-9 items-center rounded-md border border-line-strong bg-surface px-3 text-sm font-medium hover:bg-surface-sunken">
                     {t.toDashboard}
                 </a>

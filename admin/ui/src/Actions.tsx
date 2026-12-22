@@ -126,18 +126,18 @@ export function SelectionBar({ actions, count, onRun, onClear }: { actions: Acti
             <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-line bg-ink py-1.5 pe-1.5 ps-4 text-sm text-canvas shadow-pop animate-pop">
                 <span className="me-2 font-medium tabular-nums">{t.selected(count)}</span>
                 {bulk.filter((a) => !a.destructive).map((a) => (
-                    <button key={a.name} type="button" onClick={() => onRun(a)} className="h-8 rounded-lg px-3 font-medium hover:bg-white/10">
+                    <button key={a.name} type="button" onClick={() => onRun(a)} className="h-8 rounded-lg px-3 font-medium hover:bg-canvas/10">
                         {labelOf(a)}
                     </button>
                 ))}
                 {bulk.filter((a) => a.destructive).map((a) => (
-                    <button key={a.name} type="button" onClick={() => onRun(a)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 font-medium text-red-300 hover:bg-white/10">
+                    <button key={a.name} type="button" onClick={() => onRun(a)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 font-medium text-danger-on-ink hover:bg-canvas/10">
                         <Trash2 className="size-4" />
                         {labelOf(a)}
                     </button>
                 ))}
-                <span className="mx-1 h-5 w-px bg-white/20" />
-                <button type="button" onClick={onClear} aria-label={t.clearSelection} title={t.clearSelection} className="grid size-8 place-items-center rounded-lg hover:bg-white/10">
+                <span className="mx-1 h-5 w-px bg-canvas/20" />
+                <button type="button" onClick={onClear} aria-label={t.clearSelection} title={t.clearSelection} className="grid size-8 place-items-center rounded-lg hover:bg-canvas/10">
                     <X className="size-4" />
                 </button>
             </div>
