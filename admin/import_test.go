@@ -70,6 +70,17 @@ func TestImportCSV(t *testing.T) {
 	client.AssertDatabaseHas("companies", db.Values{"name": "Bora", "published": false, "category_id": nil})
 }
 
+// A file written in capitals names the same fields, options and records.
+func TestImportReadsTurkishCapitals(t *testing.T) {
+	client := newImportApp(t)
+	category(t, client, "Kırtasiye")
+	client.Upload("/admin/api/r/companies/import", nil, csvFile("COMPANY,CİTY,CATEGORY,PUBLISHED\nAda,İZMİR,KIRTASİYE,AÇIK\nBora,izmir,kırtasiye,HAYIR\n")).AssertOK().
+		AssertJSONPath("columns", []any{"name", "city", "category_id", "published"}).
+		AssertJSONPath("imported", 2)
+	client.AssertDatabaseHas("companies", db.Values{"name": "Ada", "city": "İzmir", "category_id": 2, "published": true})
+	client.AssertDatabaseHas("companies", db.Values{"name": "Bora", "city": "İzmir", "category_id": 2, "published": false})
+}
+
 func TestImportIsAllOrNothing(t *testing.T) {
 	client := newImportApp(t)
 	file := "name,city,category\n" +

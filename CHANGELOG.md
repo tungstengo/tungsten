@@ -17,6 +17,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - Fixed: in the Ctrl+K search, the option picked with the arrow keys was lost when the records arrived: the pick went back to the top, or its place went to another option, and Enter opened that one.
 - Fixed: a search did not pair the four letters i on every database: `istanbul` missed "İstanbul" on SQLite and some PostgreSQL databases, and `ışık` missed "IŞIK" on all. Now i finds İ and I, and ı finds I; ı and i stay two letters.
 - A search ignores case beyond English on a PostgreSQL database created with the C locale too, so `admin:doctor` no longer warns of one.
+- Fixed: an import did not read Turkish words written in capitals: `HAYIR` in a Toggle, or `KAPALI` for an option, a record or a column called "Kapalı".
+- Options given as a map stand as a dictionary of the user's language has them: Ç after C, not after Z, and "apple" before "Banana".
 - Fixed: in a browser set to Turkish, the Ctrl+K search did not find a page or an action by a capital I ("invoices" for "Invoices"), and in any other browser not by an İ ("iptal" for "İptal"). ı and i stay two letters.
 - Fixed: the table of a Repeater's items on a record's page had its headers in the middle of the columns, away from the values below them.
 - Fixed: a number on a dashboard said its period ("last 7 days") in English in every language.

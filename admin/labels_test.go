@@ -233,19 +233,19 @@ func contains(list []string, want string) bool {
 }
 
 // Choices given as a map stand in the order of their labels, and that order
-// is the shown language's.
+// is the shown language's: in Turkish Ç follows C, and I comes before İ.
 func TestMapOptionsAreSortedInTheUsersLanguage(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:      testDrivers,
 		Migrations:   testMigrations,
-		Translations: fstest.MapFS{"tr.json": {Data: []byte(`{"Apple": "Elma", "Pear": "Armut"}`)}},
+		Translations: fstest.MapFS{"tr.json": {Data: []byte(`{"Fig": "İncir", "Spinach": "Ispanak", "Strawberry": "Çilek"}`)}},
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{fruit{}}
 		})},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 
-	for locale, want := range map[string][]string{"en": {"Apple", "Pear"}, "tr": {"Armut", "Elma"}} {
+	for locale, want := range map[string][]string{"en": {"Fig", "Spinach", "Strawberry"}, "tr": {"Çilek", "Ispanak", "İncir"}} {
 		res := picking(client, locale).GetJSON("/admin/api/schema").AssertOK()
 		for i, label := range want {
 			res.AssertJSONPath(fmt.Sprintf("resources.0.form.0.options.%d.label", i), label).
@@ -264,13 +264,13 @@ func (fruit) Table() []column.Column { return []column.Column{column.Text("name"
 
 func (fruit) Form() []field.Field {
 	return []field.Field{
-		field.Select("city").Options(map[string]string{"apple": "Apple", "pear": "Pear"}),
+		field.Select("city").Options(map[string]string{"fig": "Fig", "spinach": "Spinach", "strawberry": "Strawberry"}),
 		field.Select("tier").Options([]field.Option{{Value: "pear", Label: "Pear"}, {Value: "apple", Label: "Apple"}}),
 	}
 }
 
 func (fruit) Filters() []filter.Filter {
-	return []filter.Filter{filter.Select("city").Options(map[string]string{"apple": "Apple", "pear": "Pear"})}
+	return []filter.Filter{filter.Select("city").Options(map[string]string{"fig": "Fig", "spinach": "Spinach", "strawberry": "Strawberry"})}
 }
 
 type traded struct{ admin.Base[Company] }

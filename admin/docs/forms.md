@@ -77,7 +77,7 @@ statuses := []field.Option{{Value: "live", Label: "Live"}, {Value: "draft", Labe
 field.Radio("status").Options(statuses)
 ```
 
-`Options` takes strings, `field.Option` values, or a `map[string]string` of value to label.
+`Options` takes strings, `field.Option` values, or a `map[string]string` of value to label. Those of a map stand in the order of their labels, as the user's language sorts them; the others stand as you wrote them.
 
 A status is often a Go type of its own, `type ProductStatus string` with constants. An option's value is a string, so convert it; a badge's `Map` and `Tones` take the constants as they are:
 

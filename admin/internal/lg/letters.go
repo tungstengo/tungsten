@@ -3,6 +3,7 @@ package lg
 import (
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // dotted holds the four letters i and what each finds: any case of the
@@ -29,6 +30,31 @@ func letterCases(r rune) string {
 		}
 	}
 	return out.String()
+}
+
+// SameText tells whether text is what was typed, in any case of its letters,
+// the four i among them: a file written in capitals says HAYIR for hayır.
+func SameText(typed, text string) bool {
+	for _, r := range text {
+		t, size := utf8.DecodeRuneInString(typed)
+		if size == 0 || !sameLetter(t, r) {
+			return false
+		}
+		typed = typed[size:]
+	}
+	return typed == ""
+}
+
+func sameLetter(typed, r rune) bool {
+	if typed == r || strings.ContainsRune(dotted[typed], r) {
+		return true
+	}
+	for f := unicode.SimpleFold(typed); f != typed && dotted[typed] == ""; f = unicode.SimpleFold(f) {
+		if f == r {
+			return true
+		}
+	}
+	return false
 }
 
 // maxNamed is the longest pattern, in bytes, whose letters are named: more

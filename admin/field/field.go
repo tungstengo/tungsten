@@ -379,7 +379,7 @@ func toOptions(options any) []Option {
 		for v, l := range o {
 			out = append(out, Option{Value: v, Label: l})
 		}
-		def.SortOptions(out)
+		def.SortOptions(out, "")
 		return out
 	default:
 		panic(fmt.Sprintf("field: Options takes []string, map[string]string or []field.Option, not %T", options))

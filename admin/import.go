@@ -18,6 +18,7 @@ import (
 
 	"github.com/tungstengo/tungsten/admin/field"
 	"github.com/tungstengo/tungsten/admin/internal/def"
+	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
 // Import limits: one file holds at most this many rows and bytes.
@@ -282,9 +283,9 @@ func importable(f def.Field) bool {
 // importColumn is a form field a column of the file fills.
 type importColumn struct {
 	def.Field
-	// values are the values of a field's Options by their labels, in lower
-	// case, as written and in the user's language.
-	values map[string]string
+	// labelled are a field's Options, their labels as written and then in
+	// the user's language.
+	labelled []def.Option
 }
 
 // value is what a cell stands for in a field with Options: a value as it is,
@@ -293,17 +294,26 @@ func (c importColumn) value(cell string) string {
 	if cell == "" || slices.ContainsFunc(c.Options, func(o def.Option) bool { return fmt.Sprint(o.Value) == cell }) {
 		return cell
 	}
-	if v, ok := c.values[strings.ToLower(cell)]; ok {
-		return v
+	for _, same := range sameness {
+		for _, o := range c.labelled {
+			if same(cell, o.Label) {
+				return fmt.Sprint(o.Value)
+			}
+		}
 	}
 	return cell
 }
+
+// sameness is how a file may name a field, an option or a record: in any
+// case. The second way also pairs ı with I and i with İ (KAPALI for Kapalı,
+// AKTİF for Aktif); it is tried only when the first finds nothing.
+var sameness = []func(typed, name string) bool{strings.EqualFold, lg.SameText}
 
 // matchHeader maps each header cell to the form field it names, by column
 // name or label, as written or in ctx's language, ignoring case and spaces;
 // nil for no match or for a field that is not importable.
 func matchHeader(ctx context.Context, fields []field.Field, header []string) []*importColumn {
-	norm := func(s string) string { return strings.Join(strings.Fields(strings.ToLower(s)), " ") }
+	norm := func(s string) string { return strings.Join(strings.Fields(s), " ") }
 	written, said := make([][]string, len(fields)), make([][]string, len(fields))
 	for i, f := range fields {
 		if s := fieldDef(f); importable(s) {
@@ -316,16 +326,18 @@ func matchHeader(ctx context.Context, fields []field.Field, header []string) []*
 	taken := map[string]bool{}
 	// The names as written go first: a translation may be what another field
 	// is called.
-	for _, names := range [][][]string{written, said} {
-		for i, cell := range header {
-			want := norm(cell)
-			if out[i] != nil || want == "" {
-				continue
-			}
-			for at, f := range fields {
-				if s := fieldDef(f); !taken[s.Name] && slices.Contains(names[at], want) {
-					out[i], taken[s.Name] = &importColumn{Field: s}, true
-					break
+	for _, same := range sameness {
+		for _, names := range [][][]string{written, said} {
+			for i, cell := range header {
+				want := norm(cell)
+				if out[i] != nil || want == "" {
+					continue
+				}
+				for at, f := range fields {
+					if s := fieldDef(f); !taken[s.Name] && slices.ContainsFunc(names[at], func(name string) bool { return same(want, name) }) {
+						out[i], taken[s.Name] = &importColumn{Field: s}, true
+						break
+					}
 				}
 			}
 		}
@@ -333,20 +345,11 @@ func matchHeader(ctx context.Context, fields []field.Field, header []string) []*
 	return out
 }
 
-// labelValues fills in the columns' values.
+// labelValues fills in what the columns' options are called.
 func labelValues(ctx context.Context, columns []*importColumn) {
 	for _, c := range columns {
-		if c == nil || len(c.Options) == 0 {
-			continue
-		}
-		c.values = map[string]string{}
-		for _, options := range [][]def.Option{c.Options, sayOptions(ctx, c.Options, false)} {
-			for _, o := range options {
-				label := strings.ToLower(o.Label)
-				if _, there := c.values[label]; !there {
-					c.values[label] = fmt.Sprint(o.Value)
-				}
-			}
+		if c != nil {
+			c.labelled = slices.Concat(c.Options, sayOptions(ctx, c.Options, false))
 		}
 	}
 }
@@ -365,10 +368,11 @@ func (p *Panel) importBody(r *web.Request, columns []*importColumn, row []string
 		}
 		switch spec.Type {
 		case "toggle":
-			switch strings.ToLower(cell) {
-			case "evet", "açık", "var":
+			named := func(word string) bool { return lg.SameText(cell, word) }
+			switch {
+			case slices.ContainsFunc([]string{"evet", "açık", "var"}, named):
 				cell = "1"
-			case "hayır", "kapalı", "yok":
+			case slices.ContainsFunc([]string{"hayır", "kapalı", "yok"}, named):
 				cell = "0"
 			}
 			body[spec.Name] = cell
@@ -435,9 +439,11 @@ func (p *Panel) idByLabel(r *web.Request, spec def.Field, label string) (any, er
 	if err != nil {
 		return nil, err
 	}
-	for _, o := range opts {
-		if strings.EqualFold(o.Label, label) {
-			return fmt.Sprint(o.Value), nil
+	for _, same := range sameness {
+		for _, o := range opts {
+			if same(label, o.Label) {
+				return fmt.Sprint(o.Value), nil
+			}
 		}
 	}
 	return label, nil

@@ -96,7 +96,7 @@ func (f Filter) Options(options any) Filter {
 		for v, l := range o {
 			f.spec.Options = append(f.spec.Options, Option{Value: v, Label: l})
 		}
-		def.SortOptions(f.spec.Options)
+		def.SortOptions(f.spec.Options, "")
 	default:
 		panic(fmt.Sprintf("filter: Options takes []string, map[string]string or []filter.Option, not %T", options))
 	}

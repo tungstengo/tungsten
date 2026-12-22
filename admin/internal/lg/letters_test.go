@@ -38,6 +38,21 @@ func TestFoldRegexTakesSignsLiterally(t *testing.T) {
 	}
 }
 
+func TestSameText(t *testing.T) {
+	for _, tc := range []struct {
+		typed, text string
+		want        bool
+	}{
+		{"HAYIR", "hayır", true}, {"KAPALI", "Kapalı", true}, {"AKTİF", "Aktif", true}, {"AKTIF", "Aktif", true}, {"ŞEHİR", "Şehir", true},
+		{"info", "INFO", true}, {"KIR", "kır", true}, {"KIR", "kir", true}, {"", "", true}, {"300 k", "300 \u212a", true},
+		{"kır", "kir", false}, {"kir", "kır", false}, {"KİR", "kır", false}, {"ab", "a", false}, {"a", "ab", false}, {"cafe", "Café", false},
+	} {
+		if got := SameText(tc.typed, tc.text); got != tc.want {
+			t.Errorf("SameText(%q, %q) = %v", tc.typed, tc.text, got)
+		}
+	}
+}
+
 func TestLettersThatNeedNaming(t *testing.T) {
 	for pattern, want := range map[string]bool{
 		"%guest%": false, "%50!%%": false, "%中文%": false, "": false,

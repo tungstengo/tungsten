@@ -45,7 +45,7 @@ func sayAll[T any](ctx context.Context, list []T, one func(context.Context, *T))
 func sayOptions(ctx context.Context, options []def.Option, byLabel bool) []def.Option {
 	out := sayAll(ctx, options, func(ctx context.Context, o *def.Option) { say(ctx, &o.Label) })
 	if byLabel {
-		def.SortOptions(out)
+		def.SortOptions(out, lang.Locale(ctx))
 	}
 	return out
 }
