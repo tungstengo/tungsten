@@ -207,7 +207,8 @@ function WidgetTile({ widget, data, loading, sources }: { widget: DashboardWidge
         );
     }
     // The dashboard's own grid sets the width; inside it the chart takes all of it.
-    const w: WidgetData = { type: widget.type, label, currency: data.currency, data: data.data as ChartData, half: false };
+    const period = widget.type === 'stat' && widget.date && widget.days ? t.lastDays(widget.days) : undefined;
+    const w: WidgetData = { type: widget.type, label, description: period, currency: data.currency, data: data.data as ChartData, half: false };
     return <WidgetGrid widgets={[w]} />;
 }
 

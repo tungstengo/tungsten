@@ -11,7 +11,9 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -244,6 +246,107 @@ func (fruit) Form() []field.Field {
 
 func (fruit) Filters() []filter.Filter {
 	return []filter.Filter{filter.Select("city").Options(map[string]string{"apple": "Apple", "pear": "Pear"})}
+}
+
+type traded struct{ admin.Base[Company] }
+
+func (traded) Meta() admin.Meta {
+	return admin.Meta{Slug: "companies", Label: "Companies", Import: true}
+}
+
+func (traded) Table() []column.Column {
+	return []column.Column{
+		column.Text("name").Label("Company"),
+		column.Badge("city").Label("City").Map(map[any]string{"ank": "Capital", "izm": "Harbour"}),
+		column.Tags("tags").Label("Extras").Map(map[any]string{"wifi": "Free wifi", "bar": "Bar"}),
+	}
+}
+
+func (traded) Form() []field.Field {
+	return []field.Field{
+		field.Text("name").Label("Company").Required(),
+		field.Select("city").Label("City").Options(map[string]string{"ank": "Capital", "izm": "Harbour"}),
+		field.CheckboxList("tags").Label("Extras").Options(map[string]string{"wifi": "Free wifi", "bar": "Bar"}),
+		field.Text("slug").Label("Short name"),
+	}
+}
+
+func newTradedApp(t *testing.T) *laraveltest.Client {
+	t.Helper()
+	return laraveltest.New(t, laravel.Options{
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
+		// "Short name" in Turkish is what another field is called in English.
+		Translations: fstest.MapFS{"tr.json": {Data: []byte(`{"Companies": "Şirketler", "Company": "Şirket", "City": "Şehir", "Short name": "City",
+			"Capital": "Başkent", "Harbour": "Liman", "Extras": "Olanaklar", "Free wifi": "Ücretsiz wifi"}`)}},
+		Middleware: func(m *laravel.Middleware, _ *config.Config) { m.Web.Append(auth.Session[User]{}) },
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.Resources = []admin.Resource{traded{}}
+			c.Dashboards = true
+			c.Widgets = []widget.Widget{widget.Custom("About", "about", func(r *web.Request) (any, error) {
+				about, _ := admin.AboutResource(r, "companies") // as a plugin asks
+				return about.Label, nil
+			})}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+}
+
+// A file is written in the user's language, and comes back in as it is.
+func TestExportAndImportInTheUsersLanguage(t *testing.T) {
+	client := newTradedApp(t)
+	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada", "city": "izm", "tags": []any{"wifi", "bar"}}).AssertCreated()
+
+	if got := client.Get("/admin/api/r/companies/export").AssertOK().Body; !strings.Contains(got, "Company,City,Extras\n") || !strings.Contains(got, `Ada,Harbour,"Free wifi, Bar"`) {
+		t.Errorf("the English file is %q", got)
+	}
+	turkish := picking(client, "tr")
+	file := turkish.Get("/admin/api/r/companies/export").AssertOK().Body
+	if !strings.Contains(file, "Şirket,Şehir,Olanaklar\n") || !strings.Contains(file, `Ada,Liman,"Ücretsiz wifi, Bar"`) {
+		t.Errorf("the Turkish file is %q", file)
+	}
+	if got := turkish.Get("/admin/api/r/companies/import/template").AssertOK().Body; !strings.Contains(got, "Şirket,Şehir,Olanaklar,City") {
+		t.Errorf("the Turkish template is %q", got)
+	}
+
+	// The Turkish user may also bring a file with English names in it.
+	english := "Company,City,Extras\nBora,Capital,Free wifi\n"
+	turkish.Upload("/admin/api/r/companies/import", nil, csvFile(file)).AssertOK().AssertJSONPath("imported", 1)
+	turkish.Upload("/admin/api/r/companies/import", nil, csvFile(english)).AssertOK().
+		AssertJSONPath("columns", []any{"name", "city", "tags"}).AssertJSONPath("imported", 1)
+	client.AssertDatabaseHas("companies", db.Values{"id": 2, "name": "Ada", "city": "izm", "tags": `["wifi","bar"]`})
+	client.AssertDatabaseHas("companies", db.Values{"id": 3, "name": "Bora", "city": "ank", "tags": `["wifi"]`})
+
+	// A cell that is neither a value nor a label is refused, as before.
+	client.Upload("/admin/api/r/companies/import", nil, csvFile("Company,City\nCan,Liman\n")).AssertUnprocessable()
+}
+
+// A dashboard's pickers and charts name resources, columns and badges in the
+// language of who looks at it, though someone else built it.
+func TestADashboardIsReadInTheUsersLanguage(t *testing.T) {
+	client := newTradedApp(t)
+	ada := User{Name: "Ada", Email: "ada@example.com", Password: "x"}
+	if err := model.Create(client.Context(), &ada); err != nil {
+		t.Fatal(err)
+	}
+	client = client.ActingAs(&ada)
+	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada", "city": "izm"}).AssertCreated()
+	id := jsonID(t, client.PostJSON("/admin/api/dashboards", map[string]any{"name": "Cities", "widgets": []any{
+		map[string]any{"id": "a", "type": "bar", "resource": "companies", "metric": "count", "group": "city"},
+	}}).AssertCreated())
+
+	for locale, want := range map[string]struct{ resource, column, badge string }{
+		"en": {"Companies", "City", "Harbour"},
+		"tr": {"Şirketler", "Şehir", "Liman"},
+	} {
+		user := picking(client, locale)
+		user.GetJSON("/admin/api/dashboards").AssertOK().
+			AssertJSONPath("sources.0.label", want.resource).
+			AssertJSONPath("sources.0.groups.1.label", want.column)
+		user.GetJSON(fmt.Sprintf("/admin/api/dashboards/%d/data", id)).AssertOK().
+			AssertJSONPath("data.0.data.labels", []any{want.badge})
+		user.GetJSON("/admin/api/widgets").AssertOK().AssertJSONPath("widgets.0.data", want.resource)
+	}
 }
 
 // Two users in two languages at the same time: run with -race in CI.

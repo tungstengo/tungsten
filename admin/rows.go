@@ -147,6 +147,7 @@ func AboutResource(r *web.Request, slug string) (About, bool) {
 		return About{}, false
 	}
 	about := About{Label: res.Meta().Label}
+	say(r, &about.Label)
 	if res.permits(r, res, OpCreate) == nil {
 		for _, f := range formFor(r, res) {
 			about.Fields = append(about.Fields, fieldDef(f).Name)

@@ -129,17 +129,19 @@ func (p *Panel) sourcesFor(r *web.Request) []source {
 		if res.permits(r, res, OpView) != nil {
 			continue
 		}
-		s := source{Slug: res.Meta().Slug, Label: res.Meta().Label, Numbers: []sourceCol{}, Dates: []sourceCol{}, Groups: []sourceCol{}, Tabs: tabSpecs(res)}
+		s := source{Slug: res.Meta().Slug, Label: res.Meta().Label, Numbers: []sourceCol{}, Dates: []sourceCol{}, Groups: []sourceCol{}, Tabs: sayAll(r, tabSpecs(res), sayTab)}
 		if s.Label == "" {
 			s.Label = def.Humanize(s.Slug)
 		}
-		for _, c := range tableFor(r, res) {
+		say(r, &s.Label)
+		for _, c := range sayAll(r, tableFor(r, res), sayColumn) {
 			if !lg.HasColumn(res.modelType(), c.Name) {
 				continue
 			}
 			col := sourceCol{Name: c.Name, Label: c.Label, Currency: c.Currency}
 			if col.Label == "" {
 				col.Label = def.Humanize(c.Name)
+				say(r, &col.Label)
 			}
 			switch {
 			case c.Type == "number" || c.Type == "money":
@@ -270,7 +272,6 @@ func (p *Panel) widgetData(r *web.Request, w DashboardWidget) (any, error) {
 				d := (stat.Value - *before[0].V) / *before[0].V * 100
 				stat.Delta = &d
 			}
-			stat.Hint = fmt.Sprintf("last %d days", days)
 		}
 		return stat, nil
 
@@ -404,6 +405,7 @@ func (p *Panel) groupLabels[R any](r *web.Request, res Resource, name string, ro
 			names[fmt.Sprint(o.Value)] = o.Label
 		}
 	case "badge":
+		sayColumn(r, &spec)
 		names = spec.Map
 	}
 	return func(k string) string {

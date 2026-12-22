@@ -50,15 +50,17 @@ type importResult struct {
 }
 
 // importCSV answers POST {path}/api/r/{resource}/import with a multipart
-// "file": a CSV whose header names form fields by name or label. Each row
+// "file": a CSV whose header names form fields by name or label, as written
+// or in the user's language. Each row
 // goes through the form's rules, as if typed into the create form, and is
 // created through the resource (so Can and Query apply). It is all or
 // nothing: one broken row and nothing is written. ?dry_run=1 checks the
 // file the same way and writes nothing.
 //
 // Cells are read as a person types them: a BelongsTo column may hold the
-// related row's label ("Cafe") instead of its id, BelongsToMany labels are
-// joined by commas, a KeyValue cell is "Monday: 09–18; Tuesday: 09–18",
+// related row's label ("Cafe") instead of its id, and a Select or a
+// CheckboxList its options' labels; BelongsToMany labels are joined by
+// commas, a KeyValue cell is "Monday: 09–18; Tuesday: 09–18",
 // and a toggle takes yes/no, true/false, 1/0 or evet/hayır.
 func (p *Panel) importCSV(r *web.Request) *web.Response {
 	res, fields, resp := p.formTarget(r)
@@ -94,7 +96,7 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 	if len(errs) > 0 {
 		return invalid(errs)
 	}
-	header, rows, err := readCSV(form.File, fields)
+	header, rows, err := readCSV(r, form.File, fields)
 	if err != nil {
 		errs.add("file", "csv", nil)
 		return invalid(errs)
@@ -104,7 +106,8 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 		return invalid(errs)
 	}
 
-	columns := matchHeader(fields, header)
+	columns := matchHeader(r, fields, header)
+	labelValues(r, columns)
 	out := importResult{Rows: len(rows), Columns: []string{}, Ignored: []string{}, Errors: []importError{}}
 	for i, cell := range header {
 		if columns[i] == nil {
@@ -210,7 +213,7 @@ func errorOrder(fields []field.Field, errs fieldErrors) []string {
 // readCSV reads an uploaded CSV: UTF-8 with or without a BOM, comma or
 // semicolon separated (Excel in many locales writes semicolons). Blank
 // lines are skipped.
-func readCSV(file *web.Upload, fields []field.Field) ([]string, [][]string, error) {
+func readCSV(ctx context.Context, file *web.Upload, fields []field.Field) ([]string, [][]string, error) {
 	f, err := file.Open()
 	if err != nil {
 		return nil, nil, err
@@ -226,7 +229,7 @@ func readCSV(file *web.Upload, fields []field.Field) ([]string, [][]string, erro
 	}
 
 	reader := csv.NewReader(bytes.NewReader(data))
-	reader.Comma = csvSeparator(data, fields)
+	reader.Comma = csvSeparator(ctx, data, fields)
 	reader.FieldsPerRecord = -1
 	all, err := reader.ReadAll()
 	if err != nil {
@@ -248,7 +251,7 @@ func readCSV(file *web.Upload, fields []field.Field) ([]string, [][]string, erro
 // the file's header names fields of the form: counting them would take
 // "Name, full";Email for commas. When both name as many, it is the one that
 // splits the header into more cells.
-func csvSeparator(data []byte, fields []field.Field) rune {
+func csvSeparator(ctx context.Context, data []byte, fields []field.Field) rune {
 	best, most, cells := ',', -1, 0
 	for _, separator := range []rune{',', ';'} {
 		reader := csv.NewReader(bytes.NewReader(data))
@@ -258,7 +261,7 @@ func csvSeparator(data []byte, fields []field.Field) rune {
 			continue
 		}
 		named := 0
-		for _, f := range matchHeader(fields, header) {
+		for _, f := range matchHeader(ctx, fields, header) {
 			if f != nil {
 				named++
 			}
@@ -276,32 +279,81 @@ func importable(f def.Field) bool {
 	return f.IsInput() && f.Type != "file" && f.Type != mediaType && f.Type != repeaterType && !f.ReadOnly && f.Only != "edit"
 }
 
+// importColumn is a form field a column of the file fills.
+type importColumn struct {
+	def.Field
+	// values are the values of a field's Options by their labels, in lower
+	// case, as written and in the user's language.
+	values map[string]string
+}
+
+// value is what a cell stands for in a field with Options: a value as it is,
+// or the one with that label.
+func (c importColumn) value(cell string) string {
+	if cell == "" || slices.ContainsFunc(c.Options, func(o def.Option) bool { return fmt.Sprint(o.Value) == cell }) {
+		return cell
+	}
+	if v, ok := c.values[strings.ToLower(cell)]; ok {
+		return v
+	}
+	return cell
+}
+
 // matchHeader maps each header cell to the form field it names, by column
-// name or label, ignoring case and spaces; nil for no match or for a field
-// that is not importable.
-func matchHeader(fields []field.Field, header []string) []*def.Field {
+// name or label, as written or in ctx's language, ignoring case and spaces;
+// nil for no match or for a field that is not importable.
+func matchHeader(ctx context.Context, fields []field.Field, header []string) []*importColumn {
 	norm := func(s string) string { return strings.Join(strings.Fields(strings.ToLower(s)), " ") }
-	out := make([]*def.Field, len(header))
+	written, said := make([][]string, len(fields)), make([][]string, len(fields))
+	for i, f := range fields {
+		if s := fieldDef(f); importable(s) {
+			written[i] = []string{norm(s.Name), norm(s.Label)}
+			say(ctx, &s.Label)
+			said[i] = []string{norm(s.Label)}
+		}
+	}
+	out := make([]*importColumn, len(header))
 	taken := map[string]bool{}
-	for i, cell := range header {
-		want := norm(cell)
-		for _, f := range fields {
-			s := fieldDef(f)
-			if !importable(s) || taken[s.Name] {
+	// The names as written go first: a translation may be what another field
+	// is called.
+	for _, names := range [][][]string{written, said} {
+		for i, cell := range header {
+			want := norm(cell)
+			if out[i] != nil || want == "" {
 				continue
 			}
-			if want != "" && (norm(s.Name) == want || norm(s.Label) == want) {
-				out[i], taken[s.Name] = &s, true
-				break
+			for at, f := range fields {
+				if s := fieldDef(f); !taken[s.Name] && slices.Contains(names[at], want) {
+					out[i], taken[s.Name] = &importColumn{Field: s}, true
+					break
+				}
 			}
 		}
 	}
 	return out
 }
 
+// labelValues fills in the columns' values.
+func labelValues(ctx context.Context, columns []*importColumn) {
+	for _, c := range columns {
+		if c == nil || len(c.Options) == 0 {
+			continue
+		}
+		c.values = map[string]string{}
+		for _, options := range [][]def.Option{c.Options, sayOptions(ctx, c.Options, false)} {
+			for _, o := range options {
+				label := strings.ToLower(o.Label)
+				if _, there := c.values[label]; !there {
+					c.values[label] = fmt.Sprint(o.Value)
+				}
+			}
+		}
+	}
+}
+
 // importBody turns one CSV row into a request body like the create form's,
 // translating the cells people write into the values fields expect.
-func (p *Panel) importBody(r *web.Request, columns []*def.Field, row []string) (map[string]any, error) {
+func (p *Panel) importBody(r *web.Request, columns []*importColumn, row []string) (map[string]any, error) {
 	body := map[string]any{}
 	for i, spec := range columns {
 		if spec == nil {
@@ -320,8 +372,22 @@ func (p *Panel) importBody(r *web.Request, columns []*def.Field, row []string) (
 				cell = "0"
 			}
 			body[spec.Name] = cell
+		case "select", "radio":
+			body[spec.Name] = spec.value(cell)
+		case "checkbox_list":
+			if strings.HasPrefix(cell, "[") {
+				body[spec.Name] = cell // the list as it is stored
+				break
+			}
+			picked := []any{}
+			for _, part := range strings.Split(cell, ",") {
+				if part = strings.TrimSpace(part); part != "" {
+					picked = append(picked, spec.value(part))
+				}
+			}
+			body[spec.Name] = picked
 		case "belongs_to":
-			id, err := p.idByLabel(r, *spec, cell)
+			id, err := p.idByLabel(r, spec.Field, cell)
 			if err != nil {
 				return nil, err
 			}
@@ -332,7 +398,7 @@ func (p *Panel) importBody(r *web.Request, columns []*def.Field, row []string) (
 				if part = strings.TrimSpace(part); part == "" {
 					continue
 				}
-				id, err := p.idByLabel(r, *spec, part)
+				id, err := p.idByLabel(r, spec.Field, part)
 				if err != nil {
 					return nil, err
 				}
@@ -399,6 +465,7 @@ func (p *Panel) importTemplate(r *web.Request) *web.Response {
 	for _, f := range fields {
 		s := fieldDef(f)
 		if importable(s) && s.Type != "hidden" {
+			say(r, &s.Label)
 			header = append(header, s.Label)
 		}
 	}

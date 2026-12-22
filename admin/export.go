@@ -32,7 +32,8 @@ const exportChunk = 1000
 // export sends the rows the list would show, every page of them, as CSV:
 // same search, filters, sort and parent, and the table's columns in order
 // (?columns= narrows them to the ones the user has visible). Relation
-// columns hold the related record's label, badges their mapped text.
+// columns hold the related record's label, badges their mapped text. The
+// header and those texts are in the user's language.
 func (p *Panel) export(r *web.Request) *web.Response {
 	res, ok := p.bySlug[r.PathValue("resource")]
 	if !ok {
@@ -46,7 +47,7 @@ func (p *Panel) export(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	table := exportColumns(tableFor(r, res), r.URL.Query().Get("columns"))
+	table := sayAll(r, exportColumns(tableFor(r, res), r.URL.Query().Get("columns")), sayColumn)
 	meta := metaFor(r, res)
 	// The rows' ids in the list's order, read once; then the rows by id in
 	// chunks, each written out as it comes, so neither the server's memory
@@ -116,7 +117,9 @@ func (p *Panel) export(r *web.Request) *web.Response {
 
 	if r.URL.Query().Get("format") == "xlsx" {
 		return web.StreamDownload(base+".xlsx", func(out io.Writer) error {
-			x, err := newXLSX(out, res.Meta().Label)
+			sheet := res.Meta().Label
+			say(r, &sheet)
+			x, err := newXLSX(out, sheet)
 			if err != nil {
 				return err
 			}

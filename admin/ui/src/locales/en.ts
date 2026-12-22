@@ -200,6 +200,7 @@ export const en = {
     shortcutHelp: 'Show this list',
     shortcutClose: 'Close a dialog or menu',
     shortcutDashboard: 'Go to the dashboard',
+    lastDays: (n: number): string => (n === 1 ? 'last day' : `last ${n} days`),
     vsPrevious30: 'last 30 days vs the 30 before',
     pages: 'Pages',
     actionsTitle: 'Actions',

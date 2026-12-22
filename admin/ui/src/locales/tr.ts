@@ -199,6 +199,7 @@ export const tr: Dict = {
     shortcutHelp: 'Bu listeyi göster',
     shortcutClose: 'Pencereyi ya da menüyü kapat',
     shortcutDashboard: 'Panoya git',
+    lastDays: (n: number): string => `son ${n} gün`,
     vsPrevious30: 'son 30 gün, önceki 30 güne göre',
     pages: 'Sayfalar',
     actionsTitle: 'İşlemler',

@@ -199,6 +199,7 @@ export const es: Dict = {
     shortcutHelp: 'Mostrar esta lista',
     shortcutClose: 'Cerrar un diálogo o menú',
     shortcutDashboard: 'Ir al panel principal',
+    lastDays: (n) => (n === 1 ? 'último día' : `últimos ${n} días`),
     vsPrevious30: 'últimos 30 días frente a los 30 anteriores',
     pages: 'Páginas',
     actionsTitle: 'Acciones',

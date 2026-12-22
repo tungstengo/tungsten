@@ -199,6 +199,7 @@ export const ar: Dict = {
     shortcutHelp: 'عرض هذه القائمة',
     shortcutClose: 'إغلاق مربع حوار أو قائمة',
     shortcutDashboard: 'الذهاب إلى لوحة المعلومات',
+    lastDays: (n) => `آخر ${plural(n, 'يوم', 'يومين', 'أيام', 'يومًا', 'يوم')}`,
     vsPrevious30: 'آخر ٣٠ يومًا مقارنةً بالـ ٣٠ يومًا السابقة',
     pages: 'الصفحات',
     actionsTitle: 'الإجراءات',

@@ -78,6 +78,8 @@ Write your labels in English, as anywhere in these docs, and translate them in y
 
 With that in `lang/tr.json`, a user who picked Turkish sees `column.Money("price").Label("Price")` as "Fiyat". It holds for everything you name: resources, menu groups, columns, fields with their help and placeholders, options, badges (`Map`), filters, tabs, actions and their questions, relations, pages, widgets, themes and roles. A label the panel made from a column's name is a key too: `contact_email` is "Contact email". A text without a translation stays as you wrote it.
 
+A CSV or Excel export has its headers and badges in the user's language too, and the import reads such a file back: a header or an option may be in English or in the language of the user who uploads it.
+
 What your records hold is not translated: a product's name, or a badge without a `Map`. For content in several languages, see [Translations](#translations).
 
 A new app has no `lang` folder: `laravel lang:publish tr` makes it, and says how to register it in `bootstrap/app.go`.

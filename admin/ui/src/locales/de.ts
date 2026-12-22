@@ -199,6 +199,7 @@ export const de: Dict = {
     shortcutHelp: 'Diese Liste anzeigen',
     shortcutClose: 'Dialog oder Menü schließen',
     shortcutDashboard: 'Zum Dashboard',
+    lastDays: (n) => (n === 1 ? 'letzter Tag' : `letzte ${n} Tage`),
     vsPrevious30: 'letzte 30 Tage gegenüber den 30 davor',
     pages: 'Seiten',
     actionsTitle: 'Aktionen',

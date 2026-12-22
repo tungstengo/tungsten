@@ -199,6 +199,7 @@ export const ptBR: Dict = {
     shortcutHelp: 'Mostrar esta lista',
     shortcutClose: 'Fechar uma caixa de diálogo ou menu',
     shortcutDashboard: 'Ir para o painel',
+    lastDays: (n) => (n === 1 ? 'último dia' : `últimos ${n} dias`),
     vsPrevious30: 'últimos 30 dias vs. os 30 anteriores',
     pages: 'Páginas',
     actionsTitle: 'Ações',
