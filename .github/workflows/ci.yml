@@ -147,6 +147,9 @@ jobs:
           done
           if [ -z "$ok" ]; then docker logs demo; exit 1; fi
           test "$(docker exec demo id -u)" != 0
+      - name: Its visitors see the panel's version
+        # The page writes the + of +main as &#43;.
+        run: curl -sf http://127.0.0.1:8000/admin/login | sed 's/&#43;/+/g' | grep -oF "data-version=\"$(sh scripts/demo-version.sh)\""
 
   admin-databases:
     name: Admin panel tests on ${{ matrix.name }}

@@ -307,3 +307,18 @@ test('on a phone the menu is a picker', async ({ page }) => {
     await picker.selectOption({ label: 'Reports' });
     await expect(page.getByRole('heading', { name: 'Reports', level: 1 })).toBeVisible();
 });
+
+test('a demo says which version it runs', async ({ page }) => {
+    // The linker writes the version into a demo image; here the page gets one.
+    await page.route(/\/admin(\/login)?$/, async (route) => {
+        const res = await route.fetch();
+        await route.fulfill({ response: res, body: (await res.text()).replace('<div id="admin"', '<div id="admin" data-version="v9.9.9"') });
+    });
+    await page.goto('login');
+    const version = page.getByText('Tungsten v9.9.9');
+    await expect(version).toBeVisible();
+    await page.getByRole('button', { name: /Admin: every right/ }).click();
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByRole('button', { name: 'Account' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Tungsten v9.9.9' })).toHaveAttribute('href', 'https://tungstengo.com/changelog/');
+});

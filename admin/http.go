@@ -139,6 +139,7 @@ func (p *Panel) page(r *web.Request, withData bool) *web.Response {
 		"Density":  p.defaultDensity(),
 		"Themes":   p.themeStylesheets(),
 		"Demo":     p.demoJSON(),
+		"Version":  p.shownVersion(),
 	}).WithHeader("Content-Security-Policy", p.contentSecurityPolicy(nonce)).
 		// The page carries the menu, the user and a list's first rows: no
 		// copy in the back/forward or a shared cache.

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ApiError, login, loginTwoFactor } from './api';
 import { BrandMark } from './Brand';
 import { t } from './i18n';
+import { PanelVersion } from './PanelVersion';
 import { AuthCard, authInput, ResetDone } from './PasswordPages';
 
 const resets = document.getElementById('admin')?.dataset.reset !== undefined;
@@ -179,6 +180,7 @@ export function LoginPage({ path, brand }: { path: string; brand: string }) {
                                 </li>
                             ))}
                         </ul>
+                        <PanelVersion className="mt-3 inline-block hover:underline" />
                     </section>
                 )}
             </div>

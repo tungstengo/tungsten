@@ -11,7 +11,7 @@ RUN npm run build
 FROM golang:1.27-alpine AS build
 WORKDIR /src
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/app ./demo-app
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X github.com/tungstengo/tungsten/admin.demoVersion=$(sh scripts/demo-version.sh)" -o /out/app ./demo-app
 
 FROM alpine:3.25
 # Not root: the app may write in /app, where each start makes its .env and

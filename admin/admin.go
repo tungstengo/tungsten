@@ -72,7 +72,8 @@ type Config struct {
 	// ADMIN_UPLOAD_QUOTA_MB sets it.
 	UploadQuotaMB int
 	// DemoAccounts are shown on the sign-in page, each a button that fills
-	// the form: for a public demo, whose visitors should not guess. Never
+	// the form: for a public demo, whose visitors should not guess. The
+	// panel's version shows too, there and in the user menu. Never
 	// set it in a real app; it prints the passwords on the page. These
 	// accounts have no per-account sign-in limit, so no visitor can lock
 	// the others out by guessing wrong on purpose.

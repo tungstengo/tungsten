@@ -6,6 +6,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- A public demo (`Config.DemoAccounts`) says which version of the panel it runs, under its accounts on the sign-in page and in the user menu, linked to the changelog. Any other panel keeps its version to itself.
+
 ## admin/v0.1.0-alpha.36 (2026-12-22)
 
 - **Changed:** a user may hold several roles. `admin.Roles.Of` returns a `[]string`; for one role, write `[]string{user.Role}`. A user may do what any of their roles grants, and everything if one of them is `Super`: the matrix only grants, so roles never contradict each other. Names not in `List` grant nothing, as before.

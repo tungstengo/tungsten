@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { fetchMe, logout, type UserInfo } from './api';
 import { languages, locale, setLocale, t } from './i18n';
 import { menuItems, useMenuKeys } from './menu';
+import { PanelVersion } from './PanelVersion';
 import { saveAppearance, storedAppearance, type Mode } from './theme';
 
 // UserMenu sits at the foot of the sidebar: who is signed in, and the way out.
@@ -152,6 +153,7 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
                         <LogOut className="size-4 text-ink-faint" />
                         {t.logout}
                     </button>
+                    <PanelVersion role="menuitem" className="block border-t border-line px-3 pt-2 pb-1.5 mt-1 hover:underline" />
                     </>
                     )}
                 </div>
