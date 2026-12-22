@@ -11,7 +11,8 @@ func TestSQLiteFoldPatterns(t *testing.T) {
 		{"uncased", "%中%", "", "", false},
 		{"exact", "Ä!", "", "", false},
 		{"escaped", "%ä!%!_!!*?[]^-_%%", "%_!%!_!!*?[]^-_%%", "*[äÄ]%_![*][?][[]]^-?**", true},
-		{"mixed Kelvin", "ék", "__", "[éÉ][kKK]", true},
+		{"beside English letters", "éks", "_ks", "[éÉ][kK][sS]", true},
+		{"the four i", "%iıIİ%", "%____%", "*[iIİ][ıI][Iiıİ][İiI]*", true},
 		{"exact with wildcard", "Ä_", "__", "[Ää]?", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

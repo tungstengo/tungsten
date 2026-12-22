@@ -11,6 +11,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { fetchSearch, type ResourceSchema } from './api';
 import { t } from './i18n';
 import { iconFor } from './icons';
+import { finder } from './letters';
 
 interface Item {
     key: string;
@@ -70,8 +71,7 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
     });
 
     const sections = useMemo<Section[]>(() => {
-        const q = query.trim().toLocaleLowerCase();
-        const match = (s: string) => !q || s.toLocaleLowerCase().includes(q);
+        const match = finder(query);
         const pages: Item[] = [
             { key: 'home', label: t.dashboard, href: path || '/', icon: <LayoutDashboard className="size-4" /> },
             ...resources.map((r) => {

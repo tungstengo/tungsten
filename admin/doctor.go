@@ -201,20 +201,6 @@ func (p *Panel) diagnose(ctx context.Context) (doctorReport, error) {
 		}
 	}
 
-	// Search still works on such a database, but misses letters beyond
-	// English typed in another case.
-	folds, err := lg.FoldsLetters(ctx)
-	if err != nil {
-		return report, err
-	}
-	if !folds {
-		report.Warnings = append(report.Warnings, doctorProblem{
-			Check: "collation", Subject: "database",
-			Message: "This PostgreSQL database was created with the C or POSIX locale: search matches letters beyond English (ä, ç, é) only in the case they are typed.",
-			Fix:     "Create the database with a language locale, such as LC_CTYPE 'en_US.UTF-8', or the builtin C.UTF-8 locale on PostgreSQL 17 and later.",
-		})
-	}
-
 	report.OK = len(report.Problems) == 0
 	return report, nil
 }

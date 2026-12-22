@@ -54,7 +54,7 @@ func (Companies) Table() []column.Column {
 | `.Help("...")` | A hint next to the header |
 | `.VisibleTo(fn)` | Only for users `fn` allows; see [Resources](../resources/) |
 
-Search ignores case in every alphabet: `ärger` finds `Ärger` on SQLite, PostgreSQL and MySQL. It follows Unicode's default case pairs, not a language's, so Turkish `i` and `İ` are different letters to it. Characters typed as part of a search, such as `%` or `*`, are matched literally. A PostgreSQL database created with the C locale is the exception: it folds A to Z only ([Known limits](../versions/#known-limits)).
+Search ignores case in every alphabet: `ärger` finds `Ärger` on SQLite, PostgreSQL and MySQL. The four letters i follow both Turkish and English: `istanbul` finds `İstanbul`, `ışık` finds `IŞIK` and `info` finds `INFO`, while `ı` and `i` stay two letters (`kır` does not find `kir`). Characters typed as part of a search, such as `%` or `*`, are matched literally.
 
 ## Editing in the row
 

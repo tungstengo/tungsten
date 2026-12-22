@@ -2,9 +2,11 @@ package admin_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"testing"
 	"time"
 
@@ -21,7 +23,6 @@ import (
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
 	"github.com/tungstengo/tungsten/admin/filter"
-	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
 type Company struct {
@@ -308,19 +309,15 @@ func TestListSearchTakesWildcardsLiterally(t *testing.T) {
 
 func TestListSearchFoldsUnicodeCase(t *testing.T) {
 	client := newApp(t, allow)
-	for _, name := range []string{"Ärger Öl", "Über Café", "Soğuk Çay", "ÉK Σς", "Ä%_!*?[]^-", "ÄXX!*?[]^-", "Ö%_!*?[]^-"} {
+	for _, name := range []string{"Ärger Öl", "Über Café", "Soğuk Çay", "ÉK Σς", "Ä%_!*?[]^-", "ÄXX!*?[]^-", "Ö%_!*?[]^-"} {
 		c := Company{Name: name, City: "Ankara", Secret: "tok", Published: true, CreatedAt: time.Now().UTC()}
 		if err := model.Create(client.Context(), &c); err != nil {
 			t.Fatal(err)
 		}
 	}
 
-	// A PostgreSQL created with the C locale lowers A to Z only: the panel
-	// cannot fold the rest there (admin:doctor warns of it).
-	if folds, err := lg.FoldsLetters(client.Context()); err != nil || !folds {
-		t.Skip("this PostgreSQL database folds no letters beyond English (C locale)")
-	}
-	// SQLite's LIKE only folds ASCII; these must still match after folding.
+	// SQLite's LIKE folds English letters only, and so does a PostgreSQL
+	// created with the C locale; these must match there too.
 	for _, q := range []struct{ term, want string }{
 		{"ärger", "Ärger Öl"},
 		{"über", "Über Café"},
@@ -333,9 +330,53 @@ func TestListSearchFoldsUnicodeCase(t *testing.T) {
 	}
 	if db.From(client.Context()).Dialect() == db.SQLite {
 		client.GetJSON("/admin/api/r/companies?search="+url.QueryEscape("ék σσ")).AssertOK().
-			AssertJSONPath("total", 1).AssertJSONPath("data.0.name", "ÉK Σς")
+			AssertJSONPath("total", 1).AssertJSONPath("data.0.name", "ÉK Σς")
 		client.GetJSON("/admin/api/r/companies?search="+url.QueryEscape("ä%_!*?[]^-")).AssertOK().
 			AssertJSONPath("total", 1).AssertJSONPath("data.0.name", "Ä%_!*?[]^-")
+	}
+}
+
+// i and İ are one letter in two cases, as are ı and I, and in English i and
+// I. No database pairs them all by itself. ı and i are two letters.
+func TestListSearchKnowsTheFourLettersI(t *testing.T) {
+	client := newApp(t, allow)
+	for _, name := range []string{"İstanbul Info", "ISPARTA", "Işık Çay", "kır", "kir", "INFO"} {
+		c := Company{Name: name, City: "Ankara", Secret: "tok", Published: true, CreatedAt: time.Now().UTC()}
+		if err := model.Create(client.Context(), &c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for term, want := range map[string][]string{
+		"istanbul": {"İstanbul Info"},
+		"İSTANBUL": {"İstanbul Info"},
+		"ISTANBUL": {"İstanbul Info"},
+		"info":     {"INFO", "İstanbul Info"},
+		"ıspar":    {"ISPARTA"},
+		"ışık":     {"Işık Çay"},
+		"IŞIK ÇAY": {"Işık Çay"},
+		"kır":      {"kır"},
+		"kir":      {"kir"},
+		"KIR":      {"kir", "kır"},
+		"KİR":      {"kir"},
+		"İNFO":     {"INFO", "İstanbul Info"},
+		"i.fo":     nil,
+	} {
+		var page struct {
+			Data []struct{ Name string }
+		}
+		body := client.GetJSON("/admin/api/r/companies?search=" + url.QueryEscape(term)).AssertOK().Body
+		if err := json.Unmarshal([]byte(body), &page); err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, row := range page.Data {
+			got = append(got, row.Name)
+		}
+		slices.Sort(got)
+		slices.Sort(want)
+		if !slices.Equal(got, want) {
+			t.Errorf("a search for %q found %q, want %q", term, got, want)
+		}
 	}
 }
 

@@ -15,6 +15,9 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - Fixed: an import refused a Select, Radio or CheckboxList cell that held an option's label where the value differs, as the panel's own export writes for a badge with a `Map`. It now takes the label or the value.
 - A page form's `Confirm()` without a question of its own asks in the user's language; it was "Run this?" in all of them.
 - Fixed: in the Ctrl+K search, the option picked with the arrow keys was lost when the records arrived: the pick went back to the top, or its place went to another option, and Enter opened that one.
+- Fixed: a search did not pair the four letters i on every database: `istanbul` missed "İstanbul" on SQLite and some PostgreSQL databases, and `ışık` missed "IŞIK" on all. Now i finds İ and I, and ı finds I; ı and i stay two letters.
+- A search ignores case beyond English on a PostgreSQL database created with the C locale too, so `admin:doctor` no longer warns of one.
+- Fixed: in a browser set to Turkish, the Ctrl+K search did not find a page or an action by a capital I ("invoices" for "Invoices"), and in any other browser not by an İ ("iptal" for "İptal"). ı and i stay two letters.
 - Fixed: the table of a Repeater's items on a record's page had its headers in the middle of the columns, away from the values below them.
 - Fixed: a number on a dashboard said its period ("last 7 days") in English in every language.
 

@@ -22,9 +22,9 @@ func EscapeLike(s string) string {
 }
 
 // ILike returns a raw condition and its bound arguments, for WhereRaw or
-// OrWhereRaw, that column matches pattern ignoring case. SQLite uses native LIKE for
-// ASCII terms and Unicode simple folding for terms with non-ASCII case pairs.
-// Text in pattern goes through EscapeLike; only the % and _ meant as
+// OrWhereRaw, that column matches pattern ignoring case, in any language: a
+// database's own ignoring of case misses some letters (see needsLetters), so
+// a pattern with one of them names its cases itself. Text in pattern goes through EscapeLike; only the % and _ meant as
 // wildcards are left bare. column is a name the caller has checked against
 // the model ("name" or "companies.name").
 func ILike(ctx context.Context, column, pattern string) (string, []any) {
@@ -38,9 +38,25 @@ func iLikeExpr(ctx context.Context, expr, pattern string) (string, []any) {
 	tail := " escape '" + likeEscape + "'"
 	switch dialect {
 	case db.Postgres:
+		// Close to ilike in speed, served by a trigram index as it is, and
+		// the same whatever locale the database was created with.
+		if needsLetters(pattern) {
+			if re, ok := foldRegex(pattern); ok {
+				return "(" + expr + ")::text ~ ?", []any{re}
+			}
+		}
 		return "(" + expr + ")::text ilike ?" + tail, []any{pattern}
 	case db.MySQL, db.MariaDB:
-		return "lower(" + expr + ") like lower(?)" + tail, []any{pattern}
+		sql := "lower(" + expr + ") like lower(?)" + tail
+		// These pair every letter but ı and I, and find é for e too, so the
+		// expression is added to their own search, and only for those two: it
+		// costs about as much again.
+		if strings.ContainsAny(pattern, "ıI") {
+			if re, ok := foldRegex(pattern); ok {
+				return "(" + sql + " or convert(" + expr + " using utf8mb4) regexp ?)", []any{pattern, "(?-i)" + re}
+			}
+		}
+		return sql, []any{pattern}
 	case db.SQLite:
 		if prefilter, glob, ok := sqliteFoldPatterns(pattern); ok {
 			return "(" + expr + " like ?" + tail + " and " + expr + " glob ?)", []any{prefilter, glob}
@@ -188,27 +204,4 @@ func TextID(ctx context.Context, column string) string {
 		return "CAST(" + quote(dialect, column) + " AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_bin"
 	}
 	return "CAST(" + quote(dialect, column) + " AS TEXT)"
-}
-
-// FoldsLetters tells whether the database matches letters beyond English
-// in any case: on PostgreSQL, a database created with the C or POSIX
-// locale lowers only A to Z, so a search for "ärger" misses "Ärger". It
-// asks the database itself, which also covers ICU and builtin locales.
-// SQLite and MySQL fold them.
-func FoldsLetters(ctx context.Context) (bool, error) {
-	if db.From(ctx).Dialect() != db.Postgres {
-		return true, nil
-	}
-	rows, err := db.From(ctx).QueryContext(ctx, "select lower('ÄÖ') = 'äö'")
-	if err != nil {
-		return false, err
-	}
-	defer func() { _ = rows.Close() }()
-	var folds bool
-	if rows.Next() {
-		if err := rows.Scan(&folds); err != nil {
-			return false, err
-		}
-	}
-	return folds, rows.Err()
 }
