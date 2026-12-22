@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"go.laravel.com/db"
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
@@ -56,7 +57,7 @@ func publishDrafts(r *web.Request, in action.Input) (action.Result, error) {
 		q = q.WhereEq("city", city)
 	}
 	n, err := q.Update(r, db.Values{"published": true})
-	return action.Message("Published %s.", countOf(n, "draft company", "draft companies")), err
+	return action.Result{Message: lang.Choice(r, n, "Published :count draft company.", "Published :count draft companies.")}, err
 }
 
 func setPublished(on bool) action.Handler {
@@ -71,9 +72,9 @@ func setPublished(on bool) action.Handler {
 				URL:   "/admin/r/companies?tab=live",
 				Level: "success",
 			})
-			return action.Message("Published %s.", countOf(n, "company", "companies")), nil
+			return action.Result{Message: lang.Choice(r, n, "Published :count company.", "Published :count companies.")}, nil
 		}
-		return action.Message("Moved %s to drafts.", countOf(n, "company", "companies")), nil
+		return action.Result{Message: lang.Choice(r, n, "Moved :count company to drafts.", "Moved :count companies to drafts.")}, nil
 	}
 }
 
@@ -85,7 +86,7 @@ func moveCompanies(r *web.Request, in action.Input) (action.Result, error) {
 		values["published"] = true
 	}
 	n, err := model.Query[models.Company]().WhereIn("id", in.IDs).Update(r, values)
-	return action.Message("Moved %s.", countOf(n, "company", "companies")), err
+	return action.Result{Message: lang.Choice(r, n, "Moved :count company.", "Moved :count companies.")}, err
 }
 
 func duplicateCompany(r *web.Request, in action.Input) (action.Result, error) {
@@ -99,7 +100,7 @@ func duplicateCompany(r *web.Request, in action.Input) (action.Result, error) {
 	if err := model.Create(r, &cp); err != nil {
 		return action.Result{}, err
 	}
-	return action.Message("Duplicated “%s” as a draft.", original.Name), nil
+	return action.Result{Message: lang.Get(r, "Duplicated “:name” as a draft.", "name", original.Name)}, nil
 }
 
 func (Companies) Filters() []filter.Filter {

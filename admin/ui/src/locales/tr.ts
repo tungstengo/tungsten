@@ -201,6 +201,7 @@ export const tr: Dict = {
     shortcutDashboard: 'Panoya git',
     lastDays: (n: number): string => `son ${n} gün`,
     vsPrevious30: 'son 30 gün, önceki 30 güne göre',
+    themeSample: { orders: 'Siparişler', new: 'Yeni', paid: 'Ödendi', pending: 'Bekliyor', draft: 'Taslak' },
     pages: 'Sayfalar',
     actionsTitle: 'İşlemler',
     allResults: (n) => `${n.toLocaleString('tr')} sonucun tümünü gör`,

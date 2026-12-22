@@ -2,6 +2,7 @@ package panel
 
 import (
 	"go.laravel.com/auth"
+	"go.laravel.com/lang"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -51,7 +52,7 @@ func (Users) Can(r *web.Request, op admin.Op, u *models.User) error {
 		return auth.Allow(false)
 	}
 	if op == admin.OpDelete && u != nil && u.ID == me.ID {
-		return auth.Deny("You can't delete your own account.")
+		return auth.Deny(lang.Get(r, "You can't delete your own account."))
 	}
 	return nil
 }

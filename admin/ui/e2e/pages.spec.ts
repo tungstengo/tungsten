@@ -128,7 +128,7 @@ test("a page's form asks before it runs", async ({ page }) => {
     await expect(to).toHaveValue('Vienna');
     await run.click();
     await dialog.getByRole('button', { name: 'Rename' }).click();
-    await toast(page, /Renamed "Vienna" to "Vienna" on \d+ compan/);
+    await toast(page, /Renamed “Vienna” to “Vienna” on \d+ compan/);
 });
 
 test('notifications lead to what they are about and stay read', async ({ page }) => {

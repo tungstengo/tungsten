@@ -149,7 +149,7 @@ function BuiltinCell({ column, value, label, names, full, sub }: CellProps) {
                 <table className="adm-table w-full text-sm">
                     <thead>
                         <tr className="border-b border-line bg-surface-sunken/60 text-start text-xs text-ink-muted">
-                            {cols.map((f) => <th key={f.name} className="px-3 py-2 font-medium">{f.label}</th>)}
+                            {cols.map((f) => <th key={f.name} className="px-3 py-2 text-start font-medium">{f.label}</th>)}
                         </tr>
                     </thead>
                     <tbody>

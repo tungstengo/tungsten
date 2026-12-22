@@ -133,7 +133,7 @@ function ImportDialog({ path, resource, notify, onClose }: { path: string; resou
                             <div className="max-h-60 overflow-auto rounded-md border border-line">
                                 <table className="adm-table w-full text-start text-[13px]">
                                     <thead className="sticky top-0 bg-surface-sunken text-xs text-ink-muted">
-                                        <tr><th className="px-3 py-1.5 font-medium">{t.importLine}</th><th className="px-3 py-1.5 font-medium">{t.importField}</th><th className="px-3 py-1.5 font-medium">{t.importProblem}</th></tr>
+                                        <tr><th className="px-3 py-1.5 text-start font-medium">{t.importLine}</th><th className="px-3 py-1.5 text-start font-medium">{t.importField}</th><th className="px-3 py-1.5 text-start font-medium">{t.importProblem}</th></tr>
                                     </thead>
                                     <tbody>
                                         {result.errors.map((e, i) => (

@@ -89,8 +89,10 @@ func sayConfirm(ctx context.Context, question *string) {
 func sayPage(ctx context.Context, p *def.Page) { say(ctx, &p.Label, &p.Group, &p.Description) }
 
 func sayBlock(ctx context.Context, b *def.Block) {
-	say(ctx, &b.Label, &b.Description, &b.Submit, &b.Empty)
+	say(ctx, &b.Label, &b.Description, &b.Submit, &b.Empty, &b.Text)
 	sayConfirm(ctx, &b.Confirm)
 }
+
+func sayAccount(ctx context.Context, a *DemoAccount) { say(ctx, &a.Label) }
 
 func sayWidget(ctx context.Context, w *def.Widget) { say(ctx, &w.Label, &w.Description) }

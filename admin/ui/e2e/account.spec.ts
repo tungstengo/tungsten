@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 import { accounts, expect, newCompany, newUser, rows, signIn, test, toast, unique, type Page } from './panel';
 
@@ -251,6 +252,36 @@ test('speaks the language picked, and remembers', async ({ page }) => {
     await page.getByRole('menuitem', { name: /^Sprache/ }).click();
     await page.getByRole('menuitemradio', { name: 'English' }).click();
     await expect(page.getByRole('button', { name: 'Columns' })).toBeVisible();
+});
+
+// The demo's own labels are in its lang/tr.json: none may be left in English
+// on a page, whichever answer of the server brings it.
+test("the app's labels are in the language picked, on every page", async ({ page }) => {
+    const turkish = JSON.parse(readFileSync('../../demo-app/lang/tr.json', 'utf8')) as Record<string, unknown>;
+    const english = Object.keys(turkish).filter((text) => typeof turkish[text] === 'string' && turkish[text] !== text);
+    await signIn(page, accounts.admin);
+    await page.context().addCookies([{ name: 'admin_locale', value: 'tr', url: new URL(page.url()).origin }]);
+    for (const [path, shows] of [
+        ['', 'Yeni şirketler'],
+        ['r/companies', 'Kategori'],
+        ['r/companies/create', 'Şirket adı'],
+        ['r/companies/1', 'İletişim ve hizmet'],
+        ['r/companies/1/edit', 'Şirket adı'],
+        ['p/reports', 'Şehir adını düzelt'],
+        ['settings', 'Site adı'],
+        ['roles', 'Editör'],
+        ['appearance', 'Arduvaz'],
+    ]) {
+        await page.goto(path);
+        await expect(page.getByRole('main').getByText(shows, { exact: true }).first()).toBeVisible();
+        const left = await page.evaluate((labels) => {
+            const shown = new Set<string>();
+            const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            while (texts.nextNode()) shown.add((texts.currentNode as Text).data.trim());
+            return labels.filter((label) => shown.has(label));
+        }, english);
+        expect(left, `still in English on /${path}`).toEqual([]);
+    }
 });
 
 test('reads right to left in Arabic', async ({ page }) => {

@@ -2,11 +2,11 @@ package panel
 
 import (
 	"cmp"
-	"fmt"
 	"slices"
 	"time"
 
 	"go.laravel.com/db"
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
@@ -74,21 +74,24 @@ func publishedShare(r *web.Request) (widget.Stat, error) {
 	if err != nil || total == 0 {
 		return widget.Stat{Value: float64(live)}, err
 	}
-	return widget.Stat{Value: float64(live), Hint: fmt.Sprintf("%d%% of companies are published", live*100/total)}, nil
+	return widget.Stat{Value: float64(live), Hint: lang.Get(r, ":percent% of companies are published", "percent", live*100/total)}, nil
 }
 
+// publishRing's words go with its numbers: the component has no language files.
 func publishRing(r *web.Request) (any, error) {
 	total, err := liveCompanies(r).Count(r)
 	if err != nil {
 		return nil, err
 	}
 	live, err := liveCompanies(r).WhereEq("published", true).Count(r)
-	return map[string]int{"live": live, "total": total}, err
+	return map[string]any{"live": live, "total": total, "words": map[string]string{
+		"live": lang.Get(r, "Published"), "drafts": lang.Get(r, "Drafts"), "total": lang.Get(r, "Total"),
+	}}, err
 }
 
 func categoryTotal(r *web.Request) (widget.Stat, error) {
 	n, err := model.Query[models.Category]().Count(r)
-	return widget.Stat{Value: float64(n), Hint: "business types in the directory"}, err
+	return widget.Stat{Value: float64(n), Hint: lang.Get(r, "business types in the directory")}, err
 }
 
 // The bar charts let the database count, one row per group, instead of

@@ -36,7 +36,9 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
 }) {
     const [query, setQuery] = useState('');
     const [debounced, setDebounced] = useState('');
-    const [active, setActive] = useState(0);
+    // The key of the option the user moved to, not its place: records arrive
+    // above the pages while the user is already choosing.
+    const [picked, setPicked] = useState<string | null>(null);
     const input = useRef<HTMLInputElement>(null);
     const listRef = useRef<HTMLDivElement>(null);
     const ids = useId();
@@ -46,7 +48,7 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
         if (!open) return;
         setQuery('');
         setDebounced('');
-        setActive(0);
+        setPicked(null);
         // Focus goes back to where it was, unless closing moved it on.
         const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         requestAnimationFrame(() => input.current?.focus());
@@ -103,7 +105,8 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
     }, [query, debounced, search.data, resources, path]);
 
     const flat = sections.flatMap((s) => [...s.items, ...(s.more ? [{ key: `more:${s.title}`, label: s.more.label, href: s.more.href }] : [])]);
-    useEffect(() => setActive(0), [debounced, query]);
+    const active = Math.max(0, flat.findIndex((item) => item.key === picked));
+    const pick = (i: number) => setPicked(flat[Math.max(0, Math.min(i, flat.length - 1))]?.key ?? null);
     useEffect(() => {
         listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
     }, [active]);
@@ -122,16 +125,16 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
     const onKey = (e: React.KeyboardEvent) => {
         if (e.key === 'ArrowDown') {
             e.preventDefault();
-            setActive((a) => Math.min(a + 1, flat.length - 1));
+            pick(active + 1);
         } else if (e.key === 'ArrowUp') {
             e.preventDefault();
-            setActive((a) => Math.max(a - 1, 0));
+            pick(active - 1);
         } else if (e.key === 'Home' && flat.length) {
             e.preventDefault();
-            setActive(0);
+            pick(0);
         } else if (e.key === 'End' && flat.length) {
             e.preventDefault();
-            setActive(flat.length - 1);
+            pick(flat.length - 1);
         } else if (e.key === 'Enter') {
             e.preventDefault();
             go(flat[active], e.metaKey || e.ctrlKey);
@@ -158,7 +161,7 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
                 role="option"
                 aria-selected={on}
                 data-active={on}
-                onMouseMove={() => setActive(i)}
+                onMouseMove={() => setPicked(item.key)}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={(e) => go(item, e.metaKey || e.ctrlKey || e.shiftKey)}
                 onAuxClick={(e) => {
@@ -194,7 +197,10 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
                     <input
                         ref={input}
                         value={query}
-                        onChange={(e) => setQuery(e.target.value)}
+                        onChange={(e) => {
+                            setQuery(e.target.value);
+                            setPicked(null);
+                        }}
                         onKeyDown={onKey}
                         role="combobox"
                         aria-label={t.searchEverything}

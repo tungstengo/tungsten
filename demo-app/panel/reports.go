@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/lang"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
@@ -27,7 +28,7 @@ func Reports() page.Page {
 		Description("How the directory splits by city and category, what is still in draft, and tools to tidy it up.").
 		Can(func(r *web.Request) error {
 			if models.CurrentUser(r).RoleOf() == models.RoleViewer {
-				return auth.Deny("Reports are for editors and admins.")
+				return auth.Deny(lang.Get(r, "Reports are for editors and admins."))
 			}
 			return nil
 		}).
@@ -68,12 +69,12 @@ func Reports() page.Page {
 
 func draftTotal(r *web.Request) (widget.Stat, error) {
 	n, err := liveCompanies(r).WhereEq("published", false).Count(r)
-	return widget.Stat{Value: float64(n), Hint: "waiting to be published"}, err
+	return widget.Stat{Value: float64(n), Hint: lang.Get(r, "waiting to be published")}, err
 }
 
 func addedThisWeek(r *web.Request) (widget.Stat, error) {
 	n, err := liveCompanies(r).WhereGe("created_at", date.Now(r).AddDate(0, 0, -7)).Count(r)
-	return widget.Stat{Value: float64(n), Hint: "last 7 days"}, err
+	return widget.Stat{Value: float64(n), Hint: lang.Get(r, "last 7 days")}, err
 }
 
 type cityRow struct {
@@ -124,13 +125,13 @@ func renameCity(r *web.Request, in action.Input) (action.Result, error) {
 	// Under DEMO_TENANCY the city is the workspace: renaming one would move
 	// its companies into another workspace, so the tool is off there.
 	if _, split := admin.CurrentTenant(r); split {
-		return action.Result{}, auth.Deny("Cities are workspaces here; renaming one is turned off.")
+		return action.Result{}, auth.Deny(lang.Get(r, "Cities are workspaces here; renaming one is turned off."))
 	}
 	n, err := model.Query[models.Company]().WhereEq("city", from).Update(r, db.Values{"city": to})
 	if err != nil {
 		return action.Result{}, err
 	}
-	return action.Message("Renamed %q to %q on %s.", from, to, countOf(n, "company", "companies")), nil
+	return action.Result{Message: lang.Choice(r, n, "Renamed “:from” to “:to” on :count company.", "Renamed “:from” to “:to” on :count companies.", "from", from, "to", to)}, nil
 }
 
 // publishOne puts the company picked on the page live. The picker offers
@@ -140,10 +141,10 @@ func publishOne(r *web.Request, in action.Input) (action.Result, error) {
 	id := in.Values.String("company_id")
 	c, err := liveCompanies(r).WhereEq("id", id).First(r)
 	if err != nil {
-		return action.Result{}, action.Invalid("company_id", "Pick a company.")
+		return action.Result{}, action.Invalid("company_id", lang.Get(r, "Pick a company."))
 	}
 	if _, err := model.Query[models.Company]().WhereEq("id", c.ID).Update(r, db.Values{"published": true}); err != nil {
 		return action.Result{}, err
 	}
-	return action.Message("Published %s.", c.Name), nil
+	return action.Result{Message: lang.Get(r, "Published :name.", "name", c.Name)}, nil
 }

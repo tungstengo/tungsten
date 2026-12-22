@@ -179,7 +179,7 @@ func (p *Panel) view(r *web.Request) *web.Response {
 		}
 	}
 
-	return web.JSON(map[string]any{"data": values, "labels": labels, "columns": cols})
+	return web.JSON(map[string]any{"data": values, "labels": labels, "columns": sayAll(r, cols, sayColumn)})
 }
 
 // parentCondition reads ?parent=categories&parent_id=3 on a list request:

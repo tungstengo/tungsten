@@ -2,6 +2,7 @@ package panel
 
 import (
 	"go.laravel.com/auth"
+	"go.laravel.com/lang"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/field"
@@ -26,7 +27,7 @@ func Settings() []field.Field {
 // CanSettings lets only admins change the settings.
 func CanSettings(r *web.Request) error {
 	if models.CurrentUser(r).RoleOf() != models.RoleAdmin {
-		return auth.Deny("Only admins can change the settings.")
+		return auth.Deny(lang.Get(r, "Only admins can change the settings."))
 	}
 	return nil
 }

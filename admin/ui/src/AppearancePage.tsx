@@ -120,8 +120,8 @@ function Miniature({ theme }: { theme: string }) {
             </span>
             <span className="adm-main flex min-w-0 flex-1 flex-col gap-2 p-3">
                 <span className="flex items-center justify-between">
-                    <span className="text-[13px] leading-none font-semibold tracking-tight" style={{ fontFamily: 'var(--font-heading)' }}>Orders</span>
-                    <span className="rounded-md bg-accent px-1.5 py-1 text-[8px] leading-none font-medium text-on-accent">New</span>
+                    <span className="text-[13px] leading-none font-semibold tracking-tight" style={{ fontFamily: 'var(--font-heading)' }}>{t.themeSample.orders}</span>
+                    <span className="rounded-md bg-accent px-1.5 py-1 text-[8px] leading-none font-medium text-on-accent">{t.themeSample.new}</span>
                 </span>
                 <span className="adm-card flex flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card">
                     <span className="adm-table flex flex-col text-[8px]">
@@ -137,7 +137,7 @@ function Miniature({ theme }: { theme: string }) {
                                         tone === 'positive' ? 'bg-positive-soft text-positive' : tone === 'warning' ? 'bg-warning-soft text-warning' : 'bg-surface-sunken text-ink-muted'
                                     }`}
                                 >
-                                    {tone === 'positive' ? 'Paid' : tone === 'warning' ? 'Pending' : 'Draft'}
+                                    {tone === 'positive' ? t.themeSample.paid : tone === 'warning' ? t.themeSample.pending : t.themeSample.draft}
                                 </span>
                                 <span className="text-ink-muted tabular-nums">{sum}</span>
                             </span>

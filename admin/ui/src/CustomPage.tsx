@@ -236,7 +236,7 @@ function FormBlock({ path, slug, block, notify }: { path: string; slug: string; 
             </form>
             <ConfirmDialog
                 open={asking !== null}
-                title={block.confirm ?? ''}
+                title={block.confirm === 'default' ? t.confirmHeaderAction(button) : (block.confirm ?? '')}
                 confirmLabel={button}
                 busy={mutation.isPending}
                 onCancel={() => setAsking(null)}

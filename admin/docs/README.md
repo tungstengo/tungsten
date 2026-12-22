@@ -29,6 +29,7 @@ Generated from the site's sources (`site/docs`) by `go run . module-docs` in `si
 - [Dashboard widgets](dashboard.md): The panel's home page shows the numbers and charts you put in Config.Widgets, above the latest records.
 - [User dashboards](user-dashboards.md): With Config.Dashboards = true, every user can build dashboards of their own from the lists they may see, without you writing a widget, and share them with everyone in their tenant.
 - [Media library](media.md): field.Media attaches files to any record without a column for them.
+- [Languages](languages.md): The panel speaks English, Arabic, German, Spanish, French, Brazilian Portuguese and Turkish.
 - [Tags and translations](tags-and-translations.md): field.Tags("topics") stores tags as "a, b" text in a column of the model; column.Tags("topics") shows them as chips.
 - [Pages, settings and notifications](pages-and-settings.md): Beyond resources, the panel has room for your own pages, app-wide settings, a notification bell and a record of who changed what.
 

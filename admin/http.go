@@ -139,7 +139,7 @@ func (p *Panel) page(r *web.Request, withData bool) *web.Response {
 		"Theme":    p.defaultTheme(),
 		"Density":  p.defaultDensity(),
 		"Themes":   p.themeStylesheets(),
-		"Demo":     p.demoJSON(),
+		"Demo":     p.demoJSON(r),
 		"Version":  p.shownVersion(),
 	}).WithHeader("Content-Security-Policy", p.contentSecurityPolicy(nonce)).
 		// The page carries the menu, the user and a list's first rows: no
@@ -942,11 +942,11 @@ func (p *Panel) bootList(r *web.Request) string {
 }
 
 // demoJSON is Config.DemoAccounts for the sign-in page, or "".
-func (p *Panel) demoJSON() string {
+func (p *Panel) demoJSON(ctx context.Context) string {
 	if len(p.cfg.DemoAccounts) == 0 {
 		return ""
 	}
-	b, err := json.Marshal(p.cfg.DemoAccounts)
+	b, err := json.Marshal(sayAll(ctx, p.cfg.DemoAccounts, sayAccount))
 	if err != nil {
 		return ""
 	}

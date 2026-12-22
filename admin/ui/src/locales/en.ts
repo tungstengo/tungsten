@@ -202,6 +202,7 @@ export const en = {
     shortcutDashboard: 'Go to the dashboard',
     lastDays: (n: number): string => (n === 1 ? 'last day' : `last ${n} days`),
     vsPrevious30: 'last 30 days vs the 30 before',
+    themeSample: { orders: 'Orders', new: 'New', paid: 'Paid', pending: 'Pending', draft: 'Draft' },
     pages: 'Pages',
     actionsTitle: 'Actions',
     allResults: (n: number) => `See all ${n.toLocaleString('en')} results`,

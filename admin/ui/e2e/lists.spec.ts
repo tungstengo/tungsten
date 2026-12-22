@@ -348,6 +348,35 @@ test('imports a CSV only when every row is right', async ({ page }) => {
     await expect(rows(page)).toHaveCount(2);
 });
 
+test('what the arrows picked in the search stays picked as records arrive', async ({ page }) => {
+    await newCompany(page, unique('Category House'));
+    let answer = () => {};
+    const held = new Promise<void>((done) => (answer = done));
+    await page.route('**/api/search?*', async (route) => {
+        await held;
+        await route.continue();
+    });
+    await page.goto('r/companies');
+    await expect(rows(page).first()).toBeVisible();
+    await page.keyboard.press('Control+k');
+    const combo = page.getByRole('combobox', { name: 'Search records, pages and actions…' });
+    const asked = page.waitForRequest('**/api/search?*');
+    await combo.fill('categ');
+    await page.keyboard.press('ArrowDown');
+    const options = page.getByRole('dialog').getByRole('option');
+    const picked = page.getByRole('dialog').getByRole('option', { selected: true });
+    await expect(picked).toHaveText('New category');
+    await asked;
+    await expect(picked).toHaveText('New category');
+    // The records are put above it.
+    const before = await options.count();
+    answer();
+    await expect.poll(() => options.count()).toBeGreaterThan(before);
+    await expect(picked).toHaveText('New category');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/r\/categories\/create$/);
+});
+
 test('the keyboard: search everything, shortcuts and a new record', async ({ page }) => {
     const name = unique('Palette');
     const url = await newCompany(page, name);

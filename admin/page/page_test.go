@@ -21,7 +21,7 @@ func pageDef(p page.Page) def.Page {
 }
 
 func TestBlockSpecs(t *testing.T) {
-	if s := blockDef(page.Form("send", "Send", nil).Confirm()); s.Confirm != "Run this?" {
+	if s := blockDef(page.Form("send", "Send", nil).Confirm()); s.Confirm != "default" {
 		t.Errorf("default confirm: %q", s.Confirm)
 	}
 	if s := blockDef(page.Form("send", "Send", nil).Confirm("Send the mail?").Description("To everyone")); s.Confirm != "Send the mail?" || s.Description != "To everyone" {

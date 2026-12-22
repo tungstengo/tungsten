@@ -201,6 +201,7 @@ export const ar: Dict = {
     shortcutDashboard: 'الذهاب إلى لوحة المعلومات',
     lastDays: (n) => `آخر ${plural(n, 'يوم', 'يومين', 'أيام', 'يومًا', 'يوم')}`,
     vsPrevious30: 'آخر ٣٠ يومًا مقارنةً بالـ ٣٠ يومًا السابقة',
+    themeSample: { orders: 'الطلبات', new: 'جديد', paid: 'مدفوع', pending: 'معلّق', draft: 'مسودة' },
     pages: 'الصفحات',
     actionsTitle: 'الإجراءات',
     allResults: (n) => `عرض كل النتائج (${n.toLocaleString('ar')})`,

@@ -24,6 +24,9 @@ type Block struct {
 	Confirm string `json:"confirm,omitempty"`
 	// Empty is a table's text when it has no rows.
 	Empty string `json:"empty,omitempty"`
+	// Text is a Markdown block's fixed text. It is sent as the block's data,
+	// as a MarkdownFunc's is.
+	Text string `json:"-"`
 }
 
 // PageParts is what the panel reads out of a page.Page. B is page.Block,

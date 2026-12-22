@@ -104,7 +104,7 @@ func spokenAppIn(t *testing.T, base string, texts ...string) *laraveltest.Client
 	if err != nil {
 		t.Fatal(err)
 	}
-	return laraveltest.New(t, laravel.Options{
+	client := laraveltest.New(t, laravel.Options{
 		Drivers:      testDrivers,
 		Migrations:   testMigrations,
 		Middleware:   func(m *laravel.Middleware, _ *config.Config) { m.Web.Append(auth.Session[User]{}) },
@@ -112,6 +112,7 @@ func spokenAppIn(t *testing.T, base string, texts ...string) *laraveltest.Client
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{spokenCompanies{}}
+			c.DemoAccounts = []admin.DemoAccount{{Label: "en account", Email: "a@example.com", Password: "x"}}
 			c.Settings = []field.Field{field.Text("site_name").Label("en setting")}
 			c.Profile = admin.Profile[User](field.Text("name").Label("en your name"), field.Email("email"))
 			c.Themes = []admin.Theme{{Name: "ours", Label: "en theme", Description: "en theme text", Stylesheet: "/ours.css"}}
@@ -126,9 +127,12 @@ func spokenAppIn(t *testing.T, base string, texts ...string) *laraveltest.Client
 				page.Form("ask", "en form", func(*web.Request, action.Input) (action.Result, error) { return action.Result{}, nil }).
 					With(field.Text("a").Label("en page field")).Submit("en submit").Confirm("en sure?"),
 				page.Widgets(widget.TableCount("en page widget", "companies")),
+				page.Markdown("en **note**"),
 			)}
 		})},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL(), "APP_BASE_PATH": base}), resetIDs, laraveltest.RefreshDatabase)
+	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada", "tier": "a"}).AssertCreated()
+	return client
 }
 
 // spoken are the texts of an answer, wherever they stand in it.
@@ -162,17 +166,28 @@ func spoken(t *testing.T, client *laraveltest.Client, path string) []string {
 	return out
 }
 
-var spokenPaths = []string{"/admin/api/schema", "/admin/api/pages/reports", "/admin/api/widgets", "/admin/api/settings", "/admin/api/roles"}
+// spokenPaths are the answers that carry an app's texts. The company's number
+// is read from the list: on a server database a test's second app counts on.
+func spokenPaths(t *testing.T, client *laraveltest.Client) []string {
+	t.Helper()
+	var list struct {
+		Data []struct {
+			ID int64 `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(client.GetJSON("/admin/api/r/companies").AssertOK().Body), &list); err != nil || len(list.Data) != 1 {
+		t.Fatalf("want one company, got %d (%v)", len(list.Data), err)
+	}
+	return []string{"/admin/api/schema", "/admin/api/pages/reports", "/admin/api/widgets", "/admin/api/settings", "/admin/api/roles", fmt.Sprintf("/admin/api/view/companies/%d", list.Data[0].ID)}
+}
 
 // What an app calls its resources, fields, pages and the rest is said in the
 // user's language, once lang/tr.json has it; without a line it stays as it is.
 func TestTheAppsLabelsAreInTheUsersLanguage(t *testing.T) {
 	plain := spokenApp(t)
-	english := map[string][]string{}
 	var texts []string
-	for _, path := range spokenPaths {
-		english[path] = spoken(t, picking(plain, "tr"), path)
-		texts = append(texts, english[path]...)
+	for _, path := range spokenPaths(t, plain) {
+		texts = append(texts, spoken(t, picking(plain, "tr"), path)...)
 	}
 	for _, want := range []string{
 		"en companies", "en company", "en group", "en name", "en published", "en live",
@@ -181,7 +196,7 @@ func TestTheAppsLabelsAreInTheUsersLanguage(t *testing.T) {
 		"en filter", "en yes", "en no", "en tier filter", "en filter option", "en tab",
 		"en action", "en really?", "en reason", "en touch", "en detail section", "en detail help", "en city", "en relation",
 		"en page", "en page group", "en page text", "en table", "en page column", "en empty", "en table text",
-		"en form", "en page field", "en submit", "en sure?", "en page widget",
+		"en form", "en page field", "en submit", "en sure?", "en page widget", "en **note**",
 		"en widget", "en widget text", "en setting", "en theme", "en theme text", "en owner", "en clerk",
 	} {
 		if !contains(texts, want) {
@@ -189,8 +204,11 @@ func TestTheAppsLabelsAreInTheUsersLanguage(t *testing.T) {
 		}
 	}
 
-	client := spokenApp(t, texts...)
-	for _, path := range spokenPaths {
+	client := spokenApp(t, append(texts, "en account")...)
+	if page := picking(client, "tr").Get("/admin/login").AssertOK().Body; !strings.Contains(page, "tr account") || strings.Contains(page, "en account") {
+		t.Error("the sign-in page does not name the demo account in Turkish")
+	}
+	for _, path := range spokenPaths(t, client) {
 		for _, text := range spoken(t, picking(client, "tr"), path) {
 			if !strings.HasPrefix(text, "tr ") {
 				t.Errorf("%s says %q to a user who picked Turkish", path, text)

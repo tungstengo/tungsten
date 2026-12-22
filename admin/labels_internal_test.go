@@ -20,7 +20,7 @@ func TestEveryTextOfADefinitionIsSaid(t *testing.T) {
 		"Page.Label", "Page.Group", "Page.Description",
 		"Block.Label", "Block.Description", "Block.Submit", "Block.Confirm", "Block.Empty",
 		"Widget.Label", "Widget.Description",
-		"Option.Label", "TabSpec.Label", "RelationSpec.Label",
+		"Option.Label", "TabSpec.Label", "DemoAccount.Label", "RelationSpec.Label",
 		"themeSpec.Label", "themeSpec.Description", "matrixRole.Label", "matrixResource.Label", "matrixResource.Group",
 		"resourceSchema.Label", "resourceSchema.Singular", "resourceSchema.Group", "resourceSchema.Form",
 	}
@@ -32,14 +32,14 @@ func TestEveryTextOfADefinitionIsSaid(t *testing.T) {
 		"Action.Name", "Action.Icon",
 		"Page.Slug", "Page.Icon", "Block.Type", "Block.Name",
 		"Widget.Type", "Widget.Resource", "Widget.Component", "Widget.Currency",
-		"TabSpec.Name", "RelationSpec.Resource", "RelationSpec.ForeignKey",
+		"TabSpec.Name", "DemoAccount.Email", "DemoAccount.Password", "RelationSpec.Resource", "RelationSpec.ForeignKey",
 		"themeSpec.Name", "themeSpec.Pack", "matrixRole.Name", "matrixRole.Grants", "matrixResource.Slug",
 		"resourceSchema.Slug", "resourceSchema.Icon", "resourceSchema.DefaultSort",
 	}
 	var found []string
 	for _, v := range []any{
 		def.Field{}, def.Column{}, def.Filter{}, def.Action{}, def.Page{}, def.Block{}, def.Widget{}, def.Option{},
-		TabSpec{}, RelationSpec{}, themeSpec{}, matrixRole{}, matrixResource{}, resourceSchema{},
+		TabSpec{}, RelationSpec{}, DemoAccount{}, themeSpec{}, matrixRole{}, matrixResource{}, resourceSchema{},
 	} {
 		typ := reflect.TypeOf(v)
 		for i := range typ.NumField() {

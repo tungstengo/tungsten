@@ -30,9 +30,11 @@ func Widgets(widgets ...widget.Widget) Block {
 }
 
 // Markdown shows fixed text: headings, paragraphs, lists, links, code.
-// The text is escaped before it is formatted, so it never carries HTML.
+// The text is escaped before it is formatted, so it never carries HTML. Like
+// a label, it is shown in the user's language when the app's lang files have
+// it.
 func Markdown(text string) Block {
-	return MarkdownFunc(func(*web.Request) (string, error) { return text, nil })
+	return Block{spec: def.Block{Type: "markdown", Text: text}}
 }
 
 // MarkdownFunc shows text computed on each load.
@@ -84,7 +86,7 @@ func (b Block) Submit(label string) Block { b.spec.Submit = label; return b }
 // resource, offering what that resource's list shows the user; BelongsToMany,
 // File, Media, Tab and Step fields are refused at startup.
 func (b Block) Confirm(question ...string) Block {
-	b.spec.Confirm = "Run this?"
+	b.spec.Confirm = "default"
 	if len(question) > 0 && question[0] != "" {
 		b.spec.Confirm = question[0]
 	}

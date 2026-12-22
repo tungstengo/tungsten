@@ -17,7 +17,7 @@ var docsNav = []struct {
 }{
 	{"Getting started", []string{"introduction", "installation", "quick-start", "first-resource", "ai-agents", "access", "coming-from-filament", "troubleshooting"}},
 	{"Resources", []string{"resources", "tables", "forms", "filters-and-tabs", "actions", "detail-and-relations"}},
-	{"Features", []string{"dashboard", "user-dashboards", "media", "tags-and-translations", "pages-and-settings"}},
+	{"Features", []string{"dashboard", "user-dashboards", "media", "languages", "tags-and-translations", "pages-and-settings"}},
 	{"Appearance", []string{"branding", "themes"}},
 	{"Security", []string{"security", "roles", "tenancy"}},
 	{"Plugins", []string{"plugins", "events", "queue-monitor", "system-health", "log-viewer", "backups", "impersonation", "calendar"}},

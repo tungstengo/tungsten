@@ -24,6 +24,7 @@ import (
 	"app/database/schema"
 	"app/database/seeders"
 	"app/jobs"
+	"app/lang"
 	"app/listeners"
 	"app/models"
 	"app/panel"
@@ -56,6 +57,8 @@ func Options() laravel.Options {
 			}
 		},
 		Views: resources.Views,
+		// The panel's labels in Turkish: laravel admin:lang tr adds new ones.
+		Translations: lang.Files,
 
 		// SQLite by default (.env); PostgreSQL and MySQL too, which CI runs
 		// the panel's tests on.

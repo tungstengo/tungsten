@@ -201,6 +201,7 @@ export const fr: Dict = {
     shortcutDashboard: 'Aller au tableau de bord',
     lastDays: (n) => (n === 1 ? 'dernier jour' : `${n} derniers jours`),
     vsPrevious30: '30 derniers jours par rapport aux 30 précédents',
+    themeSample: { orders: 'Commandes', new: 'Nouveau', paid: 'Payée', pending: 'En attente', draft: 'Brouillon' },
     pages: 'Pages',
     actionsTitle: 'Actions',
     allResults: (n) => `Voir les ${n.toLocaleString('fr')} résultats`,

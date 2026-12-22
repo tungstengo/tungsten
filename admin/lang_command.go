@@ -100,7 +100,7 @@ func (c *langCommand) Run(ctx context.Context, con *console.Console) error {
 		con.Successf("lang/%s has all of the panel's %d labels", name, len(labels))
 	}
 	if open > 0 {
-		con.Linef("%d of them have no translation yet, and stay as you wrote them until they do.", open)
+		con.Linef("Still to translate: %d. Until then a label shows as you wrote it.", open)
 	}
 	if !embedded {
 		if err := os.WriteFile(filepath.Join(c.dir, "lang.go"), []byte(langGo), 0o644); err != nil {
@@ -224,6 +224,7 @@ func (p *Panel) labels(parent context.Context) []string {
 			say(ctx, &label)
 		}
 	}
+	sayAll(ctx, p.cfg.DemoAccounts, sayAccount)
 	p.themeSpecs(ctx)
 	// "$$" and a phone number's example read the same in every language.
 	maps.DeleteFunc(ctx.texts, func(text string, _ bool) bool { return !strings.ContainsFunc(text, unicode.IsLetter) })

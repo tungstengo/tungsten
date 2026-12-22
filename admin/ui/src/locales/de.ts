@@ -201,6 +201,7 @@ export const de: Dict = {
     shortcutDashboard: 'Zum Dashboard',
     lastDays: (n) => (n === 1 ? 'letzter Tag' : `letzte ${n} Tage`),
     vsPrevious30: 'letzte 30 Tage gegenüber den 30 davor',
+    themeSample: { orders: 'Bestellungen', new: 'Neu', paid: 'Bezahlt', pending: 'Offen', draft: 'Entwurf' },
     pages: 'Seiten',
     actionsTitle: 'Aktionen',
     allResults: (n) => `Alle ${n.toLocaleString('de')} Ergebnisse anzeigen`,

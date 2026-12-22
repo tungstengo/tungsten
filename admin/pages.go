@@ -179,6 +179,9 @@ func (p *Panel) showPage(r *web.Request) *web.Response {
 			d = blockData{Block: readBlock(b).Def, Failed: true}
 		}
 		sayBlock(r, &d.Block)
+		if d.Block.Text != "" {
+			d.Text = d.Block.Text
+		}
 		blocks = append(blocks, d)
 	}
 	about := readPage(pg).Def

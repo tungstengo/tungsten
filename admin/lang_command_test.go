@@ -31,7 +31,7 @@ func TestLangCommandFindsEveryLabel(t *testing.T) {
 		AssertOutputContains("Translations: lang.Files")
 
 	_, lines := readLang(t, base, "tr.json")
-	for _, path := range spokenPaths {
+	for _, path := range spokenPaths(t, client) {
 		for _, text := range spoken(t, client, path) {
 			if line, there := lines[text]; !there || line != "" {
 				t.Errorf("%s says %q, which the file does not ask for", path, text)
@@ -39,7 +39,7 @@ func TestLangCommandFindsEveryLabel(t *testing.T) {
 		}
 	}
 	// A column without a Label is named after its field, here on the profile.
-	for _, text := range []string{"Email", "en your name"} {
+	for _, text := range []string{"Email", "en your name", "en account"} {
 		if _, there := lines[text]; !there {
 			t.Errorf("the file lacks %q", text)
 		}

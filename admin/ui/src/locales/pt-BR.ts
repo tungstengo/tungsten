@@ -201,6 +201,7 @@ export const ptBR: Dict = {
     shortcutDashboard: 'Ir para o painel',
     lastDays: (n) => (n === 1 ? 'último dia' : `últimos ${n} dias`),
     vsPrevious30: 'últimos 30 dias vs. os 30 anteriores',
+    themeSample: { orders: 'Pedidos', new: 'Novo', paid: 'Pago', pending: 'Pendente', draft: 'Rascunho' },
     pages: 'Páginas',
     actionsTitle: 'Ações',
     allResults: (n) => `Ver todos os ${n.toLocaleString('pt-BR')} resultados`,

@@ -31,6 +31,7 @@ var docDescriptions = map[string]string{
 	"dashboard":             "Put numbers and charts on the admin panel's home page: ready-made widgets, widgets of your own in Go, and how they behave under tenancy.",
 	"user-dashboards":       "Let every user build and share dashboards from the lists they may see, without you writing a widget: what they can build and how access is kept.",
 	"media":                 "Attach files and pictures to any record without adding a column: collections, alt text, smaller copies of images, and what keeps uploads safe.",
+	"languages":             "Show the Tungsten admin panel in seven languages, and your own labels too: collect them with one command and translate them in one JSON file.",
 	"tags-and-translations": "Add plain or shared tags to records and translate fields into several languages in the Tungsten admin panel for Laravel for Go.",
 	"pages-and-settings":    "Go beyond resources: your own admin pages, app-wide settings, the notification bell, the activity log, saved views and the user's profile.",
 	"branding":              "Give the admin panel your app's name, logo and colour from Go or the environment, without a build step.",
