@@ -113,7 +113,7 @@ func (p *Panel) shell(r *web.Request) *web.Response { return p.page(r, true) }
 // own data at once instead of asking for them first. The sign-in and
 // password pages carry nothing.
 func (p *Panel) page(r *web.Request, withData bool) *web.Response {
-	nonce := nonceFor(r)
+	nonce, locale := nonceFor(r), interfaceLocale(r)
 	boot := ""
 	if withData {
 		boot = `{"schema":` + string(web.JSON(p.schemaFor(r)).Body) + `,"me":` + string(web.JSON(p.meFor(r)).Body) + p.bootList(r) + `}`
@@ -131,10 +131,10 @@ func (p *Panel) page(r *web.Request, withData bool) *web.Response {
 		"Logo":     p.cfg.Logo,
 		"LogoDark": p.cfg.LogoDark,
 		"Reset":    p.cfg.PasswordReset != nil,
-		"Locale":   p.cfg.Locale,
+		"Locale":   locale,
 		"Idle":     int(p.cfg.IdleTimeout / time.Second),
-		"Lang":     htmlLang(p.cfg.Locale),
-		"Dir":      htmlDir(p.cfg.Locale),
+		"Lang":     locale,
+		"Dir":      htmlDir(locale),
 		"Theme":    p.defaultTheme(),
 		"Density":  p.defaultDensity(),
 		"Themes":   p.themeStylesheets(),

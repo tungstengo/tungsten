@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/lang"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/action"
@@ -292,7 +293,8 @@ func widgetsData(r *web.Request, widgets []widget.Widget) []widgetData {
 }
 
 // widgetValue runs a widget, or takes its kept value when it has CacheFor:
-// per user and tenant, since a widget may count only what they see.
+// per user, tenant and language, since a widget may count only what they
+// see, and name it with lang.Get.
 func widgetValue(r *web.Request, i int, w widget.Widget) (any, error) {
 	ttl := widgetDef(w).Cache
 	if ttl <= 0 {
@@ -302,7 +304,7 @@ func widgetValue(r *web.Request, i int, w widget.Widget) (any, error) {
 	if t, ok := CurrentTenant(r); ok {
 		tenant = fmt.Sprint(t.ID)
 	}
-	return rememberedFor(r, ttl, false, "widget", widgetDef(w).Label, fmt.Sprint(i), []any{auth.ID(r), tenant}, func() (any, error) { return w.Data(r) })
+	return rememberedFor(r, ttl, false, "widget", widgetDef(w).Label, fmt.Sprint(i), []any{auth.ID(r), tenant, lang.Locale(r)}, func() (any, error) { return w.Data(r) })
 }
 
 // pageFieldOptions answers GET {path}/api/pages/{page}/forms/{form}/options/{field}:

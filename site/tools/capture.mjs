@@ -72,7 +72,7 @@ const size = (width, height, mobile = false) =>
     send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile });
 // The Appearance page keeps light or dark in admin:mode and the theme's
 // name in admin:theme; the shots use the default theme.
-const theme = (t) => run(`localStorage.setItem('admin:mode', '${t}'); localStorage.removeItem('admin:theme'); localStorage.setItem('admin:locale', 'en')`);
+const theme = (t) => run(`localStorage.setItem('admin:mode', '${t}'); localStorage.removeItem('admin:theme'); document.cookie = 'admin_locale=en; path=/admin'`);
 // ONLY=plugins takes only the official plugins' shots, ONLY=list only the
 // company list's.
 const only = process.env.ONLY ?? '';

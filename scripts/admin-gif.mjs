@@ -103,7 +103,7 @@ try {
         document.querySelector('form').requestSubmit();
     })()`);
     await sleep(2500);
-    await run(`localStorage.setItem('admin:mode', 'light'); localStorage.removeItem('admin:theme'); localStorage.setItem('admin:locale', 'en')`);
+    await run(`localStorage.setItem('admin:mode', 'light'); localStorage.removeItem('admin:theme'); document.cookie = 'admin_locale=en; path=/admin'`);
 
     await go(base, 2500);
     await hold(1.6);

@@ -82,7 +82,7 @@ m.Web.Append(auth.Session[models.User]{})
 | `ADMIN_BRAND` | `Admin` | The name in the header and on the sign-in page |
 | `ADMIN_LOGO` | none | A logo: a path in `public/` or an https URL |
 | `ADMIN_COLOR` | blue | The accent colour, `#rrggbb` |
-| `ADMIN_LOCALE` | `en` | The interface language: `en`, `ar`, `de`, `es`, `fr`, `pt-BR`, `tr`, or `auto` for the browser's |
+| `ADMIN_LOCALE` | the app's | The interface language: `en`, `ar`, `de`, `es`, `fr`, `pt-BR`, `tr`, or `auto` for the browser's. Without it the panel follows `APP_LOCALE` |
 | `ADMIN_IDLE_MINUTES` | `0` | Signs a user out after that many minutes without using the panel; `0` leaves it to `SESSION_LIFETIME` ([Access](../access/#an-idle-timeout-for-the-panel)) |
 | `ADMIN_THEME` | `classic` | The starting theme: `classic`, `slate`, `contrast` |
 | `ADMIN_DENSITY` | `comfortable` | `comfortable` or `compact` |

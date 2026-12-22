@@ -22,6 +22,7 @@ import (
 // secure adds the panel's security headers to a handler's response.
 func (p *Panel) secure(next web.Handler) web.Handler {
 	return func(r *web.Request) *web.Response {
+		r = p.inLanguage(r)
 		// Every write checks the CSRF token itself, whatever the app's
 		// web group holds (GET and HEAD always pass).
 		res := lg.CheckCSRF(r, next)

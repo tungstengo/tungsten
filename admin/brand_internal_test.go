@@ -39,9 +39,6 @@ func TestCheckBrand(t *testing.T) {
 		{Config{ImageSources: []string{"https://a.example https://b.example"}}, false},
 	}
 	for _, tt := range tests {
-		if tt.cfg.Locale == "" {
-			tt.cfg.Locale = "en"
-		}
 		err := (&Panel{cfg: tt.cfg}).checkBrand()
 		if (err == nil) != tt.fine {
 			t.Errorf("checkBrand(%+v) = %v, want fine=%v", tt.cfg, err, tt.fine)
@@ -84,9 +81,7 @@ func TestPanelLocalesMatchTheInterface(t *testing.T) {
 	for _, m := range regexp.MustCompile(`\{ code: '([^']+)'`).FindAllStringSubmatch(string(src), -1) {
 		ui = append(ui, m[1])
 	}
-	want := slices.Clone(ui)
-	want = append(want, "auto")
-	slices.Sort(want)
+	want := slices.Sorted(slices.Values(ui))
 	got := slices.Sorted(slices.Values(panelLocales))
 	if len(ui) < 2 || !slices.Equal(got, want) {
 		t.Errorf("panelLocales = %v, the interface has %v", panelLocales, ui)

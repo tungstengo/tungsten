@@ -54,9 +54,10 @@ type Config struct {
 	// one the tab shows the first letter of Brand on Color.
 	Favicon string
 	// Locale is the panel's language for users who have not picked one in
-	// the user menu: "en" (the default), "ar", "de", "es", "fr", "pt-BR", "tr",
-	// or "auto" for the first of the browser's languages the panel speaks,
-	// else English. ADMIN_LOCALE sets it.
+	// the user menu: "en", "ar", "de", "es", "fr", "pt-BR", "tr", or "auto"
+	// for the first of the browser's languages the panel speaks. Without it
+	// the panel follows the app's own language (APP_LOCALE), in English when
+	// it does not speak that one. ADMIN_LOCALE sets it.
 	Locale string
 	// IdleTimeout signs a user out of this browser after that long without
 	// using the panel: their next click opens the sign-in page, which says
@@ -219,7 +220,7 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 		Brand:   env.String("ADMIN_BRAND", "Admin"),
 		Logo:    env.String("ADMIN_LOGO", ""),
 		Color:   env.String("ADMIN_COLOR", ""),
-		Locale:  env.String("ADMIN_LOCALE", "en"),
+		Locale:  env.String("ADMIN_LOCALE", ""),
 		Theme:   env.String("ADMIN_THEME", ""),
 		Density: env.String("ADMIN_DENSITY", ""),
 
@@ -236,9 +237,6 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 		slog.Warn("admin: DemoAccounts are set in production: their passwords show on the sign-in page to anyone")
 	}
 	p.cfg.Path = "/" + strings.Trim(p.cfg.Path, "/")
-	if p.cfg.Locale == "" {
-		p.cfg.Locale = "en"
-	}
 	if err := p.registerPlugins(app); err != nil {
 		return err
 	}

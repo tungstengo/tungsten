@@ -60,6 +60,10 @@ The panel needs Laravel for Go v0.5.0 since alpha.39, so updating the panel upda
 
 If the database connection drops while a query outside a transaction runs, Laravel now runs it once more, writes included. A write the database had already kept then happens twice. The panel adds each new record in a transaction, which is never run again; for writes of your own that must not happen twice, use a transaction or keep a unique index. Laravel's [upgrade guide](https://github.com/laravel/go-framework/blob/v0.5.0/docs/upgrade.md#v0-5-0) lists every change.
 
+### The panel's language follows your app's
+
+Since alpha.39 a panel without `ADMIN_LOCALE` or `Config.Locale` opens in your app's language, `APP_LOCALE`, where it was always English. If yours is one the panel speaks and you want the panel in English, set `ADMIN_LOCALE=en`. What users picked in the user menu is kept.
+
 ### Your app moves to Laravel for Go v0.4.0
 
 *Coming from alpha.19 or before.*

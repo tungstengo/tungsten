@@ -60,7 +60,9 @@ name := admin.Translation(product.Name, "tr", "en")
 
 ## The panel's own language
 
-The panel's own interface language is separate from the content's. It speaks English (`en`), Arabic (`ar`), German (`de`), Spanish (`es`), French (`fr`), Brazilian Portuguese (`pt-BR`) and Turkish (`tr`). `Config.Locale` or `ADMIN_LOCALE` sets the language users start with: one of those, or `auto` for the first of the browser's languages the panel speaks (another region of a language counts, so `de-AT` gets German), else English. Each user can pick their own under Language in the user menu; the browser remembers it.
+The panel's own interface language is separate from the content's. It speaks English (`en`), Arabic (`ar`), German (`de`), Spanish (`es`), French (`fr`), Brazilian Portuguese (`pt-BR`) and Turkish (`tr`). Users start in the app's own language, `APP_LOCALE` or the one your middleware chose for the request, and in English when the panel does not speak it. `Config.Locale` or `ADMIN_LOCALE` sets another: one of those, or `auto` for the first of the browser's languages the panel speaks (another region of a language counts, so `de-AT` gets German). Each user can pick their own under Language in the user menu; the browser remembers it.
+
+Your own code runs in the user's language too: in a widget, an action or a rule, `lang.Get(r, "Order shipped")` gives the text from your `lang` files, and `lang.Locale(r)` is the language's code. An email or a job sent from the panel is in that language as well, which is the admin's and not always the customer's: give your user model a `PreferredLocale` method, or name the language with `mail.To(&user).Locale("tr")`.
 
 Dates, numbers and amounts follow the language too: an amount is typed as `12,50` in German.
 

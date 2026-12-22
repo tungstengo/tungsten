@@ -255,9 +255,11 @@ test('speaks the language picked, and remembers', async ({ page }) => {
 
 test('reads right to left in Arabic', async ({ page }) => {
     await signIn(page, accounts.viewer);
+    // A pick from before the server knew of it moves to the cookie, once.
     await page.evaluate(() => localStorage.setItem('admin:locale', 'ar'));
     await page.goto('r/companies');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    expect(await page.evaluate(() => localStorage.getItem('admin:locale'))).toBeNull();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
     // The menu stands on the right, the list on its left.
     const menuBox = await page.locator('aside').first().boundingBox();
@@ -265,7 +267,9 @@ test('reads right to left in Arabic', async ({ page }) => {
     expect(menuBox!.x).toBeGreaterThan(table!.x);
     // A phone number still reads left to right.
     await expect(page.getByRole('cell', { name: /^\+\d/ }).first()).toBeVisible();
-    await page.evaluate(() => localStorage.removeItem('admin:locale'));
+    // The server says it from the first byte: nothing turns around on screen.
+    const html = await (await page.request.get('r/companies')).text();
+    expect(html).toContain('<html lang="ar" dir="rtl"');
 });
 
 test('signs in as a user and comes back', async ({ page }) => {
