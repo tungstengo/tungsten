@@ -43,6 +43,16 @@ widget.Custom("Map", "city-map", cityCounts)
 | `column` | `column` (its spec), `value`, `full` (true on the record page) |
 | `widget` | `data` (what your Go function returned), `widget` |
 
+Of the `field`, `column` and `widget` objects, these keys are kept from one release to the next; build on them:
+
+| Object | Stable keys |
+| --- | --- |
+| `field` | `type`, `name`, `label`, `help`, `placeholder`, `options` (each `{value, label}`), `default`, `read_only`, `currency` (a Money field's code), `component`, and `rules`: `required`, `min`, `max`, `email`, `regex` |
+| `column` | `type`, `name`, `label`, `map` (a Badge's labels), `currency`, `component` |
+| `widget` | `type`, `label`, `description`, `currency`, `half`, `component` |
+
+Anything else in them is the panel's own way of drawing its built-in parts, and may change in any release without notice.
+
 `window.Admin` also gives `React`, `h` (`React.createElement`) and `locale` (the user's panel language: `en`, `ar`, `de`, `es`, `fr`, `pt-BR` or `tr`; `document.documentElement.dir` is `rtl` for Arabic), and, from `version` 2:
 
 | | |
