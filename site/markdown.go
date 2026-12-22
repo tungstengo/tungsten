@@ -159,7 +159,18 @@ func markdown(src string) doc {
 				}
 				return parts
 			}
-			b.WriteString(`<div class="table-wrap"><table><thead><tr>`)
+			// A first column of short names stays on one line; one of whole
+			// phrases would push the others out of the page.
+			class := ""
+			for _, l := range lines[i+2:] {
+				if !strings.HasPrefix(strings.TrimSpace(l), "|") {
+					break
+				}
+				if len(plain(cells(l)[0])) > 45 {
+					class = ` class="long-names"`
+				}
+			}
+			b.WriteString(`<div class="table-wrap"><table` + class + `><thead><tr>`)
 			for _, c := range cells(line) {
 				b.WriteString("<th>" + inline(c) + "</th>")
 			}

@@ -66,6 +66,7 @@
 .prose th { font-size: 0.8125rem; font-weight: 600; color: var(--color-muted); background: var(--color-paper-2); }
 .prose tr:last-child td { border-bottom: 0; }
 .prose td:first-child { white-space: nowrap; }
+.prose .long-names td:first-child { width: 45%; white-space: normal; overflow-wrap: anywhere; }
 
 /* Notes: what to watch for. */
 .note { padding: var(--space-s) var(--space-m); border: 1px solid color-mix(in oklab, var(--color-accent) 45%, var(--color-line)); background: color-mix(in oklab, var(--color-accent) 9%, var(--color-paper)); border-radius: var(--radius-m); }

@@ -3,6 +3,22 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.37
+2026-12-22 security action
+
+What `VisibleTo` hides is hidden in the form too, a date filter means your own days, and the whole panel works by keyboard. Please update if a column of yours has `VisibleTo`; [Upgrading](/docs/upgrading/#things-only-you-can-check) says what to look at.
+
+- **A column hidden with `VisibleTo` hides the form's field of the same name as well.** Before, the field needed a `VisibleTo` of its own: without one, a user who may edit the record could read the value and change it. [Which to use](/docs/resources/#hiding-a-column-or-field-from-some-users).
+- A date filter takes its days in your time zone, as the list shows its times. A record added at 01:30 in Istanbul is found under its own day, not the one before.
+- Keyboard and screen readers: every page names its tab and takes the focus, "Skip to content" passes the menu, filters are picked with the arrows and Enter, and rows, columns and cells say what they are.
+- A CSV with a Media column, such as the panel's own export, can be imported, and so can a semicolon file whose header has commas.
+- Going back from an unsaved form and staying on it keeps the form's address, so a reload does not lose the form.
+
+## plugins/calendar/v0.1.0-alpha.4
+2026-12-22
+
+- Events, "+n more" and the button that adds a record are easier to hit on a phone. Needs the panel at alpha.36 or later.
+
 ## admin/v0.1.0-alpha.36
 2026-12-22 action
 

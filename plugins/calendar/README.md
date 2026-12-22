@@ -20,4 +20,4 @@ c.Plugins = []admin.Plugin{
 - A day offers a new record, with the day filled in, to a user who may create one when the form has the start column.
 - No JavaScript to build: the page is drawn by a small script on the panel's own React, in the user's theme.
 
-Needs the admin panel `v0.1.0-alpha.32` or later. MIT, like the panel.
+Needs the admin panel `v0.1.0-alpha.36` or later. MIT, like the panel.

@@ -85,10 +85,10 @@ Rules that matter:
 - **Only columns in `Form()` are ever written.** Do not add a field for something users must not change.
 - **Only `Sortable()` columns sort, only declared filters filter**; anything else in the query string is ignored.
 - `field.Password` values are hashed with `hash.Make` and never sent back; an empty password on edit keeps the old one.
-- Validation runs on the server. Rules: `Required`, `Min`, `Max` (characters for text, value for numbers), `Email`, `Regex`, `Unique(table, column)`; `Select` values must be one of its options and `BelongsTo` ids must exist in the related resource's scope. Errors come back as `422` with rule codes; the frontend writes the message.
+- Validation runs on the server. Rules: `Required`, `Min`, `Max` (characters for text, value for numbers), `Email`, `Regex`, `Unique(table, column)` (give the column a unique index in its migration as well); `Select` values must be one of its options and `BelongsTo` ids must exist in the related resource's scope. Errors come back as `422` with rule codes; the frontend writes the message.
 - Actions come in three kinds: `action.Bulk` (selected rows; `.AlsoRow()` puts it in each row's menu too), `action.Row` (one record) and `action.Header` (a button above the list, no records). `.Confirm()` asks first.
 - An action may ask for input first: `action.Bulk("move", "Move").Form(field.BelongsTo("category_id", "categories").Required()).Handle(func(r *web.Request, in action.Input) (action.Result, error) { ... })`; the values (`in.Values.String("x")`, `.Float`, `.Bool`, `.Time` for a Date or DateTime; a BelongsTo's id is a string) pass the fields' rules before the handler runs. An action without `Handle` is a startup error.
-- `.VisibleTo(func(r *web.Request) bool)` on a field or column hides it from users it does not allow, in every response and write; prefer it to leaving a column out of the form "by hand".
+- `.VisibleTo(func(r *web.Request) bool)` on a column hides the value from users it does not allow, in every response and write, the form's field of the same name included. On a field alone it only keeps them from changing the value: its column still shows it. Prefer it to leaving a column out of the form "by hand".
 - An action handler gets the request and an `action.Input`: the selected records' ids (typed like the model's id; nil for a header action) and the form's values. It returns an `action.Result`:
 
   ```go

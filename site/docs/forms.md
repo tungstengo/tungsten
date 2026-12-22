@@ -104,7 +104,7 @@ column.Badge("status").Map(map[any]string{models.ProductDraft: "Draft"})
 | `.VisibleWhen("delivery", true)` | Shown only while another field holds one of the values; a hidden field is neither checked nor written, and neither is one that depends on it |
 | `.OnlyOnCreate()`, `.OnlyOnEdit()` | Shown on one form only |
 | `.Translatable()` | One value per content language (Text, Textarea, Markdown, RichText) |
-| `.VisibleTo(fn)` | Only for users `fn` allows; others neither see nor write it |
+| `.VisibleTo(fn)` | Only for users `fn` allows; others do not get the field, and cannot write it. To hide the value itself, [hide its column](../resources/#hiding-a-column-or-field-from-some-users) |
 | `.Component("stars")` | Draw it with a component of your own, keeping the type's server rules |
 
 ## Uploads

@@ -76,6 +76,8 @@ Each of these used to start and then fail, or do nothing, when someone opened th
 
 These do not stop the app, so nothing tells you about them:
 
+- **Columns with `VisibleTo`** (alpha.36 or before). Users who may not see a column no longer get the form's field of the same name either. Before, those who may edit the record could read its value in the form and change it, unless the field had a `VisibleTo` too: if yours had none, check who could. If you hid the column only to save room, use `HiddenByDefault()` instead. A field someone must fill in to create a record needs its column visible to them ([Resources](../resources/#hiding-a-column-or-field-from-some-users)).
+- **Date filters in scripts** (alpha.36 or before). A script that calls a list's API with a date filter gets the days of the server's time zone, where it got UTC's. Send `tz=UTC`, or the zone you mean.
 - **Roles and widgets** (alpha.1). With `Config.Roles` on, a dashboard widget without `VisibleTo` is shown to the super role only. Give each widget the roles that should see it, such as `.VisibleTo(admin.CanView("orders"))` ([Dashboard](../dashboard/)).
 - **The scheduler** (alpha.4 or before). The panel deletes uploads no save used, a day later, in a scheduled task. Run Laravel's scheduler on the server, or run `admin:prune-uploads` by hand ([Production](../production/#the-scheduler)).
 - **Fields behind hidden fields** (alpha.21 or before). When a `VisibleWhen` field looks at another `VisibleWhen` field that is itself hidden, it is hidden too, in the form and on the server. It used to go by whatever the hidden field last held.

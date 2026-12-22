@@ -43,6 +43,19 @@ var leftovers = regexp.MustCompile("\\*\\*|```|\\]\\(|\\{\\{")
 
 // Every page renders, with no Markdown left over and every link inside the
 // docs pointing at a page and a heading that exist.
+// A table keeps short names on one line, and wraps a first column of whole
+// phrases, which would push the other columns out of the page.
+func TestMarkdownTables(t *testing.T) {
+	short := markdown("| Method | What |\n| --- | --- |\n| `.VisibleTo(fn)` | Only for some |\n").HTML
+	if !strings.Contains(string(short), "<table><thead>") {
+		t.Errorf("a table of short names is marked: %s", short)
+	}
+	long := markdown("| Was | Now |\n| --- | --- |\n| `a` | b |\n| " + strings.Repeat("`field.Spec`, ", 6) + " | gone |\n\nAfter.\n").HTML
+	if !strings.Contains(string(long), `<table class="long-names"><thead>`) {
+		t.Errorf("a table of long names is not marked: %s", long)
+	}
+}
+
 func TestEveryDocPage(t *testing.T) {
 	s, err := load()
 	if err != nil {

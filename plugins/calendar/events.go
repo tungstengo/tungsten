@@ -111,9 +111,7 @@ func (s *source) read(r *web.Request, path string, from, to time.Time) ([]event,
 			{Column: s.start, Op: "<", Value: to.Format(time.DateOnly)},
 			{Column: last, Op: ">=", Value: from.Format(time.DateOnly)},
 		},
-		// Sort needs the panel at alpha.36; this plugin still builds on
-		// alpha.33. Switch with its next release.
-		Order: s.start, //nolint:staticcheck // see above
+		Sort: s.start,
 	})
 	if err != nil {
 		return nil, false, err
