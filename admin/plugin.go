@@ -229,7 +229,10 @@ func (p *Panel) registerPlugins(app *laravel.Registrar) error {
 	p.pluginMigrations, p.pluginRoutes, p.pluginScripts, p.pluginThemes = nil, nil, nil, nil
 	p.banners, p.clientRoutes = nil, nil
 	for _, res := range p.cfg.Resources {
-		p.owners["resource "+res.Meta().Slug] = append(p.owners["resource "+res.Meta().Slug], "the app")
+		// Register names the resource without a slug; "claimed twice" would not.
+		if slug := res.Meta().Slug; slug != "" {
+			p.owners["resource "+slug] = append(p.owners["resource "+slug], "the app")
+		}
 	}
 	for _, pg := range p.cfg.Pages {
 		p.owners["page "+readPage(pg).Def.Slug] = append(p.owners["page "+readPage(pg).Def.Slug], "the app")

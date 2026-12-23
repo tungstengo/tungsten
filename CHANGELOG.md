@@ -15,6 +15,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - Fixed: the agent skill did not say that an empty password on edit is kept when the field is `Required()` too, so agents wrote two password fields where one does.
 - Fixed: the activity log had no name for a record that an action of yours deleted, or moved out of what its user sees. The name is read before the action runs.
 - Fixed: a row's menu with nothing but a destructive action had a line above it.
+- Fixed: with two resources that name no `Slug`, the app stopped with "resource  is claimed by the app and the app". It now names the resource that has none.
 - Fixed: `admin.Rows` gave a plugin a Translatable column as the JSON that holds every language, and rich text as it is stored. It gives the text in the panel's default content language, so a calendar shows a translated title, and rich text is cleaned as on the panel's pages.
 - What the server says to a user is in their language too: a refused action or delete, a role or a dashboard that may not be changed, a save that is too large, the last line of a cut export, and the yes and no of a chart. Your app can word one its own way, with the English sentence as the key in its `lang` file ([docs](https://tungstengo.com/docs/languages/#good-to-know)).
 - A failure the server gives no reason for is a sentence in the user's language, where it was "Server Error", "Not Found" or, behind some proxies, an empty message.

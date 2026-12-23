@@ -34,6 +34,10 @@ The admin panel for [Laravel for Go](https://laravel.com/go). Describe a model i
 ```go
 type Companies struct{ admin.Base[models.Company] }
 
+func (Companies) Meta() admin.Meta {
+    return admin.Meta{Slug: "companies", Label: "Companies"}
+}
+
 func (Companies) Table() []column.Column {
     return []column.Column{
         column.Text("name").Sortable().Searchable(),

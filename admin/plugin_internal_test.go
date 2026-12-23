@@ -68,4 +68,22 @@ func TestPluginNamesMustBeFree(t *testing.T) {
 	}
 }
 
+type namelessRes struct{ Base[struct{ ID int64 }] }
+
+func (namelessRes) Meta() Meta             { return Meta{Label: "Companies"} }
+func (namelessRes) Table() []column.Column { return nil }
+
+// Two resources without a slug have not claimed one name: Register, which
+// runs after this check, says which resource has none.
+func TestResourcesWithoutASlugClaimNoName(t *testing.T) {
+	p := &Panel{cfg: Config{Resources: []Resource{namelessRes{}, namelessRes{}}}}
+	if err := p.registerPlugins(nil); err != nil {
+		t.Errorf("got %v, want no error about a name", err)
+	}
+	p = &Panel{cfg: Config{Resources: []Resource{pluginRes{}, pluginRes{}}}}
+	if err := p.registerPlugins(nil); err == nil || !strings.Contains(err.Error(), "resource companies is claimed by") {
+		t.Errorf("two of one slug: got %v", err)
+	}
+}
+
 var _ = web.JSON
