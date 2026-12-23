@@ -50,7 +50,7 @@ export function useActionRunner(
         onError: (err, p) => {
             setPending(undefined);
             // A form's field errors stay in its dialog.
-            if (p.values && err instanceof ApiError && err.status === 422) return;
+            if (p.values && err instanceof ApiError && err.onFields) return;
             setAsking(undefined);
             notify(err.message);
         },

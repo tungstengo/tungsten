@@ -168,7 +168,7 @@ function FormBlock({ path, slug, block, notify }: { path: string; slug: string; 
             }
         },
     });
-    const failed = mutation.error && !(mutation.error instanceof ApiError && mutation.error.status === 422) ? mutation.error : undefined;
+    const failed = mutation.error && !(mutation.error instanceof ApiError && mutation.error.onFields) ? mutation.error : undefined;
     // A form that asks first checks its required fields before asking, so
     // the question is not followed by "fill this in".
     const submit = handleSubmit((v) => {

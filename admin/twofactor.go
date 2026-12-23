@@ -276,7 +276,7 @@ func (p *Panel) loginTwoFactor(r *web.Request) *web.Response {
 	pending, ok := r.Session().Value[pendingLogin](pendingKey)
 	if !ok || pending.ID == "" || date.Now(r).Unix() > pending.Until {
 		r.Session().Forget(pendingKey)
-		return web.JSON(map[string]string{"message": "Sign in again.", "restart": "1"}).WithStatus(http.StatusUnprocessableEntity)
+		return web.JSON(map[string]string{"message": tell(r, "Sign in again."), "restart": "1"}).WithStatus(http.StatusUnprocessableEntity)
 	}
 	body, bad := readBody(r)
 	if bad != nil {
@@ -463,7 +463,7 @@ func (p *Panel) enableTwoFactor(r *web.Request) *web.Response {
 	if row, err := twoFactorOf(r, auth.ID(r)); err != nil {
 		return web.Fail(err)
 	} else if row != nil && row.ConfirmedAt != nil {
-		return web.JSON(map[string]string{"message": "Two-factor sign-in is already on."}).WithStatus(http.StatusConflict)
+		return web.JSON(map[string]string{"message": tell(r, "Two-factor sign-in is already on.")}).WithStatus(http.StatusConflict)
 	}
 	raw := make([]byte, 20)
 	if _, err := rand.Read(raw); err != nil {
@@ -511,7 +511,7 @@ func (p *Panel) confirmTwoFactor(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if row == nil || row.ConfirmedAt != nil {
-		return web.JSON(map[string]string{"message": "Start again."}).WithStatus(http.StatusConflict)
+		return web.JSON(map[string]string{"message": tell(r, "Start again.")}).WithStatus(http.StatusConflict)
 	}
 	secret, err := p.secretOf(r, row)
 	if err != nil {
@@ -601,7 +601,7 @@ func (p *Panel) newRecovery(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if n == 0 {
-		return web.JSON(map[string]string{"message": "Two-factor sign-in is off."}).WithStatus(http.StatusConflict)
+		return web.JSON(map[string]string{"message": tell(r, "Two-factor sign-in is off.")}).WithStatus(http.StatusConflict)
 	}
 	p.logAccount(r, "recovery_codes")
 	return web.JSON(map[string]any{"recovery_codes": plain})

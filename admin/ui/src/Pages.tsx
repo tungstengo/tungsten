@@ -114,7 +114,7 @@ function PageEditor({ path, notify, queryKey, title, intro, page, save, withCurr
             }
         },
     });
-    const failed = mutation.error && !(mutation.error instanceof ApiError && mutation.error.status === 422) ? mutation.error : undefined;
+    const failed = mutation.error && !(mutation.error instanceof ApiError && mutation.error.onFields) ? mutation.error : undefined;
 
     return (
         <div className="relative min-h-0 flex-1 overflow-auto">

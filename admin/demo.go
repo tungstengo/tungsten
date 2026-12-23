@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"strings"
@@ -109,17 +110,19 @@ func keepsDemoAccount(r *web.Request, record any) error {
 		return nil
 	}
 	if email, _ := lg.Values(record, []string{"email"})["email"].(string); p.demo.has(user.AuthIdentifier()) || p.isDemoEmail(email) {
-		return auth.Deny(demoRefusal)
+		return auth.Deny(demoRefusal(r))
 	}
 	return nil
 }
 
-const demoRefusal = "This is a shared demo account: its password, email and sign-in settings stay as they are for the next visitor."
+func demoRefusal(ctx context.Context) string {
+	return tell(ctx, "This is a shared demo account: its password, email and sign-in settings stay as they are for the next visitor.")
+}
 
 // refuseDemo answers a demo account's attempt to change the account itself.
 func (p *Panel) refuseDemo(r *web.Request) *web.Response {
 	if !p.demoUser(r) {
 		return nil
 	}
-	return web.JSON(map[string]string{"message": demoRefusal}).WithStatus(http.StatusForbidden)
+	return web.JSON(map[string]string{"message": demoRefusal(r)}).WithStatus(http.StatusForbidden)
 }

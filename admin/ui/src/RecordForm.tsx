@@ -169,7 +169,7 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
         },
     });
 
-    const failed = save.error && !(save.error instanceof ApiError && (save.error.status === 422 || save.error.status === 409)) ? save.error : remove.error;
+    const failed = save.error && !(save.error instanceof ApiError && (save.error.onFields || save.error.status === 409)) ? save.error : remove.error;
 
     const dirty = formState.isDirty && !save.isSuccess && !remove.isSuccess;
     useUnsavedGuard(dirty);

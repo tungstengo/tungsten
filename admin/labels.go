@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/lang"
 
 	"github.com/tungstengo/tungsten/admin/internal/def"
+	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
 // An app writes its labels in English, in its resources, fields and pages.
@@ -27,9 +28,21 @@ func say(ctx context.Context, texts ...*string) {
 		case only:
 			note.texts[*t] = true
 		default:
-			*t = lang.Get(ctx, *t)
+			*t = lg.Word(ctx, *t)
 		}
 	}
+}
+
+// tell is a sentence of the panel's own for the person in front of it, in
+// their language, with the value of each :name filled in. sentences/*.json has it
+// in every language the interface speaks, and the app's own lang files may
+// word it otherwise. An answer only a request written by hand can get, such as
+// one for a malformed body, stays in English and does not come here.
+func tell(ctx context.Context, sentence string, pairs ...any) string {
+	if len(pairs) == 0 {
+		return lg.Word(ctx, sentence)
+	}
+	return lang.Get(ctx, sentence, pairs...)
 }
 
 // sayAll returns a copy of list with each item said by one.

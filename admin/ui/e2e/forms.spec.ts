@@ -270,6 +270,27 @@ test('a file that is not what its name says is refused', async ({ page }) => {
     await expect(page.getByText('Drop an image here, or choose one')).toBeVisible();
 });
 
+test('a refusal without a field of its own, and a failed server, show above the form', async ({ page, problems }) => {
+    await page.goto('r/categories/create');
+    const name = unique('Refused');
+    await field(page, 'name').fill(name);
+    const writes = '**/api/r/categories';
+    const alert = page.locator('form').getByRole('alert');
+    for (const [status, message, said] of [
+        [422, 'A record with these values already exists.', 'A record with these values already exists.'],
+        [500, 'Server Error', 'Something went wrong on the server. Try again in a moment.'],
+        [403, 'This action is unauthorized.', 'You may not do this.'],
+    ] as const) {
+        await page.route(writes, (route) => (route.request().method() === 'POST' ? route.fulfill({ status, json: { message } }) : route.continue()));
+        await save(page);
+        await expect(alert).toHaveText(said);
+        await page.unroute(writes);
+    }
+    await expect(field(page, 'name')).toHaveValue(name);
+    // The browser logs the failures this test made.
+    problems.splice(0, problems.length, ...problems.filter((p) => !/status of (422|500|403)/.test(p)));
+});
+
 test('an upload counts only when the panel itself answered', async ({ page }) => {
     await page.goto('r/companies/create');
     await tab(page, 'Contact and media').click();

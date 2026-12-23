@@ -96,24 +96,26 @@ func checkActionWhen(r *web.Request, res Resource, a action.Action, keys []strin
 	var names []string
 	for _, k := range off[:min(len(off), 3)] {
 		if n := recordName(r, res, k); n != "" {
-			names = append(names, fmt.Sprintf("%q", n))
+			names = append(names, n)
 		}
 	}
 	label := readAction(a).Def.Label
+	say(r, &label)
 	switch {
 	case len(keys) == 1 && len(names) == 1:
-		return auth.Deny(fmt.Sprintf("%q does not apply to %s now.", label, names[0]))
+		return auth.Deny(tell(r, `":action" does not apply to ":record" now.`, "action", label, "record", names[0]))
 	case len(keys) == 1:
-		return auth.Deny(fmt.Sprintf("%q does not apply to this record now.", label))
+		return auth.Deny(tell(r, `":action" does not apply to this record now.`, "action", label))
+	case len(names) == 0:
+		return auth.Deny(tell(r, `":action" does not apply to :count of the :total selected records now. Leave them out and run it again.`,
+			"action", label, "count", len(off), "total", len(keys)))
 	}
-	msg := fmt.Sprintf("%q does not apply to %d of the %d selected records now", label, len(off), len(keys))
-	if len(names) > 0 {
-		msg += ": " + strings.Join(names, ", ")
-		if len(off) > len(names) {
-			msg += fmt.Sprintf(" and %d more", len(off)-len(names))
-		}
+	list := `"` + strings.Join(names, `", "`) + `"`
+	if len(off) > len(names) {
+		list = tell(r, ":list and :count more", "list", list, "count", len(off)-len(names))
 	}
-	return auth.Deny(msg + ". Leave them out and run it again.")
+	return auth.Deny(tell(r, `":action" does not apply to :count of the :total selected records now: :list. Leave them out and run it again.`,
+		"action", label, "count", len(off), "total", len(keys), "list", list))
 }
 
 // checkConditionColumns finds, at startup, a When rule on a column the

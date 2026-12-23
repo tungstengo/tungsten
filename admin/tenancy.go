@@ -89,7 +89,7 @@ func (p *Panel) checkTenancy() error {
 func (p *Panel) withTenant(r *web.Request) (*web.Request, error) {
 	all := p.cfg.Tenancy.Of(r)
 	if len(all) == 0 {
-		return nil, auth.Deny("You belong to no tenant.")
+		return nil, auth.Deny(tell(r, "You belong to no workspace."))
 	}
 	current := all[0]
 	if r.HasSession() {
@@ -117,7 +117,7 @@ func (p *Panel) switchTenant(r *web.Request) *web.Response {
 	}
 	id := fmt.Sprint(body["id"])
 	if !slices.ContainsFunc(s.all, func(t Tenant) bool { return fmt.Sprint(t.ID) == id }) {
-		return web.Fail(auth.Deny("You do not belong to this tenant."))
+		return web.Fail(auth.Deny(tell(r, "You do not belong to this workspace.")))
 	}
 	r.Session().Put(tenantSession, id)
 	return web.JSON(map[string]string{"redirect": p.cfg.Path})

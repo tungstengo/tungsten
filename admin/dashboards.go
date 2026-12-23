@@ -196,7 +196,7 @@ func (p *Panel) checkWidget(r *web.Request, w DashboardWidget) string {
 // widget.Chart for a line or bar, rows of {label, value} for a table.
 func (p *Panel) widgetData(r *web.Request, w DashboardWidget) (any, error) {
 	if p.checkWidget(r, w) != "" {
-		return nil, auth.Deny("This widget shows what you may not see.")
+		return nil, auth.Deny(tell(r, "This widget shows what you may not see."))
 	}
 	res := p.bySlug[w.Resource]
 	sub, args, err := res.scopedSQL(r, res, listQuery{Where: tabConditions(res, w.Tab)})
@@ -416,9 +416,9 @@ func (p *Panel) groupLabels[R any](r *web.Request, res Resource, name string, ro
 			return names[k]
 		case spec.Type == "boolean" || spec.Type == "toggle":
 			if k == "1" || k == "true" {
-				return "Yes"
+				return answers[interfaceLocale(r)].yes
 			}
-			return "No"
+			return answers[interfaceLocale(r)].no
 		}
 		return displayText(r, k)
 	}, nil
@@ -610,7 +610,7 @@ func (p *Panel) updateDashboard(r *web.Request) *web.Response {
 		return resp
 	}
 	if row.UserID != auth.ID(r) {
-		return web.Fail(auth.Deny("Only its owner changes a dashboard."))
+		return web.Fail(auth.Deny(tell(r, "Only its owner changes a dashboard.")))
 	}
 	in, resp := p.readDashboard(r)
 	if resp != nil {
@@ -639,7 +639,7 @@ func (p *Panel) destroyDashboard(r *web.Request) *web.Response {
 		return resp
 	}
 	if row.UserID != auth.ID(r) {
-		return web.Fail(auth.Deny("Only its owner deletes a dashboard."))
+		return web.Fail(auth.Deny(tell(r, "Only its owner deletes a dashboard.")))
 	}
 	if _, err := db.Table(dashboardsTable).WhereEq("id", row.ID).Delete(r); err != nil {
 		return web.Fail(err)

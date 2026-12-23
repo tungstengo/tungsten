@@ -144,7 +144,7 @@ func (p *Panel) denied(r *web.Request, err error) *web.Response {
 		return web.Fail(err)
 	}
 	if strings.HasPrefix(r.URL.Path, p.apiPrefix()) || r.Header.Get("Accept") == "application/json" {
-		return web.JSON(map[string]any{"message": "You may not use the admin panel.", "banners": banners}).WithStatus(http.StatusForbidden)
+		return web.JSON(map[string]any{"message": tell(r, "You may not use the admin panel."), "banners": banners}).WithStatus(http.StatusForbidden)
 	}
 	if r.Method != http.MethodGet {
 		return web.Fail(err)

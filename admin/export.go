@@ -112,7 +112,7 @@ func (p *Panel) export(r *web.Request) *web.Response {
 	for i, c := range table {
 		header[i] = c.Label
 	}
-	tooMany := fmt.Sprintf("… more than %d rows; narrow the list to export the rest", exportLimit)
+	tooMany := tell(r, "… more than :limit rows; narrow the list to export the rest", "limit", exportLimit)
 	base := fmt.Sprintf("%s-%s", res.Meta().Slug, time.Now().Format("2006-01-02"))
 
 	if r.URL.Query().Get("format") == "xlsx" {

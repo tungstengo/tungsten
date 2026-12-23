@@ -139,7 +139,7 @@ func resetThrottled(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if wait > 0 {
-		return web.JSON(map[string]any{"message": "Too many attempts.", "retry_after": wait}).WithStatus(http.StatusTooManyRequests)
+		return web.JSON(map[string]any{"message": tell(r, "Too many attempts."), "retry_after": wait}).WithStatus(http.StatusTooManyRequests)
 	}
 	return nil
 }

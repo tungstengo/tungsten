@@ -199,6 +199,7 @@ type Panel struct {
 	pluginThemes     []pluginTheme
 	banners          []func(*web.Request) *Banner
 	assets           map[string]*asset
+	words            lg.Words
 }
 
 // New returns the panel. Each configure function changes the settings read
@@ -212,6 +213,12 @@ var views embed.FS
 
 //go:embed all:dist
 var dist embed.FS
+
+// The folder is not called lang: in debug mode Laravel for Go would take that
+// for the app's own where the panel's tests run.
+//
+//go:embed sentences/*.json
+var sentences embed.FS
 
 // Register installs the panel's views, assets and routes.
 func (p *Panel) Register(app *laravel.Registrar) error {
@@ -335,6 +342,11 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 		return err
 	}
 	app.Views("admin", viewFiles)
+	said, err := fs.Sub(sentences, "sentences")
+	if err != nil {
+		return err
+	}
+	app.Translations(said)
 
 	assets, err := fs.Sub(dist, "dist")
 	if err != nil {

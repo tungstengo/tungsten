@@ -205,7 +205,7 @@ func matrixAllows(ctx context.Context, slug string, op Op) error {
 	if !ok || g.super || (g.resources[slug] && g.set[[2]string{slug, string(op)}]) {
 		return nil
 	}
-	return auth.Deny("Your role may not do this.")
+	return auth.Deny(tell(ctx, "Your role may not do this."))
 }
 
 // CanView is a VisibleTo for a dashboard widget made from a resource's
@@ -246,14 +246,14 @@ func Super(r *web.Request) error {
 	if !limitedRole(r) {
 		return nil
 	}
-	return auth.Deny("Only the super role may open this.")
+	return auth.Deny(tell(r, "Only the super role may open this."))
 }
 
 func superOnly(r *web.Request) error {
 	if g, ok := r.Context().Value(grantsKey{}).(*grants); ok && g.super {
 		return nil
 	}
-	return auth.Deny("Only the super role edits roles.")
+	return auth.Deny(tell(r, "Only the super role edits roles."))
 }
 
 type matrixRole struct {

@@ -58,7 +58,7 @@ function Field({ id, label, error, ...input }: { id: string; label: string; erro
 }
 
 function Failure({ error }: { error: unknown }) {
-    if (!error || (error instanceof ApiError && error.status === 422)) return null;
+    if (!error || (error instanceof ApiError && error.onFields)) return null;
     return (
         <p role="alert" className="flex items-start gap-2 rounded-md bg-danger-soft px-3 py-2.5 text-sm text-danger">
             <TriangleAlert className="mt-0.5 size-4 shrink-0" />

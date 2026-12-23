@@ -89,6 +89,7 @@ func publish(r *web.Request, in action.Input) (action.Result, error) {
 
 ## Good to know
 
-- Some texts are still in English in every language: what the queue, health and backup plugins report on their pages ("ready for a worker"), and a few of the server's refusals, such as the one for an action that does not apply to the selected records.
-- With `APP_DEBUG=true` Laravel reads the `lang` folder again for each text, so that an edit shows at once. A page of a large panel can take a few tenths of a second longer on your own computer; in production the files are read once.
-- English and Turkish are written by the panel's authors; the other languages are machine translations that native speakers have yet to review. A better word is a welcome pull request: each language is one file, `admin/ui/src/locales/<code>.ts`, and the build fails if it misses a text English has.
+- The panel's own sentences from the server, such as "Other records still use this one, so it cannot be deleted.", come translated. To word one your own way, add it to your `lang` file with the English sentence as the key: your line wins.
+- What the queue, health and backup plugins report on their pages ("ready for a worker") is still in English in every language.
+- With `APP_DEBUG=true` an edit of a `lang` file shows when you reload the page. In production the files are read once, when the app starts.
+- English and Turkish are written by the panel's authors; the other languages are machine translations that native speakers have yet to review. A better word is a welcome pull request: a language is two files, `admin/ui/src/locales/<code>.ts` for the interface and `admin/sentences/<code>.json` for what the server says, and a check fails if one misses a text English has.

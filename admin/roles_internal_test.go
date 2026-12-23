@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	laravel "go.laravel.com"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/web"
 )
 
@@ -13,7 +15,9 @@ import (
 // say what they are (panelForm) and keep their own checks.
 func TestMatrixRefusesWhatItDoesNotKnow(t *testing.T) {
 	g := &grants{set: map[[2]string]bool{{"companies", "view"}: true}, resources: map[string]bool{"companies": true}}
-	ctx := context.WithValue(context.Background(), grantsKey{}, g)
+	// A refusal is in the language of the user, which only an app knows.
+	app := laraveltest.New(t, laravel.Options{}, laraveltest.Env(map[string]string{"DATABASE_URL": ""})).Context()
+	ctx := context.WithValue(app, grantsKey{}, g)
 
 	if err := matrixAllows(ctx, "companies", OpView); err != nil {
 		t.Errorf("a granted operation was refused: %v", err)

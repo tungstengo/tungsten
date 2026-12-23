@@ -6,6 +6,11 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- What the server says to a user is in their language too: a refused action or delete, a role or a dashboard that may not be changed, a save that is too large, the last line of a cut export, and the yes and no of a chart. Your app can word one its own way, with the English sentence as the key in its `lang` file ([docs](https://tungstengo.com/docs/languages/#good-to-know)).
+- A failure the server gives no reason for is a sentence in the user's language, where it was "Server Error", "Not Found" or, behind some proxies, an empty message.
+- Fixed: a save refused without naming a field, such as by a unique index on a column the form does not have, showed nothing at all. The form now shows the reason above its fields.
+- With `APP_DEBUG=true` and a `lang` folder a page of the panel opened slowly, as Laravel looks through the folder again for every label: in our demo app 0.14 seconds, now 0.02. An edit still shows on the next load.
+
 ## admin/v0.1.0-alpha.39 (2026-12-23)
 
 - **Changed:** the panel needs Laravel for Go v0.5.0, so updating it updates your app as well. If your app has mailables or notifications of its own, `Build` and `Messages` now take a `context.Context` first; the compiler names each place ([Upgrading](https://tungstengo.com/docs/upgrading/#your-app-moves-to-laravel-for-go-v0-5-0)). Nothing changes in the panel's own API.

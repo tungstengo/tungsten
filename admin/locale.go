@@ -14,6 +14,19 @@ import (
 // interface's ui/src/i18n.ts, which a test keeps in step.
 var panelLocales = []string{"en", "ar", "de", "es", "fr", "pt-BR", "tr"}
 
+// answers are a switch's two values where the server names them, in a chart.
+// They are not in sentences/*.json: a translation there would reach the app's
+// labels too, and a column "No" is a number, not a refusal.
+var answers = map[string]struct{ yes, no string }{
+	"en":    {"Yes", "No"},
+	"ar":    {"نعم", "لا"},
+	"de":    {"Ja", "Nein"},
+	"es":    {"Sí", "No"},
+	"fr":    {"Oui", "Non"},
+	"pt-BR": {"Sim", "Não"},
+	"tr":    {"Evet", "Hayır"},
+}
+
 // localeCookie is the language a user picked in the user menu. The interface
 // writes it and the server reads it, so that what the server says is in that
 // language too, from the first page on.
@@ -32,11 +45,12 @@ func (p *Panel) inLanguage(r *web.Request) *web.Request {
 	if c, err := r.Request.Cookie(localeCookie); err == nil && slices.Contains(panelLocales, c.Value) {
 		locale = c.Value
 	}
-	if locale == "" {
-		return r
+	ctx := p.words.With(r.Context())
+	if locale != "" {
+		// Laravel for Go writes a region with an underscore, as in pt_BR.json.
+		ctx = lang.WithLocale(ctx, strings.ReplaceAll(locale, "-", "_"))
 	}
-	// Laravel for Go writes a region with an underscore, as in pt_BR.json.
-	return r.WithContext(lang.WithLocale(r.Context(), strings.ReplaceAll(locale, "-", "_")))
+	return r.WithContext(ctx)
 }
 
 // interfaceLocale is the language of the panel's own text for ctx: the

@@ -44,7 +44,7 @@ export function LoginPage({ path, brand }: { path: string; brand: string }) {
         const first = err?.errors[name]?.[0];
         return first ? t.rule(first.rule, first.value) : undefined;
     };
-    const banner = err?.status === 403 ? t.noAccess : err && err.status !== 422 ? err.message : undefined;
+    const banner = err?.status === 403 ? t.noAccess : err && !err.onFields ? err.message : undefined;
     // On a developer's machine, why a new app's panel is locked.
     const hint = err?.status === 403 && typeof err.data.hint === 'string' ? err.data.hint : undefined;
     const emailError = fieldError('email');
@@ -204,7 +204,7 @@ function CodeStep({ path, brand, next, onRestart }: { path: string; brand: strin
     });
     const err = verify.error instanceof ApiError ? verify.error : undefined;
     const first = err?.errors[recovery ? 'recovery_code' : 'code']?.[0];
-    const error = first ? t.rule(first.rule, first.value) : err && err.status !== 422 ? err.message : undefined;
+    const error = first ? t.rule(first.rule, first.value) : err && !err.onFields ? err.message : undefined;
     return (
         <AuthCard brand={brand} title={t.twoFactorTitle} intro={recovery ? t.recoveryCodeIntro : t.twoFactorIntro}>
             <form

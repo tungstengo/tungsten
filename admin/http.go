@@ -507,7 +507,7 @@ func (p *Panel) store(r *web.Request) *web.Response {
 		return fmt.Sprint(id), err
 	})
 	if err != nil {
-		if resp := brokeUnique(err, fields); resp != nil {
+		if resp := brokeUnique(r, err, fields); resp != nil {
 			return resp
 		}
 		return failRecord(err)
@@ -612,7 +612,7 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 		current, _ := p.version(r, res, key)
 		return p.conflict(r, res, key, current)
 	}
-	if resp := brokeUnique(err, fields); resp != nil {
+	if resp := brokeUnique(r, err, fields); resp != nil {
 		return resp
 	}
 	if err != nil {
@@ -637,7 +637,7 @@ func (p *Panel) destroy(r *web.Request) *web.Response {
 	key := r.PathValue("id")
 	title := p.titleFor(r, res, key)
 	if err := p.deleting(r, res, key, !res.Meta().SoftDeletes, res.remove); err != nil {
-		return failDelete(err)
+		return failDelete(r, err)
 	}
 	p.logActivity(r, res, key, title, activityDeleted, nil)
 	return web.NoContent()
@@ -745,7 +745,7 @@ func readBody(r *web.Request) (map[string]any, *web.Response) {
 	body := map[string]any{}
 	if err := decodeObject(r.Body, maxBody, &body); err != nil {
 		if errors.Is(err, errBodyTooLarge) {
-			return nil, web.JSON(map[string]string{"message": "This is more than the panel takes in one save (1 MB). Shorten the text, or put large files in a file field."}).WithStatus(http.StatusRequestEntityTooLarge)
+			return nil, web.JSON(map[string]string{"message": tell(r, "This is more than the panel takes in one save (1 MB). Shorten the text, or put large files in a file field.")}).WithStatus(http.StatusRequestEntityTooLarge)
 		}
 		return nil, web.JSON(map[string]string{"message": "The request body must be a JSON object."}).WithStatus(http.StatusBadRequest)
 	}
@@ -789,7 +789,7 @@ func invalid(errs fieldErrors) *web.Response {
 // error, never with the database's message (which quotes the SQL): on the
 // field whose index it was when the message names one (users_email_unique,
 // users.email), else above the form. Nil for any other error.
-func brokeUnique(err error, fields []field.Field) *web.Response {
+func brokeUnique(ctx context.Context, err error, fields []field.Field) *web.Response {
 	if err == nil || !lg.IsUniqueViolation(err) {
 		return nil
 	}
@@ -805,14 +805,14 @@ func brokeUnique(err error, fields []field.Field) *web.Response {
 			return invalid(errs)
 		}
 	}
-	return web.JSON(map[string]any{"message": "A record with these values already exists."}).WithStatus(http.StatusUnprocessableEntity)
+	return web.JSON(map[string]any{"message": tell(ctx, "A record with these values already exists.")}).WithStatus(http.StatusUnprocessableEntity)
 }
 
 // failDelete answers a delete that a foreign key stopped with a sentence,
 // never with the database's message (which quotes the SQL).
-func failDelete(err error) *web.Response {
+func failDelete(ctx context.Context, err error) *web.Response {
 	if lg.IsForeignKeyViolation(err) {
-		return web.JSON(map[string]any{"message": "Other records still use this one, so it cannot be deleted. Delete or move those first."}).
+		return web.JSON(map[string]any{"message": tell(ctx, "Other records still use this one, so it cannot be deleted. Delete or move those first.")}).
 			WithStatus(http.StatusUnprocessableEntity)
 	}
 	return failRecord(err)
@@ -889,7 +889,7 @@ func (p *Panel) checkVersion(r *web.Request, res Resource, key string, body map[
 
 // conflict is checkVersion's 409.
 func (p *Panel) conflict(r *web.Request, res Resource, key, current string) *web.Response {
-	out := map[string]any{"message": "This record was changed after you opened it.", "version": current}
+	out := map[string]any{"message": tell(r, "This record was changed after you opened it."), "version": current}
 	if p.cfg.ActivityLog {
 		rows, err := db.Table(activityTable).WhereEq("resource", res.Meta().Slug).WhereEq("record_id", key).
 			OrderByDesc("id").Limit(1).Get[activityRow](r)

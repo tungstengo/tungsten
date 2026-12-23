@@ -1,6 +1,7 @@
 // Types and fetchers for the panel's JSON API (see admin/http.go).
 
 import { t } from './i18n';
+import { wording } from './wording';
 
 export interface ColumnSpec {
     type: 'text' | 'number' | 'money' | 'media' | 'badge' | 'boolean' | 'toggle' | 'date' | 'relation' | 'image' | 'tags' | 'color' | 'markdown' | 'belongs_to_many' | 'key_value' | 'rich_text' | 'section' | 'repeater';
@@ -324,6 +325,13 @@ export class ApiError extends Error {
     ) {
         super(message);
     }
+
+    // onFields is a refusal the form shows at its fields. A 422 without any,
+    // such as a unique index on a column that is not in the form, has only its
+    // message to show.
+    get onFields(): boolean {
+        return this.status === 422 && Object.keys(this.errors).length > 0;
+    }
 }
 
 // The shell page renders the session's CSRF token; every write sends it back.
@@ -347,16 +355,17 @@ export async function request<T>(method: string, url: string, body?: unknown, ba
     });
 
     if (!res.ok) {
-        let message = res.statusText;
+        let written: string | undefined;
         let errors = {};
         let data: Record<string, unknown> = {};
         try {
             data = await res.json();
-            message = (data.message as string) ?? message;
+            written = data.message as string | undefined;
             errors = data.errors ?? {};
         } catch {
             // not JSON.
         }
+        let message = wording(res.status, written, t);
         if (res.status === 401) message = t.sessionExpired;
         // Laravel for Go answers a stale CSRF token with 403 and this header
         // (419 before v0.3): the session expired, not a missing right.
