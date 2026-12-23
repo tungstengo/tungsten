@@ -32,6 +32,8 @@ ls "$(go list -m -f '{{.Dir}}' github.com/tungstengo/tungsten/admin)/docs"
 
 ## Asking well
 
+To install the panel, give your agent [the text on the Installation page](installation.md#let-your-ai-agent-do-it).
+
 Name the model, say who may do what, and ask for a test. For example:
 
 - "Add the `Invoice` model to the admin panel: list number, customer, total and status; filter by status and date; a bulk action that marks invoices paid. Write a test for the action."

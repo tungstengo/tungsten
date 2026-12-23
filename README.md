@@ -65,6 +65,8 @@ go run github.com/tungstengo/tungsten/admin/cmd/install
 
 Add `--sqlite` to the second line on a computer with no PostgreSQL. The installer writes a resource for each model, registers the panel in `bootstrap/app.go`, adds `ADMIN_EMAILS` to `.env` and copies the panel's agent skill, and never overwrites your files. Then `go run . migrate`, `go run . admin:make-user` (your account, added to `ADMIN_EMAILS`) and `go run . serve`, and open `/admin`. [admin/README.md](admin/README.md) has the whole guide.
 
+Working with an AI agent? [This text](admin/docs/installation.md#let-your-ai-agent-do-it) has it install the panel for you.
+
 ## Official plugins
 
 Each is a Go module of its own: `go get` it, add it to `c.Plugins`, run `migrate`.
@@ -77,9 +79,10 @@ Each is a Go module of its own: `go get` it, add it to `c.Plugins`, run `migrate
 | [Backups](plugins/backup) | The database copied every day and on demand, the last few kept, to download |
 | [Impersonation](plugins/impersonate) | "Sign in as" on your users, with a banner and one click back |
 | [Calendar](plugins/calendar) | Records of any resource with a date by month, by week or as a list, as each user may see them |
+| [AI assistants](plugins/mcp) | Claude and other assistants read the records you open to them over MCP, each as its user; nothing can be written |
 
 ```go
-c.Plugins = []admin.Plugin{queuepanel.New(), health.New(), logs.New(), backup.New(), impersonate.New[models.User]()}
+c.Plugins = []admin.Plugin{queuepanel.New(), health.New(), logs.New(), backup.New(), impersonate.New[models.User](), mcp.New[models.User]().Resources("orders")}
 ```
 
 Writing your own is a type with two methods; [Plugins](https://tungstengo.com/docs/plugins/) has the guide and what a plugin may count on.

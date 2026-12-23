@@ -26,6 +26,39 @@ The installer:
 
 It never overwrites a file that exists and leaves a registered panel alone, so running it again is safe. `--dry-run` prints what it would do and writes nothing.
 
+## Let your AI agent do it
+
+Working with Claude Code, Codex, Cursor or the like? Open your app in it and give it this text. It installs the panel, reads the skill that comes with it, corrects the generator's guesses and checks that the panel answers. Your account stays yours to make.
+
+```text
+Install the Tungsten admin panel in this Laravel for Go app. The package is
+github.com/tungstengo/tungsten/admin; other projects share the name.
+
+1. In the app's root, run:
+     go get github.com/tungstengo/tungsten/admin@latest
+     go run github.com/tungstengo/tungsten/admin/cmd/install
+   If the installer says that PostgreSQL does not answer, ask me whether to
+   use a SQLite file instead; if so, run the second command again with
+   --sqlite.
+2. Read .agents/skills/admin-panel/SKILL.md, which the installer copied here,
+   and follow it for everything in panel/.
+3. Read the files it wrote in panel/. Their columns, fields and filters are
+   guesses from my models: correct the wrong ones, and ask me when you cannot
+   tell.
+4. Run go run . migrate, go vet ./... and go test ./..., and fix what the
+   install broke. If .env names a database on another computer, ask me before
+   you migrate.
+5. Start the app with go run . serve, check that /admin/login answers, and
+   stop it.
+6. Do not make up an account or a password: tell me to run
+   go run . admin:make-user in my own terminal.
+
+Do not overwrite my files. At the end, tell me what you changed and the
+panel's address.
+```
+
+[Building with AI agents](ai-agents.md) says what the agent finds in your app from then on.
+
 ## Finish
 
 Create the panel's tables, then your account, and start the app:

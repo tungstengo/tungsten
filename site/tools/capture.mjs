@@ -74,7 +74,9 @@ const size = (width, height, mobile = false) =>
 // name in admin:theme; the shots use the default theme.
 const theme = (t) => run(`localStorage.setItem('admin:mode', '${t}'); localStorage.removeItem('admin:theme'); document.cookie = 'admin_locale=en; path=/admin'`);
 // ONLY=plugins takes only the official plugins' shots, ONLY=list only the
-// company list's.
+// company list's. ONLY=mcp takes the AI access page's: a demo account cannot
+// make a key, so name another with ADMIN_EMAIL, and start the demo with
+// TRUST_PROXY=true, for the address in the picture.
 const only = process.env.ONLY ?? '';
 
 const shots = [];
@@ -92,11 +94,34 @@ try {
     await go(`${base}/login`, 1500);
     await run(`(() => {
         const set = (sel, v) => { const el = document.querySelector(sel); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); };
-        set('input[type=email]', 'admin@example.com');
+        set('input[type=email]', '${process.env.ADMIN_EMAIL ?? 'admin@example.com'}');
         set('input[type=password]', 'password');
         document.querySelector('form').requestSubmit();
     })()`);
     await sleep(2500);
+
+    if (only === 'mcp') {
+        // The address under the key is that of an app on the internet.
+        await send('Network.enable');
+        await send('Network.setExtraHTTPHeaders', { headers: { 'X-Forwarded-Proto': 'https', 'X-Forwarded-Host': 'app.example.com' } });
+        for (const t of ['light', 'dark']) {
+            await theme(t);
+            await go(`${base}/r/ai-access`);
+            await run(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'New key').click()`);
+            await sleep(700);
+            await run(`(() => {
+                const password = document.querySelector('input[type=password]');
+                const form = password.closest('form') ?? password.closest('dialog, [role=dialog]');
+                const set = (el, v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); };
+                set(form.querySelector('input:not([type=password])'), '${t === 'light' ? 'Claude on my laptop' : 'Claude Code'}');
+                set(password, 'password');
+                [...document.querySelectorAll('button')].findLast((b) => b.textContent.trim() === 'New key').click();
+            })()`);
+            await sleep(1800);
+            await shot(`plugin-mcp-${t}`);
+        }
+        throw new Error('done');
+    }
 
     if (only === 'plugins') {
         // Run `go run . schedule:run` in demo-app first, so the health page's

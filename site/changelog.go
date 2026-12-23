@@ -32,7 +32,7 @@ func (r release) URL() string { return RepoURL + "/releases/tag/" + r.Tag }
 // products names what is released, by the tag's path.
 var products = map[string]string{
 	"admin": "Panel", "plugins/backup": "Backups plugin", "plugins/calendar": "Calendar plugin", "plugins/health": "System health plugin",
-	"plugins/impersonate": "Impersonation plugin", "plugins/logs": "Log viewer plugin", "plugins/queue": "Queue monitor plugin",
+	"plugins/impersonate": "Impersonation plugin", "plugins/logs": "Log viewer plugin", "plugins/mcp": "AI assistants plugin", "plugins/queue": "Queue monitor plugin",
 }
 
 var reReleaseTag = regexp.MustCompile(`^([a-z/]+)/v(\d+\.\d+\.\d+(?:-([a-z]+)\.(\d+))?)$`)

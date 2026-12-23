@@ -57,7 +57,7 @@
       b.type = 'button';
       b.className = 'copy';
       b.textContent = 'Copy';
-      b.setAttribute('aria-label', 'Copy the commands below');
+      b.setAttribute('aria-label', box.dataset.copy === 'text' ? 'Copy the text' : 'Copy the commands below');
       b.addEventListener('click', function () {
         var text = box.querySelector('code').textContent;
         if (box.dataset.copy === 'sh') text = text.split('\n').map(function (l) { return l.replace(/\s+#.*$/, ''); }).join('\n');

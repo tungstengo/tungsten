@@ -217,6 +217,8 @@ button:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed;
 .trust-list strong { display: block; margin-bottom: 2px; color: var(--color-ink); font-weight: 600; }
 .trust-list a { color: var(--color-accent-text); white-space: nowrap; }
 .tour-install { margin-top: var(--space-m); }
+/* A long package name wraps beside the copy button, not under it. */
+.tour-copy [data-copy] pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .tour-copy .tour-more { margin: var(--space-s) 0 0; font-size: var(--text-sm); }
 .tour-install pre { font-size: 0.75rem; padding-right: 5.5rem; }
 
@@ -351,6 +353,11 @@ tbody th { font-weight: 500; }
 
 .step-choice { margin-top: var(--space-s); padding: var(--space-s) var(--space-m); border-left: 3px solid var(--color-accent); background: var(--color-paper-2); border-radius: 0 var(--radius-s) var(--radius-s) 0; }
 .step-choice strong { color: var(--color-ink); }
+.agent-install { max-width: 52rem; margin: 0 0 var(--space-2xl); border: 1px solid var(--color-line); border-radius: var(--radius-m); background: var(--color-surface); }
+.agent-install summary { padding: var(--space-m); font-weight: 600; cursor: pointer; }
+.agent-install[open] summary { padding-bottom: var(--space-s); }
+.agent-install p { padding: 0 var(--space-m); color: var(--color-muted); }
+.agent-install .code { margin: var(--space-m); }
 .services-call { margin-top: var(--space-xl); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-m); padding: var(--space-l); border: 1px solid var(--color-line); border-radius: var(--radius-m); background: var(--color-surface); }
 .services-call h3 { font-size: var(--text-lg); }
 .services-call p { margin-top: var(--space-2xs, 4px); color: var(--color-muted); max-width: 56ch; }

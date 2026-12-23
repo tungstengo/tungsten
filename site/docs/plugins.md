@@ -16,8 +16,9 @@ c.Plugins = []admin.Plugin{blog.New()}
 | [System health](../system-health/) | Checks the database, cache, disk, queue, scheduler and production settings; memory, uptime and the running build |
 | [Impersonation](../impersonation/) | "Sign in as" on your users, to see the app as one of them; a banner with the way back; each start and return logged |
 | [Calendar](../calendar/) | The records of any resource with a date by month, by week or as a list, each a link to its record, in tones you pick |
+| [AI assistants (MCP)](../mcp/) | Claude and other assistants read the resources you name, each as the user who connected it and with a key of its own; nothing can be written |
 
-Each has a page of its own, with its options and who may use it. All six run in the [full demo](https://full.tungstengo.com/admin), which resets every hour. Backup downloads are off for its demo accounts.
+Each has a page of its own, with its options and who may use it. All seven run in the [full demo](https://full.tungstengo.com/admin), which resets every hour. Backup downloads and keys for assistants are off for its demo accounts, which everyone shares.
 
 ```shell
 go get github.com/tungstengo/tungsten/plugins/queue
@@ -26,6 +27,7 @@ go get github.com/tungstengo/tungsten/plugins/health
 go get github.com/tungstengo/tungsten/plugins/logs
 go get github.com/tungstengo/tungsten/plugins/impersonate
 go get github.com/tungstengo/tungsten/plugins/calendar
+go get github.com/tungstengo/tungsten/plugins/mcp
 ```
 
 ## Writing one

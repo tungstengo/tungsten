@@ -265,4 +265,16 @@ var plugins = []Tour{
 		Install: "go get github.com/tungstengo/tungsten/plugins/calendar",
 		Docs:    "calendar",
 	},
+	{
+		ID: "plugin-mcp", Tab: "AI assistants", Shot: "plugin-mcp",
+		Title: "Ask Claude about your own records",
+		Body:  "An MCP server in the panel: an assistant finds, counts and reads the records you open to it, as the user who connected it. It cannot write.",
+		Alt:   "A new key for Claude on my laptop, shown once, with the address to give the assistant below it",
+		Points: []string{
+			"Each user makes their own key, and their assistant sees what they see",
+			"Only the resources you name, and each call is logged",
+		},
+		Install: "go get github.com/tungstengo/tungsten/plugins/mcp",
+		Docs:    "mcp",
+	},
 }

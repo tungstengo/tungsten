@@ -176,7 +176,7 @@
       </article>
       {{end}}
     </div>
-    <p class="source"><a href="docs/plugins/">Plugins</a> has each one's options and how to write your own. Screenshots: the demo app in the repository, which runs with all five at <a href="https://full.tungstengo.com/admin">full.tungstengo.com</a> (it resets every hour).</p>
+    <p class="source"><a href="docs/plugins/">Plugins</a> has each one's options and how to write your own. Screenshots: the demo app in the repository, which runs with all of them at <a href="https://full.tungstengo.com/admin">full.tungstengo.com</a> (it resets every hour).</p>
   </div>
 </section>
 
@@ -220,7 +220,7 @@
           </div>
         </div>
         <h3>Everything switched on</h3>
-        <p>The demo app with all five plugins, roles, custom pages and settings: the place to try every part of the panel.</p>
+        <p>The demo app with every plugin, roles, custom pages and settings: the place to try every part of the panel.</p>
         <p class="example-links"><a href="https://full.tungstengo.com/admin">Open the panel</a> <a href="{{.Repo}}/tree/main/demo-app">Code</a></p>
       </li>
     </ul>
@@ -245,6 +245,11 @@
       </video>
       <figcaption>The whole install, with the waiting cut. 45 seconds, no sound.</figcaption>
     </figure>
+    <details class="agent-install">
+      <summary>Working with an AI agent? Let it install the panel.</summary>
+      <p>Open your app in Claude Code, Codex, Cursor or the like and give it this text. It asks you what it cannot know, and leaves your account to you.</p>
+      <div class="code code-wrap" data-copy="text"><pre><code>{{.AgentPrompt}}</code></pre></div>
+    </details>
     <ol class="steps">
       <li class="step">
         <h3>Start a Laravel for Go app</h3>

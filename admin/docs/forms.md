@@ -25,7 +25,7 @@ func (Companies) Form() []field.Field {
 | `field.Text(name)` | One line | text |
 | `field.Textarea(name)` | Several lines | text |
 | `field.Email(name)` | One line with the email rule | text |
-| `field.Password(name)` | Masked; empty on edit keeps the old one | a hash (`hash.Make`), never sent back |
+| `field.Password(name)` | Masked; empty on edit keeps the old one, also when it is `Required()` | a hash (`hash.Make`), never sent back |
 | `field.Number(name)` | A number | number |
 | `field.Money(name)` | An amount: "12,50" or "12.50" | integer minor units (cents) |
 | `field.Select(name)` | A list of options | the option's value |

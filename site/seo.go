@@ -15,6 +15,7 @@ var docDescriptions = map[string]string{
 	"installation":          "Install the Tungsten admin panel in a Laravel for Go app with one command, or by hand. Works with SQLite, PostgreSQL and MySQL, and needs no Node.",
 	"events":                "Events of the Tungsten admin panel: admin.RecordChanged after every write, with what changed, and how it relates to Laravel for Go's model events.",
 	"calendar":              "The calendar plugin for the Tungsten admin panel: any resource's dated records by month, week or list, as each user may see them.",
+	"mcp":                   "Let Claude and other AI assistants read your Laravel for Go admin panel over MCP: read-only, with a key per user, and only what that user may see.",
 	"help":                  "Where to ask about Tungsten or report a problem, and how to have its makers set up your admin panel or build pages and plugins for it.",
 	"quick-start":           "A complete admin CRUD in Go on one page: the migration, the model, the resource, who may do what, and tests, every file whole, to copy or give to your AI agent.",
 	"first-resource":        "Build your first admin resource in Go by hand, one method at a time: the model, the list, the create and edit form, and registering it.",

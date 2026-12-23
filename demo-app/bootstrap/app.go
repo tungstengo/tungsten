@@ -103,7 +103,7 @@ func Options() laravel.Options {
 				c.Tenancy = panel.Tenancy()
 				c.Settings = panel.Settings()
 				c.CanSettings = panel.CanSettings
-				c.Plugins = []admin.Plugin{queuepanel.New(), health.New(), logs.New(), backup.New(), panel.Impersonate, panel.Calendar()}
+				c.Plugins = []admin.Plugin{queuepanel.New(), health.New(), logs.New(), backup.New(), panel.Impersonate, panel.Calendar(), panel.Assistants()}
 				// A demo: the seeder's local accounts, on the sign-in page.
 				c.DemoAccounts = []admin.DemoAccount{
 					{Label: "Admin: every right", Email: "admin@example.com", Password: "password"},

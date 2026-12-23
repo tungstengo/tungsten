@@ -147,26 +147,28 @@ func load() (*site, error) {
 
 // data is what the template reads.
 type data struct {
-	CSP           string
-	Description   string
-	LD            ld // the page's JSON-LD
-	Site          string
-	Repo          string
-	ParityRepo    string
-	YouTube, X    string
-	Root          string // from the page to the site's root: ""
-	Module        string
-	Year          int
-	Bench         []BenchRow
-	BenchMax      float64
-	Threats       []Threat
-	Tour          []Tour
-	Plugins       []Tour
-	HeroCode      string
-	InstallCode   string
-	BootCode      string
-	DemoCode      string
-	NewAppCode    string
+	CSP         string
+	Description string
+	LD          ld // the page's JSON-LD
+	Site        string
+	Repo        string
+	ParityRepo  string
+	YouTube, X  string
+	Root        string // from the page to the site's root: ""
+	Module      string
+	Year        int
+	Bench       []BenchRow
+	BenchMax    float64
+	Threats     []Threat
+	Tour        []Tour
+	Plugins     []Tour
+	HeroCode    string
+	InstallCode string
+	BootCode    string
+	DemoCode    string
+	NewAppCode  string
+	// AgentPrompt is the text for an AI agent on the docs' Installation page.
+	AgentPrompt   string
 	CSPHeaders    string
 	ParityRun     string
 	ParityInstall string
@@ -185,7 +187,7 @@ func pageData() data {
 	return data{
 		CSP: csp, Description: homeDescription, Site: SiteURL, Repo: RepoURL, ParityRepo: ParityRepoURL, YouTube: YouTubeURL, X: XURL, Module: modulePath(), Year: time.Now().Year(),
 		Bench: bench, BenchMax: max, Threats: threats, Tour: tour, Plugins: plugins,
-		HeroCode: heroCode, InstallCode: installCode(), BootCode: bootCode, DemoCode: demoCode, NewAppCode: newAppCode,
+		HeroCode: heroCode, InstallCode: installCode(), BootCode: bootCode, DemoCode: demoCode, NewAppCode: newAppCode, AgentPrompt: agentPrompt,
 		CSPHeaders: cspHeaders, ParityRun: parityRun, ParityInstall: parityInstall(),
 		Latest: latest.panel, LaravelGo: latest.laravelGo,
 	}
@@ -206,6 +208,18 @@ var latest = func() (v struct{ panel, laravelGo string }) {
 		}
 	}
 	return v
+}()
+
+// agentPrompt is the one ```text block of docs/installation.md, so the two
+// pages give an agent the same text.
+var agentPrompt = func() string {
+	raw, err := fs.ReadFile(files, "docs/installation.md")
+	if err != nil {
+		return ""
+	}
+	_, rest, _ := strings.Cut(string(raw), "```text\n")
+	text, _, _ := strings.Cut(rest, "\n```")
+	return fillPlaceholders(text)
 }()
 
 func maxf(a, b float64) float64 {

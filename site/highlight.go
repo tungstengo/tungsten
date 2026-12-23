@@ -39,6 +39,10 @@ func highlight(lang, src string) template.HTML {
 		return template.HTML(b.String())
 	}
 
+	if lang == "text" {
+		return template.HTML(template.HTMLEscapeString(src))
+	}
+
 	keywords := map[string]bool{}
 	comment := "//"
 	switch lang {

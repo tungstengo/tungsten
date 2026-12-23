@@ -1,6 +1,7 @@
 package main
 
 import (
+	"html"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -36,6 +37,26 @@ func TestPageRendersEveryClaimSection(t *testing.T) {
 	}
 	if csp := rec.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "script-src 'self'") {
 		t.Errorf("CSP header = %q", csp)
+	}
+}
+
+// The home page gives an agent the text of the Installation page, whole and
+// with the package's address in it.
+func TestTheAgentsInstallTextIsOnBothPages(t *testing.T) {
+	h, err := handler(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(agentPrompt, "Install the Tungsten") || !strings.HasSuffix(agentPrompt, "panel's address.") ||
+		!strings.Contains(agentPrompt, "go get "+modulePath()+"/admin@latest") || strings.Contains(agentPrompt, "{{") {
+		t.Fatalf("the text for an agent is %q", agentPrompt)
+	}
+	for _, page := range []string{"/", "/docs/installation/"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", page, nil))
+		if !strings.Contains(html.UnescapeString(rec.Body.String()), "<code>"+agentPrompt+"</code>") {
+			t.Errorf("%s does not show the text whole", page)
+		}
 	}
 }
 

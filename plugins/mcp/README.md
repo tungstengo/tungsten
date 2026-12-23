@@ -1,6 +1,10 @@
 # AI assistants for the Tungsten admin panel
 
-An official [Tungsten](https://tungstengo.com) plugin, **being built and not released yet**: an MCP server, so that an AI assistant such as Claude reads the panel's records, as one of its users and no more.
+An official [Tungsten](https://tungstengo.com) plugin: an MCP server, so that an AI assistant such as Claude reads the panel's records, as one of its users and no more. Its page in the docs: [AI assistants (MCP)](https://github.com/tungstengo/tungsten/blob/main/admin/docs/mcp.md).
+
+```sh
+go get github.com/tungstengo/tungsten/plugins/mcp
+```
 
 ```go
 c.Plugins = []admin.Plugin{
@@ -22,3 +26,5 @@ It can then list the resources and their columns, find, sort and count records, 
 - Each call is in the app's log: the user, the key, the tool, the resource and how many records, never what was in them.
 - What an assistant reads goes to the company that runs it. Name only what your users may share with it.
 - A record can hold text that someone wrote to mislead an assistant. Assistants are told that values are data, but that is a request, not a guarantee: it matters when the same assistant can also act elsewhere, such as send mail.
+
+Needs the admin panel `v0.1.0-alpha.40` or later. MIT, like the panel.
