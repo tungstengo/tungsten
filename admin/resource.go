@@ -106,6 +106,9 @@ type listQuery struct {
 	// Also are columns to read besides the table's, such as those the
 	// actions' When rules need.
 	Also []string
+	// SearchIn is the table a search looks in, when only some of its
+	// columns are read (Rows); nil for the table itself.
+	SearchIn []def.Column
 }
 
 // condition is one validated filter or tab rule: column op value, where op
@@ -527,6 +530,9 @@ func (b Base[T]) filtered(r *web.Request, self Resource, q listQuery, table []de
 	}
 
 	if term := strings.TrimSpace(q.Search); term != "" {
+		if q.SearchIn != nil {
+			table = q.SearchIn
+		}
 		cols := searchColumns(table, meta)
 		if len(cols) > 0 {
 			translated := map[string]bool{}

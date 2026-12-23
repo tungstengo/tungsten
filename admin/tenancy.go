@@ -68,6 +68,21 @@ func CurrentTenant(ctx context.Context) (t Tenant, ok bool) {
 	return s.current, true
 }
 
+type askedTenantKey struct{}
+
+// InTenant has the panel serve r in the tenant with this ID, for the
+// sign-in of Registry.ClientRoutes: a program has no session that remembers
+// the one its user picked in the menu, so without it the panel works in the
+// user's first.
+//
+//	return next(admin.InTenant(r, key.TenantID))
+//
+// Tenancy.Of still decides: when the user may not work in that tenant, or
+// no longer, the request is refused, never served in another.
+func InTenant(r *web.Request, id string) *web.Request {
+	return r.WithContext(context.WithValue(r.Context(), askedTenantKey{}, id))
+}
+
 func tenantOf(ctx context.Context) *tenantScope {
 	s, _ := ctx.Value(tenantKey{}).(*tenantScope)
 	return s
@@ -84,17 +99,27 @@ func (p *Panel) checkTenancy() error {
 	return nil
 }
 
-// withTenant puts the user's current tenant into the request: the one the
-// session remembers, if the user may still use it, else their first.
+// withTenant puts the user's current tenant into the request: the one
+// InTenant asked for, or the one the session remembers, if the user may
+// still use it, else their first.
 func (p *Panel) withTenant(r *web.Request) (*web.Request, error) {
 	all := p.cfg.Tenancy.Of(r)
 	if len(all) == 0 {
 		return nil, auth.Deny(tell(r, "You belong to no workspace."))
 	}
 	current := all[0]
-	if r.HasSession() {
+	at := func(id string) int {
+		return slices.IndexFunc(all, func(t Tenant) bool { return fmt.Sprint(t.ID) == id })
+	}
+	if asked, ok := r.Context().Value(askedTenantKey{}).(string); ok {
+		i := at(asked)
+		if i < 0 {
+			return nil, auth.Deny(tell(r, "You do not belong to this workspace."))
+		}
+		current = all[i]
+	} else if r.HasSession() {
 		if picked, ok := r.Session().Value[string](tenantSession); ok {
-			if i := slices.IndexFunc(all, func(t Tenant) bool { return fmt.Sprint(t.ID) == picked }); i >= 0 {
+			if i := at(picked); i >= 0 {
 				current = all[i]
 			}
 		}

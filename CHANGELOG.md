@@ -6,6 +6,9 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- Plugins can answer programs, not only the browser: `Registry.ClientRoutes` adds endpoints with a sign-in the plugin writes, such as a key in a header. They read no session or cookie, and `CanAccess`, the tenant and the roles hold on each request as they do for a page. `admin.InTenant` says which tenant the program works in ([docs](https://tungstengo.com/docs/plugins/#endpoints-for-programs)).
+- `admin.Rows` can search as the list does (`Search`), read on past the first records (`Page`), find empty values (a condition without a value), count what matches (`Total`), and give each value as people read it (`Text`: `12.50`, not 1250) with a description of its column (`Columns`). `admin.Record` reads one record's page the same way, and `admin.AboutResource` names the columns the user may see. A query the list could not answer is `admin.ErrBadQuery`.
+- Fixed: `admin.Rows` gave a plugin a Translatable column as the JSON that holds every language, and rich text as it is stored. It gives the text in the panel's default content language, so a calendar shows a translated title, and rich text is cleaned as on the panel's pages.
 - What the server says to a user is in their language too: a refused action or delete, a role or a dashboard that may not be changed, a save that is too large, the last line of a cut export, and the yes and no of a chart. Your app can word one its own way, with the English sentence as the key in its `lang` file ([docs](https://tungstengo.com/docs/languages/#good-to-know)).
 - A failure the server gives no reason for is a sentence in the user's language, where it was "Server Error", "Not Found" or, behind some proxies, an empty message.
 - Fixed: a save refused without naming a field, such as by a unique index on a column the form does not have, showed nothing at all. The form now shows the reason above its fields.

@@ -66,6 +66,7 @@ func (*Plugin) Register(r *admin.Registry) error {
 | `Settings(...)` | Fields on the Settings page; name them `<plugin>_...` |
 | `Migrations(...)` | The plugin's tables, run by the app's `migrate` |
 | `Routes(func(*routing.Router))` | Endpoints at `{path}/plugins/{name}/`, behind the panel's sign-in and `CanAccess` |
+| `ClientRoutes(signIn, func(*routing.Router))` | Endpoints at the same address for programs instead of the browser: [below](#endpoints-for-programs) |
 | `Assets(fs.FS)` | Files served at `{path}/plugins/{name}/assets/` |
 | `Script(file)` | One of its Assets loaded as a script, for [custom components](custom-components.md) |
 | `Themes(...)` | Themes whose stylesheets are files of its Assets |
@@ -86,17 +87,41 @@ set, err := admin.Rows(r, "reservations", admin.RowsQuery{
     Sort:    "arrival",
 })
 // set.Data: one map per record, with its id; set.Labels["guest_id"][id]: the guest's name
+// set.Total: how many records match, on every page
 ```
 
 - **Columns** are list columns the user may see; `id` is always there. Another column, or a condition or an order on one, is an error.
-- **Where** takes `=`, `!=`, `>=`, `<` and `<=`; the conditions all hold. **Limit** is at most `admin.MaxRows`, 1000, the default.
-- A resource the panel does not have is `admin.ErrNoResource`; one the user may not view is the resource's own `auth.Deny`, which `web.Fail` answers with 403.
+- **Where** takes `=`, `!=`, `>=`, `<` and `<=`; the conditions all hold. With no value, `=` finds the records where the column is empty and `!=` those where it is not. **Search** finds what the list's search box finds.
+- **Limit** is at most `admin.MaxRows`, 1000, the default. **Page** 2 is the next so many.
+- **Text** fills `set.Text`: each value as the list's export writes it, for a reader who is not a program. An amount is `12.50` where `set.Data` has the 1250 the column holds, a BelongsTo the related record's name, a badge its label. `set.Columns` says what each column is: its label, its type, a Money column's currency.
+- A resource the panel does not have is `admin.ErrNoResource`; one the user may not view is the resource's own `auth.Deny`, which `web.Fail` answers with 403. A query the list could not answer is `admin.ErrBadQuery`; its text says what is wrong with the query and nothing of the records.
 
-`admin.AboutResource(r, slug)` gives what a link to the resource needs: its label, whether the user may create one, and the fields its form lets them fill (a new record's form takes `?field=value` for each). It says false for a resource the user may not view.
+`admin.Record(r, slug, id)` reads one record's page the same way: the columns of its `Detail` that the user may see, with their text. A record that is not there, or is out of the user's sight, is `admin.ErrNoRecord`; which of the two is not told.
+
+`admin.AboutResource(r, slug)` gives what a link to the resource needs: its label, the list columns the user may see, whether they may create one, and the fields its form lets them fill (a new record's form takes `?field=value` for each). It says false for a resource the user may not view.
 
 A plugin's page or endpoint that should be the super role's, as a page without `Can` is, uses `admin.Super` as its rule.
 
 On a public demo, everyone shares the accounts on the sign-in page. A plugin that hands out something a shared account should not get, such as a file with other people's data, checks `admin.IsDemoAccount(r)` first: the backups plugin lists backups to a demo account without download links.
+
+## Endpoints for programs
+
+`Routes` are for the panel's pages: they need the session of someone signed in to the panel, and a CSRF token to write. A command-line tool, a script or an assistant has neither. `ClientRoutes` adds endpoints for those, with a sign-in the plugin writes: a middleware that says whose request it is, such as `auth.Via` returns.
+
+```go
+r.ClientRoutes(auth.Via(func(r *web.Request) (*models.User, error) {
+    return userOfKey(r, r.BearerToken()) // nil for a wrong key: the answer is 401
+}), func(route *routing.Router) {
+    route.Get("/orders", orders) // GET /admin/plugins/shop-api/orders
+})
+```
+
+Behind it the panel's own checks run on every request, as they do for a page: `CanAccess`, the tenant and the roles. `admin.Rows` and `admin.Record` read what that user may see, no more. Every error is JSON.
+
+- **No cookie is read.** Being signed in to the panel in a browser opens nothing here, so another site cannot use a visitor's session. There is no session either: `r.Session()` stops with an error, in the app's own `Can`, `Query` and `VisibleTo` too, so ask `r.HasSession()` first where you use it.
+- **The two-factor code is not asked for,** and the idle sign-out does not apply: both live in the session. Make whatever your sign-in accepts, such as a key, on a page of the panel, which is behind them.
+- **Keep keys as you keep passwords:** store only a hash, show a key once, give it an end date, and let its owner revoke it. Limit how often a wrong one may be tried, as the panel does not know what your sign-in reads.
+- **With [tenancy](tenancy.md),** say which tenant the program works in: `next(admin.InTenant(r, key.TenantID))` in the sign-in. `Tenancy.Of` still decides, and a user who may no longer work there is refused, never served in another. Without it the panel works in the user's first.
 
 ## Rules
 

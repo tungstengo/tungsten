@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/auth"
+	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/event"
 	"go.laravel.com/routing"
@@ -129,6 +131,32 @@ func (r *Registry) Routes(register func(route *routing.Router)) {
 	r.panel.pluginRoutes = append(r.panel.pluginRoutes, pluginRoutes{plugin: r.plugin, register: register})
 }
 
+// ClientRoutes adds endpoints for programs instead of the browser, such as
+// a command-line tool or an assistant that reads the panel, under the same
+// {path}/plugins/{name}/ as Routes. signIn says whose request it is, from
+// what the program sends with it; it is a middleware such as auth.Via
+// returns:
+//
+//	r.ClientRoutes(auth.Via(func(r *web.Request) (*models.User, error) {
+//		return userOfKey(r, r.BearerToken()) // nil for a wrong key
+//	}), func(route *routing.Router) {
+//		route.Get("/orders", orders) // GET /admin/plugins/shop-api/orders
+//	})
+//
+// Then the panel's own checks run on every request, as they do for a page:
+// CanAccess, the tenant (see InTenant) and the roles. A request signIn
+// names no user for is a 401, and every error is JSON, never a page.
+//
+// No session is started and no cookie is read: being signed in to the
+// panel in a browser opens nothing here, and r.Session must not be called.
+// So the panel's two-factor code and idle sign-out, which live in the
+// session, do not guard these endpoints: whatever signIn accepts must be
+// made behind them, in the panel. Nor does the panel limit how often signIn
+// is tried.
+func (r *Registry) ClientRoutes(signIn web.Middleware, register func(route *routing.Router)) {
+	r.panel.clientRoutes = append(r.panel.clientRoutes, clientRoutes{plugin: r.plugin, signIn: signIn, register: register})
+}
+
 // Assets serves the plugin's built files (JS, CSS, images) at
 // {path}/plugins/{name}/assets/, and Script loads one of them on every
 // panel page, where it can add React components with
@@ -179,6 +207,12 @@ type pluginRoutes struct {
 	register func(route *routing.Router)
 }
 
+type clientRoutes struct {
+	plugin   string
+	signIn   web.Middleware
+	register func(route *routing.Router)
+}
+
 type pluginScript struct {
 	plugin, file string
 }
@@ -193,7 +227,7 @@ func (p *Panel) registerPlugins(app *laravel.Registrar) error {
 	p.owners = map[string][]string{}
 	p.pluginAssets = map[string]fs.FS{}
 	p.pluginMigrations, p.pluginRoutes, p.pluginScripts, p.pluginThemes = nil, nil, nil, nil
-	p.banners = nil
+	p.banners, p.clientRoutes = nil, nil
 	for _, res := range p.cfg.Resources {
 		p.owners["resource "+res.Meta().Slug] = append(p.owners["resource "+res.Meta().Slug], "the app")
 	}
@@ -230,6 +264,11 @@ func (p *Panel) registerPlugins(app *laravel.Registrar) error {
 			}
 		}
 	}
+	for _, c := range p.clientRoutes {
+		if c.signIn == nil {
+			return fmt.Errorf("admin: plugin %s: ClientRoutes needs a sign-in: without one nobody could use its endpoints", c.plugin)
+		}
+	}
 	for _, s := range p.pluginScripts {
 		if p.pluginAssets[s.plugin] == nil {
 			return fmt.Errorf("admin: plugin %s loads script %q but registers no Assets", s.plugin, s.file)
@@ -253,20 +292,47 @@ var panelMigrations = []string{ActivityMigration, SettingsMigration, Notificatio
 // pluginRouting mounts each plugin's endpoints behind the panel's guard.
 func (p *Panel) pluginRouting(route *routing.Router, base string) {
 	// A plugin's endpoints answer like the panel's API: from behind the
-	// guard, with no copy in a browser's or a proxy's cache. Its assets,
-	// served below without the guard, stay cacheable.
+	// guard, with no copy in a cache. Its assets, served below without the
+	// guard, stay cacheable.
 	guard := web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
-		res := p.guard(web.Handler(next))(r)
-		if res != nil {
-			res = res.WithHeader("Cache-Control", "no-store")
-		}
-		return res
+		return p.guard(web.Handler(next))(r)
 	})
 	for _, pr := range p.pluginRoutes {
-		route.Prefix(base + "/plugins/" + pr.plugin).Middleware(guard).Group(pr.register)
+		route.Prefix(base+"/plugins/"+pr.plugin).Middleware(noStore, guard).Group(pr.register)
 	}
 	if len(p.pluginAssets) > 0 {
 		route.Get(base+"/plugins/{plugin}/assets/{file...}", p.servePluginAsset).Name("admin.plugin.assets")
+	}
+}
+
+// noStore keeps a plugin's answers out of a browser's or a proxy's cache.
+var noStore = web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+	res := next(r)
+	if res != nil {
+		res = res.WithHeader("Cache-Control", "no-store")
+	}
+	return res
+})
+
+// clientKey marks the requests of ClientRoutes, which a program sends.
+type clientKey struct{}
+
+func fromClient(r *web.Request) bool { return r.Context().Value(clientKey{}) != nil }
+
+// clientRouting mounts the endpoints plugins have for programs, outside the
+// app's web middleware: no session, no cookie, no CSRF token. Their errors
+// are JSON whatever the request accepts, so that a guest is told so and not
+// sent to a sign-in page.
+func (p *Panel) clientRouting(route *routing.Router, _ *config.Config) {
+	guard := web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+		// A CanAccess that lets everyone in still means everyone signed in.
+		if auth.ID(r) == "" {
+			return web.Fail(auth.ErrUnauthenticated)
+		}
+		return p.guard(web.Handler(next))(r.WithContext(context.WithValue(r.Context(), clientKey{}, true)))
+	})
+	for _, c := range p.clientRoutes {
+		route.JSON().Prefix(p.prefix()+"/plugins/"+c.plugin).Middleware(noStore, c.signIn, guard).Group(c.register)
 	}
 }
 

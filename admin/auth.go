@@ -139,6 +139,9 @@ func (p *Panel) guard(next web.Handler) web.Handler {
 // and a page opens the panel's own shell to show it: the banner's button is
 // then the way back, where a bare 403 would leave none.
 func (p *Panel) denied(r *web.Request, err error) *web.Response {
+	if fromClient(r) {
+		return web.Fail(err) // a program has no use for a banner
+	}
 	banners := p.bannersFor(r)
 	if len(banners) == 0 {
 		return web.Fail(err)

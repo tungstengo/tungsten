@@ -54,11 +54,12 @@ func TestOptionalMethodsMustFit(t *testing.T) {
 		res  Resource
 		want string
 	}{
-		"fine":             {fine{}, ""},
-		"fine as pointer":  {&canOnPointer{}, ""},
-		"Can by value":     {canByValue{}, "canByValue.Can is func(*web.Request, admin.Op, admin.item) error, but the panel calls Can(r *web.Request, op admin.Op, record *admin.item) error"},
-		"Can on a pointer": {canOnPointer{}, "pointer receiver"},
-		"Form of columns":  {formWrongType{}, "Form() []field.Field"},
+		"fine":              {fine{}, ""},
+		"fine as pointer":   {&canOnPointer{}, ""},
+		"Can by value":      {canByValue{}, "canByValue.Can is func(*web.Request, admin.Op, admin.item) error, but the panel calls Can(r *web.Request, op admin.Op, record *admin.item) error"},
+		"wrong and pointer": {&canByValue{}, "canByValue.Can is func(*web.Request, admin.Op, admin.item) error"},
+		"Can on a pointer":  {canOnPointer{}, "pointer receiver"},
+		"Form of columns":   {formWrongType{}, "Form() []field.Field"},
 	}
 	for name, c := range cases {
 		err := (&Panel{cfg: Config{Resources: []Resource{c.res}}}).checkMethods()

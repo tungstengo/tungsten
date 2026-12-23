@@ -192,6 +192,7 @@ type Panel struct {
 	demo             demoUsers
 	pluginMigrations []db.Migration
 	pluginRoutes     []pluginRoutes
+	clientRoutes     []clientRoutes
 	pluginAssets     map[string]fs.FS
 	pluginAssetSets  map[string]map[string]*asset
 	pluginScripts    []pluginScript
@@ -371,6 +372,7 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 		})
 	}
 	app.Web(p.routes)
+	app.Bare(p.clientRouting)
 	app.Commands(&resourceCommand{}, &skillsCommand{}, &doctorCommand{p: p},
 		&langCommand{p: p, dir: filepath.Join(app.Config().App.BasePath, "lang")})
 	if p.usesUploads() {

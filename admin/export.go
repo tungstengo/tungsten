@@ -57,13 +57,7 @@ func (p *Panel) export(r *web.Request) *web.Response {
 		return failRecord(errors.Join(errors.New("admin: export"), err))
 	}
 
-	// A Repeater column is written with its form's sub-field order.
-	subs := map[string][]field.Field{}
-	for _, f := range formOf(res) {
-		if fieldDef(f).Type == repeaterType {
-			subs[fieldDef(f).Name] = readField(f).Children
-		}
-	}
+	subs := repeaterFields(res)
 	names := columnNames(table)
 	translated := translatableNames(formOf(res))
 	// Times are written in the zone the list shows them in: the browser's,
@@ -222,6 +216,18 @@ func exportColumns(table []def.Column, only string) []def.Column {
 		out = append(out, c)
 	}
 	return out
+}
+
+// repeaterFields are the sub-fields of the form's Repeaters: a Repeater
+// column is written in their order.
+func repeaterFields(res Resource) map[string][]field.Field {
+	subs := map[string][]field.Field{}
+	for _, f := range formOf(res) {
+		if fieldDef(f).Type == repeaterType {
+			subs[fieldDef(f).Name] = readField(f).Children
+		}
+	}
+	return subs
 }
 
 func exportRow(table []def.Column, row map[string]any, labels map[string]map[string]string, subs map[string][]field.Field) []string {
