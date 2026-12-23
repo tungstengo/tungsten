@@ -118,7 +118,11 @@ func (p *Plugin[U]) newKey(r *web.Request, in action.Input) (action.Result, erro
 		return action.Result{}, err
 	}
 	slog.InfoContext(r, "mcp: key made", "user", auth.ID(r), "ending", key[len(key)-4:], "days", days)
-	return action.Result{Message: lang.Get(r, "Key for :name", "name", name), Reveal: key}, nil
+	return action.Result{
+		Message: lang.Get(r, "Key for :name", "name", name),
+		Reveal:  key,
+		Note:    lang.Get(r, "Give it to the assistant with this address: :address", "address", r.Root()+p.address),
+	}, nil
 }
 
 func (p *Plugin[U]) revoke(r *web.Request, in action.Input) (action.Result, error) {

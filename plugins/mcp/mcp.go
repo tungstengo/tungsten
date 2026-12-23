@@ -39,6 +39,8 @@ type Plugin[U auth.Authenticatable] struct {
 	resources []string
 	users     auth.Users[U]
 	can       func(*web.Request) error
+	// address is the server's path, once registered.
+	address string
 }
 
 // New returns the plugin for U, the app's user model. Name what assistants
@@ -89,6 +91,7 @@ func (p *Plugin[U]) Register(r *admin.Registry) error {
 	if p.users == nil {
 		return errors.New("Users needs a finder, not nil")
 	}
+	p.address = r.Path() + "/plugins/" + Name + "/server"
 	r.Migrations(keysTable)
 	r.Resources(access[U]{plugin: p})
 	r.ClientRoutes(signIn[U]{p}, func(route *routing.Router) {

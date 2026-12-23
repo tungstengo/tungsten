@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	laravel "go.laravel.com"
@@ -46,10 +47,16 @@ func (u User) AuthPassword() string    { return u.Password }
 func (User) AuthRememberToken() string { return "" }
 
 type Visit struct {
-	ID    int64  `json:"id"`
-	Guest string `json:"guest"`
-	Phone string `json:"phone"`
-	House string `json:"house"`
+	ID      int64      `json:"id"`
+	Guest   string     `json:"guest"`
+	Phone   string     `json:"phone"`
+	House   string     `json:"house"`
+	State   string     `json:"state"`
+	Arrives *time.Time `json:"arrives"`
+	Owes    int64      `json:"owes"`
+	Notes   string     `json:"notes"`
+	HostID  *int64     `json:"host_id"`
+	Private bool       `json:"private"`
 }
 
 type Visits struct{ admin.Base[Visit] }
@@ -57,10 +64,28 @@ type Visits struct{ admin.Base[Visit] }
 func (Visits) Meta() admin.Meta { return admin.Meta{Slug: "visits", Label: "Visits"} }
 func (Visits) Table() []column.Column {
 	return []column.Column{
-		column.Text("guest").Label("Guest"),
-		column.Text("phone").VisibleTo(func(r *web.Request) bool { return auth.User[User](r).Role == "boss" }),
+		column.Text("guest").Label("Guest").Searchable(),
+		column.Text("phone").VisibleTo(isBoss),
+		column.Badge("state").Map(map[any]string{"in": "Staying", "due": "Expected"}),
+		column.Date("arrives"),
+		column.Money("owes").Currency("EUR"),
+		column.Text("notes"),
+		column.BelongsTo("host_id", "users").Display("name"),
 	}
 }
+func (Visits) Detail() []column.Column {
+	return []column.Column{column.Section("Stay"), column.Text("guest"), column.Text("phone").VisibleTo(isBoss), column.Text("house"), column.Text("notes"), column.BelongsTo("host_id", "users").Display("name")}
+}
+
+// Query keeps the private visits to the boss.
+func (Visits) Query(r *web.Request, q *model.Builder[Visit]) *model.Builder[Visit] {
+	if isBoss(r) {
+		return q
+	}
+	return q.WhereEq("private", false)
+}
+
+func isBoss(r *web.Request) bool { return auth.User[User](r).Role == "boss" }
 
 type Users struct{ admin.Base[User] }
 
@@ -81,9 +106,13 @@ const (
 
 func plugin() *mcp.Plugin[User] { return mcp.New[User]().Resources("visits") }
 
+// reported is what the last app's error log was told.
+var reported []string
+
 func options(p *mcp.Plugin[User], configure ...func(*admin.Config)) laravel.Options {
 	return laravel.Options{
 		Drivers: []db.Driver{sqlite.Driver},
+		Errors:  web.Errors{Report: func(_ context.Context, err error) { reported = append(reported, err.Error()) }},
 		Migrations: []db.Migration{{Name: "0001_create_tables", Run: func(ctx context.Context) error {
 			if err := schema.Create(ctx, "users", func(t *schema.Blueprint) {
 				t.ID()
@@ -95,7 +124,17 @@ func options(p *mcp.Plugin[User], configure ...func(*admin.Config)) laravel.Opti
 			}); err != nil {
 				return err
 			}
-			return schema.Create(ctx, "visits", func(t *schema.Blueprint) { t.ID(); t.String("guest"); t.String("phone"); t.String("house") })
+			return schema.Create(ctx, "visits", func(t *schema.Blueprint) {
+				t.ID()
+				for _, name := range []string{"guest", "phone", "house", "state"} {
+					t.String(name)
+				}
+				t.Timestamp("arrives").Nullable()
+				t.BigInteger("owes")
+				t.Text("notes")
+				t.BigInteger("host_id").Nullable()
+				t.Boolean("private")
+			})
 		}}},
 		Middleware: func(m *laravel.Middleware, _ *config.Config) { m.Web.Append(auth.Session[User]{}) },
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
@@ -119,6 +158,7 @@ func options(p *mcp.Plugin[User], configure ...func(*admin.Config)) laravel.Opti
 
 func newApp(t *testing.T, p *mcp.Plugin[User], configure ...func(*admin.Config)) *laraveltest.Client {
 	t.Helper()
+	reported = nil
 	client := laraveltest.New(t, options(p, configure...), laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:", "SESSION_DRIVER": "memory", "BCRYPT_ROUNDS": "4"}), laraveltest.RefreshDatabase)
 	hashed, err := hash.Make(client.Context(), "password")
 	if err != nil {
@@ -152,10 +192,13 @@ func form(name string) map[string]any {
 // makeKey makes a key in b and gives it.
 func makeKey(t *testing.T, b *laraveltest.Client, name string) string {
 	t.Helper()
-	var out struct{ Reveal string }
+	var out struct{ Reveal, Note string }
 	decode(t, b.PostJSON(newKey, form(name)).AssertOK().Body, &out)
 	if !strings.HasPrefix(out.Reveal, "tgk_") || len(out.Reveal) < 40 {
 		t.Fatalf("the key = %q, want a long one that starts with tgk_", out.Reveal)
+	}
+	if !strings.HasSuffix(out.Note, " http://example.com"+server) {
+		t.Fatalf("under the key: %q, want the server's address", out.Note)
 	}
 	return out.Reveal
 }

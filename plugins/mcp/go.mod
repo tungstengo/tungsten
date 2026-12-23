@@ -4,7 +4,7 @@ go 1.27
 
 require (
 	github.com/modelcontextprotocol/go-sdk v1.9.1
-	github.com/tungstengo/tungsten/admin v0.1.0-alpha.39.0.20261223083303-06bfdca62432
+	github.com/tungstengo/tungsten/admin v0.1.0-alpha.39.0.20261223102539-927e981aff45
 	go.laravel.com v0.5.0
 )
 
