@@ -2,7 +2,7 @@
 
 Tungsten, the admin panel for Laravel for Go, as Go modules joined by `go.work` (github.com/tungstengo/tungsten). Its sibling parity lives in github.com/tungstengo/parity (locally `C:\parity`).
 
-- `admin/`: admin panel package for Laravel for Go (main product, v0.1 target ~2027-01-29).
+- `admin/`: admin panel package for Laravel for Go (main product, v0.1 target 2027-01-04, with the stable Laravel for Go).
 - `plugins/`: official plugins, each a Go module of its own (`plugins/queue`: the queue and scheduler monitor; `plugins/health`: system health; `plugins/logs`: the log viewer; `plugins/backup`: database backups; `plugins/impersonate`: signing in as a user; `plugins/calendar`: records by date). `examples/plugin-starter` is a small complete plugin to copy when writing a new one.
 - `demo-app/`: a Laravel for Go app (`laravel new demo-app --go`) that uses the panel. Its own `AGENTS.md` and `.agents/skills/` apply inside that folder.
 

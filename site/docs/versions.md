@@ -58,7 +58,7 @@ Every night, CI also runs the whole test suite against the newest published Lara
 
 ## The road to 0.1
 
-0.1 is planned for late January 2027. It comes when:
+0.1 is planned for early January 2027, with the stable release of Laravel for Go. It comes when:
 
 - the public API has had no breaking change for two alphas in a row,
 - no security issue is open,

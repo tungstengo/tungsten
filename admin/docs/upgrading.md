@@ -2,7 +2,7 @@
 
 How to move an app to a newer panel, and what an app made with an alpha has to look at on the way to 0.1.
 
-0.1 is [planned for late January 2027](versions.md#the-road-to-0-1). This page holds everything up to the current alpha, so an app that has done it all has nothing left but what the releases until then add here.
+0.1 is [planned for early January 2027](versions.md#the-road-to-0-1). This page holds everything up to the current alpha, so an app that has done it all has nothing left but what the releases until then add here.
 
 ## Every upgrade
 
