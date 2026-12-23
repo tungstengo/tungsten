@@ -27,6 +27,7 @@ const (
 	maxPage      = 1_000_000
 	maxWhere     = 20
 	maxSearch    = 200
+	maxFigures   = 10
 	// listed and opened are the longest value, in characters, that
 	// list_records and get_record give.
 	listed = 200
@@ -66,6 +67,16 @@ func (rd reader) addTools(s *mcp.Server) {
 		func(in countInput) (count, int, error) {
 			out, err := rd.count(in)
 			return out, 0, err
+		})
+	addTool(rd, s, "total_records", "Total records",
+		fmt.Sprintf(`Sums, averages, least and most of number and money columns over every record that matches, and how many there are: worked out by the database, so use it instead of adding up records. `+
+			`With "by" there is an answer for each value of a column, such as each city, or each month of a column of dates; %d groups at most. Days, weeks, months and years without records are left out. %s`, maxRecords, dataOnly),
+		func(in totalInput) (totals, int, error) {
+			out, err := rd.totals(in)
+			if in.By == "" {
+				return out, 0, err
+			}
+			return out, len(out.Groups), err
 		})
 }
 
@@ -235,6 +246,20 @@ type listInput struct {
 	Page    int      `json:"page,omitempty" jsonschema:"2 for the records after the first page, and so on"`
 }
 
+type totalInput struct {
+	matching
+	Totals []totalOf `json:"totals,omitempty" jsonschema:"the figures to work out. Without it: only how many records"`
+	By     string    `json:"by,omitempty" jsonschema:"a list column to group by"`
+	Every  string    `json:"every,omitempty" jsonschema:"day, week, month or year: needed when by is a column of dates, and only then"`
+	Sort   string    `json:"sort,omitempty" jsonschema:"total (the first figure, or the count without one) or group, with - before it for the largest or latest first. Without it: dates in their order, other groups with the largest total first"`
+	Limit  int       `json:"limit,omitempty" jsonschema:"how many groups at most, such as 3 for the top three"`
+}
+
+type totalOf struct {
+	Func   string `json:"func" jsonschema:"sum, avg, min or max"`
+	Column string `json:"column" jsonschema:"a column of numbers or money"`
+}
+
 type recordInput struct {
 	Resource string `json:"resource" jsonschema:"a resource of list_resources"`
 	ID       string `json:"id" jsonschema:"the record's id"`
@@ -244,6 +269,17 @@ func (in recordInput) resource() string { return in.Resource }
 
 type count struct {
 	Count int `json:"count"`
+}
+
+type totals struct {
+	Groups []totalGroup `json:"groups" jsonschema:"one without by"`
+	Note   string       `json:"note,omitempty"`
+}
+
+type totalGroup struct {
+	Group  any            `json:"group" jsonschema:"the value the records share: an id and name for one that names another resource's record, a week by its Monday, a month as 2026-12. null: the records without one, or all of them without by"`
+	Count  int            `json:"count" jsonschema:"how many records"`
+	Totals map[string]any `json:"totals,omitempty" jsonschema:"the figures, such as \"sum price\"; amounts are in the column's currency"`
 }
 
 type records struct {
@@ -265,25 +301,16 @@ type value struct {
 	Value  any    `json:"value"`
 }
 
-// query is the panel's query for m, reading columns and those m asks about.
-func (m matching) query(columns ...string) (admin.RowsQuery, error) {
-	q := admin.RowsQuery{Search: m.Search}
+// conditions are m's, for the panel.
+func (m matching) conditions() ([]admin.Where, error) {
 	if len(m.Where) > maxWhere {
-		return q, bad("%d conditions at most", maxWhere)
+		return nil, bad("%d conditions at most", maxWhere)
 	}
 	if utf8.RuneCountInString(m.Search) > maxSearch {
-		return q, bad("a search is %d characters at most", maxSearch)
+		return nil, bad("a search is %d characters at most", maxSearch)
 	}
-	read := func(column string) {
-		if column != "" && column != "id" && !slices.Contains(q.Columns, column) {
-			q.Columns = append(q.Columns, column)
-		}
-	}
-	for _, c := range columns {
-		read(c)
-	}
+	var out []admin.Where
 	for _, c := range m.Where {
-		read(c.Column)
 		w := admin.Where{Column: c.Column, Op: cmp.Or(c.Op, "=")}
 		switch v := c.Value.(type) {
 		case nil:
@@ -294,9 +321,30 @@ func (m matching) query(columns ...string) (admin.RowsQuery, error) {
 		case float64:
 			w.Text = strconv.FormatFloat(v, 'f', -1, 64)
 		default:
-			return q, bad("the value for %s is one text, number or true or false", c.Column)
+			return nil, bad("the value for %s is one text, number or true or false", c.Column)
 		}
-		q.Where = append(q.Where, w)
+		out = append(out, w)
+	}
+	return out, nil
+}
+
+// query is the panel's query for m, reading columns and those m asks about.
+func (m matching) query(columns ...string) (admin.RowsQuery, error) {
+	where, err := m.conditions()
+	if err != nil {
+		return admin.RowsQuery{}, err
+	}
+	q := admin.RowsQuery{Search: m.Search, Where: where}
+	read := func(column string) {
+		if column != "" && column != "id" && !slices.Contains(q.Columns, column) {
+			q.Columns = append(q.Columns, column)
+		}
+	}
+	for _, c := range columns {
+		read(c)
+	}
+	for _, c := range m.Where {
+		read(c.Column)
 	}
 	return q, nil
 }
@@ -379,7 +427,69 @@ func (rd reader) count(in countInput) (count, error) {
 	return count{Count: set.Total}, err
 }
 
+func (rd reader) totals(in totalInput) (totals, error) {
+	about, err := rd.about(in.Resource)
+	if err != nil {
+		return totals{}, err
+	}
+	if len(in.Totals) > maxFigures {
+		return totals{}, bad("%d totals at most", maxFigures)
+	}
+	q := admin.TotalsQuery{Search: in.Search, By: in.By, Every: in.Every, Sort: in.Sort, Limit: maxRecords}
+	if q.Where, err = in.conditions(); err != nil {
+		return totals{}, err
+	}
+	if in.Limit > 0 {
+		q.Limit = min(in.Limit, maxRecords)
+	}
+	for _, t := range in.Totals {
+		q.Totals = append(q.Totals, admin.Total{Func: t.Func, Column: t.Column})
+	}
+	set, err := admin.Totals(rd.r, in.Resource, q)
+	if err != nil {
+		return totals{}, err
+	}
+	named := slices.ContainsFunc(about.Columns, func(c admin.ColumnInfo) bool { return c.Name == in.By && c.Type == "relation" })
+	out, short := totals{Groups: []totalGroup{}}, false
+	for _, g := range set.Groups {
+		group := totalGroup{Count: g.Count}
+		if text := cut(g.Text, listed, &short); g.Value != nil && named {
+			group.Group = map[string]string{"id": fmt.Sprint(g.Value), "name": text}
+		} else if text != "" {
+			group.Group = text
+		}
+		for i, t := range in.Totals {
+			if group.Totals == nil {
+				group.Totals = map[string]any{}
+			}
+			group.Totals[t.Func+" "+t.Column] = nil
+			if g.Totals[i] != "" {
+				group.Totals[t.Func+" "+t.Column] = g.Totals[i]
+			}
+		}
+		out.Groups = append(out.Groups, group)
+	}
+	var notes []string
+	if set.More {
+		notes = append(notes, fmt.Sprintf("There are more than these %d groups; conditions or the other sort give the rest.", len(out.Groups)))
+	}
+	if short {
+		notes = append(notes, fmt.Sprintf("Groups that end in %s are cut at %d characters.", cutMark, listed))
+	}
+	out.Note = strings.Join(notes, " ")
+	return out, nil
+}
+
 const cutMark = "[...]"
+
+// cut is text with no more than most characters of it, and says so in short.
+func cut(text string, most int, short *bool) string {
+	if utf8.RuneCountInString(text) <= most {
+		return text
+	}
+	*short = true
+	return string([]rune(text)[:most]) + cutMark
+}
 
 // given is what an assistant reads of column c in the set's record i: its
 // text, null when it is empty, and for one that names another record its id
@@ -392,10 +502,7 @@ func given(set admin.RowSet, i int, c admin.ColumnInfo, most int, short *bool) (
 	if text == "" {
 		return nil, true
 	}
-	if utf8.RuneCountInString(text) > most {
-		*short = true
-		text = string([]rune(text)[:most]) + cutMark
-	}
+	text = cut(text, most, short)
 	if id := set.Data[i][c.Name]; c.Type == "relation" && id != nil {
 		return map[string]string{"id": fmt.Sprint(id), "name": text}, true
 	}

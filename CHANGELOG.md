@@ -6,7 +6,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
-- `admin.Totals` lets a plugin total records: figures over a resource's records, in groups when asked, as the signed-in user may see them ([docs](https://tungstengo.com/docs/plugins/#totals-and-groups)).
+- Assistants can total records: the MCP plugin's new `total_records` gives the sum, average, least and most of number and money columns, of all records that match or for each value of a column, such as each city or each month. The database works them out, where an assistant had to read every record and add it up ([docs](https://tungstengo.com/docs/mcp/#what-it-can-ask)).
+- `admin.Totals` is the same for any plugin: figures over a resource's records, in groups when asked, as the signed-in user may see them ([docs](https://tungstengo.com/docs/plugins/#totals-and-groups)).
 - Fixed: in a database that keeps true as 1, such as SQLite, a dashboard's chart grouped by a badge over true and false named its bars 1 and 0. They have the badge's labels.
 
 ## plugins/mcp/v0.1.0-alpha.1 (2026-12-23)

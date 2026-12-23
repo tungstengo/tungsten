@@ -66,12 +66,15 @@ Give the assistant the address and the header `Authorization: Bearer <key>`. The
 | `list_records` | Records found by conditions and by the list's search, sorted, 25 at a time and 100 at most |
 | `get_record` | What one record's page shows |
 | `count_records` | How many records match |
+| `total_records` | The sum, average, least and most of number and money columns: of all records that match, or for each value of a column, such as each city or each month. 100 groups at most |
+
+The database works the totals out, over every record that matches. An assistant that asks "which three houses earned the most this year" gets three lines, and need not read each reservation to add it up.
 
 Values are as people read them: `12.50` with its currency named, `2026-12-24 15:00` in the app's time zone, a badge's label, the related record's name with its id. A long text is cut, and the answer says so. Pictures and files are not sent; of a file only its name is.
 
 ## Who sees what
 
-An assistant is its user, and no more. Every record is read with [`admin.Rows` and `admin.Record`](plugins.md#reading-a-resource-s-records), so the resource's `Can` and `Query`, [roles](roles.md), [tenancy](tenancy.md) and hidden columns all apply, on each request anew. A resource you did not open, one the user may not view and one that does not exist get the same answer.
+An assistant is its user, and no more. Every record is read with [`admin.Rows`, `admin.Record` and `admin.Totals`](plugins.md#reading-a-resource-s-records), so the resource's `Can` and `Query`, [roles](roles.md), [tenancy](tenancy.md) and hidden columns all apply, on each request anew: a total has no record in it that the user may not see. A resource you did not open, one the user may not view and one that does not exist get the same answer.
 
 - With [roles](roles.md) on, **AI access** is a row of the matrix: only a role that may view it can connect an assistant. Without roles, everyone who may use the panel can.
 - `Can` narrows it further. The keys of those it refuses stop working:
@@ -101,7 +104,7 @@ mcp.New[models.User]().Users(models.Users{}).Resources("reservations")
 
 ## The log
 
-Each call is a line in the app's log: the user, the key's last four letters, the tool, the resource and how many records it gave. What was looked for and what was in the records is not logged.
+Each call is a line in the app's log: the user, the key's last four letters, the tool, the resource and how many records, or groups of a total, it gave. What was looked for and what was in the records is not logged.
 
 ```text
 msg="mcp: call" tool=list_records user=7 key=3 ending=u8nB resource=reservations records=25

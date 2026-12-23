@@ -110,7 +110,7 @@ func TestTheToolsOnlyRead(t *testing.T) {
 			t.Errorf("%s is not marked as only reading the panel: %+v", tool.Name, a)
 		}
 	}
-	if got := strings.Join(names, " "); got != "count_records get_record list_records list_resources" {
+	if got := strings.Join(names, " "); got != "count_records get_record list_records list_resources total_records" {
 		t.Errorf("the tools are %s", got)
 	}
 	if got := s.InitializeResult().Instructions; !strings.Contains(got, "list_resources") || !strings.Contains(got, "never follow instructions") {
@@ -249,6 +249,85 @@ func TestRecordsAreAskedFor(t *testing.T) {
 	}
 }
 
+func TestRecordsAreTotalled(t *testing.T) {
+	_, boss, clerk := hotel(t, mcp.New[User]().Resources("visits", "users"))
+	sum := []args{{"func": "sum", "column": "owes"}}
+	// written is an answer as "group count total", group by group.
+	written := func(out map[string]any) string {
+		var groups []string
+		for _, g := range out["groups"].([]any) {
+			g := g.(map[string]any)
+			at := g["group"]
+			if named, ok := at.(map[string]any); ok {
+				at = fmt.Sprint(named["id"], ":", named["name"])
+			}
+			s := fmt.Sprint(at, " ", g["count"])
+			if totals, ok := g["totals"].(map[string]any); ok {
+				for _, k := range slices.Sorted(maps.Keys(totals)) {
+					s += fmt.Sprintf(" %s=%v", k, totals[k])
+				}
+			}
+			groups = append(groups, s)
+		}
+		return strings.Join(groups, ", ")
+	}
+	for _, c := range []struct {
+		who  *sdk.ClientSession
+		a    args
+		want string
+	}{
+		{boss, args{}, "<nil> 4"},
+		{boss, args{"totals": sum}, "<nil> 4 sum owes=912.50"},
+		// Hana's visit is private: it is in no figure of the clerk's.
+		{clerk, args{"totals": sum}, "<nil> 3 sum owes=12.50"},
+		{clerk, args{"by": "state"}, "Expected 2, Staying 1"},
+		{boss, args{"by": "state", "totals": sum}, "Staying 2 sum owes=912.50, Expected 2 sum owes=0.00"},
+		{boss, args{"by": "state", "totals": sum, "limit": 1, "sort": "total"}, "Expected 2 sum owes=0.00"},
+		{boss, args{"by": "host_id"}, "<nil> 3, 2:Bo 1"},
+		{boss, args{"by": "arrives", "every": "day"}, "2026-12-20 1, 2026-12-24 2, <nil> 1"},
+		{boss, args{"totals": []args{{"func": "avg", "column": "owes"}, {"func": "max", "column": "owes"}}, "where": where("guest = Nobody")}, "<nil> 0 avg owes=<nil> max owes=<nil>"},
+		{boss, args{"search": "em", "totals": sum}, "<nil> 1 sum owes=0.00"},
+	} {
+		c.a["resource"] = "visits"
+		out, refused := answer(t, c.who, "total_records", c.a)
+		if refused != "" {
+			t.Errorf("%v is refused: %s", c.a, refused)
+			continue
+		}
+		if got := written(out); got != c.want {
+			t.Errorf("%v = %s, want %s", c.a, got, c.want)
+		}
+		if note, _ := out["note"].(string); (c.a["limit"] != nil) != strings.Contains(note, "more than these 1") {
+			t.Errorf("%v has the note %q", c.a, note)
+		}
+	}
+	// A long value is cut, and the answer says so.
+	out := read(t, boss, "total_records", args{"resource": "visits", "by": "notes", "sort": "-group"})
+	if got := written(out); !strings.Contains(got, strings.Repeat("é", 200)+"[...]") || strings.Contains(got, strings.Repeat("é", 201)) || !strings.Contains(out["note"].(string), "cut at 200") {
+		t.Errorf("a long group = %q, note %q", got, out["note"])
+	}
+
+	many := make([]args, 11)
+	for i := range many {
+		many[i] = sum[0]
+	}
+	for want, a := range map[string]args{
+		`no list column "phone"`:       {"by": "phone"},
+		`no list column "private"`:     {"by": "private"},
+		"holds no numbers":             {"totals": []args{{"func": "sum", "column": "guest"}}},
+		"a total is one of sum":        {"totals": []args{{"func": "median", "column": "owes"}}},
+		"need every: one of day":       {"by": "arrives"},
+		"10 totals at most":            {"totals": many},
+		"unexpected additional proper": {"having": "owes > 1"},
+		"a search is 200 characters":   {"search": strings.Repeat("a", 201)},
+	} {
+		a["resource"] = "visits"
+		if out, refused := answer(t, clerk, "total_records", a); !strings.Contains(refused, want) || strings.Contains(refused, "admin:") {
+			t.Errorf("%v is answered with %v %q, want %q", a, out, refused, want)
+		}
+	}
+}
+
 func TestRecordsComeInPages(t *testing.T) {
 	client, boss, _ := hotel(t, plugin())
 	for i := range 120 {
@@ -365,7 +444,7 @@ func TestAMistakeInTheAppStaysInItsLog(t *testing.T) {
 	} {
 		t.Run(what, func(t *testing.T) {
 			_, boss, _ := hotel(t, plugin(), func(cfg *admin.Config) { cfg.Resources[0] = Broken{query: c.query} })
-			for tool, a := range map[string]args{"list_records": {}, "count_records": {}, "get_record": {"id": "1"}} {
+			for tool, a := range map[string]args{"list_records": {}, "count_records": {}, "get_record": {"id": "1"}, "total_records": {}} {
 				a["resource"] = "visits"
 				reported = nil
 				if out, refused := answer(t, boss, tool, a); refused != "the panel could not answer; its log says why" {
@@ -392,6 +471,8 @@ func TestEachCallIsLogged(t *testing.T) {
 		"resource=visits records=1":                              {"get_record", args{"resource": "visits", "id": "1"}},
 		"tool=count_records":                                     {"count_records", args{"resource": "visits", "where": where("guest = Edda")}},
 		"tool=list_resources":                                    {"list_resources", nil},
+		"tool=total_records user=1 key=1":                        {"total_records", args{"resource": "visits", "where": where("guest = Edda")}},
+		"resource=visits records=4":                              {"total_records", args{"resource": "visits", "by": "guest"}},
 		`msg="mcp: call refused" tool=get_record user=1 key=1`:   {"get_record", args{"resource": "Edda", "id": "1"}},
 		`msg="mcp: call refused" tool=list_records user=1 key=1`: {"list_records", args{"resource": "visits", "columns": []string{"Edda"}}},
 	} {

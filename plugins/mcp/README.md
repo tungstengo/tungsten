@@ -18,7 +18,7 @@ The user makes a key on the panel's **AI access** page and gives it to the assis
 claude mcp add --transport http panel https://app.example.com/admin/plugins/mcp/server --header "Authorization: Bearer tgk_..."
 ```
 
-It can then list the resources and their columns, find, sort and count records, and read one record's page.
+It can then list the resources and their columns, find, sort and count records, total them (a sum for each month, an average for each city) and read one record's page.
 
 - **Read-only**, and only the resources you name. Each user's assistant sees what that user sees in the panel: roles, `Can`, `Query`, tenancy and hidden columns all apply.
 - A key is made with the user's password, shown once and stored as a hash.
