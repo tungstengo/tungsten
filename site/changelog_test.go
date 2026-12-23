@@ -3,6 +3,7 @@ package main
 import (
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -31,6 +32,41 @@ func TestTheChangelogHasTheCurrentRelease(t *testing.T) {
 			}
 			break
 		}
+	}
+}
+
+// A plugin's page and its README name the oldest panel it needs, as the
+// versions page does.
+func TestPluginsNeedThePanelTheVersionsPageNames(t *testing.T) {
+	read := func(path string) string {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	pages, err := filepath.Glob("docs/*.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	needs, checked := regexp.MustCompile("[Nn]eeds the (?:admin )?panel (?:at )?`v0\\.1\\.0-([^`]+)`"), 0
+	for _, row := range regexp.MustCompile("(?m)^\\| [^|]+ \\| `plugins/([a-z]+)/v[^`]+` \\| `([^`]+)` \\|").FindAllStringSubmatch(read("docs/versions.md"), -1) {
+		install := regexp.MustCompile(`(?m)^go get \S+/plugins/` + row[1] + `\s*$`)
+		for _, path := range append([]string{"../plugins/" + row[1] + "/README.md"}, pages...) {
+			text := read(path)
+			if path != "../plugins/"+row[1]+"/README.md" && !install.MatchString(text) {
+				continue
+			}
+			for _, m := range needs.FindAllStringSubmatch(text, -1) {
+				checked++
+				if m[1] != row[2] {
+					t.Errorf("%s says the %s plugin needs %s, docs/versions.md %s", path, row[1], m[1], row[2])
+				}
+			}
+		}
+	}
+	if checked < 4 {
+		t.Errorf("only %d places name the panel a plugin needs: has their wording changed?", checked)
 	}
 }
 

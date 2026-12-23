@@ -18,7 +18,7 @@ c.Plugins = []admin.Plugin{
 }
 ```
 
-Then run `migrate`, for the table of keys. Nothing is open by default: without `Resources` the app does not start, and a resource you did not name does not exist for an assistant. It needs the panel at `v0.1.0-alpha.40` or later.
+Then run `migrate`, for the table of keys. Nothing is open by default: without `Resources` the app does not start, and a resource you did not name does not exist for an assistant. It needs the panel at `v0.1.0-alpha.41` or later.
 
 **What an assistant reads goes to the company that runs it.** Name only the resources your users may share with that company, and tell them so.
 
