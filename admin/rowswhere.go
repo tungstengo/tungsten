@@ -24,6 +24,56 @@ import (
 // would write: a list, a page of HTML, files.
 var uncompared = []string{"tags", "key_value", repeaterType, "rich_text", mediaType, "image"}
 
+// askedWhere is where for the list's own query, once asked has allowed
+// each one's column; table describes the columns, and call names the function
+// a plugin called, for the error.
+func askedWhere(r *web.Request, res Resource, call string, table []def.Column, where []Where, asked func(use, column string) error) ([]condition, error) {
+	bad := func(format string, args ...any) ([]condition, error) { return nil, badQuery(call, format, args...) }
+	var out []condition
+	for _, w := range where {
+		if err := asked("a condition on", w.Column); err != nil {
+			return nil, err
+		}
+		switch w.Op {
+		case "=", "!=", ">", ">=", "<", "<=":
+		default:
+			return bad("unknown operator %q", w.Op)
+		}
+		if w.Text != "" {
+			col := def.Column{Name: w.Column}
+			if i := slices.IndexFunc(table, func(c def.Column) bool { return c.Name == w.Column }); i >= 0 {
+				col = table[i]
+			}
+			typed, why, err := typedWhere(r, res, col, w)
+			if err != nil {
+				return nil, err
+			} else if why != "" {
+				return bad("%s", why)
+			}
+			out = append(out, typed...)
+			continue
+		}
+		if w.Value == nil {
+			switch w.Op {
+			case "=":
+				w.Op = "null"
+			case "!=":
+				w.Op = "not_null"
+			default:
+				return bad("%s %s needs a value", w.Column, w.Op)
+			}
+		}
+		out = append(out, condition{w.Column, w.Op, w.Value})
+	}
+	return out, nil
+}
+
+// badQuery is ErrBadQuery with what is wrong, from the function a plugin
+// called.
+func badQuery(call, format string, args ...any) error {
+	return fmt.Errorf("admin: %s: %w: %s", call, ErrBadQuery, fmt.Sprintf(format, args...))
+}
+
 // typedWhere is the conditions w.Text stands for on col, or why there are
 // none. A day or a minute is a span of time, so one may become two.
 func typedWhere(r *web.Request, res Resource, col def.Column, w Where) ([]condition, string, error) {

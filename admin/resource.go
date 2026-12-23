@@ -385,7 +385,7 @@ func (b Base[T]) scopedSQL(r *web.Request, self Resource, q listQuery) (string, 
 	if err := b.can(r, self, OpView, nil); err != nil {
 		return "", nil, err
 	}
-	query, err := b.filtered(r, self, q, nil, self.Meta())
+	query, err := b.filtered(r, self, q, nil, metaFor(r, self))
 	if err != nil {
 		return "", nil, err
 	}

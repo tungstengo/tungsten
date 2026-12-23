@@ -409,6 +409,10 @@ func (p *Panel) groupLabels[R any](r *web.Request, res Resource, name string, ro
 		names = spec.Map
 	}
 	return func(k string) string {
+		if k != "" {
+			// true is "1" in some databases, and "true" in a badge's map.
+			k = fmt.Sprint(groupValue(res, name, k))
+		}
 		switch {
 		case k == "":
 			return "—"
@@ -445,25 +449,23 @@ type offsetSpan struct {
 	offset   int // seconds east of UTC
 }
 
-// offsetSpans splits [from, to) where the zone's offset changes. Changes
-// are found to the hour, as zones change on the hour or half hour, and
-// then to the minute.
+// offsetSpans splits [from, to) where the zone's offset changes.
 func offsetSpans(from, to time.Time) []offsetSpan {
 	_, offset := from.Zone()
-	out := []offsetSpan{{from: from, offset: offset}}
-	for t := from.Add(time.Hour); t.Before(to); t = t.Add(time.Hour) {
-		if _, o := t.Zone(); o != offset {
-			at := t.Add(-time.Hour)
-			for _, o2 := at.Zone(); o2 == offset; _, o2 = at.Zone() {
-				at = at.Add(time.Minute)
-			}
-			out[len(out)-1].to = at
-			offset = o
-			out = append(out, offsetSpan{from: at, offset: o})
+	out := []offsetSpan{{from: from, to: to, offset: offset}}
+	for {
+		last := &out[len(out)-1]
+		// A zone may also change its name alone, and go on.
+		_, at := from.ZoneBounds()
+		if at.IsZero() || !at.Before(to) {
+			return out
 		}
+		if _, o := at.Zone(); o != last.offset {
+			last.to = at
+			out = append(out, offsetSpan{from: at, to: to, offset: o})
+		}
+		from = at
 	}
-	out[len(out)-1].to = to
-	return out
 }
 
 func bucketKeys(start, today time.Time, interval string) []string {

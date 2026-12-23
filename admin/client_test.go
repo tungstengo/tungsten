@@ -21,14 +21,15 @@ import (
 	"github.com/tungstengo/tungsten/admin/field"
 )
 
-// asker is a plugin whose endpoints are for programs: POST rows and
-// GET record/{slug}/{id} and about/{slug} under /admin/plugins/asker answer
-// with what admin.Rows, admin.Record and admin.AboutResource return.
+// asker is a plugin whose endpoints are for programs: POST rows and totals,
+// and GET record/{slug}/{id} and about/{slug}, under /admin/plugins/asker
+// answer with what admin.Rows, admin.Totals, admin.Record and
+// admin.AboutResource return.
 type asker struct{ signIn web.Middleware }
 
 func (asker) Name() string { return "asker" }
 func (a asker) Register(r *admin.Registry) error {
-	answer := func(set admin.RowSet, err error) *web.Response {
+	answer := func(set any, err error) *web.Response {
 		switch {
 		case errors.Is(err, admin.ErrNoResource), errors.Is(err, admin.ErrNoRecord):
 			return web.Abort(http.StatusNotFound)
@@ -46,6 +47,13 @@ func (a asker) Register(r *admin.Registry) error {
 				return web.Fail(err)
 			}
 			return answer(admin.Rows(r, r.PathValue("slug"), q))
+		})
+		route.Post("/totals/{slug}", func(r *web.Request) *web.Response {
+			var q admin.TotalsQuery
+			if err := r.JSONInto(&q); err != nil {
+				return web.Fail(err)
+			}
+			return answer(admin.Totals(r, r.PathValue("slug"), q))
 		})
 		route.Get("/record/{slug}/{id}", func(r *web.Request) *web.Response {
 			return answer(admin.Record(r, r.PathValue("slug"), r.PathValue("id")))

@@ -101,6 +101,25 @@ set, err := admin.Rows(r, "reservations", admin.RowsQuery{
 
 `admin.Record(r, slug, id)` reads one record's page the same way: the columns of its `Detail` that the user may see, with their text. A record that is not there, or is out of the user's sight, is `admin.ErrNoRecord`; which of the two is not told.
 
+### Totals and groups
+
+`admin.Totals` has the database work out figures over the records, by the same rules, so a report need not read them all to add them up:
+
+```go
+set, err := admin.Totals(r, "reservations", admin.TotalsQuery{
+    Totals: []admin.Total{{Func: "sum", Column: "price"}, {Func: "avg", Column: "nights"}},
+    By:     "arrival",
+    Every:  "month",
+})
+// set.Groups: one for each month that has records: Text "2027-01", Count, and Totals {"18240.00", "2.4"}
+```
+
+- **Totals** are `sum`, `avg`, `min` and `max` of Number and Money columns, written as people write them: `12.50` for an amount. The least, the most or the average of no values is empty. `Count` is always there, and without `By` there is one group: all records.
+- **By** is a list column the user may see. A group's `Value` is what the column stores, `nil` for the records without a value, and its `Text` what the list shows: a BelongsTo's name, a badge's label. A column of tags, files, rich text or several languages has no single value to group by.
+- **Every** is needed with a column of days or times: `day`, `week` (from Monday), `month` or `year`, in the app's time zone, summer time included. A stretch without records is left out.
+- **Sort** is `total` (the first figure, or the count without one) or `group`, with `-` before it for descending. Without it, days and times are in their order, and other groups have the largest total first. **Limit** is at most 1000, and `set.More` tells that there are more.
+- **Where** and **Search** are those of `admin.Rows`, and so are the errors.
+
 `admin.AboutResource(r, slug)` gives what a link to the resource needs: its label, the list columns the user may see, whether they may create one, and the fields its form lets them fill (a new record's form takes `?field=value` for each). It says false for a resource the user may not view.
 
 A plugin's page or endpoint that should be the super role's, as a page without `Can` is, uses `admin.Super` as its rule. `admin.IsSuper(r)` tells whether roles are on and the user has the super one, for a page that shows such a user everyone's records and others their own.
@@ -121,7 +140,7 @@ r.ClientRoutes(auth.Via(func(r *web.Request) (*models.User, error) {
 })
 ```
 
-Behind it the panel's own checks run on every request, as they do for a page: `CanAccess`, the tenant and the roles. `admin.Rows` and `admin.Record` read what that user may see, no more. Every error is JSON.
+Behind it the panel's own checks run on every request, as they do for a page: `CanAccess`, the tenant and the roles. `admin.Rows`, `admin.Record` and `admin.Totals` read what that user may see, no more. Every error is JSON.
 
 - **No cookie is read.** Being signed in to the panel in a browser opens nothing here, so another site cannot use a visitor's session. There is no session either: `r.Session()` stops with an error, in the app's own `Can`, `Query` and `VisibleTo` too, so ask `r.HasSession()` first where you use it.
 - **The two-factor code is not asked for,** and the idle sign-out does not apply: both live in the session. Make whatever your sign-in accepts, such as a key, on a page of the panel, which is behind them.

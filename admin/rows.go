@@ -138,7 +138,7 @@ func Rows(r *web.Request, slug string, q RowsQuery) (RowSet, error) {
 		return RowSet{}, err
 	}
 	bad := func(format string, args ...any) (RowSet, error) {
-		return RowSet{}, fmt.Errorf("admin: Rows: %w: %s", ErrBadQuery, fmt.Sprintf(format, args...))
+		return RowSet{}, badQuery("Rows", format, args...)
 	}
 	all, meta := tableFor(r, res), metaFor(r, res)
 	table := all[:0:0]
@@ -156,10 +156,10 @@ func Rows(r *web.Request, slug string, q RowsQuery) (RowSet, error) {
 	// compare: a BelongsToMany's values are in another table.
 	asked := func(use, column string) error {
 		if column != "id" && !slices.Contains(q.Columns, column) {
-			return fmt.Errorf("admin: Rows: %w: %s %q, which is not one of Columns", ErrBadQuery, use, column)
+			return badQuery("Rows", "%s %q, which is not one of Columns", use, column)
 		}
 		if !lg.HasColumn(res.modelType(), column) {
-			return fmt.Errorf("admin: Rows: %w: %s %q, which is not a column of its table", ErrBadQuery, use, column)
+			return badQuery("Rows", "%s %q, which is not a column of its table", use, column)
 		}
 		return nil
 	}
@@ -171,40 +171,8 @@ func Rows(r *web.Request, slug string, q RowsQuery) (RowSet, error) {
 	if strings.TrimSpace(q.Search) != "" && len(searchColumns(all, meta)) == 0 {
 		return bad("%s has no column to search in", slug)
 	}
-	for _, w := range q.Where {
-		if err := asked("a condition on", w.Column); err != nil {
-			return RowSet{}, err
-		}
-		switch w.Op {
-		case "=", "!=", ">", ">=", "<", "<=":
-		default:
-			return bad("unknown operator %q", w.Op)
-		}
-		if w.Text != "" {
-			col := def.Column{Name: w.Column}
-			if i := slices.IndexFunc(table, func(c def.Column) bool { return c.Name == w.Column }); i >= 0 {
-				col = table[i]
-			}
-			typed, why, err := typedWhere(r, res, col, w)
-			if err != nil {
-				return RowSet{}, err
-			} else if why != "" {
-				return bad("%s", why)
-			}
-			lq.Where = append(lq.Where, typed...)
-			continue
-		}
-		if w.Value == nil {
-			switch w.Op {
-			case "=":
-				w.Op = "null"
-			case "!=":
-				w.Op = "not_null"
-			default:
-				return bad("%s %s needs a value", w.Column, w.Op)
-			}
-		}
-		lq.Where = append(lq.Where, condition{w.Column, w.Op, w.Value})
+	if lq.Where, err = askedWhere(r, res, "Rows", table, q.Where, asked); err != nil {
+		return RowSet{}, err
 	}
 	if q.Sort == "" {
 		q.Sort = q.Order

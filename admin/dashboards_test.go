@@ -187,6 +187,23 @@ func TestDashboards(t *testing.T) {
 	client.ActingAs(&owner).DeleteJSON("/admin/api/dashboards/1").AssertNoContent()
 }
 
+// A badge over true and false is named in a chart as in the list, whatever
+// the database calls true.
+func TestADashboardNamesABadgesValues(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.Resources, c.Dashboards = []admin.Resource{Firms{}, Categories{}, Companies{}}, true
+	})
+	seed(t, client, 3)
+	signIn(t, client, "admin@example.com")
+	res := client.PostJSON("/admin/api/dashboards", map[string]any{"name": "Firms", "widgets": []any{
+		map[string]any{"id": "live", "type": "table", "resource": "firms", "metric": "count", "group": "published"},
+	}}).AssertCreated()
+	var made struct{ ID int64 }
+	decode(t, res.Body, &made)
+	client.GetJSON("/admin/api/dashboards/"+idKey(made.ID)+"/data").AssertOK().
+		AssertJSONPath("data.0.data.0.label", "Live").AssertJSONPath("data.0.data.1.label", "Draft")
+}
+
 // Widgets that do not parse leave a dashboard empty rather than unopenable,
 // so its owner can fill it again.
 func TestADashboardWhoseWidgetsDoNotParseStillOpens(t *testing.T) {

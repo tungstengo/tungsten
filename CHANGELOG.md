@@ -6,6 +6,9 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- `admin.Totals` lets a plugin total records: figures over a resource's records, in groups when asked, as the signed-in user may see them ([docs](https://tungstengo.com/docs/plugins/#totals-and-groups)).
+- Fixed: in a database that keeps true as 1, such as SQLite, a dashboard's chart grouped by a badge over true and false named its bars 1 and 0. They have the badge's labels.
+
 ## plugins/mcp/v0.1.0-alpha.1 (2026-12-23)
 
 - A new official plugin, [AI assistants](https://tungstengo.com/docs/mcp/): an MCP server in the panel. An assistant such as Claude finds, counts and reads the records of the resources you name, as the user who connected it: roles, `Can`, `Query`, tenancy and hidden columns apply. It never writes.
