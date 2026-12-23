@@ -3,6 +3,25 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## plugins/mcp/v0.1.0-alpha.1
+2026-12-23
+
+A new plugin: Claude and other AI assistants read the records you open to them, each as the user who connected it. [AI assistants](/docs/mcp/).
+
+- **Read-only, and only the resources you name.** Roles, tenancy and hidden columns apply as they do in the panel's lists.
+- **A key per user**, made with their password, shown once, and revoked in one click.
+- Each call is in your app's log. What an assistant reads goes to the company that runs it, so name only what your users may share. Needs the panel at alpha.40 or later.
+
+## admin/v0.1.0-alpha.40
+2026-12-23
+
+Your panel can answer an AI assistant, with the new plugin above, and an AI agent can install the panel for you. There is nothing to change in your app.
+
+- **A text to give your AI agent.** It installs the panel, corrects the generator's guesses, asks what it cannot know and leaves your account to you. [Installation](/docs/installation/#let-your-ai-agent-do-it).
+- **For your own plugins and actions:** endpoints for programs, a value shown once such as a key, and a form that asks for the user's password again.
+- What the server says is in the user's language too, such as why a delete was refused. A failure without a reason is a sentence, not "Server Error".
+- A save refused without naming a field showed nothing at all. The form now shows the reason.
+
 ## admin/v0.1.0-alpha.39
 2026-12-23 action
 

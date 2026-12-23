@@ -6,6 +6,14 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## plugins/mcp/v0.1.0-alpha.1 (2026-12-23)
+
+- A new official plugin, [AI assistants](https://tungstengo.com/docs/mcp/): an MCP server in the panel. An assistant such as Claude finds, counts and reads the records of the resources you name, as the user who connected it: roles, `Can`, `Query`, tenancy and hidden columns apply. It never writes.
+- Each user makes their own keys on the panel's AI access page, with their password. A key is shown once and stored as a hash. It ends on the day its user picked, when it is revoked, and when their password changes.
+- Each call is a line in the app's log, without what was looked for or found. Needs the panel at `v0.1.0-alpha.40` or later; run `migrate` after adding it.
+
+## admin/v0.1.0-alpha.40 (2026-12-23)
+
 - Plugins can answer programs, not only the browser: `Registry.ClientRoutes` adds endpoints with a sign-in the plugin writes, such as a key in a header. They read no session or cookie, and `CanAccess`, the tenant and the roles hold on each request as they do for a page. `admin.InTenant` says which tenant the program works in ([docs](https://tungstengo.com/docs/plugins/#endpoints-for-programs)).
 - `admin.Rows` can search as the list does (`Search`), read on past the first records (`Page`), find empty values (a condition without a value), count what matches (`Total`), and give each value as people read it (`Text`: `12.50`, not 1250) with a description of its column (`Columns`). `admin.Record` reads one record's page the same way, and `admin.AboutResource` names the columns the user may see. A query the list could not answer is `admin.ErrBadQuery`.
 - A condition of `admin.Rows` can carry its value as people write it: `admin.Where{Column: "total", Op: ">", Text: "12.50"}`, a day (`2026-12-24`, the whole of it), a badge's label. `>` is new beside `>=`.
