@@ -475,12 +475,13 @@ test('a value an action reveals is there until it is closed', async ({ page, con
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const key = 'tgk_9f2b7c41d0e64a5f8b3c1d2e4f60718293a4b5c6d7e8f901';
     await page.goto('r/companies');
-    await page.route('**/actions/publish_drafts', (route) => route.fulfill({ json: { message: 'The key for the shop', count: 0, reveal: key } }));
+    await page.route('**/actions/publish_drafts', (route) => route.fulfill({ json: { message: 'The key for the shop', count: 0, reveal: key, note: 'It is for the till.' } }));
     await page.getByRole('button', { name: 'Publish drafts' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Publish drafts' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'The key for the shop' });
     await expect(dialog.getByRole('textbox')).toHaveValue(key);
+    await expect(dialog.getByText('It is for the till.')).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Copy' })).toBeFocused();
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');

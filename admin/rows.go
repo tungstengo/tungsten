@@ -41,12 +41,22 @@ type RowsQuery struct {
 }
 
 // Where is one condition of a RowsQuery: Column Op Value, where Op is "=",
-// "!=", ">=", "<" or "<=". With a nil Value, "=" keeps the records where the
-// column is empty and "!=" those where it is not.
+// "!=", ">", ">=", "<" or "<=". With a nil Value, "=" keeps the records where
+// the column is empty and "!=" those where it is not.
 type Where struct {
 	Column string
 	Op     string
-	Value  any
+	// Value is compared with what the column stores: an amount in minor
+	// units, a time in UTC.
+	Value any
+	// Text is, instead of Value, the value as people write it and as
+	// RowSet.Text gives it: "12.50" for an amount, "2026-12-24" for a day,
+	// "2026-12-24 14:30" for a time in the app's time zone, "true", a
+	// badge's label or its stored value, the id of a BelongsTo's record. A
+	// day compared with a column of times is the whole day. One the column
+	// cannot hold is ErrBadQuery, as is any on a column of tags, files or
+	// rich text.
+	Text string
 }
 
 // RowSet is what Rows returns: the records, and for each BelongsTo column
@@ -166,9 +176,23 @@ func Rows(r *web.Request, slug string, q RowsQuery) (RowSet, error) {
 			return RowSet{}, err
 		}
 		switch w.Op {
-		case "=", "!=", ">=", "<", "<=":
+		case "=", "!=", ">", ">=", "<", "<=":
 		default:
 			return bad("unknown operator %q", w.Op)
+		}
+		if w.Text != "" {
+			col := def.Column{Name: w.Column}
+			if i := slices.IndexFunc(table, func(c def.Column) bool { return c.Name == w.Column }); i >= 0 {
+				col = table[i]
+			}
+			typed, why, err := typedWhere(r, res, col, w)
+			if err != nil {
+				return RowSet{}, err
+			} else if why != "" {
+				return bad("%s", why)
+			}
+			lq.Where = append(lq.Where, typed...)
+			continue
 		}
 		if w.Value == nil {
 			switch w.Op {
@@ -180,7 +204,7 @@ func Rows(r *web.Request, slug string, q RowsQuery) (RowSet, error) {
 				return bad("%s %s needs a value", w.Column, w.Op)
 			}
 		}
-		lq.Where = append(lq.Where, condition(w))
+		lq.Where = append(lq.Where, condition{w.Column, w.Op, w.Value})
 	}
 	if q.Sort == "" {
 		q.Sort = q.Order

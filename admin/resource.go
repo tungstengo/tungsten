@@ -112,8 +112,8 @@ type listQuery struct {
 }
 
 // condition is one validated filter or tab rule: column op value, where op
-// is "=", "!=", ">=", "<", "<=", "like" (contains, any case), "null" or
-// "not_null".
+// is "=", "!=", ">", ">=", "<", "<=", "like" (contains, any case), "null"
+// or "not_null".
 type condition struct {
 	Column string
 	Op     string
@@ -495,6 +495,8 @@ func (b Base[T]) filtered(r *web.Request, self Resource, q listQuery, table []de
 		switch c.Op {
 		case "=":
 			query = query.WhereEq(c.Column, c.Value)
+		case ">":
+			query = query.WhereGt(c.Column, c.Value)
 		case ">=":
 			query = query.WhereGe(c.Column, c.Value)
 		case "<":

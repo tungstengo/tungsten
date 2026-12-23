@@ -101,6 +101,8 @@ type Result struct {
 	// button that copies it, until they close it. The panel keeps it
 	// nowhere, the activity log included. A Redirect waits for the dialog.
 	Reveal string
+	// Note is a line under the Reveal, such as the address the key is for.
+	Note string
 }
 
 // Message is a Result with a message, formatted like fmt.Sprintf.

@@ -126,10 +126,10 @@ A handler returns an `action.Result`. `action.Message("%d published", n)` shows 
 A handler that makes something secret, such as an API key or a first password, gives it to the user once with `Reveal`:
 
 ```go
-return action.Result{Message: "The key for " + shop.Name, Reveal: key}, nil
+return action.Result{Message: "The key for " + shop.Name, Reveal: key, Note: "Enter it on the till's Settings page."}, nil
 ```
 
-A dialog shows the value under your message, with a button that copies it, until the user closes it. The panel keeps it nowhere, the activity log included, so store only a hash of a key yourself.
+A dialog shows the value under your message, with a button that copies it, until the user closes it; `Note` is a line below it, such as where the value goes. The panel keeps it nowhere, the activity log included, so store only a hash of a key yourself.
 
 Some things only the handler can tell: a room is taken, a code is used up. Refuse such a value with `action.Invalid`, and the form stays open with your words under that field:
 

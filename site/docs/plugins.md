@@ -91,7 +91,8 @@ set, err := admin.Rows(r, "reservations", admin.RowsQuery{
 ```
 
 - **Columns** are list columns the user may see; `id` is always there. Another column, or a condition or an order on one, is an error.
-- **Where** takes `=`, `!=`, `>=`, `<` and `<=`; the conditions all hold. With no value, `=` finds the records where the column is empty and `!=` those where it is not. **Search** finds what the list's search box finds.
+- **Where** takes `=`, `!=`, `>`, `>=`, `<` and `<=`; the conditions all hold. With no value, `=` finds the records where the column is empty and `!=` those where it is not. **Search** finds what the list's search box finds.
+- A condition's `Value` is what the column stores. `Text` in its place is the value as people write it, for one that a person or a program typed: `12.50` for an amount, `2026-12-24` or `2026-12-24 14:30`, `true`, a badge's label, the id of a BelongsTo's record. A day compared with a column of times is that whole day in the app's time zone. One that the column cannot hold is refused with a sentence that says what it holds.
 - **Limit** is at most `admin.MaxRows`, 1000, the default. **Page** 2 is the next so many.
 - **Text** fills `set.Text`: each value as the list's export writes it, for a reader who is not a program. An amount is `12.50` where `set.Data` has the 1250 the column holds, a BelongsTo the related record's name, a badge its label. `set.Columns` says what each column is: its label, its type, a Money column's currency.
 - A resource the panel does not have is `admin.ErrNoResource`; one the user may not view is the resource's own `auth.Deny`, which `web.Fail` answers with 403. A query the list could not answer is `admin.ErrBadQuery`; its text says what is wrong with the query and nothing of the records.

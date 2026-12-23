@@ -153,7 +153,7 @@ function FormBlock({ path, slug, block, notify }: { path: string; slug: string; 
         onSuccess: async (res) => {
             setAsking(null);
             const { redirect } = res;
-            if (res.reveal) reveal(res.reveal, res.message, redirect ? () => window.location.assign(redirect) : undefined);
+            if (res.reveal) reveal(res.reveal, res, redirect ? () => window.location.assign(redirect) : undefined);
             else if (redirect) {
                 window.location.assign(redirect);
                 return;

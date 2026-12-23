@@ -11,6 +11,8 @@ interface Shown {
     value: string;
     // message is the action's own, above the value.
     message?: string;
+    // note is the action's as well, below it.
+    note?: string;
     // after runs when the user closes the dialog.
     after?: () => void;
 }
@@ -26,8 +28,9 @@ const subscribe = (l: () => void) => {
     return () => listeners.delete(l);
 };
 
-// reveal shows a value once, until the user closes it.
-export const reveal = (value: string, message?: string, after?: () => void) => show({ value, message, after });
+// reveal shows what an action's answer reveals once, until the user closes
+// it.
+export const reveal = (value: string, { message, note }: { message?: string; note?: string }, after?: () => void) => show({ value, message, note, after });
 
 // RevealDialog closes by its button alone: the value is gone for good, and
 // an Escape pressed too soon would lose it.
@@ -36,7 +39,7 @@ export function RevealDialog() {
     return now ? <Dialog key={now.value} {...now} /> : null;
 }
 
-function Dialog({ value, message, after }: Shown) {
+function Dialog({ value, message, note, after }: Shown) {
     const ref = useRef<HTMLDialogElement>(null);
     const text = useRef<HTMLTextAreaElement>(null);
     const button = useRef<HTMLButtonElement>(null);
@@ -86,6 +89,7 @@ function Dialog({ value, message, after }: Shown) {
                     dir="ltr"
                     className="mt-4 w-full resize-none rounded-md border border-line bg-surface-sunken px-3 py-2 font-mono text-sm break-all"
                 />
+                {note && <p className="mt-3 text-sm break-words text-ink-muted">{note}</p>}
             </div>
             <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
                 <button type="button" onClick={close} className="h-9 rounded-md px-3 text-sm font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink">

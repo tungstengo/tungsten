@@ -21,7 +21,7 @@ type Keyed struct{ Companies }
 
 func (Keyed) Actions() []action.Action {
 	key := func(*web.Request, action.Input) (action.Result, error) {
-		return action.Result{Message: "The key", Reveal: "tgk_once"}, nil
+		return action.Result{Message: "The key", Reveal: "tgk_once", Note: "For the till"}, nil
 	}
 	return []action.Action{
 		action.Header("new_key", "New key").Form(field.Text("name")).Handle(key),
@@ -44,7 +44,7 @@ func TestARevealedValueIsShownAndNotKept(t *testing.T) {
 	signIn(t, client, "admin@example.com")
 
 	client.PostJSON("/admin/api/r/companies/actions/new_key", map[string]any{"values": map[string]any{"name": "laptop"}}).AssertOK().
-		AssertJSONPath("reveal", "tgk_once").AssertJSONPath("message", "The key").AssertHeader("Cache-Control", "no-store")
+		AssertJSONPath("reveal", "tgk_once").AssertJSONPath("message", "The key").AssertJSONPath("note", "For the till").AssertHeader("Cache-Control", "no-store")
 	client.PostJSON("/admin/api/r/companies/actions/rekey", map[string]any{"ids": []any{id}}).AssertOK().AssertJSONPath("reveal", "tgk_once")
 	client.PostJSON("/admin/api/pages/keys/forms/make", map[string]any{}).AssertOK().AssertJSONPath("reveal", "tgk_page")
 	client.PostJSON("/admin/api/r/companies/actions/quiet", map[string]any{"ids": []any{id}}).AssertOK().AssertJSONMissingPath("reveal")

@@ -278,7 +278,7 @@ func (p *Panel) runHeaderAction(r *web.Request, res Resource, found action.Actio
 func answerResult(result action.Result, count int) *web.Response {
 	out := map[string]any{"message": result.Message, "count": count, "redirect": sitePath(result.Redirect)}
 	if result.Reveal != "" {
-		out["reveal"] = result.Reveal
+		out["reveal"], out["note"] = result.Reveal, result.Note
 	}
 	return web.JSON(out)
 }

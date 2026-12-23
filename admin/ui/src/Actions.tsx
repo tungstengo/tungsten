@@ -36,7 +36,7 @@ export function useActionRunner(
             setPending(undefined);
             setAsking(undefined);
             // First of all: what it shows is not to be had again.
-            if (res.reveal) reveal(res.reveal, res.message, res.redirect ? () => window.location.assign(res.redirect!) : undefined);
+            if (res.reveal) reveal(res.reveal, res, res.redirect ? () => window.location.assign(res.redirect!) : undefined);
             await queries.invalidateQueries({ queryKey: ['list', resource.slug] });
             await queries.invalidateQueries({ queryKey: ['dashboard'] });
             await queries.invalidateQueries({ queryKey: ['view', resource.slug] });

@@ -47,6 +47,7 @@ var testMigrations = []db.Migration{
 	{Name: "create_products", Run: createProducts},
 	{Name: "create_users", Run: createUsers},
 	{Name: "create_racks", Run: createRacks},
+	{Name: "create_trips", Run: createTrips},
 }
 
 func createGifts(ctx context.Context) error {

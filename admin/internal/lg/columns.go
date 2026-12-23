@@ -127,20 +127,30 @@ func SnakeCase(name string) string {
 	return b.String()
 }
 
-// IsInteger reports whether the model type's field for column holds a
-// whole number (int64, *int, ...), so a form can reject 2.5 before Set
-// would fail on it.
-func IsInteger(t reflect.Type, column string) bool {
+// FieldType is the type of the model type's field for column, without its
+// pointer: a *time.Time is a time.Time.
+func FieldType(t reflect.Type, column string) (reflect.Type, bool) {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
 	path, ok := fieldIndex(t)[column]
 	if !ok {
-		return false
+		return nil, false
 	}
 	ft := t.FieldByIndex(path).Type
 	for ft.Kind() == reflect.Pointer {
 		ft = ft.Elem()
+	}
+	return ft, true
+}
+
+// IsInteger reports whether the model type's field for column holds a
+// whole number (int64, *int, ...), so a form can reject 2.5 before Set
+// would fail on it.
+func IsInteger(t reflect.Type, column string) bool {
+	ft, ok := FieldType(t, column)
+	if !ok {
+		return false
 	}
 	switch ft.Kind() {
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
