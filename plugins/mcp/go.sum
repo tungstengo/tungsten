@@ -67,8 +67,8 @@ github.com/segmentio/encoding v0.5.4 h1:OW1VRern8Nw6ITAtwSZ7Idrl3MXCFwXHPgqESYfv
 github.com/segmentio/encoding v0.5.4/go.mod h1:HS1ZKa3kSN32ZHVZ7ZLPLXWvOVIiZtyJnO1gPH1sKt0=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
-github.com/tungstengo/tungsten/admin v0.1.0-alpha.39.0.20261223102539-927e981aff45 h1:janX+nxmFC8YgHMLZCLt7lWIGML7KuPEi0RdAHCp6dU=
-github.com/tungstengo/tungsten/admin v0.1.0-alpha.39.0.20261223102539-927e981aff45/go.mod h1:Vnvtz/fTDr0vKCxa0RwnwXxHuhAc11EB38nd9L+tkvQ=
+github.com/tungstengo/tungsten/admin v0.1.0-alpha.40 h1:vx1RiOy3a7XVHQgHPJk/qzo2OhBjXbl2HkRmBGosWmk=
+github.com/tungstengo/tungsten/admin v0.1.0-alpha.40/go.mod h1:Vnvtz/fTDr0vKCxa0RwnwXxHuhAc11EB38nd9L+tkvQ=
 github.com/yosida95/uritemplate/v3 v3.0.2 h1:Ed3Oyj9yrmi9087+NczuL5BwkIc4wvTb5zIM+UJPGz4=
 github.com/yosida95/uritemplate/v3 v3.0.2/go.mod h1:ILOh0sOhIJR3+L/8afwt/kE++YT040gmv5BQTMR2HP4=
 github.com/zeebo/xxh3 v1.1.0 h1:s7DLGDK45Dyfg7++yxI0khrfwq9661w9EN78eP/UZVs=
