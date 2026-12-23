@@ -12,5 +12,6 @@ use (
 	./plugins/health
 	./plugins/impersonate
 	./plugins/logs
+	./plugins/mcp
 	./plugins/queue
 )

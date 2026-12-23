@@ -108,7 +108,7 @@ Moving a Laravel PHP app to Go? [**parity**](https://github.com/tungstengo/parit
 ```sh
 cp demo-app/.env.example demo-app/.env     # once: the demo app's tests read DATABASE_URL from .env
 go test ./admin/... ./demo-app/... ./examples/shop/... ./examples/gallery/... ./examples/hotel/... ./examples/plugin-starter/... \
-  ./plugins/backup/... ./plugins/calendar/... ./plugins/health/... ./plugins/impersonate/... ./plugins/logs/... ./plugins/queue/...
+  ./plugins/backup/... ./plugins/calendar/... ./plugins/health/... ./plugins/impersonate/... ./plugins/logs/... ./plugins/mcp/... ./plugins/queue/...
 golangci-lint run ./...                    # in each module; config in .golangci.yml
 cd admin/ui && npm ci && npm test && npm run build   # the panel's UI; commit admin/dist
 ```

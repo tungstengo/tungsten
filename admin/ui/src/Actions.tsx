@@ -249,7 +249,7 @@ export function RowMenu({ name, actions, editHref, onEdit, onRun }: { name?: str
                             </button>
                         );
                     })}
-                    {rowActions.some((a) => a.destructive) && <div role="separator" className="my-1 h-px bg-line" />}
+                    {(editHref || rowActions.some((a) => !a.destructive)) && rowActions.some((a) => a.destructive) && <div role="separator" className="my-1 h-px bg-line" />}
                     {rowActions.filter((a) => a.destructive).map((a) => (
                         <button key={a.name} role="menuitem" type="button" onClick={() => { setOpen(false); onRun(a); }} className={`${item} text-danger`}>
                             <Trash2 className="size-4" />
