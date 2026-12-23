@@ -15,7 +15,8 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 
 | Panel | Laravel for Go | Go | Databases | Status |
 | --- | --- | --- | --- | --- |
-| `admin/v0.1.0-alpha.38` | v0.4.0, v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
+| `admin/v0.1.0-alpha.39` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
+| `admin/v0.1.0-alpha.38` | v0.4.0, v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: for apps still on v0.4.0 |
 | `admin/v0.1.0-alpha.37` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes a security hole |
 | `admin/v0.1.0-alpha.36` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes a security hole |
 | `admin/v0.1.0-alpha.35` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
@@ -51,7 +52,7 @@ Only the current alpha gets fixes until 0.1; from 0.1 on, the newest patch of th
 
 ## Laravel for Go
 
-The panel is built on [Laravel for Go](https://laravel.com/go), which is itself in beta. Each panel release names the Laravel for Go version it is tested with (today v0.4.0 and v0.5.0) and is tested against it on SQLite, PostgreSQL and MySQL. When Laravel for Go changes an API, a panel release follows; the parts of the panel most likely to feel such a change (model and table mapping, SQL for each database) sit in one internal package, so the fix is made once.
+The panel is built on [Laravel for Go](https://laravel.com/go), which is itself in beta. Each panel release names the Laravel for Go version it is tested with (today v0.5.0) and is tested against it on SQLite, PostgreSQL and MySQL. When Laravel for Go changes an API, a panel release follows; the parts of the panel most likely to feel such a change (model and table mapping, SQL for each database) sit in one internal package, so the fix is made once.
 
 Every night, CI also runs the whole test suite against the newest published Laravel for Go, betas included, and the newest stable Go, on all three databases. A failure opens an issue in the repository, so a Laravel for Go release that breaks the panel is known the day it ships, before anyone upgrades. `scripts/compat.sh v0.5.0` does the same move on your machine. Contract tests hold the places where the panel relies on the framework beyond its documented API, such as how a model's fields map to columns, to the framework's own answer on each database.
 

@@ -6,6 +6,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.39 (2026-12-23)
+
 - **Changed:** the panel needs Laravel for Go v0.5.0, so updating it updates your app as well. If your app has mailables or notifications of its own, `Build` and `Messages` now take a `context.Context` first; the compiler names each place ([Upgrading](https://tungstengo.com/docs/upgrading/#your-app-moves-to-laravel-for-go-v0-5-0)). Nothing changes in the panel's own API.
 - A new record is always added in a transaction. Laravel for Go v0.5.0 runs a write outside one again when the connection to the database drops, so a record could have been added twice.
 - **Changed:** the panel opens in your app's own language (`APP_LOCALE`) when neither `ADMIN_LOCALE` nor `Config.Locale` names one; it was English. To keep English in an app that speaks another language the panel has, set `ADMIN_LOCALE=en`.

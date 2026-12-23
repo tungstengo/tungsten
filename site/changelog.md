@@ -3,6 +3,17 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.39
+2026-12-23 action
+
+The panel speaks your users' language, your own labels included, and moves to Laravel for Go v0.5.0. Updating it updates your app as well; [Upgrading](/docs/upgrading/#your-app-moves-to-laravel-for-go-v0-5-0) has the one change to make if your app sends mail or notifications of its own.
+
+- **Your labels in the user's language.** A line in your app's `lang/tr.json`, such as `"Price": "Fiyat"`, translates the label everywhere in the panel, exports and imports included. `laravel admin:lang tr` writes the file for you to fill in. [Languages](/docs/languages/).
+- **The panel opens in your app's language** (`APP_LOCALE`) unless you name another; it was always English. Set `ADMIN_LOCALE=en` to keep English.
+- Search finds the letters i of Turkish on every database: `istanbul` finds "İstanbul" and `ışık` finds "IŞIK". Options given as a map are sorted as the user's language sorts them.
+- In the Ctrl+K search, the option you picked with the arrow keys stays picked when the records arrive.
+- An import takes an option's label where the value differs, as the panel's own export writes it.
+
 ## admin/v0.1.0-alpha.38
 2026-12-22 security
 
