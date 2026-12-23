@@ -3,6 +3,23 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## plugins/mcp/v0.1.0-alpha.2
+2026-12-23
+
+Your assistant can add up. "Which three houses earned the most this year" is one question to the database, where the assistant had to read every record and do the sum itself.
+
+- **Sums, averages, least and most** of number and money columns, for all records that match or for each city, category or month. [What it can ask](/docs/mcp/#what-it-can-ask).
+- The same rules hold: a record the user may not see is in no total, and a hidden column cannot be totalled or grouped by.
+- The keys your users made go on working. Needs the panel at alpha.41 or later; updating the plugin brings it.
+
+## admin/v0.1.0-alpha.41
+2026-12-23
+
+A small release, for the plugin above. There is nothing to change in your app.
+
+- **For your own plugins:** `admin.Totals` has the database work out sums and averages over a resource's records, in groups when asked, as the signed-in user may see them. [Totals and groups](/docs/plugins/#totals-and-groups).
+- A dashboard's chart grouped by a badge over true and false named its bars 1 and 0 on SQLite. They have the badge's labels.
+
 ## plugins/mcp/v0.1.0-alpha.1
 2026-12-23
 
