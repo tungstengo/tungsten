@@ -96,6 +96,11 @@ type Result struct {
 	// browser goes when the action succeeds, as a full page load. Anything
 	// else (another site, "//host") is ignored.
 	Redirect string
+	// Reveal is a value to show the user once, such as a key the action
+	// made or a first password: a dialog holds it, under Message and with a
+	// button that copies it, until they close it. The panel keeps it
+	// nowhere, the activity log included. A Redirect waits for the dialog.
+	Reveal string
 }
 
 // Message is a Result with a message, formatted like fmt.Sprintf.

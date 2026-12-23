@@ -249,8 +249,17 @@ func Super(r *web.Request) error {
 	return auth.Deny(tell(r, "Only the super role may open this."))
 }
 
+// IsSuper reports whether roles are on and the user has the super one, for
+// a plugin that shows such a user more, such as everyone's records where
+// others see their own. Unlike Super it is false when roles are off: the
+// panel cannot tell its users apart then.
+func IsSuper(r *web.Request) bool {
+	g, ok := r.Context().Value(grantsKey{}).(*grants)
+	return ok && g.super
+}
+
 func superOnly(r *web.Request) error {
-	if g, ok := r.Context().Value(grantsKey{}).(*grants); ok && g.super {
+	if IsSuper(r) {
 		return nil
 	}
 	return auth.Deny(tell(r, "Only the super role edits roles."))

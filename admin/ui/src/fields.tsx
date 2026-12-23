@@ -173,7 +173,7 @@ function BuiltinInput(props: InputProps) {
                 <input
                     {...common}
                     type={field.type === 'email' ? 'email' : field.type === 'password' ? 'password' : 'text'}
-                    autoComplete={field.type === 'password' ? 'new-password' : undefined}
+                    autoComplete={field.type !== 'password' ? undefined : field.current_password ? 'current-password' : 'new-password'}
                     value={text}
                     placeholder={field.placeholder}
                     onChange={(e) => onChange(e.target.value)}

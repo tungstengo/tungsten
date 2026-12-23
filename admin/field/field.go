@@ -87,6 +87,25 @@ func Email(name string) Field {
 // empty value on edit leaves the stored value unchanged.
 func Password(name string) Field { return newField("password", name) }
 
+// CurrentPassword asks the signed-in user for their own password again, for
+// what someone at a screen left open must not do: make an API key, move
+// money. It goes in an action's or a page's Form.
+//
+//	action.Header("new_key", "New key").Form(
+//		field.Text("name").Required(),
+//		field.CurrentPassword("password").Label("Your password"),
+//	)
+//
+// The panel checks it before Handle runs, five wrong ones a minute at most,
+// and passes it to nobody: it is not in Input.Values nor in the activity
+// log. A user without a password, who signs in through another service,
+// cannot fill it in; give those a VisibleTo that leaves it out.
+func CurrentPassword(name string) Field {
+	f := newField("password", name).Required()
+	f.spec.CurrentPassword = true
+	return f
+}
+
 // Select picks one of fixed Options.
 func Select(name string) Field { return newField("select", name) }
 

@@ -57,6 +57,12 @@ func (p *Panel) formInput(ctx *web.Request, res Resource, fields []field.Field, 
 			continue
 		}
 		raw, sent := body[spec.Name]
+		if spec.CurrentPassword {
+			if err := in.checkCurrentPassword(spec, raw); err != nil {
+				return nil, nil, err
+			}
+			continue
+		}
 		switch {
 		case in.creating() && spec.Default != nil && (spec.ReadOnly || !sent):
 			if spec.ReadOnly {
@@ -92,6 +98,17 @@ type formTaker struct {
 	res  Resource
 	key  string // the record being edited, or "" when creating
 	errs fieldErrors
+}
+
+// checkCurrentPassword holds a CurrentPassword field to the signed-in
+// user's password. It gives no value: nobody after it needs one.
+func (in *formTaker) checkCurrentPassword(spec def.Field, raw any) error {
+	given, _ := raw.(string)
+	rule, wait, err := checkPassword(in.r, given)
+	if err == nil && rule != "" {
+		in.errs.add(spec.Name, rule, waitValue(rule, wait))
+	}
+	return err
 }
 
 func (in *formTaker) creating() bool { return in.key == "" }

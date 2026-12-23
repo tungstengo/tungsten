@@ -469,6 +469,30 @@ test('a long action form scrolls, and shows what its handler refuses', async ({ 
     await expect(dialog.getByRole('button', { name: 'Move to category' })).toBeInViewport({ ratio: 1 });
 });
 
+// What an action reveals, such as a key it made, stays until its button is
+// pressed: Escape, pressed once or twice, does not lose it.
+test('a value an action reveals is there until it is closed', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const key = 'tgk_9f2b7c41d0e64a5f8b3c1d2e4f60718293a4b5c6d7e8f901';
+    await page.goto('r/companies');
+    await page.route('**/actions/publish_drafts', (route) => route.fulfill({ json: { message: 'The key for the shop', count: 0, reveal: key } }));
+    await page.getByRole('button', { name: 'Publish drafts' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Publish drafts' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'The key for the shop' });
+    await expect(dialog.getByRole('textbox')).toHaveValue(key);
+    await expect(dialog.getByRole('button', { name: 'Copy' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Copy' }).click();
+    await expect(dialog.getByRole('button', { name: 'Copied' })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(key);
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(await page.content()).not.toContain(key);
+});
+
 // On a phone a row's menu is in sight without scrolling the table, beside
 // the record's name, and nothing of the rows below lies over it when open.
 test('a row menu is in reach on a phone', async ({ page }) => {

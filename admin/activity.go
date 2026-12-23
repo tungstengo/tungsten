@@ -303,6 +303,20 @@ type Standin interface {
 	Behind(r *web.Request) string
 }
 
+// Behind names who is really at the keyboard when the request's user is
+// signed in as another through a Standin, such as an admin the
+// impersonation plugin has let in as a customer. It is empty when the user
+// is there themselves, and outside a panel request. A plugin refuses what
+// only the user themselves should do, such as making a key that would
+// outlive the impersonation.
+func Behind(r *web.Request) string {
+	p, ok := r.Context().Value(panelKey{}).(*Panel)
+	if !ok {
+		return ""
+	}
+	return p.behind(r)
+}
+
 func (p *Panel) behind(r *web.Request) string {
 	for _, plugin := range p.cfg.Plugins {
 		if s, ok := plugin.(Standin); ok {

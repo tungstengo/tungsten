@@ -129,6 +129,18 @@ test("a page's form asks before it runs", async ({ page }) => {
     await run.click();
     await dialog.getByRole('button', { name: 'Rename' }).click();
     await toast(page, /Renamed “Vienna” to “Vienna” on \d+ compan/);
+
+    // What it reveals is read before the browser goes on.
+    await page.route('**/api/pages/reports/forms/rename_city', (route) => route.fulfill({ json: { message: '', redirect: '/admin/r/companies', reveal: 'tgk_page' } }));
+    await city.selectOption('Vienna');
+    await to.fill('Vienna');
+    await run.click();
+    await dialog.getByRole('button', { name: 'Rename' }).click();
+    const once = page.getByRole('dialog', { name: 'Copy this now' });
+    await expect(once.getByRole('textbox')).toHaveValue('tgk_page');
+    await expect(page).toHaveURL(/p\/reports/);
+    await once.getByRole('button', { name: 'Close' }).click();
+    await expect(page).toHaveURL(/r\/companies/);
 });
 
 test('notifications lead to what they are about and stay read', async ({ page }) => {

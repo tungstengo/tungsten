@@ -23,7 +23,7 @@ func (p *Panel) checkForms() error {
 		return err
 	}
 	checks := []func(Resource, []field.Field) error{
-		checkRepeaters, checkEditable, p.checkTranslatable, checkKeptColumns, checkMoney, checkConditions, checkSlugs, checkKeyValues,
+		checkRepeaters, checkEditable, p.checkTranslatable, checkKeptColumns, checkNoCurrentPassword, checkMoney, checkConditions, checkSlugs, checkKeyValues,
 	}
 	for _, res := range p.cfg.Resources {
 		fields := formOf(res)
@@ -56,6 +56,17 @@ func checkKeptColumns(res Resource, fields []field.Field) error {
 	for _, f := range fields {
 		if s := fieldDef(f); fieldDef(f).IsInput() && !s.ReadOnly && slices.Contains(keptColumns, s.Name) {
 			return fmt.Errorf("admin: field %s of %q writes a column the panel keeps itself (%s); show it ReadOnly, or leave it out", s.Name, res.Meta().Slug, strings.Join(keptColumns, ", "))
+		}
+	}
+	return nil
+}
+
+// checkNoCurrentPassword refuses a CurrentPassword in a record's form, where
+// an inline edit in the list, which sends one field, would never ask it.
+func checkNoCurrentPassword(res Resource, fields []field.Field) error {
+	for _, f := range fields {
+		if s := fieldDef(f); s.CurrentPassword {
+			return fmt.Errorf("admin: field %s of %q is a CurrentPassword, which goes in an action's or a page's Form; a new password for a record is a Password field", s.Name, res.Meta().Slug)
 		}
 	}
 	return nil

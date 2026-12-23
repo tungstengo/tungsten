@@ -83,6 +83,19 @@ action.Bulk("move", "Move to category").
 
 File and Media fields belong in a resource's form: an action that asks for one stops the app at startup.
 
+### Asking for the password again
+
+An action that someone at a screen left open must not run, such as making an API key or paying money out, can ask for the user's own password first:
+
+```go
+action.Header("new_key", "New key").Form(
+    field.Text("name").Required(),
+    field.CurrentPassword("password").Label("Your password"),
+).Handle(newKey)
+```
+
+The panel checks it before the handler runs and takes five wrong ones a minute at most. The password is not in `in.Values`, nor in the activity log. It works in a page's form too; in a resource's form it stops the app at startup. If some users sign in through another service and have no password, leave the field out for them with `VisibleTo`.
+
 ### Starting from the record
 
 `FromRecord()` opens the form, run on one record, with that record's values: a field named like a column of the model starts with the column's value. Mark a field `ReadOnly()` to show the record beside what the form asks; the handler never receives it, whatever the browser sends.
@@ -109,6 +122,14 @@ Use it from a page of your own, a notification or an email. The link only opens 
 ## Results
 
 A handler returns an `action.Result`. `action.Message("%d published", n)` shows a notice and reloads the list. `action.Redirect("/orders/7")` sends the browser to a path on this site instead, as a full page load; a redirect to another site is dropped. Page forms return the same results. An error stops there: an `auth.Deny` shows its message to the user; any other error is logged and the user sees a general failure.
+
+A handler that makes something secret, such as an API key or a first password, gives it to the user once with `Reveal`:
+
+```go
+return action.Result{Message: "The key for " + shop.Name, Reveal: key}, nil
+```
+
+A dialog shows the value under your message, with a button that copies it, until the user closes it. The panel keeps it nowhere, the activity log included, so store only a hash of a key yourself.
 
 Some things only the handler can tell: a room is taken, a code is used up. Refuse such a value with `action.Invalid`, and the form stays open with your words under that field:
 

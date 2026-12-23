@@ -16,6 +16,7 @@ import { ErrorBanner } from './ErrorBanner';
 import { renderMarkdown } from './markdown';
 import { conditionsOf } from './conditions';
 import { PageTitle } from './PageTitle';
+import { reveal } from './Reveal';
 import { cellClass, FieldRow, gridClass, initialValues, missingRequired, sectionsOf, ShownWhen, type Values } from './RecordForm';
 import { WidgetGrid } from './Widgets';
 
@@ -151,11 +152,12 @@ function FormBlock({ path, slug, block, notify }: { path: string; slug: string; 
         mutationFn: (values: Values) => runPageForm(path, slug, block.name!, values),
         onSuccess: async (res) => {
             setAsking(null);
-            if (res.redirect) {
-                window.location.assign(res.redirect);
+            const { redirect } = res;
+            if (res.reveal) reveal(res.reveal, res.message, redirect ? () => window.location.assign(redirect) : undefined);
+            else if (redirect) {
+                window.location.assign(redirect);
                 return;
-            }
-            notify(res.message || t.pageDone);
+            } else notify(res.message || t.pageDone);
             // The page's tables and numbers may have changed.
             await queries.invalidateQueries({ queryKey: ['page', slug] });
         },

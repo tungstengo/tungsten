@@ -39,6 +39,9 @@ type Field struct {
 	// KeyLabel and ValueLabel head a KeyValue field's two columns.
 	KeyLabel   string `json:"key_label,omitempty"`
 	ValueLabel string `json:"value_label,omitempty"`
+	// CurrentPassword marks a password field that asks for the signed-in
+	// user's own, to be checked and not kept.
+	CurrentPassword bool `json:"current_password,omitempty"`
 	// From is the field a Slug field is generated from.
 	From string `json:"from,omitempty"`
 	// Translatable fields keep one value per Config.ContentLocales language.

@@ -11,6 +11,7 @@ import { ApiError, fetchActionValues, runAction, type ActionSpec, type ResourceS
 import { ConfirmDialog } from './ConfirmDialog';
 import { t } from './i18n';
 import { useMenuKeys } from './menu';
+import { reveal } from './Reveal';
 
 const builtinLabels: Record<string, () => string> = { delete: () => t.deleteSelected, restore: () => t.restore, force_delete: () => t.forceDelete };
 const labelOf = (a: ActionSpec) => a.label || builtinLabels[a.name]?.() || a.name;
@@ -34,16 +35,18 @@ export function useActionRunner(
         onSuccess: async (res, p) => {
             setPending(undefined);
             setAsking(undefined);
+            // First of all: what it shows is not to be had again.
+            if (res.reveal) reveal(res.reveal, res.message, res.redirect ? () => window.location.assign(res.redirect!) : undefined);
             await queries.invalidateQueries({ queryKey: ['list', resource.slug] });
             await queries.invalidateQueries({ queryKey: ['dashboard'] });
             await queries.invalidateQueries({ queryKey: ['view', resource.slug] });
             await queries.invalidateQueries({ queryKey: ['activity'] });
             // An action may send the browser elsewhere, such as an app page.
-            if (res.redirect) {
+            if (res.redirect && !res.reveal) {
                 window.location.assign(res.redirect);
                 return;
             }
-            notify(res.message || doneMessage(p.action.name, res.count, !!resource.soft_deletes));
+            if (!res.reveal) notify(res.message || doneMessage(p.action.name, res.count, !!resource.soft_deletes));
             onDone();
             onRan?.(p.action);
         },

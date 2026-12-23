@@ -165,6 +165,12 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 		}
 	}
 
+	// Named before it runs: it may delete the record, or move it out of
+	// what the user sees.
+	titles := make([]string, len(keys))
+	for i, k := range keys {
+		titles[i] = p.titleFor(r, res, k)
+	}
 	result, err := readAction(*found).Handle(r, action.Input{IDs: ids, Values: values})
 	if err != nil {
 		return failAction(err, fields)
@@ -173,10 +179,10 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 	if withForm {
 		logged = p.labelled(r, fields, loggedValues(fields, values))
 	}
-	for _, k := range keys {
-		p.logActivity(r, res, k, p.titleFor(r, res, k), readAction(*found).Def.Name, logged)
+	for i, k := range keys {
+		p.logActivity(r, res, k, titles[i], readAction(*found).Def.Name, logged)
 	}
-	return web.JSON(map[string]any{"message": result.Message, "count": len(ids), "redirect": sitePath(result.Redirect)})
+	return answerResult(result, len(ids))
 }
 
 // actionValues answers GET {path}/api/r/{resource}/actions/{action}/values/{id}:
@@ -265,7 +271,16 @@ func (p *Panel) runHeaderAction(r *web.Request, res Resource, found action.Actio
 		return failAction(err, fields)
 	}
 	p.logActivity(r, res, "", "", readAction(found).Def.Name, logged)
-	return web.JSON(map[string]any{"message": result.Message, "count": 0, "redirect": sitePath(result.Redirect)})
+	return answerResult(result, 0)
+}
+
+// answerResult tells the browser what an action or a page's form ended with.
+func answerResult(result action.Result, count int) *web.Response {
+	out := map[string]any{"message": result.Message, "count": count, "redirect": sitePath(result.Redirect)}
+	if result.Reveal != "" {
+		out["reveal"] = result.Reveal
+	}
+	return web.JSON(out)
 }
 
 // failAction answers a handler's error: one made with action.Invalid as an

@@ -27,6 +27,7 @@ import { SecurityPage } from './SecurityPage';
 import { PageTitle } from './PageTitle';
 import { RecordView } from './RecordView';
 import { ResourceList } from './ResourceList';
+import { RevealDialog } from './Reveal';
 import { useLocation } from './router';
 import { UserMenu } from './UserMenu';
 
@@ -278,6 +279,8 @@ export function App({ path, brand }: { path: string; brand: string }) {
 
             <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
             <CommandPalette open={palette} onClose={() => setPalette(false)} path={path} resources={resources} navigate={navigate} />
+
+            <RevealDialog />
 
             <div aria-live="polite" className="pointer-events-none fixed end-6 bottom-6 z-30">
                 {toast && (

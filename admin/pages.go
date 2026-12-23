@@ -264,7 +264,7 @@ func (p *Panel) runPageForm(r *web.Request) *web.Response {
 	if err != nil {
 		return failAction(err, fields)
 	}
-	return web.JSON(map[string]any{"message": result.Message, "redirect": sitePath(result.Redirect)})
+	return answerResult(result, 0)
 }
 
 // widgetsData runs each widget; a failing one is logged and marked failed.
