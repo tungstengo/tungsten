@@ -165,6 +165,8 @@ Rules that matter:
   }
   ```
 
+  Before a save `Can` is asked about the record as it would be saved. To refuse one value of it, return `action.Invalid("ends_at", "The end comes after the start.")`: the message shows under that field, in the form, the list and an import. A model's hook does the same with `&web.InputError{Fields: validation.Errors{{Field: "ends_at", Messages: []string{"..."}}}}`.
+
 ## Pages, roles, tenants, plugins
 
 - **Own pages:** `c.Pages = []page.Page{page.New("reports", "Reports").Icon("chart").Can(onlyAdmins).Blocks(...)}` at `{path}/p/{slug}`. Blocks: `page.Markdown`, `page.MarkdownFunc`, `page.Widgets(...)`, `page.Table(label, rowsFn).With(column...)`, `page.Form(name, label, handler).With(field...).Submit("Run").Confirm()`; `.Half()` puts two side by side. A form's handler has the action signature, `func(r *web.Request, in action.Input) (action.Result, error)`, and its values pass the fields' rules first.

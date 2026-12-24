@@ -2,14 +2,12 @@ package admin
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"slices"
 	"strings"
 	"unicode"
 
-	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/web"
 
@@ -215,7 +213,7 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 	}
 	result, err := readAction(*found).Handle(r, action.Input{IDs: ids, Values: values})
 	if err != nil {
-		return failAction(err, fields)
+		return failRecord(err, fields...)
 	}
 	var logged any
 	if withForm {
@@ -314,7 +312,7 @@ func (p *Panel) runHeaderAction(r *web.Request, res Resource, found action.Actio
 	}
 	result, err := readAction(found).Handle(r, action.Input{Values: values})
 	if err != nil {
-		return failAction(err, fields)
+		return failRecord(err, fields...)
 	}
 	p.logActivity(r, res, "", "", readAction(found).Def.Name, logged)
 	return answerResult(result, 0)
@@ -327,23 +325,6 @@ func answerResult(result action.Result, count int) *web.Response {
 		out["reveal"], out["note"] = result.Reveal, result.Note
 	}
 	return lg.JSON(out)
-}
-
-// failAction answers a handler's error: one made with action.Invalid as an
-// error of that field, as a rule's is, and any other as web.Fail does. A
-// field the form does not show would keep the message to itself, so it is
-// refused as a whole then.
-func failAction(err error, fields []field.Field) *web.Response {
-	var refused *action.InvalidError
-	if !errors.As(err, &refused) {
-		return web.Fail(err)
-	}
-	for _, f := range fields {
-		if fieldDef(f).Name == refused.Field {
-			return invalid(fieldErrors{refused.Field: {{Rule: "message", Value: refused.Message}}})
-		}
-	}
-	return web.Fail(auth.Deny(refused.Message))
 }
 
 var builtinActivity = map[string]string{deleteAction: activityDeleted, restoreAction: activityRestore, forceAction: activityForce}

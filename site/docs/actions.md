@@ -153,6 +153,8 @@ if free == 0 {
 }
 ```
 
+The form of a record takes it too: see [a rule of your own](../forms/#a-rule-of-your-own).
+
 ## Who may run it
 
 Running a bulk or row action asks the resource's `Can` for `OpAction` with each selected record; a header action asks once, with no record. `admin.ActionName(r)` names the action being asked about:

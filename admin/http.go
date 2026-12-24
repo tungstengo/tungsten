@@ -492,7 +492,7 @@ func (p *Panel) store(r *web.Request) *web.Response {
 	// A user who may not create here at all hears so before their input is
 	// checked, not "this field is invalid"; Can then sees the new record.
 	if err := res.permits(r, res, OpCreate); err != nil {
-		return web.Fail(err)
+		return failRecord(err)
 	}
 	body, resp := readBody(r)
 	if resp != nil {
@@ -519,7 +519,7 @@ func (p *Panel) store(r *web.Request) *web.Response {
 		if resp := brokeUnique(r, err, fields); resp != nil {
 			return resp
 		}
-		return failRecord(err)
+		return failRecord(err, sentOf(fields, body)...)
 	}
 	logged := loggedValues(fields, values)
 	if len(picked) > 0 {
@@ -626,7 +626,7 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 		return resp
 	}
 	if err != nil {
-		return failRecord(err)
+		return failRecord(err, sentOf(fields, body)...)
 	}
 	if len(picked) > 0 {
 		if err := p.withManyLabels(r, res, fields, key, values); err != nil {
@@ -837,14 +837,6 @@ func failDelete(ctx context.Context, err error) *web.Response {
 			WithStatus(http.StatusUnprocessableEntity)
 	}
 	return failRecord(err)
-}
-
-// failRecord answers 404 for a missing record and passes other errors on.
-func failRecord(err error) *web.Response {
-	if errors.Is(err, errNotFound) {
-		return web.Abort(http.StatusNotFound)
-	}
-	return web.Fail(err)
 }
 
 func specs(cols []column.Column) []def.Column {

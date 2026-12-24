@@ -67,8 +67,8 @@ func (v Values) Time(name string) (t time.Time, ok bool) {
 	return t, ok
 }
 
-// InvalidError is a handler's refusal of one of the Form's fields; make it
-// with Invalid.
+// InvalidError is the app's refusal of one of a form's fields; make it with
+// Invalid.
 type InvalidError struct {
 	Field   string
 	Message string
@@ -82,7 +82,9 @@ func (e *InvalidError) Error() string { return e.Message }
 //
 //	return action.Result{}, action.Invalid("arrival", "No room is free on these nights.")
 //
-// To refuse the action as a whole, return auth.Deny.
+// A resource's Can and a model's hook may return it too, to refuse one field
+// of a record that is being saved. To refuse the action as a whole, return
+// auth.Deny.
 func Invalid(field, message string) error {
 	return &InvalidError{Field: field, Message: message}
 }

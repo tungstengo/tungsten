@@ -68,6 +68,34 @@ Rules run on the server on every save; errors come back next to each field, in t
 
 `Unique` looks before it writes, so two saves in the same instant can both pass it. Give the column a unique index in its migration too: the database then refuses the second, and the form shows the same message on the field.
 
+### A rule of your own
+
+A rule that looks at several values, or at other records, goes in the resource's `Can`: it is asked about the record as it would be saved. Refuse one field with `action.Invalid`, and the form stays open with your words under that field:
+
+```go
+func (Bookings) Can(r *web.Request, op admin.Op, b *models.Booking) error {
+    if b != nil && (op == admin.OpCreate || op == admin.OpUpdate) && !b.EndsAt.After(b.StartsAt) {
+        return action.Invalid("ends_at", "The end comes after the start.")
+    }
+    return nil
+}
+```
+
+A rule that holds outside the panel too belongs in the model's [hook](https://laravel.com/go/docs/models#hooks), which needs to know nothing of the panel: the framework's own error does the same.
+
+```go
+func (b *Booking) Creating(ctx context.Context) error {
+    if !b.EndsAt.After(b.StartsAt) {
+        return &web.InputError{Fields: validation.Errors{
+            {Field: "ends_at", Messages: []string{"The end comes after the start."}},
+        }}
+    }
+    return nil
+}
+```
+
+Both also show in the list where a value is edited, and beside the line of an imported file. A field that is not on the screen has no place for its message, so it shows above the form then. `auth.Deny("...")` refuses the save as a whole.
+
 ## Options
 
 ```go

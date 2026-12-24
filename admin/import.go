@@ -60,6 +60,15 @@ type importResult struct {
 	More int `json:"more,omitempty"`
 }
 
+// add notes an error, or only counts it when there are many.
+func (o *importResult) add(e importError) {
+	if len(o.Errors) >= importMaxErrs {
+		o.More++
+		return
+	}
+	o.Errors = append(o.Errors, e)
+}
+
 // importCSV answers POST {path}/api/r/{resource}/import with a multipart
 // "file": a CSV whose header names form fields by name or label, as written
 // or in the user's language. Each row
@@ -161,11 +170,7 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 			}
 			for _, name := range errorOrder(fields, rowErrs) {
 				for _, e := range rowErrs[name] {
-					if len(out.Errors) < importMaxErrs {
-						out.Errors = append(out.Errors, importError{line, name, e.Rule, e.Value})
-					} else {
-						out.More++
-					}
+					out.add(importError{line, name, e.Rule, e.Value})
 				}
 			}
 			if len(rowErrs) > 0 {
@@ -175,6 +180,14 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 			tags := takeTags(fields, values)
 			takeMedia(fields, values) // files are not imported
 			id, err := res.create(tr, res, values)
+			if refused := refusals(err); len(refused) > 0 {
+				for name, messages := range refused.All() {
+					for _, message := range messages {
+						out.add(importError{line, name, messageRule, message})
+					}
+				}
+				continue
+			}
 			if err != nil {
 				return err
 			}

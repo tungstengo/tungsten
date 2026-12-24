@@ -263,7 +263,7 @@ func (p *Panel) runPageForm(r *web.Request) *web.Response {
 	}
 	result, err := readBlock(b).Handle(r, action.Input{Values: values})
 	if err != nil {
-		return failAction(err, fields)
+		return failRecord(err, fields...)
 	}
 	return answerResult(result, 0)
 }

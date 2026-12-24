@@ -165,7 +165,7 @@ func (p *Panel) updateProfile(r *web.Request) *web.Response {
 		return nil
 	})
 	if err != nil {
-		return failRecord(err)
+		return failRecord(err, sentOf(page.fields, body)...)
 	}
 	changed := slices.Collect(maps.Keys(values))
 	if changing {
