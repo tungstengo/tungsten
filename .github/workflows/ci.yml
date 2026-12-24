@@ -237,6 +237,7 @@ jobs:
           go build -o app .
           ./app key:generate --force
           ./app migrate:fresh --seed --force
+          ./app admin:make-user --name Olive --email owner@example.com --password password
           TRUST_PROXY=true ./app > app.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8000/admin/login > /dev/null && exit 0; sleep 1; done
           cat app.log; exit 1

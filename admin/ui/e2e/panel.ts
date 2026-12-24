@@ -6,8 +6,15 @@ import { test as base, expect, type Page } from '@playwright/test';
 // What every browser test of the panel shares: accounts, signing in, a
 // watch on the console and, with E2E_COVERAGE=1, a record of the code run.
 
-// The demo seeder's local test accounts.
+// The demo seeder's local test accounts, which are demo accounts of the
+// panel, and the owner's, which is not: what the demo accounts may not do,
+// and those they make, is tested with it. The seeder does not make it, as
+// the public demo would then have an admin with a password anyone can read;
+// whoever starts the demo for the tests does:
+//
+//   go run . admin:make-user --name Olive --email owner@example.com --password password
 export const accounts = {
+    owner: 'owner@example.com',
     admin: 'admin@example.com',
     editor: 'editor@example.com',
     viewer: 'viewer@example.com',
@@ -121,11 +128,12 @@ export async function newCompany(page: Page, name: string): Promise<string> {
 }
 
 // newUser makes an account of the test's own, with the password "password",
-// and returns its email. It signs the browser in as the admin.
+// and returns its email. It signs the browser in as the owner: an account
+// that a demo account makes is a demo account too, which keeps its password.
 export async function newUser(page: Page): Promise<string> {
     const name = unique('Person');
     const email = `${name.toLowerCase().replace(' ', '.')}@example.com`;
-    await signIn(page, accounts.admin);
+    await signIn(page, accounts.owner);
     await page.goto('r/users/create');
     await page.locator('#field-name').fill(name);
     await page.locator('#field-email').fill(email);
