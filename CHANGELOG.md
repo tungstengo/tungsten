@@ -6,13 +6,16 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
-**Security**
-
-- Impersonate plugin: an impersonation ends when the account that started it is moved to the trash of a users resource with `SoftDeletes`, as it did for one deleted for good. The session went on with the other user's rights. An app whose own `Users` type leaves out some accounts, suspended ones for example, says the same in `While` ([Impersonation](https://tungstengo.com/docs/impersonation/#who-may)).
+## admin/v0.1.0-alpha.43 (2026-12-24)
 
 **Fixed**
 
 - A `Row` and a `Bulk` action of one name both run again: alpha.42 refused several records, so the queue plugin's Retry took failed jobs one at a time only. Several records go to the bulk action, a single one to the action listed first, and none to the header's.
+
+## plugins/impersonate/v0.1.0-alpha.6 (2026-12-24)
+
+- A security fix: an impersonation ends when the account that started it is moved to the trash of a users resource with `SoftDeletes`, as it did for one deleted for good. The session went on with the other user's rights. An app whose own `Users` type leaves out some accounts, suspended ones for example, says the same in `While` ([Impersonation](https://tungstengo.com/docs/impersonation/#who-may)).
+- Works with the panel from `v0.1.0-alpha.7` on, as before.
 
 ## admin/v0.1.0-alpha.42 (2026-12-24)
 

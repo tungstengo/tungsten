@@ -15,7 +15,8 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 
 | Panel | Laravel for Go | Go | Databases | Status |
 | --- | --- | --- | --- | --- |
-| `admin/v0.1.0-alpha.42` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
+| `admin/v0.1.0-alpha.43` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
+| `admin/v0.1.0-alpha.42` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
 | `admin/v0.1.0-alpha.41` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
 | `admin/v0.1.0-alpha.40` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
 | `admin/v0.1.0-alpha.39` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
@@ -48,7 +49,7 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 | System health | `plugins/health/v0.1.0-alpha.3` | `alpha.7` |
 | Log viewer | `plugins/logs/v0.1.0-alpha.2` | `alpha.7` |
 | Backups | `plugins/backup/v0.1.0-alpha.6` | `alpha.13` |
-| Impersonation | `plugins/impersonate/v0.1.0-alpha.5` | `alpha.7` |
+| Impersonation | `plugins/impersonate/v0.1.0-alpha.6` | `alpha.7` |
 | Calendar | `plugins/calendar/v0.1.0-alpha.5` | `alpha.41` |
 | AI assistants | `plugins/mcp/v0.1.0-alpha.3` | `alpha.42` |
 

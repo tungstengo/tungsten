@@ -3,6 +3,16 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.43
+2026-12-24
+
+- **Retry works on several failed jobs at once again.** Since alpha.42 the [queue plugin](/docs/queue-monitor/) took them one at a time only, and so did any action of yours that shares its name between a row's menu and the list's selection. Updating the panel is enough.
+
+## plugins/impersonate/v0.1.0-alpha.6
+2026-12-24 security
+
+- **Moving an admin's account to the trash ends the sessions in which they signed in as someone else.** Those went on, with the other user's rights. Please update if your users are a resource with `SoftDeletes`.
+
 ## admin/v0.1.0-alpha.42
 2026-12-24 security action
 
