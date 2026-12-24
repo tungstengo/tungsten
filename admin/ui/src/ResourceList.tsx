@@ -15,6 +15,7 @@ import { Cell } from './cells';
 import { formatMoney } from './money';
 import { locale, t } from './i18n';
 import { ColumnPicker, ExportLink, InlineToggle, PageSize, usePref } from './TableTools';
+import { parentParam, type ParentRef } from './parent';
 import { RelatedForm } from './RelatedForm';
 
 interface Props {
@@ -25,7 +26,7 @@ interface Props {
     notify: (message: string) => void;
     // parent embeds the list on a parent record's detail page, showing only
     // the rows whose foreign key holds the parent's id.
-    parent?: { slug: string; id: string; foreignKey: string; label: string };
+    parent?: ParentRef & { label: string };
     // savedViews shows the user's saved views beside the tabs.
     savedViews?: boolean;
 }
@@ -76,7 +77,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
 
     const filterKey = JSON.stringify(Object.entries(filters).filter(([k]) => !k.endsWith('.label')));
 
-    const listKey = ['list', resource.slug, page, perPage, trashed, tab, sort, search, filterKey, parent?.slug, parent?.id];
+    const listKey = ['list', resource.slug, page, perPage, trashed, tab, sort, search, filterKey, parent?.slug, parent?.id, parent?.foreignKey];
     const list = useQuery({
         queryKey: listKey,
         queryFn: () => fetchList(path, resource.slug, { page, perPage, trashed, tab, sort, search, filters, parent }),
@@ -139,7 +140,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
     // From a parent's detail page, "New" starts with the parent picked and
     // returns there after saving.
     const newURL = parent
-        ? `${listURL}/create?${encodeURIComponent(parent.foreignKey)}=${encodeURIComponent(parent.id)}&back=${encodeURIComponent(window.location.pathname)}`
+        ? `${listURL}/create?${encodeURIComponent(parent.foreignKey)}=${encodeURIComponent(parent.id)}&_parent=${encodeURIComponent(parentParam(parent))}&back=${encodeURIComponent(window.location.pathname)}`
         : `${listURL}/create`;
     // The row link sits on the first column that names the record, not on a thumbnail.
     const linkColumn = Math.max(0, columns.findIndex((c) => c.type !== 'image'));
@@ -439,7 +440,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                     path={path}
                     resource={resource}
                     id={related.id}
-                    prefill={{ [parent.foreignKey]: parent.id }}
+                    parent={parent}
                     navigate={navigate}
                     notify={notify}
                     onClose={() => setRelated(null)}

@@ -127,7 +127,7 @@ export function RecordView({ path, resources, resource, id, url, navigate, notif
                     const related = resources.find((r) => r.slug === rel.resource);
                     if (!related) return null; // hidden from this user
                     return (
-                        <section key={rel.resource} className="mt-10">
+                        <section key={`${rel.resource}.${rel.foreign_key}`} className="mt-10">
                             <ResourceList
                                 path={path}
                                 resource={related}

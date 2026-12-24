@@ -503,12 +503,22 @@ func (p *Panel) store(r *web.Request) *web.Response {
 		return resp
 	}
 
+	parent, resp := p.parentCondition(r, res)
+	if resp != nil {
+		return resp
+	}
+
 	values, errs, err := p.formInput(r, res, fields, body, "")
 	if err != nil {
 		return web.Fail(err)
 	}
 	if len(errs) > 0 {
 		return invalid(errs)
+	}
+	// New on a parent's page makes a record of that parent, also when the
+	// form has no field for it, or one the user cannot change.
+	if parent != nil && !chosen(fields, body, values, parent.Column) {
+		values[parent.Column] = parent.Value
 	}
 
 	// Always in a transaction: outside one, Laravel for Go inserts a record
@@ -531,6 +541,17 @@ func (p *Panel) store(r *web.Request) *web.Response {
 	}
 	p.logActivity(r, res, id, p.titleFor(r, res, fmt.Sprint(id)), activityCreated, logged)
 	return lg.JSON(map[string]any{"id": id}).WithStatus(http.StatusCreated)
+}
+
+// chosen tells whether name's value is the one the request sent in the
+// form, not a default or one the form does not take.
+func chosen(fields []field.Field, body, values map[string]any, name string) bool {
+	_, sent := body[name]
+	_, taken := values[name]
+	return sent && taken && slices.ContainsFunc(fields, func(f field.Field) bool {
+		s := fieldDef(f)
+		return s.IsInput() && s.Name == name && !s.ReadOnly
+	})
 }
 
 // saveForm is what a create and an update share once the input is valid:

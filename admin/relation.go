@@ -194,9 +194,11 @@ func (p *Panel) view(r *web.Request) *web.Response {
 	return lg.JSON(map[string]any{"data": values, "labels": labels, "columns": sayAll(r, cols, sayColumn)})
 }
 
-// parentCondition reads ?parent=categories&parent_id=3 on a list request:
-// the parent must declare a HasMany to this resource, and the parent record
-// must be visible to the user, or the list answers 404.
+// parentCondition reads ?parent=categories&parent_id=3&parent_by=category_id
+// on a list request, or on a create from the parent's page: the parent must
+// declare a HasMany to this resource by that column (the first one it has,
+// when the request names none), and the parent record must be visible to the
+// user, or the answer is a 404.
 func (p *Panel) parentCondition(r *web.Request, child Resource) (*condition, *web.Response) {
 	slug := r.URL.Query().Get("parent")
 	if slug == "" {
@@ -207,13 +209,12 @@ func (p *Panel) parentCondition(r *web.Request, child Resource) (*condition, *we
 		return nil, web.Abort(http.StatusNotFound)
 	}
 
-	var fk string
-	for _, rel := range relationsFor(r, p, parent) {
-		if rel.Resource == child.Meta().Slug {
-			fk = rel.ForeignKey
-		}
-	}
-	if fk == "" {
+	by := r.URL.Query().Get("parent_by")
+	relations := relationsFor(r, p, parent)
+	at := slices.IndexFunc(relations, func(rel RelationSpec) bool {
+		return rel.Resource == child.Meta().Slug && (by == "" || rel.ForeignKey == by)
+	})
+	if at < 0 {
 		return nil, web.Abort(http.StatusNotFound)
 	}
 
@@ -221,5 +222,5 @@ func (p *Panel) parentCondition(r *web.Request, child Resource) (*condition, *we
 	if _, err := parent.find(r, parent, id, nil); err != nil {
 		return nil, failRecord(err)
 	}
-	return &condition{Column: fk, Op: "=", Value: id}, nil
+	return &condition{Column: relations[at].ForeignKey, Op: "=", Value: id}, nil
 }

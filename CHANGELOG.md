@@ -11,6 +11,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - Saving a form wrote back every field it showed, so a value your app had changed while the form was open, such as a balance, went back to the old one when the app's write left `updated_at` alone or the model has none. A save now writes only the fields the user changed; the rules still look at the whole form. The settings and profile pages do the same, and the activity log names only the settings that changed.
 - When someone else had only added a photo, changed tags or changed links since a form was opened, saving it gave no warning, and could take the new photo off the disk. Such a change now moves the record's `updated_at` on, so the second person is told as for any other field.
 - A change of only a record's photos or shared tags was in neither the activity log nor `RecordChanged`, and one of only its links reached listeners just when the log was on. All three are told now, for new and imported records too.
+- `column.Money` on a decimal model field showed 12.50 as 0.13. The app now stops at startup and says so, as it does for `field.Money`: keep the amount in minor units in an integer field, or show a decimal one with `column.Number`.
+- Two `HasMany` lists of the same resource on one page, such as the invoices billed to a customer and those shipped to them, both showed the records of one. Each shows its own now.
+- New on a record's page made a record that belonged to nobody when the form had no field for the parent, or one the user cannot change. It belongs to that record now.
+- Editing a translated name in the list put `[object Object]` in the box. It holds the default language's text, which is the one a table edit changes, and says which language that is; emptying it leaves the other languages alone.
 
 ## admin/v0.1.0-alpha.44 (2026-12-24)
 

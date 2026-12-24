@@ -17,6 +17,7 @@ import { locale, t } from './i18n';
 import { ErrorBanner } from './ErrorBanner';
 import { setContentLocale, textOf, useContentLocale } from './contentLocale';
 import { PageTitle } from './PageTitle';
+import { parentIn, type ParentRef } from './parent';
 import { setLeaveGuard, useUnsavedGuard } from './router';
 
 interface Props {
@@ -27,13 +28,13 @@ interface Props {
     navigate: (to: string) => void;
     notify: (message: string) => void;
     // embedded shows the form inside a dialog (a related record opened from
-    // its parent's page): it starts from prefill and, saved, deleted or
-    // cancelled, calls back instead of navigating.
+    // its parent's page): it starts with the parent picked and, saved,
+    // deleted or cancelled, calls back instead of navigating.
     embedded?: Embedded;
 }
 
 export interface Embedded {
-    prefill: Record<string, unknown>;
+    parent: ParentRef;
     onDone: () => void;
     onCancel: () => void;
 }
@@ -80,7 +81,7 @@ export function RecordForm({ path, resource, id, navigate, notify, embedded }: P
             path={path}
             resource={resource}
             id={id}
-            initial={editing ? initialValues(resource.form, record.data?.data) : { ...initialValues(resource.form, defaultsOf(resource.form)), ...(embedded?.prefill ?? prefill(resource.form)) }}
+            initial={editing ? initialValues(resource.form, record.data?.data) : { ...initialValues(resource.form, defaultsOf(resource.form)), ...(embedded ? { [embedded.parent.foreignKey]: embedded.parent.id } : prefill(resource.form)) }}
             labels={record.data?.labels ?? {}}
             version={record.data?.version}
             choices={record.data?.choices ?? {}}
@@ -118,7 +119,7 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
     const save = useMutation({
         // An edit sends the version it loaded, unless the user chose to overwrite.
         mutationFn: ({ values, force }: { values: Values; force?: boolean }) => {
-            if (!id) return createRecord(path, resource.slug, values);
+            if (!id) return createRecord(path, resource.slug, values, embedded?.parent ?? parentIn(window.location.search));
             const sent = { ...values, _changed: changedFields(formState.defaultValues, values) };
             return updateRecord(path, resource.slug, id, version && !force ? { ...sent, _version: version } : sent);
         },

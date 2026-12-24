@@ -1,6 +1,7 @@
 // Types and fetchers for the panel's JSON API (see admin/http.go).
 
 import { t } from './i18n';
+import { setParent, type ParentRef } from './parent';
 import { wording } from './wording';
 
 export interface ColumnSpec {
@@ -315,7 +316,7 @@ export interface ListParams {
     // Filter values keyed "name" or "name.from" / "name.to".
     filters: Record<string, string>;
     // parent narrows the list to one parent record's related rows.
-    parent?: { slug: string; id: string };
+    parent?: ParentRef;
 }
 
 export class ApiError extends Error {
@@ -415,8 +416,12 @@ export function fetchRecord(path: string, slug: string, id: string): Promise<Rec
     return get<RecordData>(recordURL(path, slug, id));
 }
 
-export function createRecord(path: string, slug: string, values: Record<string, unknown>): Promise<{ id: number | string }> {
-    return request('POST', recordURL(path, slug), values);
+// createRecord saves a new record. From a parent's page it names the parent,
+// so the record is that parent's whether or not the form has a field for it.
+export function createRecord(path: string, slug: string, values: Record<string, unknown>, parent?: ParentRef): Promise<{ id: number | string }> {
+    const q = new URLSearchParams();
+    if (parent) setParent(q, parent);
+    return request('POST', recordURL(path, slug) + (parent ? `?${q}` : ''), values);
 }
 
 export function updateRecord(path: string, slug: string, id: string, values: Record<string, unknown>): Promise<{ id: number | string }> {
@@ -679,8 +684,7 @@ function listQuery(params: ListParams): URLSearchParams {
         if (value && (key.endsWith('.from') || key.endsWith('.to'))) setZone(q);
     }
     if (params.parent) {
-        q.set('parent', params.parent.slug);
-        q.set('parent_id', params.parent.id);
+        setParent(q, params.parent);
     }
     return q;
 }

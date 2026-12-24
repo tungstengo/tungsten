@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import { ApiError, updateRecord, type ColumnSpec, type FieldSpec, type ListPage, type Row } from './api';
 import { Cell } from './cells';
+import { isTranslations, useContentLocale } from './contentLocale';
 import { t } from './i18n';
 import { amountText, toMinor } from './money';
 
@@ -29,6 +30,10 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
     const queries = useQueryClient();
     const id = useId();
     const value = row[column.name];
+    // Plain text saved over a Translatable value is the default language's,
+    // so that is what the box holds, whichever language the cell shows.
+    const { fallback, locales } = useContentLocale();
+    const held = field.translatable && isTranslations(value) ? value[fallback] : value;
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState('');
     const [error, setError] = useState('');
@@ -37,7 +42,8 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
     const asText = (v: unknown) => (field.type === 'money' ? amountText(v, field.currency) : v === null || v === undefined ? '' : String(v));
     const parsed = (text: string): unknown => {
         if (field.type === 'money') return toMinor(text, field.currency);
-        return text.trim() === '' ? null : text.trim();
+        // Nothing at all would empty every language.
+        return text.trim() === '' && !field.translatable ? null : text.trim();
     };
 
     useEffect(() => {
@@ -49,8 +55,9 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
         mutationFn: (next: unknown) => updateRecord(path, slug, String(row.id), { [column.name]: next }),
         onMutate: (next) => {
             const before = queries.getQueryData<ListPage>(listKey);
+            const shown = field.translatable ? { ...(isTranslations(value) ? value : {}), [fallback]: next } : next;
             queries.setQueryData<ListPage>(listKey, (page) =>
-                page && { ...page, data: page.data.map((r) => (r.id === row.id ? { ...r, [column.name]: next } : r)) },
+                page && { ...page, data: page.data.map((r) => (r.id === row.id ? { ...r, [column.name]: shown } : r)) },
             );
             return { before };
         },
@@ -76,7 +83,7 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
     const commit = () => {
         if (save.isPending) return;
         const next = parsed(draft);
-        if (String(next ?? '') === String(value ?? '')) {
+        if (String(next ?? '') === String(held ?? '')) {
             setEditing(false);
             setError('');
             return;
@@ -95,7 +102,7 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
                 type="button"
                 onClick={(e) => {
                     e.stopPropagation();
-                    setDraft(asText(value));
+                    setDraft(asText(held));
                     setEditing(true);
                 }}
                 // Named by what it shows, then by what it does: "Lisbon, Edit City".
@@ -162,6 +169,9 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
                     onKeyDown={keys}
                     className={box}
                 />
+            )}
+            {field.translatable && locales.length > 1 && (
+                <span className="pointer-events-none absolute top-2 end-2 rounded bg-surface-sunken px-1 text-[10px] font-semibold tracking-wide text-ink-faint uppercase">{fallback}</span>
             )}
             {error && (
                 <p role="alert" className="absolute top-full start-0 z-10 mt-1 rounded bg-danger px-2 py-1 text-xs whitespace-nowrap text-on-danger shadow">

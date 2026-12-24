@@ -8,13 +8,14 @@ import { useEffect, useRef } from 'react';
 
 import type { ResourceSchema } from './api';
 import { t } from './i18n';
+import type { ParentRef } from './parent';
 import { RecordForm } from './RecordForm';
 
-export function RelatedForm({ path, resource, id, prefill, navigate, notify, onClose }: {
+export function RelatedForm({ path, resource, id, parent, navigate, notify, onClose }: {
     path: string;
     resource: ResourceSchema;
     id?: string;
-    prefill: Record<string, unknown>;
+    parent: ParentRef;
     navigate: (to: string) => void;
     notify: (message: string) => void;
     onClose: () => void;
@@ -47,7 +48,7 @@ export function RelatedForm({ path, resource, id, prefill, navigate, notify, onC
                         id={id}
                         navigate={navigate}
                         notify={notify}
-                        embedded={{ prefill, onDone: onClose, onCancel: onClose }}
+                        embedded={{ parent, onDone: onClose, onCancel: onClose }}
                     />
                 </div>
             </div>

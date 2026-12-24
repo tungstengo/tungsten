@@ -21,6 +21,27 @@ func (floatProducts) Meta() Meta             { return Meta{Slug: "products"} }
 func (floatProducts) Table() []column.Column { return []column.Column{column.Text("name")} }
 func (floatProducts) Form() []field.Field    { return []field.Field{field.Money("price")} }
 
+// pricedProducts shows the float in its list, shownProducts on its page.
+type (
+	pricedProducts struct{ Base[floatPrice] }
+	shownProducts  struct{ Base[floatPrice] }
+)
+
+func (pricedProducts) Meta() Meta             { return Meta{Slug: "priced"} }
+func (pricedProducts) Table() []column.Column { return []column.Column{column.Money("price")} }
+func (shownProducts) Meta() Meta              { return Meta{Slug: "shown"} }
+func (shownProducts) Table() []column.Column  { return []column.Column{column.Text("name")} }
+func (shownProducts) Detail() []column.Column { return []column.Column{column.Money("price")} }
+
+func TestMoneyColumnNeedsAnIntegerField(t *testing.T) {
+	for _, res := range []Resource{pricedProducts{}, shownProducts{}} {
+		err := (&Panel{cfg: Config{Resources: []Resource{res}}}).checkForms()
+		if err == nil || !strings.Contains(err.Error(), "Money column price") {
+			t.Errorf("%s: a Money column on a float passed: %v", res.Meta().Slug, err)
+		}
+	}
+}
+
 func TestMoneyNeedsAnIntegerField(t *testing.T) {
 	err := (&Panel{cfg: Config{Resources: []Resource{floatProducts{}}}}).checkForms()
 	if err == nil || !strings.Contains(err.Error(), "Money field price") {

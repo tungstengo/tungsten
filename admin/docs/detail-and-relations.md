@@ -37,7 +37,9 @@ func (Categories) Relations() []admin.Relation {
 }
 ```
 
-`HasMany(resource, foreignKey)` shows the records of `resource` whose `foreignKey` column holds this record's id, with that resource's own columns, sorting, `Query` and `Can`. New and Edit there open the form in a dialog over the page, with the foreign key filled in.
+`HasMany(resource, foreignKey)` shows the records of `resource` whose `foreignKey` column holds this record's id, with that resource's own columns, sorting, `Query` and `Can`. New and Edit there open the form in a dialog over the page, with the foreign key filled in. A new record belongs to this one also when its form has no field for the foreign key, or one the user cannot change.
+
+The same resource may be listed more than once, by different columns: `admin.HasMany("invoices", "billed_to").Label("Billed")` and `admin.HasMany("invoices", "shipped_to").Label("Shipped")`.
 
 ## BelongsTo
 

@@ -95,6 +95,12 @@ func checkMoney(res Resource, fields []field.Field) error {
 			return fmt.Errorf("admin: Money field %s of %q needs an integer model field (minor units, e.g. int64 cents)", s.Name, res.Meta().Slug)
 		}
 	}
+	// A column would show the 12.50 of a decimal field as 0.13.
+	for _, c := range append(specs(res.Table()), detailOf(res)...) {
+		if c.Type == "money" && lg.HasColumn(res.modelType(), c.Name) && !lg.IsInteger(res.modelType(), c.Name) {
+			return fmt.Errorf("admin: Money column %s of %q needs an integer model field (minor units, e.g. int64 cents); show a decimal one with column.Number", c.Name, res.Meta().Slug)
+		}
+	}
 	return nil
 }
 
