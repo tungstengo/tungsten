@@ -274,10 +274,15 @@ function DateCell({ value, since }: { value: string; since?: boolean }) {
 
 const sinceText = (date: Date) => since(date, Date.now(), relative);
 
-// subText shows one Repeater sub-value: an option's label, yes/no, or the text.
+// subText shows one Repeater sub-value: an option's label, yes/no, a day, a
+// time on the user's clock, or the text.
 function subText(f: FieldSpec, v: unknown): React.ReactNode {
     if (v === null || v === undefined || v === '') return <span className="text-ink-faint">—</span>;
     if (f.type === 'toggle') return v ? t.yes : t.no;
+    if (f.type === 'date' || f.type === 'datetime') {
+        const date = new Date(String(v));
+        if (!Number.isNaN(date.getTime())) return (f.type === 'date' ? utcDateFormat : dateTimeFormat).format(date);
+    }
     const option = f.options?.find((o) => String(o.value) === String(v));
     return option ? option.label : String(v);
 }

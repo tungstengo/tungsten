@@ -508,7 +508,7 @@ export async function importFile(path: string, slug: string, file: File, dryRun:
     const body = new FormData();
     body.append('file', file);
     try {
-        return { ok: true, result: await request<ImportResult>('POST', `${path}/api/r/${encodeURIComponent(slug)}/import${dryRun ? '?dry_run=1' : ''}`, body) };
+        return { ok: true, result: await request<ImportResult>('POST', `${path}/api/r/${encodeURIComponent(slug)}/import?${importQuery(dryRun)}`, body) };
     } catch (err) {
         if (!(err instanceof ApiError) || err.status !== 422) throw err;
         const result = err.data as unknown as ImportResult;
@@ -517,6 +517,14 @@ export async function importFile(path: string, slug: string, file: File, dryRun:
         const e = err.errors.file?.[0];
         return { ok: false, result, fileError: e ? t.rule(e.rule, e.value) : err.message };
     }
+}
+
+// Times in the file are on the user's clock, as an export writes them.
+function importQuery(dryRun: boolean): URLSearchParams {
+    const q = new URLSearchParams();
+    if (dryRun) q.set('dry_run', '1');
+    setZone(q);
+    return q;
 }
 
 export const importTemplateURL = (path: string, slug: string) => `${path}/api/r/${encodeURIComponent(slug)}/import/template`;

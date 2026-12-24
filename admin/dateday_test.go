@@ -39,3 +39,20 @@ func TestADateFieldFillsTheFrameworksDay(t *testing.T) {
 	client.PatchJSON(trip, map[string]any{"left_on": "31/12"}).AssertUnprocessable()
 	client.GetJSON("/admin/api/r/trips?filter[left_on]=2026-12-31").AssertOK().AssertSee("Roma")
 }
+
+type undatedTrips struct{ Trips }
+
+func (undatedTrips) Form() []field.Field {
+	return []field.Field{field.Text("name").Required(), field.Date("left_on"), field.Number("fare")}
+}
+
+// A plain date.Date has no empty value: the framework would write 0000-00-00,
+// which it cannot read again, and with it the whole list. The form asks for
+// the day even where the field forgot Required.
+func TestAPlainDayIsNeverLeftEmpty(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Resources = []admin.Resource{undatedTrips{}} })
+	signIn(t, client, "admin@example.com")
+	client.PostJSON("/admin/api/r/trips", map[string]any{"name": "Rome", "fare": 1}).AssertUnprocessable().AssertSee(`"left_on":[{"rule":"required"`)
+	client.PostJSON("/admin/api/r/trips", map[string]any{"name": "Rome", "fare": 1, "left_on": "2026-03-29"}).AssertCreated()
+	client.GetJSON("/admin/api/r/trips").AssertOK().AssertSee("Rome")
+}

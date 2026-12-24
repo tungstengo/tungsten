@@ -732,11 +732,22 @@ func (p *Panel) formTarget(r *web.Request) (Resource, []field.Field, *web.Respon
 	return res, formFor(r, res), nil
 }
 
+// formOf is the resource's form. A day the model cannot leave empty is asked
+// for, whether or not the field says Required.
 func formOf(res Resource) []field.Field {
-	if f, ok := res.(formResource); ok {
-		return f.Form()
+	fr, ok := res.(formResource)
+	if !ok {
+		return nil
 	}
-	return nil
+	form := fr.Form()
+	for i, f := range form {
+		if s := fieldDef(f); s.Type == "date" && !s.Rules.Required && lg.NeedsDay(res.modelType(), s.Name) {
+			// The app may keep its fields in a variable.
+			form = slices.Clone(form)
+			form[i] = f.Required()
+		}
+	}
+	return form
 }
 
 // fieldSpecs are the fields as the browser receives them, in ctx's language.

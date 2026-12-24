@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/model"
@@ -14,13 +15,14 @@ import (
 )
 
 // Trip has the kinds of columns Company lacks: a calendar day, a number
-// with decimals and an amount.
+// with decimals, an amount and a moment.
 type Trip struct {
 	ID     int64
 	Name   string
 	LeftOn date.Date
 	Hours  *float64
 	Fare   int64
+	MetAt  *time.Time
 }
 
 func createTrips(ctx context.Context) error {
@@ -30,6 +32,7 @@ func createTrips(ctx context.Context) error {
 		table.Date("left_on")
 		table.Double("hours").Nullable()
 		table.BigInteger("fare")
+		table.DateTime("met_at").Nullable()
 	})
 }
 

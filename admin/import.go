@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"go.laravel.com/db"
@@ -65,7 +66,7 @@ type importResult struct {
 // goes through the form's rules, as if typed into the create form, and is
 // created through the resource (so Can and Query apply). It is all or
 // nothing: one broken row and nothing is written. ?dry_run=1 checks the
-// file the same way and writes nothing.
+// file the same way and writes nothing. ?tz= names the zone of its times.
 //
 // Cells are read as a person types them: a BelongsTo column may hold the
 // related row's label ("Cafe") instead of its id, and a Select or a
@@ -373,6 +374,17 @@ func labelValues(ctx context.Context, columns []*importColumn) {
 	}
 }
 
+// momentIn is a cell's date and time as a moment: one that names no zone is
+// on the clock of zone, as an export writes it.
+func momentIn(cell string, zone *time.Location) string {
+	for _, layout := range dateLayouts {
+		if t, err := time.ParseInLocation(layout, cell, zone); err == nil {
+			return t.UTC().Format(time.RFC3339)
+		}
+	}
+	return cell
+}
+
 // importBody turns one CSV row into a request body like the create form's,
 // translating the cells people write into the values fields expect.
 func (p *Panel) importBody(r *web.Request, columns []*importColumn, row []string, found *foundNames) (map[string]any, error) {
@@ -395,6 +407,8 @@ func (p *Panel) importBody(r *web.Request, columns []*importColumn, row []string
 				cell = "0"
 			}
 			body[spec.Name] = cell
+		case "datetime":
+			body[spec.Name] = momentIn(cell, viewerZone(r))
 		case "select", "radio":
 			body[spec.Name] = spec.value(cell)
 		case "checkbox_list":

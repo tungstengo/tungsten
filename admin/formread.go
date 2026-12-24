@@ -17,7 +17,7 @@ var readers = map[string]func(spec def.Field, raw any) (any, string){
 	"toggle":        func(_ def.Field, raw any) (any, string) { return toggleOf(raw) },
 	"number":        func(_ def.Field, raw any) (any, string) { return numberOf(raw) },
 	"date":          func(_ def.Field, raw any) (any, string) { return dateOf(raw) },
-	"datetime":      func(_ def.Field, raw any) (any, string) { return dateOf(raw) },
+	"datetime":      func(_ def.Field, raw any) (any, string) { return momentOf(raw) },
 	"time":          func(_ def.Field, raw any) (any, string) { return timeOf(raw) },
 	"money":         moneyOf,
 	"key_value":     func(_ def.Field, raw any) (any, string) { return keyValues(raw) },
@@ -127,6 +127,16 @@ func dateOf(raw any) (any, string) {
 		}
 	}
 	return nil, "date"
+}
+
+// momentOf reads a date and time. The panel's form sends a moment; a time
+// without a zone, from a program, is UTC.
+func momentOf(raw any) (any, string) {
+	v, rule := dateOf(raw)
+	if t, ok := v.(time.Time); ok {
+		return t.UTC(), rule
+	}
+	return v, rule
 }
 
 func fileOf(spec def.Field, raw any) (any, string) {

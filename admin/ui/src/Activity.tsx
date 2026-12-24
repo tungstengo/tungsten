@@ -16,6 +16,7 @@ import { PageTitle } from './PageTitle';
 
 const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 const stamp = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+const dayStamp = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
 
 function ago(iso: string): string {
     // What was logged is past: a clock behind the server's must not make it "in 7 seconds".
@@ -67,7 +68,7 @@ const show = (v: unknown, f?: FieldSpec): string => {
     }
     if (f?.type === 'checkbox_list' || f?.type === 'tags') return tagsOf(v).map((x) => f.options?.find((o) => String(o.value) === x)?.label ?? x).join(', ');
     if (f?.type === 'select' || f?.type === 'radio') return f.options?.find((o) => String(o.value) === String(v))?.label ?? String(v);
-    if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return stamp.format(new Date(v));
+    if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return (f?.type === 'date' ? dayStamp : stamp).format(new Date(v));
     const s = String(v);
     return s.length > 80 ? `${s.slice(0, 79)}…` : s;
 };

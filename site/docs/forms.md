@@ -32,7 +32,8 @@ func (Companies) Form() []field.Field {
 | `field.Radio(name)` | Options as radio buttons | the option's value |
 | `field.CheckboxList(name)` | Several options | a JSON array in a text column |
 | `field.Toggle(name)` | A switch | boolean |
-| `field.Date(name)`, `field.DateTime(name)` | A date picker | date, timestamp |
+| `field.Date(name)` | A date picker, for a `date.Date` or a `time.Time`; a plain `date.Date` is always required, as only a `*date.Date` can be empty | date |
+| `field.DateTime(name)` | A date and time picker, on the user's own clock as the lists show it | timestamp |
 | `field.Time(name)` | "09:30" | text |
 | `field.Color(name)` | A colour picker | "#rrggbb" |
 | `field.Slug(name, from)` | Filled from another field while typing on the create page; a request to the API must send it | text |

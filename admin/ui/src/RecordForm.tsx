@@ -5,6 +5,7 @@ import { Controller, useForm, useWatch, type Control, type UseFormGetFieldState,
 
 import { Centered, ErrorState } from './App';
 import { ApiError, createRecord, deleteRecord, fetchRecord, updateRecord, type FieldSpec, type ResourceSchema } from './api';
+import { momentOf } from './clock';
 import { conditionsOf, holds, type Condition } from './conditions';
 import { Breadcrumbs, type Crumb } from './Breadcrumbs';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -52,7 +53,7 @@ function prefill(form: FieldSpec[]): Record<string, unknown> {
     const out: Record<string, unknown> = {};
     for (const f of form) {
         const v = q.get(f.name);
-        if (v !== null && !isMarker(f) && f.type !== 'password' && f.type !== 'file' && f.type !== 'belongs_to_many') out[f.name] = f.type === 'toggle' ? v === '1' || v === 'true' : v;
+        if (v !== null && !isMarker(f) && f.type !== 'password' && f.type !== 'file' && f.type !== 'belongs_to_many') out[f.name] = f.type === 'toggle' ? v === '1' || v === 'true' : f.type === 'datetime' ? momentOf(v) : v;
     }
     return out;
 }
@@ -647,7 +648,7 @@ export function initialValues(form: FieldSpec[], data?: Record<string, unknown>)
         else if (f.type === 'password') out[f.name] = '';
         else if (v === null || v === undefined) out[f.name] = '';
         else if (f.type === 'date') out[f.name] = String(v).slice(0, 10);
-        else if (f.type === 'datetime') out[f.name] = String(v).slice(0, 16);
+        else if (f.type === 'datetime') out[f.name] = momentOf(v);
         else out[f.name] = v;
     }
     return out;

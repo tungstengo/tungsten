@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"unicode"
+
+	"go.laravel.com/date"
 )
 
 // Values returns the given columns of a model value (a struct or a pointer to
@@ -172,4 +174,15 @@ func IsInteger(t reflect.Type, column string) bool {
 		return true
 	}
 	return false
+}
+
+// NeedsDay reports whether column is a plain date.Date, which has no way to
+// be empty: the framework writes 0000-00-00 for one, and cannot read the row
+// again.
+func NeedsDay(t reflect.Type, column string) bool {
+	if t == nil || t.Kind() != reflect.Struct {
+		return false
+	}
+	path, ok := fieldIndex(t)[column]
+	return ok && t.FieldByIndex(path).Type == reflect.TypeFor[date.Date]()
 }

@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import { ApiError, fetchOptions, uploadFile, type FieldSpec } from './api';
 import { Gallery, RichText } from './fields-rich';
+import { clockOf, momentOf } from './clock';
 import { MediaInput } from './fields-media';
 import { CheckboxListInput, ColorInput, KeyValueInput, MarkdownInput, MoneyInput, RadioCards, SlugInput, TagsInput } from './fields-extra';
 import { t } from './i18n';
@@ -164,7 +165,7 @@ function BuiltinInput(props: InputProps) {
         case 'date':
             return <input {...common} type="date" value={text.slice(0, 10)} onChange={(e) => onChange(e.target.value)} />;
         case 'datetime':
-            return <input {...common} type="datetime-local" value={text.slice(0, 16)} onChange={(e) => onChange(e.target.value)} />;
+            return <input {...common} type="datetime-local" value={clockOf(value)} onChange={(e) => onChange(momentOf(e.target.value))} />;
         default:
             // No maxLength: the browser counts an emoji as two and cuts the
             // text short without a word. The server counts characters as

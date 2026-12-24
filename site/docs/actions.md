@@ -92,7 +92,7 @@ action.Bulk("move", "Move to category").
 | BelongsTo | `.String(name)`: the picked record's id as text |
 | Number | `n, ok := in.Values.Float(name)` |
 | Toggle | `.Bool(name)` |
-| Date, DateTime | `t, ok := in.Values.Time(name)`; a Date is midnight UTC of its day, so `date.Of(t)` is the day |
+| Date, DateTime | `t, ok := in.Values.Time(name)`; a Date is midnight UTC of its day, so `date.Of(t)` is the day; a DateTime is the moment the user picked on their own clock, in UTC |
 | Money | `in.Values[name].(int64)`: minor units, such as cents |
 
 File and Media fields belong in a resource's form: an action that asks for one stops the app at startup.
