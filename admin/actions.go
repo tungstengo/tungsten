@@ -59,6 +59,32 @@ func actionsOf(res Resource) []action.Action {
 	return out
 }
 
+// actionsNamed are the resource's actions of one name. An app may give one
+// name to two of them, such as a Row and a Bulk action: the first is offered
+// in a row's menu, the second for the records selected in the list.
+func actionsNamed(res Resource, name string) []action.Action {
+	var out []action.Action
+	for _, a := range actionsOf(res) {
+		if readAction(a).Def.Name == name {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// actionFor picks among actions of one name, at least one, the first that
+// can run on so many records: none is the header's. Where none can, it is
+// the first, and what is wrong with the request is said about that one.
+func actionFor(named []action.Action, records int) *action.Action {
+	for i := range named {
+		d := readAction(named[i]).Def
+		if d.Header == (records == 0) && (records < 2 || d.Bulk) {
+			return &named[i]
+		}
+	}
+	return &named[0]
+}
+
 // runAction answers POST {path}/api/r/{resource}/actions/{action} with a
 // body of {"ids": [...]}.
 func (p *Panel) runAction(r *web.Request) *web.Response {
@@ -67,14 +93,8 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	var found *action.Action
-	for _, a := range actionsOf(res) {
-		if readAction(a).Def.Name == r.PathValue("action") {
-			found = &a
-			break
-		}
-	}
-	if found == nil {
+	named := actionsNamed(res, r.PathValue("action"))
+	if len(named) == 0 {
 		return web.Abort(http.StatusNotFound)
 	}
 
@@ -82,10 +102,11 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 	if resp != nil {
 		return resp
 	}
+	raw, _ := body["ids"].([]any)
+	found := actionFor(named, len(raw))
 	if readAction(*found).Def.Header {
 		return p.runHeaderAction(r, res, *found, body)
 	}
-	raw, _ := body["ids"].([]any)
 	if len(raw) == 0 || len(raw) > maxActionIDs {
 		return lg.JSON(map[string]string{"message": fmt.Sprintf("Send between 1 and %d ids.", maxActionIDs)}).
 			WithStatus(http.StatusUnprocessableEntity)
@@ -94,7 +115,7 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 	// Each record once, however often it is named: an action's When is asked
 	// before the first, and its handler may go through the ids one by one.
 	keys := make([]string, 0, len(raw))
-	named := map[string]bool{}
+	seen := map[string]bool{}
 	for _, v := range raw {
 		s := idString(v)
 		key, err := lg.ParseKey(res.modelType(), s)
@@ -102,8 +123,8 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 			return lg.JSON(map[string]string{"message": fmt.Sprintf("Invalid id %q.", s)}).
 				WithStatus(http.StatusUnprocessableEntity)
 		}
-		if id := fmt.Sprint(key); !named[id] {
-			named[id] = true
+		if id := fmt.Sprint(key); !seen[id] {
+			seen[id] = true
 			keys = append(keys, s)
 		}
 	}
@@ -148,14 +169,14 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 	// Every record must be in the resource's scope and allowed by Can. From
 	// here on it goes by the id it is stored under.
 	ids := make([]any, 0, len(keys))
-	clear(named)
+	clear(seen)
 	for _, k := range keys {
 		id, err := res.authorized(r, res, OpAction, k)
 		if err != nil {
 			return failRecord(err)
 		}
-		if s := fmt.Sprint(id); !named[s] {
-			named[s] = true
+		if s := fmt.Sprint(id); !seen[s] {
+			seen[s] = true
 			ids = append(ids, id)
 		}
 	}
@@ -214,16 +235,14 @@ func (p *Panel) actionValues(r *web.Request) *web.Response {
 	if !ok {
 		return web.Abort(http.StatusNotFound)
 	}
-	var found *action.Action
-	for _, a := range actionsOf(res) {
-		if readAction(a).Def.Name == r.PathValue("action") {
-			found = &a
-			break
-		}
-	}
-	if found == nil || !readAction(*found).Def.FromRecord || readAction(*found).Def.Header {
+	named := actionsNamed(res, r.PathValue("action"))
+	i := slices.IndexFunc(named, func(a action.Action) bool {
+		return readAction(a).Def.FromRecord && !readAction(a).Def.Header
+	})
+	if i < 0 {
 		return web.Abort(http.StatusNotFound)
 	}
+	found := &named[i]
 	key := r.PathValue("id")
 	if err := res.authorize(r, res, OpAction, key); err != nil {
 		return failRecord(err)

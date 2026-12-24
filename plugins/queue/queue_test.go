@@ -2,6 +2,7 @@ package queuepanel_test
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"testing"
 	"time"
@@ -68,6 +69,30 @@ func TestRetryAFailedJob(t *testing.T) {
 
 	// Failed jobs are not written from the panel: there is no form to.
 	client.PostJSON("/admin/api/r/failed-jobs", map[string]any{"queue": "x"}).AssertStatus(http.StatusMethodNotAllowed)
+}
+
+// Retry also takes the failed jobs selected in the list, all together.
+func TestRetryFailedJobsTogether(t *testing.T) {
+	client := newApp(t)
+	for i := range 3 {
+		id := fmt.Sprintf("0190a1b2-0000-7000-8000-00000000000%d", i)
+		if err := db.Table("failed_jobs").Insert(client.Context(), db.Values{
+			"job_id": id, "connection": "database", "queue": "default",
+			"payload": `{"version":1,"id":"` + id + `","job":"SendWelcome","data":{},"dispatched_at":1}`,
+			"error":   "smtp: connection refused", "failed_at": time.Now().UTC(),
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ids, err := db.Table("failed_jobs").OrderBy("id").Pluck[int64](client.Context(), "id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.PostJSON("/admin/api/r/failed-jobs/actions/retry", map[string]any{"ids": []any{ids[0], ids[2]}}).
+		AssertOK().AssertJSONPath("count", 2)
+	client.AssertDatabaseCount("failed_jobs", 1)
+	client.AssertDatabaseHas("failed_jobs", db.Values{"id": ids[1]})
+	client.AssertDatabaseCount("jobs", 2)
 }
 
 // Scheduled tasks' runs and jobs' attempts are recorded from the

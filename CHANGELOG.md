@@ -6,6 +6,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Fixed**
+
+- A `Row` and a `Bulk` action of one name both run again: alpha.42 refused several records, so the queue plugin's Retry took failed jobs one at a time only. Several records go to the bulk action, a single one to the action listed first, and none to the header's.
+
 ## admin/v0.1.0-alpha.42 (2026-12-24)
 
 The panel had a second security review before 0.1: three reviewers read it as a user with few rights, a stranger at the sign-in page and someone who types hostile text. What they found is fixed here and in the four plugin releases below, each with a test. **Your app must do one thing itself**, the first item.

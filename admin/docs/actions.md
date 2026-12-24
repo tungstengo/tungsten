@@ -25,7 +25,7 @@ func publish(r *web.Request, in action.Input) (action.Result, error) {
 | `action.Row(name, label)` | Each row's menu and the record page | the one record's id; a request that names more is refused |
 | `action.Header(name, label)` | A button above the list | nil |
 
-`.AlsoRow()` puts a bulk action in each row's menu too. Bulk delete is built in and needs no declaration.
+`.AlsoRow()` puts a bulk action in each row's menu too. If the two should do different things, a `Row` and a `Bulk` action may share a name: several records go to the bulk one, a single record to the one you list first. Bulk delete is built in and needs no declaration.
 
 ## Options
 
