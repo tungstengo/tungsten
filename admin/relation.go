@@ -173,7 +173,7 @@ func (p *Panel) view(r *web.Request) *web.Response {
 	if err != nil {
 		return failRecord(err)
 	}
-	markUnavailable(res, []map[string]any{values}, append(columnNames(cols), "id"))
+	markUnavailable(r, res, []map[string]any{values}, append(columnNames(cols), "id"))
 
 	rows := []map[string]any{values}
 	labels, err := p.relationLabels(r, res, cols, rows)

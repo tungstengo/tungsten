@@ -61,7 +61,7 @@ func (bothCompanies) Can(r *web.Request, op admin.Op, _ *Company) error {
 	case manages(r), op == admin.OpView, op == admin.OpUpdate, op == admin.OpExport:
 		return nil
 	case op == admin.OpAction:
-		return auth.Allow(admin.ActionName(r) == "call")
+		return auth.Allow(admin.ActionName(r) != "close")
 	}
 	return auth.Deny("Ask the manager.")
 }
@@ -77,7 +77,16 @@ func (bothCompanies) Actions() []action.Action {
 			return action.Message("done"), err
 		}
 	}
-	return []action.Action{action.Row("call", "Call").Handle(set("called")), action.Bulk("close", "Close").Handle(set("closed"))}
+	return []action.Action{
+		action.Row("call", "Call").Handle(set("called")), action.Bulk("close", "Close").Handle(set("closed")),
+		// Kept from the clerk by VisibleTo alone: Can lets both run them.
+		action.Bulk("waive", "Waive the fee").AlsoRow().FromRecord().When("notes", "called").VisibleTo(manages).
+			Form(field.Text("notes"), field.BelongsTo("agreed_with", "categories")).Handle(set("waived")),
+		action.Header("audit", "Start the audit").VisibleTo(manages).Handle(func(r *web.Request, _ action.Input) (action.Result, error) {
+			_, err := model.Query[Company]().WhereEq("id", 1).Update(r, db.Values{"notes": "audited"})
+			return action.Message("done"), err
+		}),
+	}
 }
 
 // newBothApp has five companies in one category: 1 is the clerk's, 2 the

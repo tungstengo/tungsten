@@ -33,12 +33,14 @@ func conditionColumns(res Resource) []string {
 // markUnavailable names, in each row, the actions it does not meet, then
 // drops the columns read only for that. shown are the columns the rows
 // carry for the page.
-func markUnavailable(res Resource, rows []map[string]any, shown []string) {
+func markUnavailable(r *web.Request, res Resource, rows []map[string]any, shown []string) {
 	extra := conditionColumns(res)
 	if len(extra) == 0 {
 		return
 	}
-	actions := actionsOf(res)
+	// One hidden from the user is not named: that would tell what its rules
+	// read in the record.
+	actions := actionsFor(r, res)
 	for _, row := range rows {
 		var off []string
 		for _, a := range actions {

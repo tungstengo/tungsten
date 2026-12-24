@@ -57,12 +57,13 @@ func actionsOf(res Resource) []action.Action {
 	return out
 }
 
-// actionsNamed are the resource's actions of one name. An app may give one
+// actionsNamed are the resource's actions of one name, of those the user may
+// see. An app may give one
 // name to two of them, such as a Row and a Bulk action: the first is offered
 // in a row's menu, the second for the records selected in the list.
-func actionsNamed(res Resource, name string) []action.Action {
+func actionsNamed(r *web.Request, res Resource, name string) []action.Action {
 	var out []action.Action
-	for _, a := range actionsOf(res) {
+	for _, a := range actionsFor(r, res) {
 		if readAction(a).Def.Name == name {
 			out = append(out, a)
 		}
@@ -91,7 +92,7 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	named := actionsNamed(res, r.PathValue("action"))
+	named := actionsNamed(r, res, r.PathValue("action"))
 	if len(named) == 0 {
 		return web.Abort(http.StatusNotFound)
 	}
@@ -233,7 +234,7 @@ func (p *Panel) actionValues(r *web.Request) *web.Response {
 	if !ok {
 		return web.Abort(http.StatusNotFound)
 	}
-	named := actionsNamed(res, r.PathValue("action"))
+	named := actionsNamed(r, res, r.PathValue("action"))
 	i := slices.IndexFunc(named, func(a action.Action) bool {
 		return readAction(a).Def.FromRecord && !readAction(a).Def.Header
 	})

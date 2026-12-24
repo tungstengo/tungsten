@@ -128,7 +128,7 @@ column.Money("price").Currency("EUR").Editable()
 field.Money("price").Currency("EUR").VisibleTo(isManager)
 ```
 
-Prefer it to leaving a field out of the form by hand: a hand-made rule tends to forget the export.
+Prefer it to leaving a field out of the form by hand: a hand-made rule tends to forget the export. An [action](../actions/#who-may-run-it) takes `VisibleTo` too.
 
 ## Generating a resource
 

@@ -167,7 +167,15 @@ case admin.OpAction:
     return nil
 ```
 
-A button the user could never use is not shown. With [roles](../roles/) on, that is every action of a resource whose `action` right the role lacks. A header action's button also goes when `Can` refuses it. For a bulk or row action the answer depends on the record, so the button stays and `Can` decides when it runs.
+When the answer hangs on the user alone, `VisibleTo` is shorter, as on a [column or a field](../resources/#hiding-a-column-or-field-from-some-users):
+
+```go
+action.Row("refund", "Refund").VisibleTo(isManager).Handle(refund)
+```
+
+Others have no such button in the row, on the record's page or above the list, and a request made by hand gets a 404. They still read in the activity log that it was run, where they may see the record, without what was filled in.
+
+A button the user could never use is not shown either. With [roles](../roles/) on, that is every action of a resource whose `action` right the role lacks. A header action's button also goes when `Can` refuses it. For a bulk or row action the answer depends on the record, so the button stays and `Can` decides when it runs.
 
 Each id must also be within the resource's `Query`, so an id the user may not see is refused before the handler runs, and an action's form is checked after that. Your handler works on ids that are already allowed. A record named twice in one request runs once. With `Config.ActivityLog` on, every record an action ran on gets an entry under the action's name, with the form's values. A header action's entry belongs to no record: where the resource has a `Query` or a `Can` of its own, only whoever ran it and the super role see its values.
 

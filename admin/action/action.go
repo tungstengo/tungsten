@@ -230,6 +230,15 @@ func (a Action) When(column string, values ...any) Action {
 	return a
 }
 
+// VisibleTo offers the action only to users for whom allow returns true. To
+// others it has no button, and the server knows no action of that name.
+//
+//	action.Row("refund", "Refund").VisibleTo(isManager)
+//
+// It decides by the user alone: When goes by the record, and the resource's
+// Can, asked with OpAction, by both.
+func (a Action) VisibleTo(allow func(r *web.Request) bool) Action { a.spec.Visible = allow; return a }
+
 // The panel reads an action through def.Bridges; it is not the apps' API.
 func init() {
 	def.Bridges.Action = func(a Action) def.ActionParts[field.Field, Handler] {

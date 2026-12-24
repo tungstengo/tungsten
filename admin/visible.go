@@ -11,8 +11,8 @@ import (
 	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
-// A column or field built with VisibleTo exists only for the users it
-// allows. Every handler reads a resource through these functions, so a
+// A column, field or action built with VisibleTo exists only for the users
+// it allows. Every handler reads a resource through these functions, so a
 // hidden one is never sent, sorted, searched, filtered, exported, imported
 // or written for anyone else. A hidden column takes the form's field of its
 // name along: the form would show the value. A hidden field leaves a column
@@ -23,6 +23,16 @@ func columnVisible(r *web.Request, c def.Column) bool { return c.Visible == nil 
 func fieldVisible(r *web.Request, f field.Field) bool {
 	v := fieldDef(f).Visible
 	return v == nil || v(r)
+}
+
+func actionVisible(r *web.Request, a action.Action) bool {
+	v := readAction(a).Def.Visible
+	return v == nil || v(r)
+}
+
+// actionsFor are the resource's actions as this user may see them.
+func actionsFor(r *web.Request, res Resource) []action.Action {
+	return slices.DeleteFunc(actionsOf(res), func(a action.Action) bool { return !actionVisible(r, a) })
 }
 
 // tableFor is the resource's table as this user may see it.
@@ -124,15 +134,16 @@ func filtersFor(r *web.Request, res Resource) []def.Filter {
 }
 
 // hiddenInputs lists the fields of the form of the action with this name
-// that this user may not see.
+// that this user may not see: all of them for an action hidden from them.
 func hiddenInputs(r *web.Request, res Resource, name string) []string {
 	var out []string
 	for _, a := range actionsOf(res) {
 		if readAction(a).Def.Name != name {
 			continue
 		}
+		shown := actionVisible(r, a)
 		for _, f := range readAction(a).Fields {
-			if !fieldVisible(r, f) {
+			if !shown || !fieldVisible(r, f) {
 				out = append(out, fieldDef(f).Name)
 			}
 		}
@@ -179,7 +190,15 @@ type actionSchema struct {
 func actionSpecsFor(r *web.Request, res Resource) []actionSchema {
 	out := []actionSchema{}
 	for _, a := range actionsOf(res) {
-		spec := actionSchema{Action: readAction(a).Def, Denied: actionDenied(r, res, a)}
+		d := readAction(a).Def
+		if !actionVisible(r, a) {
+			// Its name for the log, and nothing of what it does.
+			spec := actionSchema{Action: def.Action{Name: d.Name, Label: d.Label}, Denied: true}
+			say(r, &spec.Label)
+			out = append(out, spec)
+			continue
+		}
+		spec := actionSchema{Action: d, Denied: actionDenied(r, res, a)}
 		say(r, &spec.Label)
 		sayConfirm(r, &spec.Confirm)
 		if len(readAction(a).Fields) > 0 {
@@ -197,7 +216,7 @@ func trashOpen(r *web.Request, res Resource) bool {
 	if !res.Meta().SoftDeletes || len(formOf(res)) == 0 {
 		return false
 	}
-	return slices.ContainsFunc(actionsOf(res), func(a action.Action) bool {
+	return slices.ContainsFunc(actionsFor(r, res), func(a action.Action) bool {
 		s := readAction(a).Def
 		if !s.Trash {
 			return false

@@ -325,7 +325,7 @@ func (p *Panel) listPage(r *web.Request, res Resource, params url.Values) *web.R
 	if err != nil {
 		return web.Fail(errors.Join(errors.New("admin"), err))
 	}
-	markUnavailable(res, page.Data, columnNames(table))
+	markUnavailable(r, res, page.Data, columnNames(table))
 	if page.Summary, err = res.summarize(r, res, q, table, meta, page.matched); err != nil {
 		return web.Fail(err)
 	}
@@ -682,7 +682,7 @@ func (p *Panel) fieldOptions(r *web.Request) *web.Response {
 			target, display = s.Resource, s.Display
 		}
 	}
-	for _, a := range actionsOf(res) {
+	for _, a := range actionsFor(r, res) {
 		for _, f := range visibleFields(r, readAction(a).Fields) {
 			if s := fieldDef(f); s.Name == name && (s.Type == "belongs_to" || s.Type == manyType) && target == "" {
 				target, display = s.Resource, s.Display

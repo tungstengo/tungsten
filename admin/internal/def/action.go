@@ -3,6 +3,8 @@ package def
 import (
 	"fmt"
 	"slices"
+
+	"go.laravel.com/web"
 )
 
 // Action is an action as the browser receives it in the schema.
@@ -23,6 +25,9 @@ type Action struct {
 	FromRecord bool `json:"from_record,omitempty"`
 	// Icon names one of the panel's icons, shown beside the action's label.
 	Icon string `json:"icon,omitempty"`
+	// Visible decides per request whether this user gets the action; nil
+	// means everyone. A func, so it never reaches the browser.
+	Visible func(r *web.Request) bool `json:"-"`
 }
 
 // ActionParts is what the panel reads out of an action.Action. F is
