@@ -60,6 +60,21 @@ func RichText(name string) Field { return newField("rich_text", name) }
 // Disk names the storage disk a File field stores uploads on.
 func (f Field) Disk(name string) Field { f.spec.Disk = name; return f }
 
+// Private keeps a File or Media field's files for the users who may see the
+// record: a scan, a contract, a photo of someone's ID. They go on the local
+// disk, which has no public addresses, or on the private one Disk names, and
+// the panel shows each at an address of its own that asks for the sign-in and
+// the resource's rules every time it is opened. An Image or Media column of
+// the same name follows. In the app's own pages, check the reader yourself
+// and send the file with web.DiskFile or web.DiskDownload.
+func (f Field) Private() Field {
+	f.spec.Private = true
+	if f.spec.Disk == "public" {
+		f.spec.Disk = "local"
+	}
+	return f
+}
+
 // MaxKB caps a File field's upload size in kilobytes.
 func (f Field) MaxKB(kb int) Field { f.spec.MaxKB = kb; return f }
 

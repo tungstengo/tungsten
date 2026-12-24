@@ -52,7 +52,7 @@ func (p *Panel) search(r *web.Request) *web.Response {
 		if err != nil {
 			return web.Fail(err)
 		}
-		labels = imageURLs(r, table, page.Data, labels)
+		labels = p.imageURLs(r, res, table, page.Data, labels)
 
 		group := searchGroup{Slug: meta.Slug, Total: page.Total}
 		for _, row := range page.Data {

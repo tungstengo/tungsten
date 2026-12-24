@@ -19,6 +19,9 @@ import (
 var keptColumns = []string{"id", "created_at", "updated_at", "deleted_at"}
 
 func (p *Panel) checkForms() error {
+	if err := p.checkPrivateFiles(); err != nil {
+		return err
+	}
 	if err := p.checkProfile(); err != nil {
 		return err
 	}

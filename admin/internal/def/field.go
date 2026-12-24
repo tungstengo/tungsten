@@ -33,7 +33,9 @@ type Field struct {
 	MaxFiles int    `json:"max_files,omitempty"`
 	Image    bool   `json:"image,omitempty"`
 	Disk     string `json:"disk,omitempty"`
-	MaxKB    int    `json:"max_kb,omitempty"`
+	// Private files are shown by the panel itself, to who may see the record.
+	Private bool `json:"-"`
+	MaxKB   int  `json:"max_kb,omitempty"`
 	// Keys are a KeyValue field's suggested keys, filled in on create.
 	Keys []string `json:"keys,omitempty"`
 	// KeyLabel and ValueLabel head a KeyValue field's two columns.

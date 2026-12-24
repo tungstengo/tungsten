@@ -127,6 +127,11 @@ func noteUpload(r *web.Request, disk, path string, size int64) error {
 	})
 }
 
+// uploadWaits reports whether no save has put the upload in a record yet.
+func uploadWaits(ctx context.Context, path string) (bool, error) {
+	return db.Table(uploadsTable).WhereEq("path", path).WhereNull("claimed_at").Exists(ctx)
+}
+
 // uploader is who an upload counts against: the user, or the address of a
 // guest (the endpoint is behind the panel's guard, so rarely one).
 func uploader(r *web.Request) string {

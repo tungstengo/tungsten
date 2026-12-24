@@ -40,7 +40,7 @@ func (p *Panel) dashboard(r *web.Request) *web.Response {
 		// languages, for the browser to show the user's.
 		p.expandTranslations(res, table, page.Data)
 		cleanRichColumns(table, page.Data)
-		labels = imageURLs(r, table, page.Data, labels)
+		labels = p.imageURLs(r, res, table, page.Data, labels)
 		out = append(out, dashboardResource{Slug: meta.Slug, Total: page.Total, Recent: page.Data, Labels: labels})
 	}
 	return lg.JSON(map[string]any{"resources": out})

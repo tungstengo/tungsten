@@ -93,8 +93,12 @@ type MediaItem struct {
 	Width  int64  `json:"width,omitempty"`
 	Height int64  `json:"height,omitempty"`
 	Alt    string `json:"alt,omitempty"`
+	// Disk and Path are where the file lies, for the app to send a Private
+	// field's file itself, once it knows the reader may have it.
+	Disk string `json:"-"`
+	Path string `json:"-"`
 	// URL is the original; Thumb (up to 320 px) and Preview (up to
-	// 1280 px) are set for pictures.
+	// 1280 px) are set for pictures. A file on a private disk has none.
 	URL     string `json:"url"`
 	Thumb   string `json:"thumb,omitempty"`
 	Preview string `json:"preview,omitempty"`
@@ -126,35 +130,67 @@ func MediaOfMany[ID any](ctx context.Context, resource string, recordIDs []ID, c
 
 // mediaFor reads the collection of each record, keyed by record id.
 func mediaFor(ctx context.Context, resource string, keys []string, collection string) (map[string][]MediaItem, error) {
-	out := map[string][]MediaItem{}
-	if len(keys) == 0 {
-		return out, nil
-	}
-	rows, err := db.Table(mediaTable).WhereEq("resource", resource).WhereEq("collection", collection).
-		WhereIn("record_id", keys).OrderBy("record_id").OrderBy("position").OrderBy("id").Get[mediaRow](ctx)
+	rows, err := mediaRows(ctx, resource, keys, collection)
 	if err != nil {
 		return nil, err
 	}
+	out := map[string][]MediaItem{}
 	for _, row := range rows {
 		out[row.RecordID] = append(out[row.RecordID], itemOf(ctx, row))
 	}
 	return out, nil
 }
 
-func itemOf(ctx context.Context, row mediaRow) MediaItem {
-	diskName := ""
-	if row.Disk != nil {
-		diskName = *row.Disk
+func mediaRows(ctx context.Context, resource string, keys []string, collection string) ([]mediaRow, error) {
+	if len(keys) == 0 {
+		return nil, nil
 	}
-	disk := lg.Disk(ctx, diskName)
-	url := func(p string) string {
-		u, err := disk.URL(ctx, p)
+	return db.Table(mediaTable).WhereEq("resource", resource).WhereEq("collection", collection).
+		WhereIn("record_id", keys).OrderBy("record_id").OrderBy("position").OrderBy("id").Get[mediaRow](ctx)
+}
+
+// mediaShown is mediaFor for the panel's own pages, where a Private field's
+// files have the panel's addresses.
+func (p *Panel) mediaShown(ctx context.Context, res Resource, keys []string, name string) (map[string][]MediaItem, error) {
+	rows, err := mediaRows(ctx, res.Meta().Slug, keys, name)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]MediaItem{}
+	for _, row := range rows {
+		out[row.RecordID] = append(out[row.RecordID], itemAt(ctx, row, func(file string) string {
+			u, err := p.fileURL(ctx, res, row.RecordID, name, diskOf(row), file)
+			if err != nil {
+				return ""
+			}
+			return u
+		}))
+	}
+	return out, nil
+}
+
+func diskOf(row mediaRow) string {
+	if row.Disk == nil {
+		return ""
+	}
+	return *row.Disk
+}
+
+// itemOf is a file with its disk's public addresses, which one on a private
+// disk has not.
+func itemOf(ctx context.Context, row mediaRow) MediaItem {
+	disk := lg.Disk(ctx, diskOf(row))
+	return itemAt(ctx, row, func(file string) string {
+		u, err := disk.URL(ctx, file)
 		if err != nil {
 			return ""
 		}
 		return u
-	}
-	item := MediaItem{ID: row.ID, Name: row.Name, Mime: row.Mime, Size: row.Size, URL: url(row.Path)}
+	})
+}
+
+func itemAt(ctx context.Context, row mediaRow, url func(file string) string) MediaItem {
+	item := MediaItem{ID: row.ID, Disk: diskOf(row), Path: row.Path, Name: row.Name, Mime: row.Mime, Size: row.Size, URL: url(row.Path)}
 	if row.Width != nil && row.Height != nil {
 		item.Width, item.Height = *row.Width, *row.Height
 	}
@@ -659,7 +695,7 @@ func (p *Panel) mediaColumn(r *web.Request, res Resource, c def.Column, rows []m
 	for _, row := range rows {
 		keys = append(keys, fmt.Sprint(deref(row["id"])))
 	}
-	all, err := mediaFor(r, res.Meta().Slug, keys, c.Name)
+	all, err := p.mediaShown(r, res, keys, c.Name)
 	if err != nil {
 		return err
 	}

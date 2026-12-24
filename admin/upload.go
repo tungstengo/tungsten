@@ -102,9 +102,11 @@ func (p *Panel) upload(r *web.Request) *web.Response {
 		dropUpload(r, expected)
 		return web.Fail(fmt.Errorf("admin: an upload was stored as %q, not as %q", stored, expected))
 	}
-	url, err := disk.URL(r, stored)
-	if err != nil {
-		return web.Fail(err)
+	url := p.fileAddress(res.Meta().Slug, spec.Name, "", stored)
+	if !spec.Private {
+		if url, err = disk.URL(r, stored); err != nil {
+			return web.Fail(err)
+		}
 	}
 	return lg.JSON(map[string]string{"path": stored, "url": url}).WithStatus(http.StatusCreated)
 }
@@ -153,22 +155,31 @@ func safePath(p string) bool {
 	return clean == p && clean != ".." && !strings.HasPrefix(clean, "../")
 }
 
-// fileURLs returns the public URL of each file field's current value, keyed
-// by field name; a Multiple field's files are keyed "name|path".
-func fileURLs(ctx context.Context, fields []field.Field, values map[string]any) map[string]string {
+// fileURL is where the browser finds a file of a record: at its disk's
+// public address, or a Private field's at the panel's own.
+func (p *Panel) fileURL(ctx context.Context, res Resource, record any, name, disk, file string) (string, error) {
+	if _, private := privateField(res, name); private {
+		return p.fileAddress(res.Meta().Slug, name, fmt.Sprint(deref(record)), file), nil
+	}
+	return lg.Disk(ctx, disk).URL(ctx, file)
+}
+
+// fileURLs returns the URL of each file field's current value, keyed by
+// field name; a Multiple field's files are keyed "name|path".
+func (p *Panel) fileURLs(ctx context.Context, res Resource, record string, fields []field.Field, values map[string]any) map[string]string {
 	out := map[string]string{}
 	for _, f := range fields {
 		s := fieldDef(f)
 		if s.Type != "file" {
 			continue
 		}
-		for _, p := range storedFiles(values[s.Name]) {
-			url, err := lg.Disk(ctx, s.Disk).URL(ctx, p)
+		for _, file := range storedFiles(values[s.Name]) {
+			url, err := p.fileURL(ctx, res, record, s.Name, s.Disk, file)
 			if err != nil {
 				continue
 			}
 			if s.Multiple {
-				out[s.Name+"|"+p] = url
+				out[s.Name+"|"+file] = url
 			} else {
 				out[s.Name] = url
 			}
@@ -179,14 +190,14 @@ func fileURLs(ctx context.Context, fields []field.Field, values map[string]any) 
 
 // imageURLs maps each Image column's paths on a page to their URLs, in the
 // same column → value → label shape as relation labels.
-func imageURLs(ctx context.Context, table []def.Column, rows []map[string]any, into map[string]map[string]string) map[string]map[string]string {
+func (p *Panel) imageURLs(ctx context.Context, res Resource, table []def.Column, rows []map[string]any, into map[string]map[string]string) map[string]map[string]string {
 	for _, c := range table {
 		if c.Type != "image" {
 			continue
 		}
 		for _, row := range rows {
-			for _, p := range storedFiles(row[c.Name]) {
-				url, err := lg.Disk(ctx, c.Disk).URL(ctx, p)
+			for _, file := range storedFiles(row[c.Name]) {
+				url, err := p.fileURL(ctx, res, row["id"], c.Name, c.Disk, file)
 				if err != nil {
 					continue
 				}
@@ -196,7 +207,7 @@ func imageURLs(ctx context.Context, table []def.Column, rows []map[string]any, i
 				if into[c.Name] == nil {
 					into[c.Name] = map[string]string{}
 				}
-				into[c.Name][p] = url
+				into[c.Name][file] = url
 			}
 		}
 	}

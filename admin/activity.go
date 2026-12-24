@@ -436,8 +436,10 @@ func (p *Panel) activity(r *web.Request) *web.Response {
 	if len(rows) == 0 {
 		// A record that is not there and never was: nothing is known of it.
 		if res, ok := p.bySlug[r.URL.Query().Get("resource")]; ok {
-			if key := r.URL.Query().Get("record"); key != "" && errors.Is(res.mayRead(r, res, key), errNotFound) {
-				return web.Abort(http.StatusNotFound)
+			if key := r.URL.Query().Get("record"); key != "" {
+				if _, err := res.readable(r, res, key, nil); errors.Is(err, errNotFound) {
+					return web.Abort(http.StatusNotFound)
+				}
 			}
 		}
 	}
@@ -512,7 +514,7 @@ func (p *Panel) entryVisible(r *web.Request, row activityRow, access ActivityAcc
 // recordRead tells whether the user may read what the log says of a record.
 // The error is why not, for a record that is there.
 func (p *Panel) recordRead(r *web.Request, res Resource, key string, access ActivityAccess) (bool, error) {
-	err := res.mayRead(r, res, key)
+	_, err := res.readable(r, res, key, nil)
 	if !errors.Is(err, errNotFound) {
 		return err == nil, err
 	}

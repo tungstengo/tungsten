@@ -179,7 +179,7 @@ func (p *Panel) view(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	labels = imageURLs(r, cols, rows, labels)
+	labels = p.imageURLs(r, res, cols, rows, labels)
 	p.expandTranslations(res, cols, rows)
 
 	// Rich text is cleaned after the translations are split, so each

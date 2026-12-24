@@ -9,6 +9,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 **Added**
 
 - `Config.ActivityAccess` says who reads the activity log: nobody else sees the activity page or a record's history. `admin.ActivityAll` is for who answers for the whole panel: they also read the entries about records that were deleted for good ([Activity log](https://tungstengo.com/docs/pages-and-settings/#activity-log)).
+- `.Private()` on a `File` or `Media` field: its files lie on a disk without public addresses, and the panel opens each only for users who may see the record, asked every time ([Private files](https://tungstengo.com/docs/media/#private-files)). Files of other fields open for whoever has their address, as before; the docs now say so.
 
 **Changed**
 

@@ -24,10 +24,30 @@ Run `go run . migrate` after adding the first Media field. The list shows the fi
 | `.Image()` | Pictures only, with thumbnails |
 | `.Multiple(n)` | Up to `n` files; one without it |
 | `.MaxKB(n)` | The largest upload, in kilobytes; 10 MB by default |
-| `.Disk("s3")` | The storage disk, `public` by default: it must give files public addresses, as the panel shows each file and its thumbnail |
+| `.Disk("s3")` | The storage disk, `public` by default: whoever has a file's address can open it, signed in or not |
+| `.Private()` | Files open only for users who may see the record; see [Private files](#private-files) |
 | `.Required()` | At least one file |
 
 Users drop or pick files, move them left and right to set the order, and give each picture its alt text. On save, each picture gets a `thumb` (320 px) and a `preview` (1280 px), made with Go's own image packages; JPEG, PNG and GIF are read, other pictures are kept as they are. Copies keep transparency as PNG.
+
+## Private files
+
+Files on the `public` disk have addresses that work for everyone who has one. For a scan, a contract or a photo of someone's ID, add `.Private()` to the `File` or `Media` field:
+
+```go
+field.File("contract").Private(),
+field.Media("scans").Image().Multiple(8).Private(),
+```
+
+Its files go on the app's `local` disk, which has no public addresses, and the panel shows each at an address of its own. That address asks for the sign-in and the resource's rules every time: it opens for a user who sees the record (its `Query` and `Can`, their role) and the file on it. A file that only the form shows is for who may edit the record. The address in someone else's hands opens nothing, and neither does one a user kept after their rights were taken away.
+
+Pictures, sound and video are shown; other files, a PDF among them, are downloaded. An `Image` or `Media` column of the same name follows the field.
+
+- **More than one server.** The `local` disk belongs to one server. Name a private bucket instead: `.Private().Disk("s3")`. The panel cannot tell whether a bucket is closed: check that its files do not open by their own address.
+- **In your own pages** you decide who may have the file. `MediaOf` gives no URL for one on a private disk, but says where it is: `web.DiskFile(storage.Use(it.Disk), it.Path)`.
+- **A field that has files already.** `.Private()` says where new files go and does not move old ones. Move the files of a `File` field from `storage/app/public/admin/<resource>` to `storage/app/private/admin/<resource>`; for a `Media` field also set `disk` to `local` on its rows in `admin_media`.
+
+The app refuses to start with `.Private()` on the `public` disk, and `admin:doctor` reports another local disk whose files anyone may open.
 
 ## In your code
 

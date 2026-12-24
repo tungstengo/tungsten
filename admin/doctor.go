@@ -148,6 +148,17 @@ func (p *Panel) diagnose(ctx context.Context) (doctorReport, error) {
 			})
 		}
 	}
+	for _, slug := range slugs {
+		for _, f := range formOf(p.bySlug[slug]) {
+			if s := fieldDef(f); s.Private && openDisk(ctx, s.Disk) {
+				report.Problems = append(report.Problems, doctorProblem{
+					Check: "private", Subject: slug + "." + s.Name,
+					Message: fmt.Sprintf("The field %s of %q is Private, but anyone may open the files of its disk %q by their address.", s.Name, slug, s.Disk),
+					Fix:     "Leave Disk out for the local disk, or name a disk without Public.",
+				})
+			}
+		}
+	}
 	// Unique rules and pivot tables name tables and columns of their own,
 	// outside any model, so only the database can say whether they exist.
 	tables := map[string]map[string]bool{}

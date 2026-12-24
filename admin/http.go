@@ -72,6 +72,7 @@ func (p *Panel) routes(route *routing.Router, _ *config.Config) {
 	route.Get(base+"/api/dashboard", p.guard(throttled("dashboard", dashboardRate, p.dashboard))).Name("admin.dashboard")
 	route.Get(base+"/api/totals", p.guard(throttled("dashboard", dashboardRate, p.totals))).Name("admin.totals")
 	route.Post(base+"/api/upload", p.guard(p.upload)).Name("admin.upload")
+	route.Get(base+"/api/files/{resource}/{field}", p.guard(p.privateFile)).Name("admin.files")
 	route.Get(base+"/api/r/{resource}", p.guard(searching(p.list))).Name("admin.list")
 	route.Post(base+"/api/r/{resource}", p.guard(p.store)).Name("admin.store")
 	route.Get(base+"/api/search", p.guard(searching(p.search))).Name("admin.search")
@@ -333,7 +334,7 @@ func (p *Panel) listPage(r *web.Request, res Resource, params url.Values) *web.R
 	}
 	p.expandTranslations(res, table, page.Data)
 	cleanRichColumns(table, page.Data)
-	page.Labels = imageURLs(r, table, page.Data, page.Labels)
+	page.Labels = p.imageURLs(r, res, table, page.Data, page.Labels)
 	return lg.JSON(page)
 }
 
@@ -422,10 +423,11 @@ func (p *Panel) show(r *web.Request) *web.Response {
 			values[s.Name] = joinTags(names[r.PathValue("id")])
 		}
 		if fieldDef(f).Type == mediaType {
-			items, err := MediaOf(r, res.Meta().Slug, r.PathValue("id"), fieldDef(f).Name)
+			all, err := p.mediaShown(r, res, []string{r.PathValue("id")}, fieldDef(f).Name)
 			if err != nil {
 				return web.Fail(err)
 			}
+			items := all[r.PathValue("id")]
 			if items == nil {
 				items = []MediaItem{}
 			}
@@ -479,7 +481,7 @@ func (p *Panel) show(r *web.Request) *web.Response {
 		}
 	}
 
-	return lg.JSON(map[string]any{"data": values, "labels": labels, "choices": choices, "urls": fileURLs(r, fields, values), "version": version})
+	return lg.JSON(map[string]any{"data": values, "labels": labels, "choices": choices, "urls": p.fileURLs(r, res, r.PathValue("id"), fields, values), "version": version})
 }
 
 func (p *Panel) store(r *web.Request) *web.Response {

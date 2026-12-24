@@ -102,15 +102,17 @@ func (Base[T]) rowScoped(self Resource) bool {
 	return queried || checked
 }
 
-// mayRead checks that a record is inside the resource's scope, in its trash
-// too, and that the user may view it: what the log asks before it shows an
-// entry about it.
-func (b Base[T]) mayRead(r *web.Request, self Resource, rawKey string) error {
+// readable is find for a record that may be in the trash: what the log asks
+// before it shows an entry about it, and a Private file before it opens.
+func (b Base[T]) readable(r *web.Request, self Resource, rawKey string, columns []string) (map[string]any, error) {
 	m, err := b.one(r, rawKey, b.queried(r, self))
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return b.can(r, self, OpView, m)
+	if err := b.can(r, self, OpView, m); err != nil {
+		return nil, err
+	}
+	return lg.Values(m, columns), nil
 }
 
 // stored reports whether a record is there at all, for whomever. A key the
