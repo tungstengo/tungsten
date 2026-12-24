@@ -13,6 +13,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/schema"
 	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
 // Notifications are short messages for one panel user, shown under the bell
@@ -118,7 +120,7 @@ func (p *Panel) notifications(r *web.Request) *web.Response {
 			rows[i].URL = nil
 		}
 	}
-	return web.JSON(map[string]any{"data": rows, "unread": unread})
+	return lg.JSON(map[string]any{"data": rows, "unread": unread})
 }
 
 // readNotifications answers POST {path}/api/notifications/read with
@@ -142,13 +144,13 @@ func (p *Panel) readNotifications(r *web.Request) *web.Response {
 	case len(body.IDs) > 0:
 		q = q.WhereIn("id", body.IDs)
 	default:
-		return web.JSON(map[string]any{"read": 0})
+		return lg.JSON(map[string]any{"read": 0})
 	}
 	n, err := q.Update(r, db.Values{"read_at": date.Now(r)})
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(map[string]any{"read": n})
+	return lg.JSON(map[string]any{"read": n})
 }
 
 func (p *Panel) notificationUser(r *web.Request) (string, *web.Response) {

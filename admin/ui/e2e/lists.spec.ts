@@ -397,8 +397,10 @@ test('the keyboard: search everything, shortcuts and a new record', async ({ pag
     const combo = page.getByRole('combobox', { name: 'Search records, pages and actions…' });
     await combo.fill('compan');
     await page.keyboard.press('ArrowDown');
-    const active = page.locator(`[id="${await combo.getAttribute('aria-activedescendant')}"]`);
-    await expect(active).toHaveAttribute('aria-selected', 'true');
+    // By what is selected, not by its place: records arrive above it.
+    const active = page.getByRole('option', { selected: true });
+    await expect(active).toHaveCount(1);
+    await expect.poll(async () => (await combo.getAttribute('aria-activedescendant')) === (await active.getAttribute('id'))).toBe(true);
     await page.keyboard.press('Tab');
     await expect(combo).toBeFocused();
     await page.getByRole('option', { name: 'New company' }).click();

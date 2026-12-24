@@ -87,7 +87,7 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 	}
 	raw, _ := body["ids"].([]any)
 	if len(raw) == 0 || len(raw) > maxActionIDs {
-		return web.JSON(map[string]string{"message": fmt.Sprintf("Send between 1 and %d ids.", maxActionIDs)}).
+		return lg.JSON(map[string]string{"message": fmt.Sprintf("Send between 1 and %d ids.", maxActionIDs)}).
 			WithStatus(http.StatusUnprocessableEntity)
 	}
 
@@ -99,7 +99,7 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 		s := idString(v)
 		key, err := lg.ParseKey(res.modelType(), s)
 		if err != nil {
-			return web.JSON(map[string]string{"message": fmt.Sprintf("Invalid id %q.", s)}).
+			return lg.JSON(map[string]string{"message": fmt.Sprintf("Invalid id %q.", s)}).
 				WithStatus(http.StatusUnprocessableEntity)
 		}
 		if id := fmt.Sprint(key); !named[id] {
@@ -108,7 +108,7 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 		}
 	}
 	if d := readAction(*found).Def; !d.Bulk && len(keys) > 1 {
-		return web.JSON(map[string]string{"message": "This action runs on one record at a time."}).
+		return lg.JSON(map[string]string{"message": "This action runs on one record at a time."}).
 			WithStatus(http.StatusUnprocessableEntity)
 	}
 
@@ -139,7 +139,7 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 		for i, k := range keys {
 			p.logActivity(r, res, k, titles[i], builtinActivity[name], nil)
 		}
-		return web.JSON(map[string]any{"message": "", "count": len(keys)})
+		return lg.JSON(map[string]any{"message": "", "count": len(keys)})
 	}
 
 	fields := visibleFields(r, readAction(*found).Fields)
@@ -263,7 +263,7 @@ func (p *Panel) actionValues(r *web.Request) *web.Response {
 		}
 		out[c] = v
 	}
-	return web.JSON(map[string]any{"values": out})
+	return lg.JSON(map[string]any{"values": out})
 }
 
 // runHeaderAction runs an action on the resource as a whole: no records,
@@ -307,7 +307,7 @@ func answerResult(result action.Result, count int) *web.Response {
 	if result.Reveal != "" {
 		out["reveal"], out["note"] = result.Reveal, result.Note
 	}
-	return web.JSON(out)
+	return lg.JSON(out)
 }
 
 // failAction answers a handler's error: one made with action.Invalid as an

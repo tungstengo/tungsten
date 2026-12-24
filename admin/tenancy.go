@@ -145,7 +145,7 @@ func (p *Panel) switchTenant(r *web.Request) *web.Response {
 		return web.Fail(auth.Deny(tell(r, "You do not belong to this workspace.")))
 	}
 	r.Session().Put(tenantSession, id)
-	return web.JSON(map[string]string{"redirect": p.cfg.Path})
+	return lg.JSON(map[string]string{"redirect": p.cfg.Path})
 }
 
 // tenantFields drops the tenant column from a split resource's form: the

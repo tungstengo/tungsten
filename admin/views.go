@@ -14,6 +14,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/schema"
 	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
 // Saved views are a user's own named lists: the filters, tab, search and
@@ -59,7 +61,7 @@ func (p *Panel) views(r *web.Request) *web.Response {
 	if rows == nil {
 		rows = []viewRow{}
 	}
-	return web.JSON(map[string]any{"data": rows})
+	return lg.JSON(map[string]any{"data": rows})
 }
 
 // maxViews is how many views a user may keep of one resource.
@@ -122,7 +124,7 @@ func (p *Panel) storeView(r *web.Request) *web.Response {
 	if len(rows) == 0 {
 		return web.Fail(fmt.Errorf("admin: saved view %q was not found after saving it", name))
 	}
-	return web.JSON(rows[0]).WithStatus(http.StatusCreated)
+	return lg.JSON(rows[0]).WithStatus(http.StatusCreated)
 }
 
 // destroyView answers DELETE {path}/api/views/{id}; only the owner's.

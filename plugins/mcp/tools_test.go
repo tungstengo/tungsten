@@ -501,3 +501,23 @@ func TestTheAddressDoesNotMoveTheTimes(t *testing.T) {
 		t.Errorf("answered with %d %s", res.Status, res.Body)
 	}
 }
+
+// A record with bytes that are not text, which SQLite keeps, is answered as
+// any other.
+func TestARecordThatIsNotTextIsRead(t *testing.T) {
+	client := newApp(t, plugin(), roles)
+	v := Visit{Guest: "Eve\xff", House: "north", State: "in"}
+	if err := model.Create(client.Context(), &v); err != nil {
+		t.Fatal(err)
+	}
+	s := connect(t, client, makeKey(t, signedIn(t, client, ada), "Laptop"))
+	for tool, args := range map[string]map[string]any{
+		"list_records":  {"resource": "visits", "search": "Eve"},
+		"get_record":    {"resource": "visits", "id": fmt.Sprint(v.ID)},
+		"total_records": {"resource": "visits", "by": "guest"},
+	} {
+		if got := call(t, s, tool, args); !strings.Contains(got, "Eve\uFFFD") {
+			t.Errorf("%s: %s", tool, got)
+		}
+	}
+}

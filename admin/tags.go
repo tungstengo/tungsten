@@ -300,7 +300,7 @@ func (p *Panel) tagSuggestions(r *web.Request) *web.Response {
 		sources = append(sources, source{other.Meta().Slug, ids})
 	}
 	if len(sources) == 0 {
-		return web.JSON(map[string]any{"data": []suggestion{}})
+		return lg.JSON(map[string]any{"data": []suggestion{}})
 	}
 	q = q.WhereGroup(func(g *db.Query) *db.Query {
 		for _, src := range sources {
@@ -330,7 +330,7 @@ func (p *Panel) tagSuggestions(r *web.Request) *web.Response {
 	if rows == nil {
 		rows = []suggestion{}
 	}
-	return web.JSON(map[string]any{"data": rows})
+	return lg.JSON(map[string]any{"data": rows})
 }
 
 func boolInt(b bool) int {

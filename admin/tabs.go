@@ -181,7 +181,7 @@ func (p *Panel) counts(r *web.Request) *web.Response {
 	if res.Meta().SoftDeletes {
 		out["trash"] = results["trash"]
 	}
-	return web.JSON(out)
+	return lg.JSON(out)
 }
 
 // checkTabs finds tab rules on columns the model lacks, at startup: the

@@ -117,7 +117,7 @@ func (p *Panel) page(r *web.Request, withData bool) *web.Response {
 	nonce, locale := nonceFor(r), interfaceLocale(r)
 	boot := ""
 	if withData {
-		boot = `{"schema":` + string(web.JSON(p.schemaFor(r)).Body) + `,"me":` + string(web.JSON(p.meFor(r)).Body) + p.bootList(r) + `}`
+		boot = `{"schema":` + string(lg.JSON(p.schemaFor(r)).Body) + `,"me":` + string(lg.JSON(p.meFor(r)).Body) + p.bootList(r) + `}`
 	}
 	return web.View("admin::shell", map[string]any{
 		"Nonce":    nonce,
@@ -217,7 +217,7 @@ type permissions struct {
 }
 
 func (p *Panel) schema(r *web.Request) *web.Response {
-	return web.JSON(p.schemaFor(r))
+	return lg.JSON(p.schemaFor(r))
 }
 
 func (p *Panel) schemaFor(r *web.Request) schemaResponse {
@@ -330,7 +330,7 @@ func (p *Panel) listPage(r *web.Request, res Resource, params url.Values) *web.R
 	p.expandTranslations(res, table, page.Data)
 	cleanRichColumns(table, page.Data)
 	page.Labels = imageURLs(r, table, page.Data, page.Labels)
-	return web.JSON(page)
+	return lg.JSON(page)
 }
 
 // listQueryOf reads a list request's page, sort, search, filters and
@@ -472,7 +472,7 @@ func (p *Panel) show(r *web.Request) *web.Response {
 		}
 	}
 
-	return web.JSON(map[string]any{"data": values, "labels": labels, "choices": choices, "urls": fileURLs(r, fields, values), "version": version})
+	return lg.JSON(map[string]any{"data": values, "labels": labels, "choices": choices, "urls": fileURLs(r, fields, values), "version": version})
 }
 
 func (p *Panel) store(r *web.Request) *web.Response {
@@ -519,7 +519,7 @@ func (p *Panel) store(r *web.Request) *web.Response {
 		}
 	}
 	p.logActivity(r, res, id, p.titleFor(r, res, fmt.Sprint(id)), activityCreated, logged)
-	return web.JSON(map[string]any{"id": id}).WithStatus(http.StatusCreated)
+	return lg.JSON(map[string]any{"id": id}).WithStatus(http.StatusCreated)
 }
 
 // saveForm is what a create and an update share once the input is valid:
@@ -627,7 +627,7 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 	if changes := diff(fields, before, values); len(changes) > 0 {
 		p.logActivity(r, res, key, p.titleFor(r, res, key), activityUpdated, changes)
 	}
-	return web.JSON(map[string]any{"id": key})
+	return lg.JSON(map[string]any{"id": key})
 }
 
 func (p *Panel) destroy(r *web.Request) *web.Response {
@@ -707,7 +707,7 @@ func (p *Panel) optionsOf(r *web.Request, target, display string) *web.Response 
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(map[string]any{"data": opts})
+	return lg.JSON(map[string]any{"data": opts})
 }
 
 // formTarget finds the request's resource and its form; resources without
@@ -746,9 +746,9 @@ func readBody(r *web.Request) (map[string]any, *web.Response) {
 	body := map[string]any{}
 	if err := decodeObject(r.Body, maxBody, &body); err != nil {
 		if errors.Is(err, errBodyTooLarge) {
-			return nil, web.JSON(map[string]string{"message": tell(r, "This is more than the panel takes in one save (1 MB). Shorten the text, or put large files in a file field.")}).WithStatus(http.StatusRequestEntityTooLarge)
+			return nil, lg.JSON(map[string]string{"message": tell(r, "This is more than the panel takes in one save (1 MB). Shorten the text, or put large files in a file field.")}).WithStatus(http.StatusRequestEntityTooLarge)
 		}
-		return nil, web.JSON(map[string]string{"message": "The request body must be a JSON object."}).WithStatus(http.StatusBadRequest)
+		return nil, lg.JSON(map[string]string{"message": "The request body must be a JSON object."}).WithStatus(http.StatusBadRequest)
 	}
 	return body, nil
 }
@@ -782,7 +782,7 @@ func decodeObject(body io.Reader, limit int64, v any) error {
 }
 
 func invalid(errs fieldErrors) *web.Response {
-	return web.JSON(map[string]any{"message": "The given data was invalid.", "errors": errs}).
+	return lg.JSON(map[string]any{"message": "The given data was invalid.", "errors": errs}).
 		WithStatus(http.StatusUnprocessableEntity)
 }
 
@@ -806,14 +806,14 @@ func brokeUnique(ctx context.Context, err error, fields []field.Field) *web.Resp
 			return invalid(errs)
 		}
 	}
-	return web.JSON(map[string]any{"message": tell(ctx, "A record with these values already exists.")}).WithStatus(http.StatusUnprocessableEntity)
+	return lg.JSON(map[string]any{"message": tell(ctx, "A record with these values already exists.")}).WithStatus(http.StatusUnprocessableEntity)
 }
 
 // failDelete answers a delete that a foreign key stopped with a sentence,
 // never with the database's message (which quotes the SQL).
 func failDelete(ctx context.Context, err error) *web.Response {
 	if lg.IsForeignKeyViolation(err) {
-		return web.JSON(map[string]any{"message": tell(ctx, "Other records still use this one, so it cannot be deleted. Delete or move those first.")}).
+		return lg.JSON(map[string]any{"message": tell(ctx, "Other records still use this one, so it cannot be deleted. Delete or move those first.")}).
 			WithStatus(http.StatusUnprocessableEntity)
 	}
 	return failRecord(err)
@@ -899,7 +899,7 @@ func (p *Panel) conflict(r *web.Request, res Resource, key, current string) *web
 			out["changed_at"] = rows[0].CreatedAt
 		}
 	}
-	return web.JSON(out).WithStatus(http.StatusConflict)
+	return lg.JSON(out).WithStatus(http.StatusConflict)
 }
 
 var listPath = regexp.MustCompile(`^/r/([^/]+)$`)
@@ -939,7 +939,7 @@ func (p *Panel) bootList(r *web.Request) string {
 	for k := range params {
 		flat[k] = params.Get(k)
 	}
-	return `,"list":{"slug":` + string(web.JSON(m[1]).Body) + `,"params":` + string(web.JSON(flat).Body) + `,"data":` + string(resp.Body) + `}`
+	return `,"list":{"slug":` + string(lg.JSON(m[1]).Body) + `,"params":` + string(lg.JSON(flat).Body) + `,"data":` + string(resp.Body) + `}`
 }
 
 // demoJSON is Config.DemoAccounts for the sign-in page, or "".

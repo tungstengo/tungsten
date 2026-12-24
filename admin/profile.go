@@ -67,7 +67,7 @@ func (p *Panel) profile(r *web.Request) *web.Response {
 	if err != nil {
 		return failRecord(err)
 	}
-	return web.JSON(map[string]any{"data": values, "form": fieldSpecs(r, page.fields)})
+	return lg.JSON(map[string]any{"data": values, "form": fieldSpecs(r, page.fields)})
 }
 
 func (p *Panel) updateProfile(r *web.Request) *web.Response {
@@ -175,7 +175,7 @@ func (p *Panel) updateProfile(r *web.Request) *web.Response {
 		slices.Sort(changed)
 		p.logAccount(r, "profile", changed...)
 	}
-	return web.JSON(map[string]any{"saved": true})
+	return lg.JSON(map[string]any{"saved": true})
 }
 
 // forgetResetLink is lg.ForgetResetLink; a test makes it fail.

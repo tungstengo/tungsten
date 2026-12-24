@@ -147,7 +147,7 @@ func (p *Panel) denied(r *web.Request, err error) *web.Response {
 		return web.Fail(err)
 	}
 	if strings.HasPrefix(r.URL.Path, p.apiPrefix()) || r.Header.Get("Accept") == "application/json" {
-		return web.JSON(map[string]any{"message": tell(r, "You may not use the admin panel."), "banners": banners}).WithStatus(http.StatusForbidden)
+		return lg.JSON(map[string]any{"message": tell(r, "You may not use the admin panel."), "banners": banners}).WithStatus(http.StatusForbidden)
 	}
 	if r.Method != http.MethodGet {
 		return web.Fail(err)
@@ -174,7 +174,7 @@ func (p *Panel) access(r *web.Request) error {
 
 func (p *Panel) unauthenticated(r *web.Request) *web.Response {
 	if strings.HasPrefix(r.URL.Path, p.apiPrefix()) || r.Header.Get("Accept") == "application/json" {
-		return web.JSON(map[string]string{"message": "Sign in to use the admin panel."}).WithStatus(http.StatusUnauthorized)
+		return lg.JSON(map[string]string{"message": "Sign in to use the admin panel."}).WithStatus(http.StatusUnauthorized)
 	}
 	return web.Redirect(p.prefix() + "/login?next=" + url.QueryEscape(r.URL.RequestURI()))
 }
@@ -288,7 +288,7 @@ func (p *Panel) login(r *web.Request) *web.Response {
 	}
 	// The password was right; the code is the second step.
 	if twoStep {
-		return web.JSON(map[string]bool{"two_factor": true})
+		return lg.JSON(map[string]bool{"two_factor": true})
 	}
 
 	// A valid account without panel access is signed out again, so a
@@ -300,7 +300,7 @@ func (p *Panel) login(r *web.Request) *web.Response {
 
 	p.markDemo(r, email)
 	p.markActive(r)
-	return p.rememberDevice(r, web.JSON(map[string]string{"redirect": safeNext(fmt.Sprint(body["next"]), p.cfg.Path)}), email)
+	return p.rememberDevice(r, lg.JSON(map[string]string{"redirect": safeNext(fmt.Sprint(body["next"]), p.cfg.Path)}), email)
 }
 
 // signIn checks the password and signs in, or, for a user with two-factor
@@ -326,12 +326,12 @@ func (p *Panel) logout(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 	}
-	return web.JSON(map[string]string{"redirect": p.prefix() + "/login"})
+	return lg.JSON(map[string]string{"redirect": p.prefix() + "/login"})
 }
 
 // me answers GET {path}/api/me with the signed-in user's header details.
 func (p *Panel) me(r *web.Request) *web.Response {
-	return web.JSON(p.meFor(r))
+	return lg.JSON(p.meFor(r))
 }
 
 func (p *Panel) meFor(r *web.Request) UserInfo {
@@ -377,5 +377,5 @@ func (p *Panel) noAccess(r *web.Request) *web.Response {
 	if len(p.cfg.AdminEmails) == 0 && app.Debug && app.Env != config.Production {
 		body["hint"] = "ADMIN_EMAILS in .env is empty, and the panel's access rule (panel/panel.go) lets in only the emails it lists. Put yours there and restart the app."
 	}
-	return web.JSON(body).WithStatus(http.StatusForbidden)
+	return lg.JSON(body).WithStatus(http.StatusForbidden)
 }

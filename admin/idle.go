@@ -73,7 +73,7 @@ func (p *Panel) markActive(r *web.Request) {
 // page says why, and brings them back to where they were.
 func (p *Panel) timedOut(r *web.Request) *web.Response {
 	if strings.HasPrefix(r.URL.Path, p.apiPrefix()) || r.Header.Get("Accept") == "application/json" {
-		return web.JSON(map[string]any{"message": "You were signed out after a while without using the panel.", "idle": true}).WithStatus(http.StatusUnauthorized)
+		return lg.JSON(map[string]any{"message": "You were signed out after a while without using the panel.", "idle": true}).WithStatus(http.StatusUnauthorized)
 	}
 	return web.Redirect(p.prefix() + "/login?idle=1&next=" + url.QueryEscape(r.URL.RequestURI()))
 }
@@ -81,5 +81,5 @@ func (p *Panel) timedOut(r *web.Request) *web.Response {
 // alive answers the interface's sign that the user is at work in a page
 // that sends no request of its own, such as a long form being typed.
 func (p *Panel) alive(_ *web.Request) *web.Response {
-	return web.JSON(map[string]bool{"ok": true})
+	return lg.JSON(map[string]bool{"ok": true})
 }

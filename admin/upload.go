@@ -106,7 +106,7 @@ func (p *Panel) upload(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(map[string]string{"path": stored, "url": url}).WithStatus(http.StatusCreated)
+	return lg.JSON(map[string]string{"path": stored, "url": url}).WithStatus(http.StatusCreated)
 }
 
 // filesAllowed reports whether every path a save gives a File field is the

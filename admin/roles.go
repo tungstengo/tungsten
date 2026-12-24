@@ -11,6 +11,8 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/schema"
 	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
 // Roles is a permission matrix the panel's own admins edit: for each role,
@@ -316,7 +318,7 @@ func (p *Panel) roles(r *web.Request) *web.Response {
 	}
 	super := cmpOr(p.cfg.Roles.SuperLabel, p.cfg.Roles.Super)
 	say(r, &super)
-	return web.JSON(map[string]any{"roles": out, "resources": resources, "ops": ops, "super": super})
+	return lg.JSON(map[string]any{"roles": out, "resources": resources, "ops": ops, "super": super})
 }
 
 // updateRoles answers PUT {path}/api/roles with {"role": {"resource":
@@ -338,18 +340,18 @@ func (p *Panel) updateRoles(r *web.Request) *web.Response {
 	for name, raw := range body {
 		byRes, ok := raw.(map[string]any)
 		if !p.knownRole(name) || !ok {
-			return web.JSON(map[string]string{"message": fmt.Sprintf("Unknown role %q.", name)}).WithStatus(http.StatusUnprocessableEntity)
+			return lg.JSON(map[string]string{"message": fmt.Sprintf("Unknown role %q.", name)}).WithStatus(http.StatusUnprocessableEntity)
 		}
 		roles = append(roles, name)
 		for slug, rawOps := range byRes {
 			ops, ok := rawOps.([]any)
 			if p.bySlug[slug] == nil || !ok {
-				return web.JSON(map[string]string{"message": fmt.Sprintf("Unknown resource %q.", slug)}).WithStatus(http.StatusUnprocessableEntity)
+				return lg.JSON(map[string]string{"message": fmt.Sprintf("Unknown resource %q.", slug)}).WithStatus(http.StatusUnprocessableEntity)
 			}
 			for _, o := range ops {
 				op, _ := o.(string)
 				if !slices.Contains(matrixOps, Op(op)) {
-					return web.JSON(map[string]string{"message": fmt.Sprintf("Unknown operation %v.", o)}).WithStatus(http.StatusUnprocessableEntity)
+					return lg.JSON(map[string]string{"message": fmt.Sprintf("Unknown operation %v.", o)}).WithStatus(http.StatusUnprocessableEntity)
 				}
 				rows = append(rows, db.Values{"role": name, "resource": slug, "op": op})
 			}
@@ -371,7 +373,7 @@ func (p *Panel) updateRoles(r *web.Request) *web.Response {
 	}
 	// Listeners hear of it, log or not.
 	p.logActivity(r, formOnly[settingsModel]{slug: rolesEntries}, "", "", "roles", map[string]any{"roles": roles})
-	return web.JSON(map[string]bool{"saved": true})
+	return lg.JSON(map[string]bool{"saved": true})
 }
 
 func cmpOr(a, b string) string {

@@ -6,6 +6,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"go.laravel.com/web"
 
@@ -227,6 +228,16 @@ func (p *Panel) rowSet(r *web.Request, res Resource, table []def.Column, rows []
 	if err != nil {
 		return RowSet{}, err
 	}
+	for _, row := range rows {
+		for name, v := range row {
+			row[name] = asText(v)
+		}
+	}
+	for _, names := range labels {
+		for id, name := range names {
+			names[id] = lg.Text(name)
+		}
+	}
 	for _, name := range translatableNames(formOf(res)) {
 		for _, row := range rows {
 			if v, ok := row[name]; ok && deref(v) != nil {
@@ -243,6 +254,16 @@ func (p *Panel) rowSet(r *web.Request, res Resource, table []def.Column, rows []
 		}
 	}
 	return set, nil
+}
+
+// asText is a value a plugin can encode: a text SQLite holds with bytes
+// that are not text gets the sign for them, as in the panel's own answers
+// (lg.JSON).
+func asText(v any) any {
+	if s, ok := deref(v).(string); ok && !utf8.ValidString(s) {
+		return lg.Text(s)
+	}
+	return v
 }
 
 // rowTexts writes rows as the export does, value by value.

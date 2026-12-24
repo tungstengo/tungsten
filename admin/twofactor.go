@@ -184,7 +184,7 @@ func (p *Panel) holdForCode(r *web.Request) {
 func (p *Panel) askForCode(r *web.Request) *web.Response {
 	p.holdForCode(r)
 	if strings.HasPrefix(r.URL.Path, p.apiPrefix()) || r.Header.Get("Accept") == "application/json" {
-		return web.JSON(map[string]any{"message": "Enter your two-factor code.", "two_factor": true}).WithStatus(http.StatusUnauthorized)
+		return lg.JSON(map[string]any{"message": "Enter your two-factor code.", "two_factor": true}).WithStatus(http.StatusUnauthorized)
 	}
 	return web.Redirect(p.prefix() + "/login?two_factor=1&next=" + url.QueryEscape(r.URL.RequestURI()))
 }
@@ -311,7 +311,7 @@ func (p *Panel) loginTwoFactor(r *web.Request) *web.Response {
 	}
 	if !ok {
 		r.Session().Forget(pendingKey)
-		return web.JSON(map[string]string{"message": tell(r, "Sign in again."), "restart": "1"}).WithStatus(http.StatusUnprocessableEntity)
+		return lg.JSON(map[string]string{"message": tell(r, "Sign in again."), "restart": "1"}).WithStatus(http.StatusUnprocessableEntity)
 	}
 	body, bad := readBody(r)
 	if bad != nil {
@@ -373,7 +373,7 @@ func (p *Panel) loginTwoFactor(r *web.Request) *web.Response {
 		lg.EndSession(r)
 		return p.noAccess(r)
 	}
-	res := web.JSON(map[string]string{"redirect": safeNext(fmt.Sprint(body["next"]), p.cfg.Path)})
+	res := lg.JSON(map[string]string{"redirect": safeNext(fmt.Sprint(body["next"]), p.cfg.Path)})
 	if pending.Email == "" {
 		return res // signed in elsewhere, and only asked for the code here
 	}
@@ -459,7 +459,7 @@ func (p *Panel) twoFactorStatus(r *web.Request) *web.Response {
 	if row != nil && row.Recovery != nil {
 		out["recovery_left"] = len(readStored[[]string](r, *row.Recovery, "recovery codes of user", row.UserID))
 	}
-	return web.JSON(out)
+	return lg.JSON(out)
 }
 
 // confirmPassword checks the signed-in user's password before a change to
@@ -498,7 +498,7 @@ func (p *Panel) enableTwoFactor(r *web.Request) *web.Response {
 	if row, err := twoFactorOf(r, auth.ID(r)); err != nil {
 		return web.Fail(err)
 	} else if row != nil && row.ConfirmedAt != nil {
-		return web.JSON(map[string]string{"message": tell(r, "Two-factor sign-in is already on.")}).WithStatus(http.StatusConflict)
+		return lg.JSON(map[string]string{"message": tell(r, "Two-factor sign-in is already on.")}).WithStatus(http.StatusConflict)
 	}
 	raw := make([]byte, 20)
 	if _, err := rand.Read(raw); err != nil {
@@ -524,7 +524,7 @@ func (p *Panel) enableTwoFactor(r *web.Request) *web.Response {
 	uri := "otpauth://totp/" + url.PathEscape(issuer+":"+account) + "?" + url.Values{
 		"secret": {secret}, "issuer": {issuer}, "digits": {fmt.Sprint(totpDigits)}, "period": {fmt.Sprint(totpPeriod)},
 	}.Encode()
-	return web.JSON(map[string]string{"secret": secret, "uri": uri})
+	return lg.JSON(map[string]string{"secret": secret, "uri": uri})
 }
 
 // confirmTwoFactor answers POST {path}/api/two-factor/confirm with
@@ -546,7 +546,7 @@ func (p *Panel) confirmTwoFactor(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if row == nil || row.ConfirmedAt != nil {
-		return web.JSON(map[string]string{"message": tell(r, "Start again.")}).WithStatus(http.StatusConflict)
+		return lg.JSON(map[string]string{"message": tell(r, "Start again.")}).WithStatus(http.StatusConflict)
 	}
 	secret, err := p.secretOf(r, row)
 	if err != nil {
@@ -584,7 +584,7 @@ func (p *Panel) confirmTwoFactor(r *web.Request) *web.Response {
 	// This session just showed a code from the app.
 	r.Session().Put(passedKey, auth.ID(r))
 	p.logAccount(r, "two_factor_on")
-	return web.JSON(map[string]any{"recovery_codes": plain})
+	return lg.JSON(map[string]any{"recovery_codes": plain})
 }
 
 // disableTwoFactor answers POST {path}/api/two-factor/disable with
@@ -607,7 +607,7 @@ func (p *Panel) disableTwoFactor(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	p.logAccount(r, "two_factor_off")
-	return web.JSON(map[string]bool{"enabled": false})
+	return lg.JSON(map[string]bool{"enabled": false})
 }
 
 // newRecovery answers POST {path}/api/two-factor/recovery-codes with
@@ -636,10 +636,10 @@ func (p *Panel) newRecovery(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if n == 0 {
-		return web.JSON(map[string]string{"message": tell(r, "Two-factor sign-in is off.")}).WithStatus(http.StatusConflict)
+		return lg.JSON(map[string]string{"message": tell(r, "Two-factor sign-in is off.")}).WithStatus(http.StatusConflict)
 	}
 	p.logAccount(r, "recovery_codes")
-	return web.JSON(map[string]any{"recovery_codes": plain})
+	return lg.JSON(map[string]any{"recovery_codes": plain})
 }
 
 // waitValue is a throttled rule's value, the seconds to wait; other rules

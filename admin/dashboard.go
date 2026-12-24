@@ -43,7 +43,7 @@ func (p *Panel) dashboard(r *web.Request) *web.Response {
 		labels = imageURLs(r, table, page.Data, labels)
 		out = append(out, dashboardResource{Slug: meta.Slug, Total: page.Total, Recent: page.Data, Labels: labels})
 	}
-	return web.JSON(map[string]any{"resources": out})
+	return lg.JSON(map[string]any{"resources": out})
 }
 
 // newestFirst is the order of a resource's latest records. An integer key
@@ -91,5 +91,5 @@ func (p *Panel) totals(r *web.Request) *web.Response {
 			return failRecord(err)
 		}
 	}
-	return web.JSON(map[string]any{"resources": out})
+	return lg.JSON(map[string]any{"resources": out})
 }

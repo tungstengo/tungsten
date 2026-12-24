@@ -14,6 +14,7 @@ import (
 
 	"github.com/tungstengo/tungsten/admin/action"
 	"github.com/tungstengo/tungsten/admin/internal/def"
+	"github.com/tungstengo/tungsten/admin/internal/lg"
 	"github.com/tungstengo/tungsten/admin/page"
 	"github.com/tungstengo/tungsten/admin/widget"
 )
@@ -186,7 +187,7 @@ func (p *Panel) showPage(r *web.Request) *web.Response {
 	}
 	about := readPage(pg).Def
 	sayPage(r, &about)
-	return web.JSON(map[string]any{"page": about, "blocks": blocks})
+	return lg.JSON(map[string]any{"page": about, "blocks": blocks})
 }
 
 func blockOf(r *web.Request, b page.Block) (blockData, error) {

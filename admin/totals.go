@@ -213,7 +213,7 @@ func Totals(r *web.Request, slug string, q TotalsQuery) (TotalSet, error) {
 		if k := groups[i].Key; k != nil && timed {
 			g.Value, g.Text = *k, *k
 		} else if k != nil {
-			g.Value = groupValue(res, by.Name, *k)
+			g.Value = asText(groupValue(res, by.Name, *k))
 		}
 		set.Groups[i] = g
 	}

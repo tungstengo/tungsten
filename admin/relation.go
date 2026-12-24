@@ -10,6 +10,7 @@ import (
 
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/internal/def"
+	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
 // Relation lists, on a record's detail page, the records of another
@@ -189,7 +190,7 @@ func (p *Panel) view(r *web.Request) *web.Response {
 		}
 	}
 
-	return web.JSON(map[string]any{"data": values, "labels": labels, "columns": sayAll(r, cols, sayColumn)})
+	return lg.JSON(map[string]any{"data": values, "labels": labels, "columns": sayAll(r, cols, sayColumn)})
 }
 
 // parentCondition reads ?parent=categories&parent_id=3 on a list request:

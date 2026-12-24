@@ -124,5 +124,5 @@ func (p *Panel) refuseDemo(r *web.Request) *web.Response {
 	if !p.demoUser(r) {
 		return nil
 	}
-	return web.JSON(map[string]string{"message": demoRefusal(r)}).WithStatus(http.StatusForbidden)
+	return lg.JSON(map[string]string{"message": demoRefusal(r)}).WithStatus(http.StatusForbidden)
 }

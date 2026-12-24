@@ -256,3 +256,18 @@ func TestAHiddenColumnLeavesTheRest(t *testing.T) {
 		})
 	}
 }
+
+// A title with bytes that are not text, which SQLite keeps, takes no record
+// off the calendar.
+func TestATitleThatIsNotTextIsShown(t *testing.T) {
+	client := newApp(t, calendar.New().Show("visits", "arrival").Title("guest"), Visits{})
+	for _, guest := range []string{"Ada\xff", "Bo"} {
+		if err := model.Create(client.Context(), &Visit{Guest: guest, Arrival: "2027-01-10", Departure: "2027-01-13", Status: "confirmed"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := events(t, client, "from=2027-01-01&to=2027-02-01").Events
+	if len(got) != 2 || got[0].Title != "Ada\uFFFD" || got[1].Title != "Bo" {
+		t.Errorf("events: %+v", got)
+	}
+}

@@ -32,7 +32,7 @@ func (p *Panel) widgets(r *web.Request) *web.Response {
 			}
 		}
 	}
-	return web.JSON(map[string]any{"widgets": widgetsData(r, list)})
+	return lg.JSON(map[string]any{"widgets": widgetsData(r, list)})
 }
 
 // scopedRows is scope.Rows for widgets: the rows of a resource the user

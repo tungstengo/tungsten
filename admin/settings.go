@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
 // Settings are app-wide values edited on the panel's Settings page, such as
@@ -109,7 +110,7 @@ func (p *Panel) settings(r *web.Request) *web.Response {
 		}
 		values[s.Name] = v
 	}
-	return web.JSON(map[string]any{"data": values, "form": fieldSpecs(r, fields)})
+	return lg.JSON(map[string]any{"data": values, "form": fieldSpecs(r, fields)})
 }
 
 // updateSettings answers PATCH {path}/api/settings: the fields go through
@@ -172,7 +173,7 @@ func (p *Panel) updateSettings(r *web.Request) *web.Response {
 		}
 		p.logPanel(r, settingsEntries, "", "settings", names...)
 	}
-	return web.JSON(map[string]any{"saved": true})
+	return lg.JSON(map[string]any{"saved": true})
 }
 
 // checkSettings finds settings without a name, or of a type that settings

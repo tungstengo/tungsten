@@ -195,7 +195,7 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 	}
 
 	if len(out.Errors) > 0 {
-		return web.JSON(out).WithStatus(http.StatusUnprocessableEntity)
+		return lg.JSON(out).WithStatus(http.StatusUnprocessableEntity)
 	}
 	if !dryRun {
 		out.Imported = len(made)
@@ -203,7 +203,7 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 			p.logActivity(r, res, m.id, p.titleFor(r, res, fmt.Sprint(m.id)), activityImported, loggedValues(fields, m.values))
 		}
 	}
-	return web.JSON(out)
+	return lg.JSON(out)
 }
 
 // errorOrder is every name in errs, the form's fields first, in its order,

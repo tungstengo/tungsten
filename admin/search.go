@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/internal/def"
+	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
 // searchPerResource is how many hits global search shows per resource.
@@ -33,7 +34,7 @@ func (p *Panel) search(r *web.Request) *web.Response {
 	term := strings.TrimSpace(r.URL.Query().Get("q"))
 	out := []searchGroup{}
 	if len([]rune(term)) < 2 {
-		return web.JSON(map[string]any{"groups": out})
+		return lg.JSON(map[string]any{"groups": out})
 	}
 	for _, res := range p.visible(r) {
 		meta, table := metaFor(r, res), tableFor(r, res)
@@ -59,7 +60,7 @@ func (p *Panel) search(r *web.Request) *web.Response {
 		}
 		out = append(out, group)
 	}
-	return web.JSON(map[string]any{"groups": out})
+	return lg.JSON(map[string]any{"groups": out})
 }
 
 // hitOf names a row by its first text column, describes it by its first

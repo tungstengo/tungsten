@@ -106,7 +106,7 @@ func (p *Panel) forgotPassword(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 	}
-	return web.JSON(map[string]bool{"sent": true})
+	return lg.JSON(map[string]bool{"sent": true})
 }
 
 // checkReset answers GET {path}/api/password/check?email=&token= with
@@ -123,7 +123,7 @@ func (p *Panel) checkReset(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(map[string]bool{"valid": ok})
+	return lg.JSON(map[string]bool{"valid": ok})
 }
 
 // resetCheckLimit caps the reset links one address may try, right or wrong,
@@ -139,7 +139,7 @@ func resetThrottled(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if wait > 0 {
-		return web.JSON(map[string]any{"message": tell(r, "Too many attempts."), "retry_after": wait}).WithStatus(http.StatusTooManyRequests)
+		return lg.JSON(map[string]any{"message": tell(r, "Too many attempts."), "retry_after": wait}).WithStatus(http.StatusTooManyRequests)
 	}
 	return nil
 }
@@ -182,5 +182,5 @@ func (p *Panel) resetPassword(r *web.Request) *web.Response {
 		}
 		return web.Fail(err)
 	}
-	return web.JSON(map[string]string{"redirect": p.prefix() + "/login?reset=1"})
+	return lg.JSON(map[string]string{"redirect": p.prefix() + "/login?reset=1"})
 }

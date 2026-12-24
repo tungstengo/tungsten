@@ -522,7 +522,7 @@ func (p *Panel) dashboards(r *web.Request) *web.Response {
 	for i, row := range rows {
 		out[i] = item{row, row.UserID == auth.ID(r)}
 	}
-	return web.JSON(map[string]any{"data": out, "sources": p.sourcesFor(r)})
+	return lg.JSON(map[string]any{"data": out, "sources": p.sourcesFor(r)})
 }
 
 type dashboardInput struct {
@@ -591,7 +591,7 @@ func (p *Panel) storeDashboard(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(map[string]any{"id": id}).WithStatus(http.StatusCreated)
+	return lg.JSON(map[string]any{"id": id}).WithStatus(http.StatusCreated)
 }
 
 func (p *Panel) showDashboard(r *web.Request) *web.Response {
@@ -612,7 +612,7 @@ func (p *Panel) showDashboard(r *web.Request) *web.Response {
 			}
 		}
 	}
-	return web.JSON(map[string]any{"id": row.ID, "name": row.Name, "shared": row.Shared, "mine": row.UserID == auth.ID(r), "widgets": widgets})
+	return lg.JSON(map[string]any{"id": row.ID, "name": row.Name, "shared": row.Shared, "mine": row.UserID == auth.ID(r), "widgets": widgets})
 }
 
 func (p *Panel) updateDashboard(r *web.Request) *web.Response {
@@ -641,7 +641,7 @@ func (p *Panel) updateDashboard(r *web.Request) *web.Response {
 	if _, err := db.Table(dashboardsTable).WhereEq("id", row.ID).Update(r, values); err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(map[string]any{"id": row.ID})
+	return lg.JSON(map[string]any{"id": row.ID})
 }
 
 func (p *Panel) destroyDashboard(r *web.Request) *web.Response {
@@ -683,7 +683,7 @@ func (p *Panel) dashboardData(r *web.Request) *web.Response {
 		}
 		result[i].Data, result[i].Currency = data, p.currencyOf(r, w)
 	}
-	return web.JSON(map[string]any{"data": result})
+	return lg.JSON(map[string]any{"data": result})
 }
 
 // currencyOf is the measured column's currency, for a Money column.

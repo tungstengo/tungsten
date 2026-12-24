@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
@@ -69,4 +70,16 @@ func TestReportedErrorsAreKept(t *testing.T) {
 
 	// Read and deleted, never written from the panel.
 	client.PostJSON("/admin/api/r/logs", map[string]any{"message": "x"}).AssertStatus(http.StatusMethodNotAllowed)
+}
+
+// A record an older release stored as it came, on SQLite, does not close the
+// list.
+func TestAnOldRecordThatIsNotTextIsShown(t *testing.T) {
+	client := newApp(t)
+	if err := db.Table("log_entries").Insert(client.Context(), db.Values{"level": "ERROR", "message": "no plan \x00\xff", "logged_at": time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	if body := client.GetJSON("/admin/api/r/logs").AssertOK().Body; !strings.Contains(body, "no plan") {
+		t.Errorf("the list: %s", body)
+	}
 }

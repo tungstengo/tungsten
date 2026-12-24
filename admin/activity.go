@@ -21,6 +21,7 @@ import (
 
 	"github.com/tungstengo/tungsten/admin/field"
 	"github.com/tungstengo/tungsten/admin/internal/def"
+	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
 // The activity log keeps who changed which record, how and when. It is off
@@ -433,7 +434,7 @@ func (p *Panel) activity(r *web.Request) *web.Response {
 	if err := p.nameRelated(r, items); err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(map[string]any{"data": items, "next": next})
+	return lg.JSON(map[string]any{"data": items, "next": next})
 }
 
 // yours tells whether the signed-in user made the entry themselves.
