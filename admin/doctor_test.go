@@ -11,6 +11,7 @@ import (
 	"github.com/tungstengo/tungsten/admin"
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/widget"
 )
 
 // Office is a company with a region, which the companies table has no
@@ -119,6 +120,11 @@ func TestDoctorChecksUniqueAndPivotTables(t *testing.T) {
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Resources = []admin.Resource{ManyCompanies{}, Features{}, Linked{}}
+			c.Settings = []field.Field{field.Text("code").Unique("settingz", "code")}
+			c.Widgets = []widget.Widget{
+				widget.TableCount("Fine", "companies"), widget.TableCountPerDay("Fine too", "companies", "created_at", 7),
+				widget.TableCount("Ghosts", "ghosts"), widget.TableCountPerDay("Typos", "companies", "craeted_at", 7),
+			}
 		})},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.FakeDisk("public"), resetIDs, laraveltest.RefreshDatabase)
 
@@ -126,5 +132,8 @@ func TestDoctorChecksUniqueAndPivotTables(t *testing.T) {
 		AssertErrorOutputContains(`The field name of "linked" is Unique in the column companies.nmae, which does not exist`).
 		AssertErrorOutputContains(`The field city of "linked" is Unique in the table companiez, which does not exist`).
 		AssertErrorOutputContains(`The resource "linked" links records through the table company_featurez, which does not exist`).
-		AssertErrorOutputContains("3 problems found.")
+		AssertErrorOutputContains("The field code of the settings is Unique in the table settingz, which does not exist").
+		AssertErrorOutputContains(`The widget "Ghosts" counts by the table ghosts, which does not exist`).
+		AssertErrorOutputContains(`The widget "Typos" counts by the column companies.craeted_at, which does not exist`).
+		AssertErrorOutputContains("6 problems found.")
 }

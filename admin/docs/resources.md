@@ -67,11 +67,11 @@ Any other name shows as a plain circle, and `go run . admin:doctor` names it. Mi
 
 Every method is called once at startup and checked: a column the model does not have, a relation to a resource that is not registered or a `Can` with the wrong signature stops the app with a message that names the fix. A mistake never waits for the first user to find it.
 
-A method the panel does not know is never called, so a `Query` written as `Scope` would filter nothing. The app stops for that too: when a resource has a method of the shape of `Query`, `Can`, `Form`, `Filters`, `Actions`, `Tabs` or `Relations` under another name, and none under the right one. Give a helper of your own a name that starts with a small letter.
+A method the panel does not know is never called, so a `Query` written as `Scope` would filter nothing. The app stops for that too: when a resource has a method that looks like `Query`, `Can` (a `CanEdit` too), `Form`, `Filters`, `Actions`, `Tabs` or `Relations` under another name, and none under the right one. Give a helper of your own a name that starts with a small letter.
 
 The methods without an `r` know nothing of a request, at startup least of all: the signed-in user, `lang.Get` and `date.Now(r)` are not to be had there. `time.Now()` is, and as the panel calls them again for each request, a tab of this week's orders does not go stale. What hangs on the user goes in `Can`, `Query`, `InMenu` or a `VisibleTo`.
 
-Every column name you write as text is checked against the model this way: table and detail columns, form fields, filters, tab conditions, totals, `DefaultSort`, `Search`, the column a relation shows (`Display`) and the column a dashboard widget reads. Names within a form are checked against the form: `VisibleWhen`, a `Slug`'s source and a `Repeater`'s `ItemLabel`. Names of tables outside the model, a `Unique` rule's and a pivot's, are in the database rather than the code: [`admin:doctor`](production.md) checks those.
+Every column name you write as text is checked against the model this way: table and detail columns, form fields, filters, tab conditions, totals, `DefaultSort`, `Search`, the column a relation shows (`Display`), the column a `HasMany` goes by and the one a `Count` or `CountPerDay` widget reads. Names within a form are checked against the form, an action's, a page's, the settings' and the profile's included: `VisibleWhen`, a `Slug`'s source and a `Repeater`'s `ItemLabel`. Names of tables outside the model, those of a `Unique` rule, a pivot, `TableCount` and `TableCountPerDay`, are in the database rather than the code: [`admin:doctor`](production.md) checks those.
 
 ## Query: which rows a user sees
 

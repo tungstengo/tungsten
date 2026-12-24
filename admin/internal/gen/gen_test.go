@@ -112,6 +112,34 @@ func TestResource(t *testing.T) {
 	}
 }
 
+// An id that no model is named after stays a number: a picker of a resource
+// the panel does not have would stop the app.
+func TestResourceWithoutTheLinkedModel(t *testing.T) {
+	m := Model{Name: "Comment", Fields: []Field{{Column: "id", GoType: "int64"}, {Column: "post_id", GoType: "int64"}, {Column: "parent_id", GoType: "*int64"}, {Column: "author_id", GoType: "int64"}}}
+	src, err := Resource(m, Options{Package: "panel", ModelsImport: "app/models", Linked: func(slug string) bool { return slug == "posts" }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`column.BelongsTo("post_id", "posts")`,
+		`column.Number("parent_id"),`,
+		`say: field.BelongsTo("parent_id", "comments")`,
+		"\t\tfield.Number(\"parent_id\"),\n",
+		`say: field.BelongsTo("author_id", "users")`,
+		`field.Number("author_id").Required(),`,
+	} {
+		if !strings.Contains(string(src), want) {
+			t.Errorf("generated code is missing %s\n%s", want, src)
+		}
+	}
+	if strings.Contains(string(src), `filter.BelongsTo("parent_id"`) {
+		t.Errorf("a filter by a resource that is not there\n%s", src)
+	}
+	if got := strings.Join(Slugs([]Model{m, {Name: "Empty"}, {Name: "Category", Fields: m.Fields}}), " "); got != "comments categories" {
+		t.Errorf("Slugs = %s", got)
+	}
+}
+
 func TestPlural(t *testing.T) {
 	for in, want := range map[string]string{
 		"Company": "Companies", "Category": "Categories", "Post": "Posts", "Box": "Boxes",

@@ -4,8 +4,12 @@ import (
 	"strings"
 	"testing"
 
+	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin/action"
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/page"
 	"github.com/tungstengo/tungsten/admin/widget"
 )
 
@@ -70,7 +74,57 @@ func TestConditionsDoNotGoInACircle(t *testing.T) {
 		"circle": {form: []field.Field{field.Text("name").VisibleWhen("b", "x"), field.Text("b").VisibleWhen("name", "x")}, want: "waits for it in turn"},
 		"itself": {form: []field.Field{field.Text("name").VisibleWhen("name", "x")}, want: "waits for it in turn"},
 	} {
-		wantErr(t, name, checkConditions(editableItems{}, c.form), c.want)
+		wantErr(t, name, checkConditions(`"items"`, c.form), c.want)
+	}
+}
+
+// The other forms are held to the same: an action's, a page's, the settings'
+// and the profile's.
+func TestEveryFormsNamesAreChecked(t *testing.T) {
+	res := editableItems{table: []column.Column{column.Text("name")}, form: []field.Field{field.Text("name")}}
+	run := func(*web.Request, action.Input) (action.Result, error) { return action.Result{}, nil }
+	for form, start := range map[string]func(p *Panel, f ...field.Field){
+		`action "ship" of "items"`: func(p *Panel, f ...field.Field) {
+			p.cfg.Resources[0] = relatedItems{editableItems: res, actions: []action.Action{action.Row("ship", "Ship").Form(f...).Handle(run)}}
+		},
+		`form "ask" of page "help"`: func(p *Panel, f ...field.Field) {
+			parts := make([]any, len(f))
+			for i := range f {
+				parts[i] = f[i]
+			}
+			p.cfg.Pages = []page.Page{page.New("help", "Help").Blocks(page.Form("ask", "Ask", run).With(parts...))}
+		},
+		"the settings": func(p *Panel, f ...field.Field) { p.cfg.Settings = f },
+		"the profile":  func(p *Panel, f ...field.Field) { p.cfg.Profile = &ProfilePage{fields: f} },
+	} {
+		for want, f := range map[string][]field.Field{
+			"": {field.Text("name"), field.Text("other").VisibleWhen("name", "x"), field.BelongsTo("item_id", "items").Display("name")},
+			`other of ` + form + ` is VisibleWhen("nmae")`:                                   {field.Text("name"), field.Text("other").VisibleWhen("nmae", "x")},
+			`item_id of ` + form + ` shows "nmae" of "items", which is not a column of item`: {field.BelongsTo("item_id", "items").Display("nmae")},
+			`Slug field slug of ` + form + ` is made from "nmae"`:                            {field.Text("name"), field.Slug("slug", "nmae")},
+		} {
+			p := &Panel{cfg: Config{Resources: []Resource{res}}, bySlug: map[string]Resource{"items": res}}
+			start(p, f...)
+			wantErr(t, form, p.checkForms(), want)
+		}
+	}
+}
+
+// Sorting and searching happen in the model's own table: links, uploads and
+// shared tags are not in it.
+func TestOnlyStoredColumnsSortAndSearch(t *testing.T) {
+	for name, c := range map[string]struct {
+		col  column.Column
+		want string
+	}{
+		"text":         {col: column.Text("name").Sortable().Searchable()},
+		"links":        {col: column.BelongsToMany("tags", "items").Searchable(), want: `column "tags" of "items" is Searchable, but its values are not in a column of item`},
+		"links sorted": {col: column.BelongsToMany("tags", "items").Sortable(), want: `leave out .Sortable()`},
+		"photos":       {col: column.Media("photos").Sortable(), want: `column "photos" of "items" is Sortable`},
+		"shared tags":  {col: column.Tags("name").Shared().Searchable(), want: `column "name" of "items" is Searchable`},
+	} {
+		res := editableItems{table: []column.Column{c.col}}
+		wantErr(t, name, (&Panel{cfg: Config{Resources: []Resource{res}}}).checkColumns(), c.want)
 	}
 }
 

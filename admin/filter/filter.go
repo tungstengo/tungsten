@@ -43,8 +43,6 @@ func NumberRange(name string) Filter { return newFilter("number_range", name) }
 // Text keeps rows whose column contains the typed text, in any case.
 func Text(name string) Filter { return newFilter("text", name) }
 
-// BelongsTo keeps rows that belong to one row of another resource, picked
-// by searching its Display column.
 // Tags keeps records that carry one tag of a Shared Tags field, picked
 // from the tags in use. Give the field's pool if it names one.
 func Tags(name string, pool ...string) Filter {
@@ -56,6 +54,8 @@ func Tags(name string, pool ...string) Filter {
 	return f
 }
 
+// BelongsTo keeps rows that belong to one row of another resource, picked
+// by searching its Display column.
 func BelongsTo(name, resource string) Filter {
 	f := newFilter("belongs_to", name)
 	f.spec.Resource = resource

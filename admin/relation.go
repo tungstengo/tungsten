@@ -143,6 +143,9 @@ func (p *Panel) checkRelated() error {
 				if err := check(slug, "relation", rel.spec.ForeignKey, rel.spec.Resource); err != nil {
 					return err
 				}
+				if model := p.bySlug[rel.spec.Resource].modelType(); !lg.HasColumn(model, rel.spec.ForeignKey) {
+					return fmt.Errorf("admin: HasMany(%q, %q) of %q names a column that %s does not have; it takes the column of %q that holds this record's id", rel.spec.Resource, rel.spec.ForeignKey, slug, model.Name(), rel.spec.Resource)
+				}
 			}
 		}
 	}

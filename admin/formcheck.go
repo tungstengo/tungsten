@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/tungstengo/tungsten/admin/field"
@@ -26,7 +27,14 @@ func (p *Panel) checkForms() error {
 		return err
 	}
 	checks := []func(Resource, []field.Field) error{
-		checkRepeaters, checkEditable, p.checkTranslatable, checkKeptColumns, checkNoCurrentPassword, checkMoney, checkConditions, checkSlugs, checkKeyValues,
+		checkRepeaters, checkEditable, p.checkTranslatable, checkKeptColumns, checkNoCurrentPassword, checkMoney,
+	}
+	for _, form := range p.forms() {
+		for _, check := range []func(string, []field.Field) error{checkConditions, checkSlugs, checkKeyValues, p.checkDisplay} {
+			if err := check(form.of, form.fields); err != nil {
+				return err
+			}
+		}
 	}
 	for _, res := range p.cfg.Resources {
 		fields := formOf(res)
@@ -40,6 +48,41 @@ func (p *Panel) checkForms() error {
 		}
 	}
 	return nil
+}
+
+// namedForm is a form of the panel, and what its messages call it.
+type namedForm struct {
+	of     string // `"companies"`, `action "ship" of "orders"`, "the settings"
+	fields []field.Field
+}
+
+// forms are all the forms of the panel: the resources', their actions', the
+// pages', the settings' and the profile's.
+func (p *Panel) forms() []namedForm {
+	var out []namedForm
+	for _, res := range p.cfg.Resources {
+		slug := res.Meta().Slug
+		out = append(out, namedForm{strconv.Quote(slug), formOf(res)})
+		for _, a := range actionsOf(res) {
+			if x := readAction(a); len(x.Fields) > 0 {
+				out = append(out, namedForm{fmt.Sprintf("action %q of %q", x.Def.Name, slug), x.Fields})
+			}
+		}
+	}
+	for _, pg := range p.cfg.Pages {
+		for _, b := range readPage(pg).Blocks {
+			if x := readBlock(b); len(x.Fields) > 0 {
+				out = append(out, namedForm{fmt.Sprintf("form %q of page %q", x.Def.Name, readPage(pg).Def.Slug), x.Fields})
+			}
+		}
+	}
+	if len(p.cfg.Settings) > 0 {
+		out = append(out, namedForm{"the settings", p.cfg.Settings})
+	}
+	if p.cfg.Profile != nil {
+		out = append(out, namedForm{"the profile", p.cfg.Profile.fields})
+	}
+	return out
 }
 
 func checkRepeaters(res Resource, fields []field.Field) error {
@@ -78,10 +121,10 @@ func checkNoCurrentPassword(res Resource, fields []field.Field) error {
 // checkKeyValues refuses Min or Max on a KeyValue, which bound a number or a
 // text's length: there they would bound nothing, and the form would take
 // any number of pairs the developer meant to cap.
-func checkKeyValues(res Resource, fields []field.Field) error {
+func checkKeyValues(form string, fields []field.Field) error {
 	for _, f := range fields {
 		if s := fieldDef(f); s.Type == "key_value" && (s.Rules.Min != nil || s.Rules.Max != nil) {
-			return fmt.Errorf("admin: KeyValue field %s of %q has Min or Max, which bound nothing there; cap the pairs with MaxItems(n)", s.Name, res.Meta().Slug)
+			return fmt.Errorf("admin: KeyValue field %s of %s has Min or Max, which bound nothing there; cap the pairs with MaxItems(n)", s.Name, form)
 		}
 	}
 	return nil
@@ -106,10 +149,10 @@ func checkMoney(res Resource, fields []field.Field) error {
 
 // checkConditions finds a VisibleWhen that names a field the form lacks, and
 // fields that wait for each other: none of them would ever be shown.
-func checkConditions(res Resource, fields []field.Field) error {
+func checkConditions(form string, fields []field.Field) error {
 	for _, f := range fields {
 		if s := fieldDef(f); s.When != nil && !hasInput(fields, s.When.Field) {
-			return fmt.Errorf("admin: field %s of %q is VisibleWhen(%q), which is not a field of its form", s.Name, res.Meta().Slug, s.When.Field)
+			return fmt.Errorf("admin: field %s of %s is VisibleWhen(%q), which is not a field of its form", s.Name, form, s.When.Field)
 		}
 	}
 	waits := map[string]string{}
@@ -122,7 +165,7 @@ func checkConditions(res Resource, fields []field.Field) error {
 		at := name
 		for range waits {
 			if at = waits[at]; at == name {
-				return fmt.Errorf("admin: field %s of %q is VisibleWhen a field that waits for it in turn, so neither is ever shown", name, res.Meta().Slug)
+				return fmt.Errorf("admin: field %s of %s is VisibleWhen a field that waits for it in turn, so neither is ever shown", name, form)
 			}
 		}
 	}
@@ -131,10 +174,23 @@ func checkConditions(res Resource, fields []field.Field) error {
 
 // checkSlugs finds a Slug whose source the form lacks: the form fills it
 // from there as the user types.
-func checkSlugs(res Resource, fields []field.Field) error {
+func checkSlugs(form string, fields []field.Field) error {
 	for _, f := range fields {
 		if s := fieldDef(f); s.Type == "slug" && s.From != "" && !hasInput(fields, s.From) {
-			return fmt.Errorf("admin: Slug field %s of %q is made from %q, which is not a field of its form", s.Name, res.Meta().Slug, s.From)
+			return fmt.Errorf("admin: Slug field %s of %s is made from %q, which is not a field of its form", s.Name, form, s.From)
+		}
+	}
+	return nil
+}
+
+// checkDisplay finds a picker whose Display is not a column of the resource
+// it picks from, which would fail the form for everyone.
+func (p *Panel) checkDisplay(form string, fields []field.Field) error {
+	for _, f := range fields {
+		if s := fieldDef(f); s.Display != "" {
+			if err := p.displays(s.Name, form, s.Resource, s.Display); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

@@ -27,7 +27,13 @@ type filterResource interface {
 func (p *Panel) checkFilters() error {
 	for _, res := range p.cfg.Resources {
 		for _, f := range filtersOf(res) {
-			if f.Type == "tags" || lg.HasColumn(res.modelType(), f.Name) {
+			if f.Type == "tags" {
+				if !hasPool(res, f.Shared) {
+					return fmt.Errorf("admin: filter Tags(%q) of %q finds nothing: no shared tags field or column of it keeps the pool %q; name the field's pool", f.Name, res.Meta().Slug, f.Shared)
+				}
+				continue
+			}
+			if lg.HasColumn(res.modelType(), f.Name) {
 				continue
 			}
 			return fmt.Errorf("admin: filter %s of %q is not a column of %s", f.Name, res.Meta().Slug, res.modelType().Name())

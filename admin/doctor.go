@@ -37,7 +37,7 @@ func (c *doctorCommand) Flags(flags *flag.FlagSet) {
 
 // doctorProblem is one thing admin:doctor found wrong.
 type doctorProblem struct {
-	Check   string `json:"check"`   // "migration", "table", "column", "tenant" or "icon"
+	Check   string `json:"check"`   // "migration", "table", "column", "tenant", "private", "unique", "widget", "pivot" or "icon"
 	Subject string `json:"subject"` // the migration, resource or column
 	Message string `json:"message"`
 	Fix     string `json:"fix"`
@@ -184,9 +184,8 @@ func (p *Panel) diagnose(ctx context.Context) (doctorReport, error) {
 		}
 		return "", nil
 	}
-	for _, slug := range slugs {
-		res := p.bySlug[slug]
-		for _, f := range formOf(res) {
+	for _, form := range p.forms() {
+		for _, f := range form.fields {
 			s := fieldDef(f)
 			table, col, ok := strings.Cut(s.Rules.Unique, ".")
 			if !ok {
@@ -198,12 +197,32 @@ func (p *Panel) diagnose(ctx context.Context) (doctorReport, error) {
 			}
 			if gone != "" {
 				report.Problems = append(report.Problems, doctorProblem{
-					Check: "unique", Subject: slug + "." + s.Name,
-					Message: fmt.Sprintf("The field %s of %q is Unique in %s, which does not exist: the form fails to save.", s.Name, slug, gone),
+					Check: "unique", Subject: strings.Trim(form.of, `"`) + "." + s.Name,
+					Message: fmt.Sprintf("The field %s of %s is Unique in %s, which does not exist: the form fails to save.", s.Name, form.of, gone),
 					Fix:     "Fix the names in Unique(table, column), or create them in a migration.",
 				})
 			}
 		}
+	}
+	for _, w := range p.allWidgets() {
+		d := widgetDef(w)
+		if d.Table == "" {
+			continue
+		}
+		gone, err := missing(d.Table, d.Column)
+		if err != nil {
+			return report, err
+		}
+		if gone != "" {
+			report.Problems = append(report.Problems, doctorProblem{
+				Check: "widget", Subject: d.Label,
+				Message: fmt.Sprintf("The widget %q counts by %s, which does not exist: it shows an error on the page.", d.Label, gone),
+				Fix:     "Fix the name in TableCount(label, table) or TableCountPerDay(label, table, column, days).",
+			})
+		}
+	}
+	for _, slug := range slugs {
+		res := p.bySlug[slug]
 		for _, pv := range pivotsOf(res) {
 			gone, err := missing(pv.Table, pv.Own, pv.Related)
 			if err != nil {

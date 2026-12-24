@@ -249,7 +249,7 @@ func scopedTimes(r *web.Request, from string, args []any, column string, since t
 // days with the 30 before, and its trend is the last 12 weeks' new rows;
 // both read the created_at column.
 func TableCount(label, table string) Widget {
-	return NewStat(label, func(r *web.Request) (Stat, error) {
+	w := NewStat(label, func(r *web.Request) (Stat, error) {
 		q, err := lg.InTenant(r, db.Table(table), table)
 		if err != nil {
 			return Stat{}, err
@@ -265,6 +265,8 @@ func TableCount(label, table string) Widget {
 		}
 		return countStat(now, int64(total), times), nil
 	})
+	w.spec.Table, w.spec.Column = table, "created_at"
+	return w
 }
 
 // countStat is a count with its delta (the last 30 days' new rows against
@@ -298,7 +300,7 @@ func countStat(now time.Time, total int64, times []time.Time) Stat {
 // included. Like TableCount it reads the table, not a resource: give it
 // VisibleTo, or use CountPerDay.
 func TableCountPerDay(label, table, column string, days int) Widget {
-	return Line(label, func(r *web.Request) (Chart, error) {
+	w := Line(label, func(r *web.Request) (Chart, error) {
 		today := startOfDay(date.Now(r))
 		first := today.AddDate(0, 0, -(days - 1))
 		times, err := createdSince(r, table, column, first)
@@ -307,6 +309,8 @@ func TableCountPerDay(label, table, column string, days int) Widget {
 		}
 		return perDay(today, first, days, times), nil
 	})
+	w.spec.Table, w.spec.Column = table, column
+	return w
 }
 
 func perDay(today, first time.Time, days int, times []time.Time) Chart {

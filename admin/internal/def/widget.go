@@ -16,6 +16,10 @@ type Widget struct {
 	// reads: created_at for Count, the one CountPerDay names. The panel
 	// checks it at startup.
 	Column string `json:"-"`
+	// Table is the table a TableCount or TableCountPerDay reads, no
+	// resource's: only the database knows its columns, so admin:doctor
+	// checks it, with Column.
+	Table string `json:"-"`
 	// Component is a custom widget's React component.
 	Component   string `json:"component,omitempty"`
 	Label       string `json:"label"`

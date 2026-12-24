@@ -88,9 +88,9 @@ func (Base[T]) typedMethods() []optionalMethod {
 	m := reflect.TypeFor[T]().String()
 	return []optionalMethod{
 		{"Query", func(r Resource) bool { _, ok := r.(querier[T]); return ok }, fmt.Sprintf("Query(r *web.Request, q *model.Builder[%s]) *model.Builder[%s]", m, m),
-			reflect.TypeFor[func(*web.Request, *model.Builder[T]) *model.Builder[T]]()},
+			queryLike[T]},
 		{"Can", func(r Resource) bool { _, ok := r.(canner[T]); return ok }, fmt.Sprintf("Can(r *web.Request, op admin.Op, record *%s) error", m),
-			reflect.TypeFor[func(*web.Request, Op, *T) error]()},
+			canLike},
 	}
 }
 

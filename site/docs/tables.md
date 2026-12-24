@@ -41,7 +41,7 @@ func (Companies) Table() []column.Column {
 | Option | What it does |
 | --- | --- |
 | `.Label("Company name")` | The header; by default the name, humanized |
-| `.Sortable()` | Lets the user sort by it. Nothing else sorts. Text sorts ignoring case on every database ("Camry" before "CX-5"). |
+| `.Sortable()` | Lets the user sort by it. Nothing else sorts. Links, media and shared tags are kept outside the model's table, so they neither sort nor search; the app says so at startup. Text sorts ignoring case on every database ("Camry" before "CX-5"). |
 | `.Searchable()` | The search box matches it. On a `BelongsTo` column it matches the related record's shown name, among the records of that resource the user may see: a reservation is found by its guest's name |
 | `.HiddenByDefault()` | Off until the user turns it on in the column picker |
 | `.Editable()` | Edit the value in the row; see below |

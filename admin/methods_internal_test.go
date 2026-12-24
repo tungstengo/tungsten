@@ -62,7 +62,17 @@ type (
 	buttons struct{ Base[item] }
 	draft   struct{ Base[item] }
 	helped  struct{ fine }
+	// canEdits and mine are written from memory of another panel.
+	canEdits struct{ Base[item] }
+	mine     struct{ Base[item] }
 )
+
+func (canEdits) Meta() Meta                                   { return Meta{Slug: "items"} }
+func (canEdits) Table() []column.Column                       { return nil }
+func (canEdits) CanEdit(r *web.Request) bool                  { return false }
+func (mine) Meta() Meta                                       { return Meta{Slug: "items"} }
+func (mine) Table() []column.Column                           { return nil }
+func (mine) Mine(q *model.Builder[item]) *model.Builder[item] { return q }
 
 func (scoped) Meta() Meta                                                        { return Meta{Slug: "items"} }
 func (scoped) Table() []column.Column                                            { return nil }
@@ -92,9 +102,11 @@ func TestOptionalMethodsMustFit(t *testing.T) {
 		"wrong and pointer": {&canByValue{}, "canByValue.Can is func(*web.Request, admin.Op, admin.item) error"},
 		"Can on a pointer":  {canOnPointer{}, "pointer receiver"},
 		"Form of columns":   {formWrongType{}, "Form() []field.Field"},
-		"Scope for Query":   {scoped{}, "scoped.Scope has the shape of Query("},
-		"Allows for Can":    {allowed{}, "allowed.Allows has the shape of Can("},
-		"on a pointer":      {buttons{}, "buttons.RowActions has the shape of Actions()"},
+		"Scope for Query":   {scoped{}, "scoped.Scope looks like Query("},
+		"Allows for Can":    {allowed{}, "allowed.Allows looks like Can("},
+		"Can by name":       {canEdits{}, "canEdits.CanEdit looks like Can("},
+		"Query of no one":   {mine{}, "mine.Mine looks like Query("},
+		"on a pointer":      {buttons{}, "buttons.RowActions looks like Actions()"},
 		"helpers":           {draft{}, ""},
 		"helper beside it":  {helped{}, ""},
 		"InMenu of nothing": {inMenuOfNothing{}, "the panel calls InMenu(r *web.Request) bool"},

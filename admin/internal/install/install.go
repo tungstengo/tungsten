@@ -89,13 +89,15 @@ func Run(o Options) (Report, error) {
 
 	// 1. A resource for each model.
 	var types []string
+	slugs := gen.Slugs(models)
+	linked := func(slug string) bool { return slices.Contains(slugs, slug) }
 	for _, m := range models {
 		types = append(types, gen.Plural(m.Name))
 		rel := filepath.Join("panel", lg.SnakeCase(gen.Plural(m.Name))+".go")
 		if exists(rel) {
 			continue
 		}
-		src, err := gen.Resource(m, gen.Options{Package: "panel", ModelsImport: module + "/models"})
+		src, err := gen.Resource(m, gen.Options{Package: "panel", ModelsImport: module + "/models", Linked: linked})
 		if err != nil {
 			rep.Warnings = append(rep.Warnings, fmt.Sprintf("models.%s: no resource written (%v)", m.Name, err))
 			types = types[:len(types)-1]

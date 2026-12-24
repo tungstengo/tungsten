@@ -4,7 +4,11 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
+
+	"go.laravel.com/model"
+	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/action"
 	"github.com/tungstengo/tungsten/admin/column"
@@ -19,9 +23,9 @@ import (
 // builder, a pointer receiver on a resource registered as a value) would
 // silently not be called: a Can that is never asked allows everything. So
 // at startup every known name is checked, and a method that has the name
-// but not the shape stops the app with the shape it needs. So does one with
-// the shape and another name (Scope for Query) while the resource has no
-// method of the right name: the filter it writes would never be applied, and
+// but not the shape stops the app with the shape it needs. So does one that
+// was meant for another name (Scope for Query) while the resource has no
+// method of the right one: the filter it writes would never be applied, and
 // everyone would see every record.
 
 type optionalMethod struct {
@@ -30,19 +34,48 @@ type optionalMethod struct {
 	// signature.
 	fits func(Resource) bool
 	want string
-	// shape is the method's type, for finding it under another name; nil
-	// for a shape that a helper of the app's may well have too (a list of
-	// columns that Table and Detail share, a question about the request).
-	shape reflect.Type
+	// like tells whether a method of another name was meant to be this one;
+	// nil for one whose shape a helper of the app's may well have too (a
+	// list of columns that Table and Detail share, a question about the
+	// request).
+	like func(name string, method reflect.Type) bool
+}
+
+// returns is like for a method known by the list it returns.
+func returns[List any](_ string, method reflect.Type) bool {
+	return method.NumIn() == 1 && method.NumOut() == 1 && method.Out(0) == reflect.TypeFor[List]()
+}
+
+// queryLike and canLike take in more than the exact shape, as these two
+// keep records from people: a method that narrows the model's query, one
+// that is asked about an operation, and a CanEdit or CanView of the request.
+func queryLike[T any](_ string, method reflect.Type) bool {
+	query := reflect.TypeFor[*model.Builder[T]]()
+	return takes(method, query) && method.NumOut() > 0 && method.Out(0) == query
+}
+
+func canLike(name string, method reflect.Type) bool {
+	return takes(method, reflect.TypeFor[Op]()) || strings.HasPrefix(name, "Can") && takes(method, reflect.TypeFor[*web.Request]())
+}
+
+// takes tells whether the method has a parameter of the type; the first is
+// its receiver.
+func takes(method, param reflect.Type) bool {
+	for i := 1; i < method.NumIn(); i++ {
+		if method.In(i) == param {
+			return true
+		}
+	}
+	return false
 }
 
 var optionalMethods = []optionalMethod{
-	{"Form", func(r Resource) bool { _, ok := r.(formResource); return ok }, "Form() []field.Field", reflect.TypeFor[func() []field.Field]()},
+	{"Form", func(r Resource) bool { _, ok := r.(formResource); return ok }, "Form() []field.Field", returns[[]field.Field]},
 	{"Detail", func(r Resource) bool { _, ok := r.(detailResource); return ok }, "Detail() []column.Column", nil},
-	{"Filters", func(r Resource) bool { _, ok := r.(filterResource); return ok }, "Filters() []filter.Filter", reflect.TypeFor[func() []filter.Filter]()},
-	{"Actions", func(r Resource) bool { _, ok := r.(actionResource); return ok }, "Actions() []action.Action", reflect.TypeFor[func() []action.Action]()},
-	{"Tabs", func(r Resource) bool { _, ok := r.(tabResource); return ok }, "Tabs() []admin.Tab", reflect.TypeFor[func() []Tab]()},
-	{"Relations", func(r Resource) bool { _, ok := r.(relationResource); return ok }, "Relations() []admin.Relation", reflect.TypeFor[func() []Relation]()},
+	{"Filters", func(r Resource) bool { _, ok := r.(filterResource); return ok }, "Filters() []filter.Filter", returns[[]filter.Filter]},
+	{"Actions", func(r Resource) bool { _, ok := r.(actionResource); return ok }, "Actions() []action.Action", returns[[]action.Action]},
+	{"Tabs", func(r Resource) bool { _, ok := r.(tabResource); return ok }, "Tabs() []admin.Tab", returns[[]Tab]},
+	{"Relations", func(r Resource) bool { _, ok := r.(relationResource); return ok }, "Relations() []admin.Relation", returns[[]Relation]},
 	{"InMenu", func(r Resource) bool { _, ok := r.(menuResource); return ok }, "InMenu(r *web.Request) bool", nil},
 }
 
@@ -81,36 +114,18 @@ func methodFits(res Resource, t reflect.Type, name string, m optionalMethod) err
 			return fmt.Errorf("admin: %s.%s has a pointer receiver, but the resource is registered as a value (%s{}); give the method a value receiver, or register &%s{}", name, m.name, name, name)
 		}
 	}
-	if m.shape == nil {
+	if m.like == nil {
 		return nil
 	}
 	if t.Kind() != reflect.Pointer {
 		t = reflect.PointerTo(t)
 	}
 	for i := range t.NumMethod() {
-		if other := t.Method(i); hasShape(other.Type, m.shape) {
-			return fmt.Errorf("admin: %s.%s has the shape of %s, which %s does not have, and the panel never calls it; rename it %s, or if it is a helper of your own, start its name with a small letter", name, other.Name, m.want, name, m.name)
+		if other := t.Method(i); m.like(other.Name, other.Type) {
+			return fmt.Errorf("admin: %s.%s looks like %s, which %s does not have, and the panel never calls it; name it %s, or if it is a helper of your own, start its name with a small letter", name, other.Name, m.want, name, m.name)
 		}
 	}
 	return nil
-}
-
-// hasShape tells whether a method's type, its receiver left out, is shape.
-func hasShape(method, shape reflect.Type) bool {
-	if method.NumIn()-1 != shape.NumIn() || method.NumOut() != shape.NumOut() {
-		return false
-	}
-	for i := range shape.NumIn() {
-		if method.In(i+1) != shape.In(i) {
-			return false
-		}
-	}
-	for i := range shape.NumOut() {
-		if method.Out(i) != shape.Out(i) {
-			return false
-		}
-	}
-	return true
 }
 
 // signature prints a method's type without its receiver.
@@ -168,9 +183,10 @@ func (p *Panel) checkBuilds() error {
 	return nil
 }
 
-// checkDisplays finds a BelongsTo column, field or filter whose Display is
-// not a column of the resource it points to, which would fail every page
-// that labels it. Without Display the panel picks one (displayColumn).
+// checkDisplays finds a BelongsTo column or filter whose Display is not a
+// column of the resource it points to, which would fail every page that
+// labels it. Without Display the panel picks one (displayColumn). A field's
+// is checked with its form (checkDisplay).
 func (p *Panel) checkDisplays(res Resource) error {
 	type link struct{ name, resource, display string }
 	var links []link
@@ -179,9 +195,6 @@ func (p *Panel) checkDisplays(res Resource) error {
 	}
 	for _, c := range detailOf(res) {
 		links = append(links, link{c.Name, c.Resource, c.Display})
-	}
-	for _, f := range formOf(res) {
-		links = append(links, link{fieldDef(f).Name, fieldDef(f).Resource, fieldDef(f).Display})
 	}
 	for _, f := range filtersOf(res) {
 		links = append(links, link{f.Name, f.Resource, f.Display})
@@ -198,15 +211,21 @@ func (p *Panel) checkDisplays(res Resource) error {
 		}
 	}
 	for _, l := range links {
-		related, ok := p.bySlug[l.resource]
-		if l.display == "" || !ok {
-			continue
-		}
-		if !lg.HasColumn(related.modelType(), l.display) {
-			return fmt.Errorf("admin: %s of %q shows %q of %q, which is not a column of %s", l.name, res.Meta().Slug, l.display, l.resource, related.modelType().Name())
+		if err := p.displays(l.name, strconv.Quote(res.Meta().Slug), l.resource, l.display); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+// displays checks that display, the name shown for a linked record, is a
+// column of the resource linked to.
+func (p *Panel) displays(name, of, resource, display string) error {
+	related, ok := p.bySlug[resource]
+	if display == "" || !ok || lg.HasColumn(related.modelType(), display) {
+		return nil
+	}
+	return fmt.Errorf("admin: %s of %s shows %q of %q, which is not a column of %s", name, of, display, resource, related.modelType().Name())
 }
 
 // built runs build, turning a panic into an error.

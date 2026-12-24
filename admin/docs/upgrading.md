@@ -106,7 +106,10 @@ Each of these used to start and then fail, or do nothing, when someone opened th
 | A Media, password or shared tags field in `Config.Settings` | alpha.17 | Take it out; keep secrets in `.env` |
 | A Media field on a page form | alpha.27 | Take it out; a page form has no record for the files to belong to, so it never saved them |
 | `Min` or `Max` on a KeyValue field | alpha.36 | Use `MaxItems(n)` to cap the pairs; `Max` never capped them |
-| A resource's method of the shape of `Query`, `Can`, `Form`, `Filters`, `Actions`, `Tabs` or `Relations` under another name, and none under the right one | alpha.45 | Rename it: the panel never called it, so a filter called `Scope` hid nothing. Start the name of a helper of your own with a small letter |
+| A resource's method that looks like `Query`, `Can` (a `CanEdit` too), `Form`, `Filters`, `Actions`, `Tabs` or `Relations` under another name, and none under the right one | alpha.45 | Rename it: the panel never called it, so a filter called `Scope` hid nothing. Start the name of a helper of your own with a small letter |
+| `.Sortable()` or `.Searchable()` on a column of links, media or shared tags | alpha.45 | Take it out, and give the user a filter instead; sorting by it failed, and `.Searchable()` failed every search of the list |
+| A `HasMany` by a column the related model lacks; a `filter.Tags` of a pool the resource does not use | alpha.45 | Fix the name |
+| A `VisibleWhen`, a Slug's source or a `Display` that names nothing in the form of an action, a page, the settings or the profile; `Min` or `Max` on a KeyValue there | alpha.45 | The same as in a resource's form |
 | `column.Money` on a decimal model field | alpha.45 | Keep minor units in an integer field, or show it with `column.Number`; 12.50 was shown as 0.13 |
 
 ### Things only you can check

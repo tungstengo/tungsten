@@ -102,6 +102,12 @@ func hasSharedTags(res Resource) bool {
 	return slices.ContainsFunc(formOf(res), func(f field.Field) bool { return isSharedTags(fieldDef(f)) })
 }
 
+// hasPool tells whether a field or column of res shows the pool's tags.
+func hasPool(res Resource, pool string) bool {
+	return slices.ContainsFunc(formOf(res), func(f field.Field) bool { s := fieldDef(f); return isSharedTags(s) && s.Shared == pool }) ||
+		slices.ContainsFunc(append(specs(res.Table()), detailOf(res)...), func(c def.Column) bool { return c.Type == "tags" && c.Shared == pool })
+}
+
 func (p *Panel) usesTags() bool {
 	return slices.ContainsFunc(p.cfg.Resources, hasSharedTags)
 }

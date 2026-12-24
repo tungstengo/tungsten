@@ -255,6 +255,21 @@ type Options struct {
 	Package string
 	// ModelsImport is the models package's import path, e.g. "app/models".
 	ModelsImport string
+	// Linked tells whether the panel will have a resource with the slug,
+	// for a parent_id or author_id that no model is named after: a picker
+	// of a resource that is not there stops the app. Nil takes every guess.
+	Linked func(slug string) bool
+}
+
+// Slugs are the slugs the models' resources get.
+func Slugs(models []Model) []string {
+	var out []string
+	for _, m := range models {
+		if len(m.Fields) > 0 {
+			out = append(out, Plural(lg.SnakeCase(m.Name)))
+		}
+	}
+	return out
 }
 
 // Resource returns the Go source of a resource for m.
@@ -279,6 +294,8 @@ func Resource(m Model, opts Options) ([]byte, error) {
 	for _, f := range m.Fields {
 		kind := classify(f)
 		switch {
+		case kind.related != "" && opts.Linked != nil && !opts.Linked(kind.related):
+			kind = plainLink(f.Column, data.Slug)
 		case len(f.Choices) > 0:
 			kind = data.addChoices(f)
 		case f.Column == "slug" && kind.text && source != "":
@@ -340,8 +357,23 @@ func Resource(m Model, opts Options) ([]byte, error) {
 	return src, nil
 }
 
+// plainLink is the guess for an id with no model of its name: the number it
+// is, and in the form what to write for a picker.
+func plainLink(column, own string) kindOf {
+	resource := "users" // author_id, created_by_id
+	if column == "parent_id" {
+		resource = own
+	}
+	return kindOf{
+		column:   `column.Number(%q)`,
+		field:    "// No model is named after " + column + ". If it is one of the " + resource + ", say: field.BelongsTo(\"" + column + "\", \"" + resource + "\")\n\t\t" + `field.Number(%q)`,
+		required: true,
+	}
+}
+
 type kindOf struct {
 	column, field, filter string // format strings taking the column name
+	related               string // the resource a BelongsTo guess picks from
 	text, required        bool
 	imports               string
 	unknown               bool
@@ -391,6 +423,7 @@ func classify(f Field) kindOf {
 			column:   `column.BelongsTo(%q, "` + related + `")`,
 			field:    `field.BelongsTo(%q, "` + related + `")`,
 			filter:   `filter.BelongsTo(%q, "` + related + `")`,
+			related:  related,
 			required: true,
 		}
 	case typ == "bool":

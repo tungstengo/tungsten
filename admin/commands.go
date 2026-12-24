@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	laravel "go.laravel.com"
@@ -60,7 +61,13 @@ func (c *resourceCommand) Run(ctx context.Context, con *console.Console) error {
 	if err != nil {
 		return err
 	}
+	models, err := gen.Models(c.models)
+	if err != nil {
+		return err
+	}
+	slugs := gen.Slugs(models)
 	src, err := gen.Resource(m, gen.Options{
+		Linked:       func(slug string) bool { return slices.Contains(slugs, slug) },
 		Package:      filepath.Base(c.out),
 		ModelsImport: module + "/" + filepath.ToSlash(filepath.Clean(c.models)),
 	})

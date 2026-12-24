@@ -194,11 +194,11 @@ Rules that matter:
 
 ## When something goes wrong
 
-- **The app refuses to start with an `admin:` error:** the message names the resource and what is wrong (a column the model lacks, in a table, form, filter, tab, `DefaultSort`, `Search` or widget; a `BelongsTo` to an unregistered slug; a wrong `Can` signature). Fix what it says; these checks run at startup on purpose.
+- **The app refuses to start with an `admin:` error:** the message names the resource and what is wrong (a column the model lacks, in a table, form, filter, tab, `DefaultSort`, `Search` or widget; a `BelongsTo` to an unregistered slug; a `HasMany` by a column the related model lacks; `Sortable` or `Searchable` on links, media or shared tags; a wrong `Can` signature, or a method such as `Scope` or `CanEdit` where the panel calls `Query` or `Can`). Fix what it says; these checks run at startup on purpose.
 - **"The admin panel is locked: set admin.Config.CanAccess":** the panel is closed until `CanAccess` says who may use it.
 - **"This account cannot use the admin panel":** `CanAccess` refused the user; an installed app lets in only the emails in `ADMIN_EMAILS` (`.env`).
 - **"The panel needs a signed-in user":** add `auth.Session[models.User]{}` to the web middleware group in `bootstrap/app.go`, after `StartSession`.
-- **A table or column is missing:** a feature that keeps data (activity log, notifications, file uploads, media, tags, a plugin) adds a migration; run `go run . migrate`. `go run . admin:doctor` (`--json` for a machine) names every migration that has not run, every model field its table lacks, and every table or column a `Unique` rule or pivot names that the database lacks; run it after a migration or a model change.
+- **A table or column is missing:** a feature that keeps data (activity log, notifications, file uploads, media, tags, a plugin) adds a migration; run `go run . migrate`. `go run . admin:doctor` (`--json` for a machine) names every migration that has not run, every model field its table lacks, and every table or column a `Unique` rule, a pivot or a `TableCount` widget names that the database lacks; run it after a migration or a model change.
 - More: https://tungstengo.com/docs/troubleshooting/
 
 ## Installing into an app

@@ -4,7 +4,7 @@ The problems people meet first, with what causes each and what fixes it. If your
 
 ## A page fails because a table or column does not exist
 
-A feature that keeps data (the activity log, notifications, file uploads, media, tags, a plugin) adds a migration that has not run, or a model has a field its table lacks. Run `go run . admin:doctor`: it names each missing migration, table and column with what to do, those a `Unique` rule or a pivot names included. Usually that is `go run . migrate`.
+A feature that keeps data (the activity log, notifications, file uploads, media, tags, a plugin) adds a migration that has not run, or a model has a field its table lacks. Run `go run . admin:doctor`: it names each missing migration, table and column with what to do, those a `Unique` rule, a pivot or a `TableCount` widget names included. Usually that is `go run . migrate`.
 
 ## "This account cannot use the admin panel."
 

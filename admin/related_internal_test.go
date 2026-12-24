@@ -51,6 +51,19 @@ func TestRelatedResourcesMustBeRegistered(t *testing.T) {
 	}
 }
 
+// HasMany reads the related model's column: a typo there would fail the
+// first page opened with it.
+func TestHasManyMustNameAColumn(t *testing.T) {
+	for key, want := range map[string]string{
+		"name": "",
+		"nmae": `HasMany("items", "nmae") of "items" names a column that item does not have`,
+	} {
+		res := relatedItems{editableItems: editableItems{table: []column.Column{column.Text("name")}}, relations: []Relation{HasMany("items", key)}}
+		p := &Panel{cfg: Config{Resources: []Resource{res}}, bySlug: map[string]Resource{"items": res}}
+		wantErr(t, key, p.checkRelated(), want)
+	}
+}
+
 func TestFiltersMustNameModelColumns(t *testing.T) {
 	cases := map[string]struct {
 		filter filter.Filter
@@ -58,10 +71,13 @@ func TestFiltersMustNameModelColumns(t *testing.T) {
 	}{
 		"column":      {filter.Text("name"), ""},
 		"shared tags": {filter.Tags("topics"), ""},
+		"its pool":    {filter.Tags("subjects", "topics"), ""},
+		"no such tag": {filter.Tags("topisc"), `filter Tags("topisc") of "items" finds nothing`},
+		"other pool":  {filter.Tags("topics", "all"), `keeps the pool "all"`},
 		"no column":   {filter.Select("colour").Options([]string{"red"}), `filter colour of "items" is not a column of item`},
 	}
 	for name, c := range cases {
-		res := relatedItems{editableItems: editableItems{table: []column.Column{column.Text("name")}}, filters: []filter.Filter{c.filter}}
+		res := relatedItems{editableItems: editableItems{table: []column.Column{column.Text("name")}, form: []field.Field{field.Tags("topics").Shared()}}, filters: []filter.Filter{c.filter}}
 		err := (&Panel{cfg: Config{Resources: []Resource{res}}}).checkFilters()
 		if c.want == "" && err != nil || c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)) {
 			t.Errorf("%s: err = %v, want %q", name, err, c.want)

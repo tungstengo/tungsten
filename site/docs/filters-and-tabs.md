@@ -26,9 +26,9 @@ func (Companies) Filters() []filter.Filter {
 | `filter.DateRange(name)` | Between two dates, either end optional: days in the user's own time zone, as the list shows its times |
 | `filter.NumberRange(name)` | Between two numbers |
 | `filter.Text(name)` | Rows whose column contains the text |
-| `filter.Tags(name)` | Rows with a shared tag |
+| `filter.Tags(name, pool)` | Rows with a shared tag. `pool` is the one a `Tags` field or column of the resource keeps them in, and may be left out when it is the field's name |
 
-`.Label("...")` renames a filter's chip. Each filter names a column, checked against the model at startup.
+`.Label("...")` renames a filter's chip. Each filter names a column, checked against the model at startup; `Tags` names a pool of tags, checked against the resource's own.
 
 The list's state, with its filters, search, sort, tab and page, lives in the URL, so a filtered list can be bookmarked or sent to a colleague. With `Config.SavedViews = true`, users can also save the current state as a named view of their own.
 

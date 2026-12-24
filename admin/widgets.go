@@ -8,6 +8,7 @@ import (
 
 	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
+	"github.com/tungstengo/tungsten/admin/widget"
 )
 
 type widgetData struct {
@@ -47,13 +48,7 @@ func (p *Panel) scopedRows(r *web.Request, slug string) (string, []any, error) {
 
 // checkWidgets stops the app on a resource widget naming no resource.
 func (p *Panel) checkWidgets() error {
-	all := slices.Clone(p.cfg.Widgets)
-	for _, pg := range p.cfg.Pages {
-		for _, b := range readPage(pg).Blocks {
-			all = append(all, readBlock(b).Widgets...)
-		}
-	}
-	for _, w := range all {
+	for _, w := range p.allWidgets() {
 		if slug := widgetDef(w).Resource; slug != "" {
 			res, ok := p.bySlug[slug]
 			if !ok {
@@ -65,4 +60,15 @@ func (p *Panel) checkWidgets() error {
 		}
 	}
 	return nil
+}
+
+// allWidgets are the dashboard's widgets and the pages'.
+func (p *Panel) allWidgets() []widget.Widget {
+	all := slices.Clone(p.cfg.Widgets)
+	for _, pg := range p.cfg.Pages {
+		for _, b := range readPage(pg).Blocks {
+			all = append(all, readBlock(b).Widgets...)
+		}
+	}
+	return all
 }

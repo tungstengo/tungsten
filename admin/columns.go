@@ -53,6 +53,16 @@ func (p *Panel) checkColumns() error {
 			if err := check("table", c); err != nil {
 				return err
 			}
+			// Sorting and searching happen in SQL, on the model's table.
+			// What the panel keeps elsewhere (links, uploads, shared tags)
+			// would fail every search of the list, and Ctrl+K with it.
+			if (c.Sortable || c.Searchable) && (c.Shared != "" || !lg.HasColumn(model, c.Name)) {
+				word := "Sortable"
+				if c.Searchable {
+					word = "Searchable"
+				}
+				return fmt.Errorf("admin: column %q of %q is %s, but its values are not in a column of %s; leave out .%s(), and give the user a filter instead", c.Name, slug, word, model.Name(), word)
+			}
 		}
 		for _, c := range detailOf(res) {
 			if err := check("detail", c); err != nil {
