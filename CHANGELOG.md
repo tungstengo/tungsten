@@ -13,6 +13,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 **Changed**
 
+- Moving a record to the trash asks the model's `Deleting` hook, as deleting it does: one it refuses stays. The hook is only asked, what it writes to the database is rolled back; `admin.Trashing(ctx)` tells it so. To the trash and back also run the `Updating` hook and the `Updated` event.
 - The trash opens only for users who may restore from it, delete for good or run an action in it. Others had a Trash tab they could do nothing in.
 
 **Fixed**

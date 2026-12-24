@@ -25,6 +25,22 @@ func (Companies) Table() []column.Column    { return []column.Column{column.Text
 
 `SoftDeletes` needs a nullable `deleted_at` column (`table.SoftDeletes()` in the migration) and a `DeletedAt *time.Time` field on the model. Records in the trash are left out of everything else: lists, pickers, counts and record pages. The trash opens for users who may do something in it: restore (`OpRestore`), delete for good (`OpForceDelete`) or run an action of yours with `.InTrash()`; for others the list has no Trash tab. A resource of your users keeps those in its trash [out of the panel](access.md#users-in-the-trash).
 
+The trash follows the model's own rules. Before a record goes there its [`Deleting` hook](https://laravel.com/go/docs/models#hooks) is asked, as before a delete: a hook that refuses keeps the record where it is, and its message is shown. Only its answer counts, as the record may come back: what the hook writes to the database is rolled back, and done when the record is deleted for good. What it does elsewhere cannot be, so a hook that deletes a file asks `admin.Trashing(ctx)` first:
+
+```go
+func (d *Document) Deleting(ctx context.Context) error {
+    if d.Signed {
+        return auth.Deny("A signed document stays.")
+    }
+    if admin.Trashing(ctx) {
+        return nil // only asked: the file is still needed
+    }
+    return storage.Delete(ctx, d.Path)
+}
+```
+
+Moving a record to the trash and back are updates of `deleted_at`: the `Updating` hook and the `Updated` event run for both.
+
 ### Icons
 
 The panel carries a set of [Lucide](https://lucide.dev/icons/) icons, so that a page stays small. `Icon` takes one of these names, on a resource and on a [page of your own](pages-and-settings.md):

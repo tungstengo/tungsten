@@ -331,7 +331,10 @@ func (b Base[T]) remove(r *web.Request, self Resource, rawKey string) error {
 		return err
 	}
 	if self.Meta().SoftDeletes {
-		return b.setDeletedAt(r, self, rawKey, date.Now(r))
+		if err := mayTrash(r, m); err != nil {
+			return err
+		}
+		return model.Update(r, m, db.Values{deletedAt: date.Now(r)})
 	}
 	return model.Delete(r, m)
 }
@@ -339,10 +342,11 @@ func (b Base[T]) remove(r *web.Request, self Resource, rawKey string) error {
 // restore takes a record out of the trash. It needs the delete permission:
 // whoever may throw a record away may take it back.
 func (b Base[T]) restore(r *web.Request, self Resource, rawKey string) error {
-	if _, err := b.loadTrashed(r, self, rawKey, OpRestore); err != nil {
+	m, err := b.loadTrashed(r, self, rawKey, OpRestore)
+	if err != nil {
 		return err
 	}
-	return b.setDeletedAt(r, self, rawKey, nil)
+	return model.Update(r, m, db.Values{deletedAt: nil})
 }
 
 // forceRemove deletes a trashed record for good.
@@ -371,17 +375,6 @@ func (b Base[T]) loadTrashed(r *web.Request, self Resource, rawKey string, op Op
 		return nil, errNotFound
 	}
 	return &rows[0], b.can(r, self, op, &rows[0])
-}
-
-// setDeletedAt writes the column through the query builder, so the model
-// struct need not have a DeletedAt field.
-func (b Base[T]) setDeletedAt(r *web.Request, self Resource, rawKey string, at any) error {
-	key, err := lg.ParseKey(b.modelType(), rawKey)
-	if err != nil {
-		return errNotFound
-	}
-	_, err = b.queried(r, self).WhereEq("id", key).Update(r, db.Values{deletedAt: at})
-	return err
 }
 
 // options lists rows for a BelongsTo picker, inside this resource's scope:
