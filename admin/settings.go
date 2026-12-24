@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -123,6 +124,7 @@ func (p *Panel) updateSettings(r *web.Request) *web.Response {
 	if resp != nil {
 		return resp
 	}
+	changed := takeChanged(body)
 	// Only the settings the request sends are checked and stored: one left
 	// out keeps its value rather than falling back to its default, and so
 	// does a read-only one, whatever is sent for it.
@@ -143,6 +145,19 @@ func (p *Panel) updateSettings(r *web.Request) *web.Response {
 	if len(errs) > 0 {
 		return invalid(errs)
 	}
+	if changed != nil {
+		// A default the user saw and saved is stored, though not changed.
+		saved, err := db.Table(settingsTable).Get[settingRow](r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		for name := range values {
+			if !slices.ContainsFunc(saved, func(row settingRow) bool { return row.Name == name }) {
+				changed[name] = true
+			}
+		}
+	}
+	keepChanged(values, changed)
 
 	rows := make([]db.Values, 0, len(values))
 	for _, f := range fields {

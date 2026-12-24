@@ -46,6 +46,16 @@ func (JoinedGifts) Query(_ *web.Request, q *model.Builder[Gift]) *model.Builder[
 	return q.Join("gifts as twin", "twin.id", "=", "gifts.id")
 }
 
+// An imported row's tags are part of what listeners and the log are told.
+func TestImportedTagsAreTold(t *testing.T) {
+	heard := &changes{}
+	client := newAttachedApp(t, heard)
+	client.Upload("/admin/api/r/gifts/import", nil, csvFile("name,topics\nMug,\"Vegan, Summer\"\n")).AssertOK()
+	if len(heard.got) != 1 || heard.got[0].Action != "imported" || heard.got[0].Values["topics"] != "Vegan, Summer" {
+		t.Errorf("heard %+v", heard.got)
+	}
+}
+
 func TestSharedTags(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,

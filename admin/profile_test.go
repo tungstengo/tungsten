@@ -44,6 +44,28 @@ func TestProfile(t *testing.T) {
 	}
 }
 
+// The page sends the whole profile and names what the user changed: an email
+// an administrator corrected meanwhile stays, and asks for no password.
+func TestProfileWritesOnlyWhatChanged(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Profile = admin.Profile[User]() })
+	client.PostJSON("/admin/api/login", map[string]any{"email": "admin@example.com", "password": "password"}).AssertOK()
+	if _, err := db.Table("users").WhereEq("id", 1).Update(client.Context(), db.Values{"email": "ayse@example.com"}); err != nil {
+		t.Fatal(err)
+	}
+
+	client.PatchJSON("/admin/api/profile", map[string]any{"name": "Ayşe Y.", "email": "admin@example.com", "password": "", "_changed": []string{"name"}}).AssertOK()
+	client.AssertDatabaseHas("users", db.Values{"id": 1, "name": "Ayşe Y.", "email": "ayse@example.com"})
+
+	// What it names as changed needs the password as before.
+	client.PatchJSON("/admin/api/profile", map[string]any{"name": "Ayşe Y.", "email": "new@example.com", "_changed": []string{"email"}}).
+		AssertUnprocessable().AssertJSONPath("errors.current_password.0.rule", "required")
+	client.PatchJSON("/admin/api/profile", map[string]any{"password": "new-password", "_changed": []string{"password"}}).
+		AssertUnprocessable().AssertJSONPath("errors.current_password.0.rule", "required")
+	// A password it does not name is not written.
+	client.PatchJSON("/admin/api/profile", map[string]any{"password": "new-password", "_changed": []string{}}).AssertOK()
+	client.PostJSON("/admin/api/login", map[string]any{"email": "ayse@example.com", "password": "password"}).AssertOK()
+}
+
 func TestNoProfileWithoutConfig(t *testing.T) {
 	client := newAuthApp(t)
 	client.PostJSON("/admin/api/login", map[string]any{"email": "admin@example.com", "password": "password"}).AssertOK()

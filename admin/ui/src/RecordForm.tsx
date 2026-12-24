@@ -5,6 +5,7 @@ import { Controller, useForm, useWatch, type Control, type UseFormGetFieldState,
 
 import { Centered, ErrorState } from './App';
 import { ApiError, createRecord, deleteRecord, fetchRecord, updateRecord, type FieldSpec, type ResourceSchema } from './api';
+import { changedFields } from './changed';
 import { momentOf } from './clock';
 import { conditionsOf, holds, type Condition } from './conditions';
 import { Breadcrumbs, type Crumb } from './Breadcrumbs';
@@ -116,8 +117,11 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
     const [conflict, setConflict] = useState<{ by?: string; at?: string; values: Values }>();
     const save = useMutation({
         // An edit sends the version it loaded, unless the user chose to overwrite.
-        mutationFn: ({ values, force }: { values: Values; force?: boolean }) =>
-            id ? updateRecord(path, resource.slug, id, version && !force ? { ...values, _version: version } : values) : createRecord(path, resource.slug, values),
+        mutationFn: ({ values, force }: { values: Values; force?: boolean }) => {
+            if (!id) return createRecord(path, resource.slug, values);
+            const sent = { ...values, _changed: changedFields(formState.defaultValues, values) };
+            return updateRecord(path, resource.slug, id, version && !force ? { ...sent, _version: version } : sent);
+        },
         onSuccess: async (saved) => {
             setLeaveGuard(null);
             await queries.invalidateQueries({ queryKey: ['list', resource.slug] });

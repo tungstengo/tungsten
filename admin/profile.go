@@ -83,6 +83,8 @@ func (p *Panel) updateProfile(r *web.Request) *web.Response {
 		return resp
 	}
 
+	changed := takeChanged(body)
+
 	// A new password or a new email needs the current password, so a
 	// session left open on someone else's screen cannot be used to take the
 	// account over: a new email would let "Forgot password" do it.
@@ -90,6 +92,9 @@ func (p *Panel) updateProfile(r *web.Request) *web.Response {
 	sensitive := false
 	for _, f := range page.fields {
 		s := fieldDef(f)
+		if changed != nil && !changed[s.Name] {
+			continue
+		}
 		switch {
 		case s.Type == "password" && !isBlank(body[s.Name]):
 			sensitive = true
@@ -131,6 +136,7 @@ func (p *Panel) updateProfile(r *web.Request) *web.Response {
 	if len(errs) > 0 {
 		return invalid(errs)
 	}
+	keepChanged(values, changed)
 	// The account's own password goes through Laravel's password change:
 	// it keeps this browser signed in and signs every other session and
 	// remember-me cookie out. Written as a plain column, the new hash would
@@ -167,13 +173,13 @@ func (p *Panel) updateProfile(r *web.Request) *web.Response {
 	if err != nil {
 		return failRecord(err, sentOf(page.fields, body)...)
 	}
-	changed := slices.Collect(maps.Keys(values))
+	saved := slices.Collect(maps.Keys(values))
 	if changing {
-		changed = append(changed, accountPassword)
+		saved = append(saved, accountPassword)
 	}
-	if len(changed) > 0 {
-		slices.Sort(changed)
-		p.logAccount(r, "profile", changed...)
+	if len(saved) > 0 {
+		slices.Sort(saved)
+		p.logAccount(r, "profile", saved...)
 	}
 	return lg.JSON(map[string]any{"saved": true})
 }

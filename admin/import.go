@@ -197,6 +197,15 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 			if err := p.syncTags(tr, res, fields, fmt.Sprint(id), tags); err != nil {
 				return err
 			}
+			if names := attachedNames(picked, tags, nil); len(names) > 0 && !dryRun {
+				written, err := p.attached(tr, res, fields, fmt.Sprint(id), names)
+				if err != nil {
+					return err
+				}
+				for name, v := range written {
+					values[name] = v.shown
+				}
+			}
 			made = append(made, created{id, values})
 		}
 		if dryRun || len(out.Errors) > 0 {

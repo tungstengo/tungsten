@@ -7,6 +7,7 @@ import { Controller, useForm, useWatch, type Control } from 'react-hook-form';
 
 import { Centered, ErrorState } from './App';
 import { ApiError, fetchProfile, fetchSettings, saveProfile, saveSettings, type PageForm } from './api';
+import { changedFields } from './changed';
 import { FieldInput } from './fields';
 import { t } from './i18n';
 import { ErrorBanner } from './ErrorBanner';
@@ -98,7 +99,7 @@ function PageEditor({ path, notify, queryKey, title, intro, page, save, withCurr
     const email = page.form.find((f) => f.type === 'email');
 
     const mutation = useMutation({
-        mutationFn: save,
+        mutationFn: (values: Values) => save({ ...values, _changed: changedFields(formState.defaultValues, values) }),
         onSuccess: async () => {
             await queries.invalidateQueries({ queryKey: [queryKey] });
             await queries.invalidateQueries({ queryKey: ['me'] });

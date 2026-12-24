@@ -263,24 +263,6 @@ func (p *Panel) deleting(r *web.Request, res Resource, key string, forGood bool,
 	})
 }
 
-// manyLabels returns each BelongsToMany field's current links as the
-// activity log keeps them (relatedNames).
-func (p *Panel) manyLabels(r *web.Request, res Resource, fields []field.Field, key string) (map[string]any, error) {
-	out := map[string]any{}
-	for _, f := range fields {
-		spec := fieldDef(f)
-		if spec.Type != manyType {
-			continue
-		}
-		opts, err := p.visibleLinks(r, res, spec, key)
-		if err != nil {
-			return nil, err
-		}
-		out[spec.Name] = namesOf(spec, opts)
-	}
-	return out, nil
-}
-
 // manyColumnLabels fills a page's BelongsToMany columns: each row's value
 // becomes its list of related ids, and labels maps them to display values.
 // One pivot query and one label query per column.
@@ -357,23 +339,6 @@ func (p *Panel) inTransaction(r *web.Request, needed bool, fn func(*web.Request)
 		return fn(r)
 	}
 	return db.Transaction(r, func(ctx context.Context) error { return fn(r.WithContext(ctx)) })
-}
-
-// withManyLabels adds the record's BelongsToMany links to values, by name,
-// for the activity log: its diff compares them, a create lists
-// them. Without the log it does nothing.
-func (p *Panel) withManyLabels(r *web.Request, res Resource, fields []field.Field, key string, values map[string]any) error {
-	if !p.cfg.ActivityLog {
-		return nil
-	}
-	many, err := p.manyLabels(r, res, fields, key)
-	if err != nil {
-		return err
-	}
-	for k, v := range many {
-		values[k] = v
-	}
-	return nil
 }
 
 // checkPivots finds BelongsToMany fields and columns without a pivot table

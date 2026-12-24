@@ -281,7 +281,7 @@ export const de: Dict = {
     cover: 'Titelbild',
     leaveUnsaved: 'Sie haben ungespeicherte Änderungen. Seite verlassen und Änderungen verwerfen?',
     conflictTitle: 'Jemand anderes hat diesen Datensatz gespeichert',
-    conflictBody: (who, when) => `${who ?? 'Jemand'} hat ihn ${when} geändert, nachdem Sie ihn geöffnet haben. Wenn Sie jetzt speichern, werden diese Änderungen überschrieben.`,
+    conflictBody: (who, when) => `${who ?? 'Jemand'} hat ihn ${when} geändert, nachdem Sie ihn geöffnet haben. Wenn Sie Ihre Version speichern, gelten in den von Ihnen geänderten Feldern Ihre Werte; die übrigen bleiben, wie sie gespeichert wurden.`,
     conflictReload: 'Deren Version laden',
     conflictOverwrite: 'Meine trotzdem speichern',
     sessionExpired: 'Ihre Sitzung ist abgelaufen. Laden Sie die Seite neu und versuchen Sie es erneut; kopieren Sie vorher alles, was Sie eingegeben haben.',

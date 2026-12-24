@@ -49,6 +49,7 @@ type Resource interface {
 	stored(r *web.Request, key string) (bool, error)
 	byLabel(r *web.Request, self Resource, display, label string) ([]field.Option, error)
 	lockedVersion(r *web.Request, self Resource, key string) (string, error)
+	touch(r *web.Request, key, was string) error
 	modelType() reflect.Type
 	tableName(ctx context.Context) string
 	rowScoped(self Resource) bool

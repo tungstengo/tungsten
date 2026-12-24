@@ -281,7 +281,7 @@ export const fr: Dict = {
     cover: 'Couverture',
     leaveUnsaved: 'Vous avez des modifications non enregistrées. Quitter cette page et les perdre\u00a0?',
     conflictTitle: 'Quelqu’un d’autre a enregistré cet enregistrement',
-    conflictBody: (who, when) => `${who ?? 'Quelqu’un'} l’a modifié ${when}, après que vous l’avez ouvert. Enregistrer maintenant remplacerait ses modifications.`,
+    conflictBody: (who, when) => `${who ?? 'Quelqu’un'} l’a modifié ${when}, après que vous l’avez ouvert. Si vous enregistrez la vôtre, les champs que vous avez modifiés remplacent les siens ; les autres restent tels qu’enregistrés.`,
     conflictReload: 'Charger sa version',
     conflictOverwrite: 'Enregistrer la mienne quand même',
     sessionExpired: 'Votre session a expiré. Rechargez la page et réessayez\u00a0; copiez d’abord ce que vous avez saisi.',

@@ -281,7 +281,7 @@ export const tr: Dict = {
     cover: 'Kapak',
     leaveUnsaved: 'Kaydedilmemiş değişiklikleriniz var. Sayfadan çıkıp bunları kaybetmek istiyor musunuz?',
     conflictTitle: 'Bu kaydı başka biri kaydetti',
-    conflictBody: (who: string | undefined, when: string) => `${who ?? 'Başka biri'} siz açtıktan sonra, ${when} değiştirdi. Şimdi kaydederseniz onun değişiklikleri sizinkilerle değişir.`,
+    conflictBody: (who: string | undefined, when: string) => `${who ?? 'Başka biri'} siz açtıktan sonra, ${when} değiştirdi. Sizinkini kaydederseniz yalnız değiştirdiğiniz alanlar sizin yazdığınız gibi olur, diğerleri onun kaydettiği gibi kalır.`,
     conflictReload: 'Onun hâlini yükle',
     conflictOverwrite: 'Yine de benimkini kaydet',
     sessionExpired: 'Oturumunuzun süresi doldu. Sayfayı yenileyip tekrar deneyin; yazdıklarınızı önce kopyalayın.',

@@ -5,6 +5,7 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/web"
 
@@ -12,7 +13,7 @@ import (
 	"github.com/tungstengo/tungsten/admin/field"
 )
 
-func newSettingsApp(t *testing.T, can func(*web.Request) error) *laraveltest.Client {
+func newSettingsApp(t *testing.T, can func(*web.Request) error, configure ...func(*admin.Config)) *laraveltest.Client {
 	t.Helper()
 	return laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
@@ -26,6 +27,9 @@ func newSettingsApp(t *testing.T, can func(*web.Request) error) *laraveltest.Cli
 				field.Number("page_size").Min(5).Max(100),
 			}
 			c.CanSettings = can
+			for _, f := range configure {
+				f(c)
+			}
 		})},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
 }
@@ -57,6 +61,24 @@ func TestSettings(t *testing.T) {
 	if v, ok, err := admin.Setting(client.Context(), "page_size"); err != nil || !ok || v != 20.0 {
 		t.Errorf("Setting(page_size) = %v, %v, %v", v, ok, err)
 	}
+}
+
+// The page sends every setting and names those the user changed: what
+// someone else, or the app, set since the page was opened stays, and the
+// activity log names only what this save wrote.
+func TestSettingsWriteOnlyWhatChanged(t *testing.T) {
+	client := newSettingsApp(t, nil, func(c *admin.Config) { c.ActivityLog = true })
+
+	// The first save stores the defaults it shows as well.
+	client.PatchJSON("/admin/api/settings", map[string]any{"site_name": "Rehber", "maintenance": false, "page_size": 20, "_changed": []string{"page_size"}}).AssertOK()
+	client.AssertDatabaseCount("admin_settings", 3)
+
+	client.PatchJSON("/admin/api/settings", map[string]any{"maintenance": true}).AssertOK()
+	client.PatchJSON("/admin/api/settings", map[string]any{"site_name": "Yeni", "maintenance": false, "page_size": 20, "_changed": []string{"site_name"}}).AssertOK()
+	client.GetJSON("/admin/api/settings").
+		AssertJSONPath("data.site_name", "Yeni").
+		AssertJSONPath("data.maintenance", true)
+	client.AssertDatabaseHas("admin_activity", db.Values{"id": 3, "changes": `{"fields":["site_name"]}`})
 }
 
 func TestSettingsPermission(t *testing.T) {

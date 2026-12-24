@@ -282,7 +282,7 @@ export const en = {
     cover: 'Cover',
     leaveUnsaved: 'You have unsaved changes. Leave this page and lose them?',
     conflictTitle: 'Someone else saved this record',
-    conflictBody: (who: string | undefined, when: string) => `${who ?? 'Someone'} changed it ${when}, after you opened it. Saving now would replace their changes.`,
+    conflictBody: (who: string | undefined, when: string) => `${who ?? 'Someone'} changed it ${when}, after you opened it. If you save yours, the fields you changed replace theirs; the others stay as they saved them.`,
     conflictReload: 'Load their version',
     conflictOverwrite: 'Save mine anyway',
     sessionExpired: 'Your session has expired. Reload the page and try again; copy anything you typed first.',

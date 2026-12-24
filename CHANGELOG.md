@@ -6,6 +6,12 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Fixed**
+
+- Saving a form wrote back every field it showed, so a value your app had changed while the form was open, such as a balance, went back to the old one when the app's write left `updated_at` alone or the model has none. A save now writes only the fields the user changed; the rules still look at the whole form. The settings and profile pages do the same, and the activity log names only the settings that changed.
+- When someone else had only added a photo, changed tags or changed links since a form was opened, saving it gave no warning, and could take the new photo off the disk. Such a change now moves the record's `updated_at` on, so the second person is told as for any other field.
+- A change of only a record's photos or shared tags was in neither the activity log nor `RecordChanged`, and one of only its links reached listeners just when the log was on. All three are told now, for new and imported records too.
+
 ## admin/v0.1.0-alpha.44 (2026-12-24)
 
 Two back offices, a clinic's and a language school's, were built with alpha.43 to find where the panel falls short. This release closes what they found first. Two changes may need a look at your app: [times in forms, and the trash](https://tungstengo.com/docs/upgrading/#things-only-you-can-check).

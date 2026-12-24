@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -513,7 +514,7 @@ func (p *Panel) store(r *web.Request) *web.Response {
 	// Always in a transaction: outside one, Laravel for Go inserts a record
 	// again when the connection drops, though the database may have kept it.
 	var id any
-	picked, err := p.saveForm(r, res, fields, values, true, func(tr *web.Request) (string, error) {
+	attached, err := p.saveForm(r, res, fields, "", values, true, func(tr *web.Request) (string, error) {
 		var err error
 		id, err = res.create(tr, res, values)
 		return fmt.Sprint(id), err
@@ -525,10 +526,8 @@ func (p *Panel) store(r *web.Request) *web.Response {
 		return failRecord(err, sentOf(fields, body)...)
 	}
 	logged := loggedValues(fields, values)
-	if len(picked) > 0 {
-		if err := p.withManyLabels(r, res, fields, fmt.Sprint(id), logged); err != nil {
-			return web.Fail(err)
-		}
+	for name, c := range attached {
+		logged[name] = c.To
 	}
 	p.logActivity(r, res, id, p.titleFor(r, res, fmt.Sprint(id)), activityCreated, logged)
 	return lg.JSON(map[string]any{"id": id}).WithStatus(http.StatusCreated)
@@ -539,15 +538,29 @@ func (p *Panel) store(r *web.Request) *web.Response {
 // transaction when any of them (or uploads, or force) needs it, write puts
 // the record and returns its id, and its media, tags and links follow and
 // its uploads are claimed. Files prepared for it are discarded if it fails.
-// It returns the links picked, for the activity log.
-func (p *Panel) saveForm(r *web.Request, res Resource, fields []field.Field, values map[string]any, force bool, write func(tr *web.Request) (string, error)) (map[string][]string, error) {
+// key is the record an update writes, "" for a create. It returns which
+// media, tags and links the save changed, for the activity log.
+func (p *Panel) saveForm(r *web.Request, res Resource, fields []field.Field, key string, values map[string]any, force bool, write func(tr *web.Request) (string, error)) (map[string]Change, error) {
 	picked := takeMany(fields, values)
 	media := takeMedia(fields, values)
 	tags := takeTags(fields, values)
+	names := attachedNames(picked, tags, media)
+	var changes map[string]Change
 	if err := prepareMedia(r, fields, media); err != nil {
 		return nil, err
 	}
-	err := p.inTransaction(r, force || len(picked) > 0 || len(media) > 0 || len(tags) > 0 || hasUploads(res), func(tr *web.Request) error {
+	err := p.inTransaction(r, force || len(names) > 0 || hasUploads(res), func(tr *web.Request) error {
+		var before map[string]attachedValue
+		var version string
+		if key != "" && len(names) > 0 {
+			var err error
+			if version, err = res.lockedVersion(tr, res, key); err != nil {
+				return err
+			}
+			if before, err = p.attached(tr, res, fields, key, names); err != nil {
+				return err
+			}
+		}
 		id, err := write(tr)
 		if err != nil {
 			return err
@@ -561,13 +574,24 @@ func (p *Panel) saveForm(r *web.Request, res Resource, fields []field.Field, val
 		if err := p.syncMany(tr, res, fields, id, picked); err != nil {
 			return err
 		}
+		if len(names) > 0 {
+			after, err := p.attached(tr, res, fields, id, names)
+			if err != nil {
+				return err
+			}
+			if changes = attachedChanges(before, after); key != "" && len(changes) > 0 {
+				if err := res.touch(tr, key, version); err != nil {
+					return err
+				}
+			}
+		}
 		return claimUploads(tr, fields, values, media)
 	})
 	if err != nil {
 		discardPrepared(r, fields, media)
 		return nil, err
 	}
-	return picked, nil
+	return changes, nil
 }
 
 func (p *Panel) updateRecord(r *web.Request) *web.Response {
@@ -586,9 +610,6 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 	if err != nil {
 		return failRecord(err)
 	}
-	if err := p.withManyLabels(r, res, fields, key, before); err != nil {
-		return web.Fail(err)
-	}
 	body, resp := readBody(r)
 	if resp != nil {
 		return resp
@@ -597,6 +618,7 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 	if resp := p.checkVersion(r, res, key, body); resp != nil {
 		return resp
 	}
+	changed := takeChanged(body)
 
 	values, errs, err := p.formInput(r, res, fields, body, key)
 	if err != nil {
@@ -605,10 +627,11 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 	if len(errs) > 0 {
 		return invalid(errs)
 	}
+	keepChanged(values, changed)
 
 	// The version is checked again with the row locked: an edit saved since
 	// the check above is not overwritten.
-	picked, err := p.saveForm(r, res, fields, values, seen != "", func(tr *web.Request) (string, error) {
+	attached, err := p.saveForm(r, res, fields, key, values, seen != "", func(tr *web.Request) (string, error) {
 		if seen != "" {
 			current, err := res.lockedVersion(tr, res, key)
 			if err != nil {
@@ -631,12 +654,9 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 	if err != nil {
 		return failRecord(err, sentOf(fields, body)...)
 	}
-	if len(picked) > 0 {
-		if err := p.withManyLabels(r, res, fields, key, values); err != nil {
-			return web.Fail(err)
-		}
-	}
-	if changes := diff(fields, before, values); len(changes) > 0 {
+	changes := diff(fields, before, values)
+	maps.Copy(changes, attached)
+	if len(changes) > 0 {
 		p.logActivity(r, res, key, p.titleFor(r, res, key), activityUpdated, changes)
 	}
 	return lg.JSON(map[string]any{"id": key})
@@ -901,6 +921,33 @@ func (p *Panel) checkVersion(r *web.Request, res Resource, key string, body map[
 		return nil
 	}
 	return p.conflict(r, res, key, current)
+}
+
+// takeChanged takes "_changed" out of a save's body: the names of the fields
+// the user changed, of all that the form sends. The others are checked, as a
+// rule may look at them, but not written: the app, or someone else, may have
+// given them a new value since the form was opened. nil means that the
+// request does not say, as an API client's: every field it sends is written.
+func takeChanged(body map[string]any) map[string]bool {
+	names, ok := body["_changed"].([]any)
+	delete(body, "_changed")
+	if !ok {
+		return nil
+	}
+	changed := map[string]bool{}
+	for _, name := range names {
+		if s, ok := name.(string); ok {
+			changed[s] = true
+		}
+	}
+	return changed
+}
+
+// keepChanged leaves in values what takeChanged found changed.
+func keepChanged(values map[string]any, changed map[string]bool) {
+	if changed != nil {
+		maps.DeleteFunc(values, func(name string, _ any) bool { return !changed[name] })
+	}
 }
 
 // conflict is checkVersion's 409.

@@ -281,7 +281,7 @@ export const ptBR: Dict = {
     cover: 'Capa',
     leaveUnsaved: 'Há alterações não salvas. Sair desta página e perdê-las?',
     conflictTitle: 'Outra pessoa salvou este registro',
-    conflictBody: (who, when) => `${who ?? 'Alguém'} o alterou ${when}, depois que você o abriu. Salvar agora substituiria essas alterações.`,
+    conflictBody: (who, when) => `${who ?? 'Alguém'} o alterou ${when}, depois que você o abriu. Se salvar a sua, os campos que você alterou substituem os salvos; os demais ficam como estão.`,
     conflictReload: 'Carregar a versão dela',
     conflictOverwrite: 'Salvar a minha mesmo assim',
     sessionExpired: 'Sua sessão expirou. Recarregue a página e tente novamente; antes, copie o que você digitou.',

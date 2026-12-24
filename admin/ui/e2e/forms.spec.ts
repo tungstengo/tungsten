@@ -253,7 +253,10 @@ test('two people saving the same record: the second is told', async ({ page, bro
     await theirs('Theirs again');
     await field(page, 'name').fill('Mine after all');
     await save(page);
+    const sent = page.waitForRequest((r) => r.method() === 'PATCH');
     await dialog.getByRole('button', { name: 'Save mine anyway' }).click();
+    // Only the name is written over theirs; the rest is as they saved it.
+    expect((await sent).postDataJSON()._changed).toEqual(['name']);
     await expect(page.getByRole('heading', { name: 'Mine after all', level: 1 })).toBeVisible();
     await context.close();
 });

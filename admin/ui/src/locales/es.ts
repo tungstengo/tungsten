@@ -281,7 +281,7 @@ export const es: Dict = {
     cover: 'Portada',
     leaveUnsaved: 'Tiene cambios sin guardar. ¿Salir de esta página y perderlos?',
     conflictTitle: 'Otra persona guardó este registro',
-    conflictBody: (who, when) => `${who ?? 'Alguien'} lo cambió ${when}, después de que usted lo abriera. Si guarda ahora, reemplazará esos cambios.`,
+    conflictBody: (who, when) => `${who ?? 'Alguien'} lo cambió ${when}, después de que usted lo abriera. Si guarda la suya, los campos que usted cambió sustituyen a los guardados; los demás quedan como están.`,
     conflictReload: 'Cargar su versión',
     conflictOverwrite: 'Guardar la mía de todos modos',
     sessionExpired: 'Su sesión ha caducado. Recargue la página e inténtelo de nuevo; antes, copie lo que haya escrito.',
