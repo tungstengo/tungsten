@@ -27,7 +27,7 @@ No migration: the plugin keeps who started it in the session.
 - **Sign in as** asks first, then signs you in as that user and sends the browser to `/`.
 - While it lasts the panel shows a banner, "You are signed in as Ada.", with **Back to my account**. The banner shows also when the user you became may not use the panel: open `/admin` and it is there.
 - The way back is `POST /impersonate/stop`, an app route, so it works for users the panel does not let in. It checks CSRF itself, as the panel does. It signs you back in and sends you to the panel.
-- It ends by itself when your account is deleted or its password changes, on the next request to any page: the browser is signed out, as your other sessions are. To end it also when you lose the right to impersonate, set `While`.
+- It ends by itself when your account is deleted, for good or into the trash of a resource with `SoftDeletes`, or its password changes, on the next request to any page: the browser is signed out, as your other sessions are. To end it also when you lose the right to impersonate, set `While`.
 - You cannot sign in as yourself, or as someone else while you already are someone else.
 - Each start and return is logged at warning level with both users' IDs (`impersonation started by=1 as=7`), so the [log viewer](log-viewer.md) keeps them.
 - With the [activity log](pages-and-settings.md#activity-log) on, what you change as someone else is logged under both names: `Ada Admin → Cem Customer`.
@@ -67,6 +67,8 @@ Impersonate.While(func(_ *web.Request, by *models.User) error {
     return auth.Allow(by.IsAdmin)
 })
 ```
+
+The plugin looks your account up in the table itself. If your app has a `Users` type of its own that leaves some accounts out, suspended ones for example, say the same in `While`.
 
 While you are someone else, the app treats you as that user everywhere, the panel's rules included: you see their menu, and what they cannot do, you cannot either until you go back.
 

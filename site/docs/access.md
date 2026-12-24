@@ -96,7 +96,7 @@ Without it, `SESSION_LIFETIME` decides for the whole app.
 
 ### Users in the trash
 
-If your users are a resource of the panel with [`SoftDeletes`](../resources/), a user in the trash is out of the panel at once, whatever `CanAccess` says: they cannot sign in to it, their open sessions stop working in it, and so do their keys for [AI assistants](../mcp/). Restoring them lets them back in. Your app's own pages do not follow: Laravel for Go signs in every user it finds in the table.
+If your users are a resource of the panel with [`SoftDeletes`](../resources/), a user in the trash is out of the panel at once, whatever `CanAccess` says: they cannot sign in to it, their open sessions stop working in it, and so do their keys for [AI assistants](../mcp/). One in which they [signed in as someone else](../impersonation/) ends too, on every page of the app. Restoring them lets them back in. Your app's own pages do not follow: Laravel for Go signs in every user it finds in the table.
 
 ## Narrower rules
 

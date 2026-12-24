@@ -22,6 +22,7 @@ import (
 	"log/slog"
 	"net/http"
 	"reflect"
+	"strings"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
@@ -222,8 +223,8 @@ func proof[U auth.Authenticatable](u *U) string {
 }
 
 // starter is the user who started the session's impersonation, or nil when
-// it may not go on: the account is gone, its password is another, or While
-// refuses. why says which, for the log.
+// it may not go on: the account is gone or in the trash, its password is
+// another, or While refuses. why says which, for the log.
 func (p *Plugin[U]) starter(r *web.Request) (by *U, why string, err error) {
 	id, _ := r.Session().Value[string](sessionKey)
 	found, err := model.Query[U]().WhereEq("id", id).First(r)
@@ -231,6 +232,9 @@ func (p *Plugin[U]) starter(r *web.Request) (by *U, why string, err error) {
 		return nil, "the account is gone", nil
 	} else if err != nil {
 		return nil, "", err
+	}
+	if inTrash(&found) {
+		return nil, "the account is in the trash", nil
 	}
 	if kept, _ := r.Session().Value[string](proofKey); kept != proof(&found) {
 		return nil, "the password changed", nil
@@ -241,6 +245,25 @@ func (p *Plugin[U]) starter(r *web.Request) (by *U, why string, err error) {
 		}
 	}
 	return &found, "", nil
+}
+
+// inTrash reports whether u, a pointer to a model, has a deleted_at that is
+// set: where a users resource with SoftDeletes puts a deleted account. The
+// panel turns such a user away, but while the impersonation lasts it is
+// asked about the other one.
+func inTrash(u any) bool {
+	v := reflect.ValueOf(u).Elem()
+	if v.Kind() != reflect.Struct {
+		return false
+	}
+	for _, f := range reflect.VisibleFields(v.Type()) {
+		column, _, _ := strings.Cut(f.Tag.Get("db"), ",")
+		if column == "deleted_at" || column == "" && f.Name == "DeletedAt" {
+			at, err := v.FieldByIndexErr(f.Index)
+			return err == nil && !at.IsZero()
+		}
+	}
+	return false
 }
 
 // watch ends an impersonation that may not go on, on any page of the app:
