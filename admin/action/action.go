@@ -177,7 +177,8 @@ func (a Action) Destructive() Action {
 	return a
 }
 
-// InTrash offers the action only while the list shows trashed records.
+// InTrash offers the action only while the list shows trashed records, and
+// runs it on those alone: the handler's ids are of records in the trash.
 func (a Action) InTrash() Action { a.spec.Trash = true; return a }
 
 // Handle sets the function that runs the action.

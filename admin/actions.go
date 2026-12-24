@@ -164,13 +164,17 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 
 	fields := visibleFields(r, readAction(*found).Fields)
 	withForm := len(readAction(*found).Fields) > 0
+	look := r // what finds the records
+	if readAction(*found).Def.Trash {
+		look = inTrash(r, res)
+	}
 
 	// Every record must be in the resource's scope and allowed by Can. From
 	// here on it goes by the id it is stored under.
 	ids := make([]any, 0, len(keys))
 	clear(seen)
 	for _, k := range keys {
-		id, err := res.authorized(r, res, OpAction, k)
+		id, err := res.authorized(look, res, OpAction, k)
 		if err != nil {
 			return failRecord(err)
 		}
@@ -184,7 +188,7 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 		keys = append(keys, fmt.Sprint(id))
 	}
 	// And meet the action's When rules.
-	if err := checkActionWhen(r, res, *found, keys); err != nil {
+	if err := checkActionWhen(look, res, *found, keys); err != nil {
 		return failRecord(err)
 	}
 
@@ -210,7 +214,7 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 	// what the user sees.
 	titles := make([]string, len(keys))
 	for i, k := range keys {
-		titles[i] = p.titleFor(r, res, k)
+		titles[i] = p.titleFor(look, res, k)
 	}
 	result, err := readAction(*found).Handle(r, action.Input{IDs: ids, Values: values})
 	if err != nil {
@@ -242,11 +246,14 @@ func (p *Panel) actionValues(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 	found := &named[i]
-	key := r.PathValue("id")
-	if err := res.authorize(r, res, OpAction, key); err != nil {
+	key, look := r.PathValue("id"), r
+	if readAction(*found).Def.Trash {
+		look = inTrash(r, res)
+	}
+	if err := res.authorize(look, res, OpAction, key); err != nil {
 		return failRecord(err)
 	}
-	if err := checkActionWhen(r, res, *found, []string{key}); err != nil {
+	if err := checkActionWhen(look, res, *found, []string{key}); err != nil {
 		return failRecord(err)
 	}
 	// A value hidden from the user is not told here either: the field stays,
@@ -264,7 +271,7 @@ func (p *Panel) actionValues(r *web.Request) *web.Response {
 			specs[s.Name] = s
 		}
 	}
-	values, err := res.find(r, res, key, cols)
+	values, err := res.find(look, res, key, cols)
 	if err != nil {
 		return failRecord(err)
 	}
@@ -383,6 +390,9 @@ func (p *Panel) checkActions() error {
 			}
 			if err := checkConditionColumns(res, a); err != nil {
 				return err
+			}
+			if readAction(a).Def.Trash && !res.Meta().SoftDeletes {
+				return fmt.Errorf("admin: action %q of %s is InTrash, but the resource has no trash; set SoftDeletes in Meta", readAction(a).Def.Name, res.Meta().Slug)
 			}
 			// Uploads belong to a resource's form: the upload endpoint
 			// knows only those fields, so a file in an action's form could

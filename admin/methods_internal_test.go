@@ -130,6 +130,19 @@ func (unhandledAction) Actions() []action.Action {
 	return []action.Action{action.Bulk("archive", "Archive")}
 }
 
+type trashless struct{ Base[item] }
+
+func (trashless) Meta() Meta             { return Meta{Slug: "items"} }
+func (trashless) Table() []column.Column { return nil }
+func (trashless) Actions() []action.Action {
+	return []action.Action{action.Bulk("shred", "Shred").InTrash().Handle(func(*web.Request, action.Input) (action.Result, error) { return action.Result{}, nil })}
+}
+
+func TestInTrashNeedsATrash(t *testing.T) {
+	err := (&Panel{cfg: Config{Resources: []Resource{trashless{}}}}).checkActions()
+	wantErr(t, "no trash", err, `action "shred" of items is InTrash, but the resource has no trash`)
+}
+
 func TestActionsNeedHandle(t *testing.T) {
 	err := (&Panel{cfg: Config{Resources: []Resource{unhandledAction{}}}}).checkActions()
 	if err == nil || !strings.Contains(err.Error(), `action "archive" of items has no Handle`) {

@@ -207,7 +207,24 @@ func (b Base[T]) permits(r *web.Request, self Resource, op Op) error {
 // load finds one record inside the resource's scope; a key outside it is
 // errNotFound, as if the row did not exist.
 func (b Base[T]) load(r *web.Request, self Resource, rawKey string) (*T, error) {
+	if lookingInTrash(r, self) {
+		return b.one(r, rawKey, b.trashed(r, self))
+	}
 	return b.one(r, rawKey, b.scoped(r, self))
+}
+
+type trashKey struct{}
+
+// inTrash is r for an action InTrash: res's records are looked up among the
+// trashed ones, under the same Query, tenant and Can, and one that is in
+// the list is not found.
+func inTrash(r *web.Request, res Resource) *web.Request {
+	return r.WithContext(context.WithValue(r.Context(), trashKey{}, res.Meta().Slug))
+}
+
+func lookingInTrash(r *web.Request, self Resource) bool {
+	slug, ok := r.Context().Value(trashKey{}).(string)
+	return ok && slug == self.Meta().Slug && self.Meta().SoftDeletes
 }
 
 // one is the record of q with the key.

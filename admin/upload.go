@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"path"
 	"strings"
+	"time"
 
 	"go.laravel.com/web"
 
@@ -254,6 +255,37 @@ func rasterImage(contentType string) bool {
 // maxUploadKB caps an upload whose field sets no MaxKB of its own (or
 // MaxKB(0)): 64 MB. File fields default to 5 MB and Media to 10 MB.
 const maxUploadKB = 64 << 10
+
+// uploadTimeout is how long a file may take to arrive. Laravel for Go gives
+// a route 30 seconds, which 10 MB from a phone can pass.
+const uploadTimeout = 10 * time.Minute
+
+// uploadRoom is the largest body the upload route has to take, or 0 for the
+// 16 MB Laravel for Go lets in anyway. It goes by the fields the panel has:
+// a request may be read up to it before anyone is known to be signed in.
+func (p *Panel) uploadRoom() int64 {
+	const usual = 16 << 20
+	var most int64
+	for _, res := range p.cfg.Resources {
+		for _, f := range formOf(res) {
+			if s := fieldDef(f); s.Type == "file" || s.Type == mediaType {
+				most = max(most, uploadCap(s))
+			}
+		}
+	}
+	if most += multipartSlack; most <= usual {
+		return 0
+	}
+	return most
+}
+
+// uploadCap is the largest file a field takes, in bytes.
+func uploadCap(s def.Field) int64 {
+	if s.MaxKB <= 0 {
+		return maxUploadKB << 10
+	}
+	return int64(s.MaxKB) << 10
+}
 
 // multipartSlack is room for a multipart body's boundaries and headers
 // around the file itself.

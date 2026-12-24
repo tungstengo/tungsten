@@ -8,6 +8,10 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/webtest"
+
+	"github.com/tungstengo/tungsten/admin"
+	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
 )
 
 func TestUploadImage(t *testing.T) {
@@ -27,6 +31,33 @@ func TestUploadImage(t *testing.T) {
 		t.Errorf("url %q does not point at %q", url, path)
 	}
 	client.Disk("public").AssertExists(path)
+}
+
+// scannedCompanies takes scans of any size up to the panel's own limit, and
+// brochures of at most 20 MB.
+type scannedCompanies struct{ admin.Base[Company] }
+
+func (scannedCompanies) Meta() admin.Meta       { return admin.Meta{Slug: "companies"} }
+func (scannedCompanies) Table() []column.Column { return []column.Column{column.Text("name")} }
+func (scannedCompanies) Form() []field.Field {
+	return []field.Field{field.Text("name"), field.File("logo").MaxKB(0), field.File("brochure").MaxKB(20 << 10)}
+}
+
+// Laravel for Go takes 16 MB in a request unless the route says otherwise.
+func TestUploadsOver16MB(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Resources = []admin.Resource{scannedCompanies{}} })
+	pdf := func(mb int) webtest.File {
+		return webtest.File{Field: "file", Name: "scan.pdf", Content: append([]byte("%PDF-1.4\n"), make([]byte, mb<<20)...)}
+	}
+	// Someone who may not use the panel is refused all the same.
+	client.Upload("/admin/api/upload?resource=companies&field=logo", nil, pdf(18)).AssertUnauthorized()
+
+	signIn(t, client, "admin@example.com")
+	client.Upload("/admin/api/upload?resource=companies&field=logo", nil, pdf(24)).AssertCreated()
+	client.Upload("/admin/api/upload?resource=companies&field=brochure", nil, pdf(18)).AssertCreated()
+	// Each field still keeps to its own limit.
+	client.Upload("/admin/api/upload?resource=companies&field=brochure", nil, pdf(24)).
+		AssertUnprocessable().AssertJSONPath("errors.file.0.rule", "max_size").AssertJSONPath("errors.file.0.value", 20<<10)
 }
 
 func TestUploadRejects(t *testing.T) {

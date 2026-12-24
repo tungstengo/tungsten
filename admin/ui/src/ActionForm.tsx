@@ -43,6 +43,13 @@ export function ActionFormDialog({ path, resource, action, count, given, filled,
     const { control, handleSubmit, setError } = useForm<Values>({ defaultValues: initialValues(form, defaults) });
     useEffect(() => ref.current?.showModal(), []);
 
+    // The action's question stands above its button: the form is where the
+    // user stops anyway, so it is asked there and not in a second dialog.
+    const question = !action.confirm ? undefined
+        : action.confirm !== 'default' ? action.confirm
+        : action.header ? t.confirmHeaderAction(action.label)
+        : t.confirmAction(action.label, count);
+
     const submit = handleSubmit(async (values) => {
         try {
             await onSubmit(values);
@@ -103,10 +110,17 @@ export function ActionFormDialog({ path, resource, action, count, given, filled,
                         </ShownWhen>
                     ))}
                 </div>
-                <footer className="sticky bottom-0 z-10 flex justify-end gap-2 rounded-b-lg border-t border-line bg-surface px-5 py-3">
+                <footer className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-x-2 gap-y-3 rounded-b-lg border-t border-line bg-surface px-5 py-3">
+                    {question && (
+                        <div id={`${id}-question`} className="basis-full text-sm">
+                            <p className="font-medium">{question}</p>
+                            {action.destructive && <p className="mt-0.5 text-ink-muted">{t.confirmDeleteBody}</p>}
+                        </div>
+                    )}
                     <button type="button" onClick={onCancel} disabled={busy} className="h-9 rounded-md px-3 text-sm text-ink-muted hover:bg-surface-sunken hover:text-ink">{t.cancel}</button>
                     <button
                         type="submit"
+                        aria-describedby={question ? `${id}-question` : undefined}
                         disabled={busy}
                         className={`inline-flex h-9 items-center gap-2 rounded-md px-3.5 text-sm font-medium disabled:opacity-60 ${action.destructive ? 'bg-danger text-on-danger' : 'bg-ink text-canvas'}`}
                     >

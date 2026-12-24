@@ -44,6 +44,7 @@ func (Companies) Actions() []action.Action {
 			Handle(moveCompanies),
 		action.Header("publish_drafts", "Publish drafts").
 			Form(field.Select("city").Label("City").Options(cities).Help("Leave empty to publish drafts in every city.")).
+			Confirm("Put these companies on the site now?").
 			Handle(publishDrafts),
 	}
 }

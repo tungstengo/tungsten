@@ -32,14 +32,14 @@ func publish(r *web.Request, in action.Input) (action.Result, error) {
 | Option | What it does |
 | --- | --- |
 | `.Handle(fn)` | The handler. An action without one stops the app at startup. |
-| `.Confirm("Question?")` | Asks before running; without text, a general question |
+| `.Confirm("Question?")` | Asks before running; without text, a general question. With a `Form` the question stands in it, above the button |
 | `.Destructive()` | Shows the action in red and its confirmation as a warning |
 | `.Icon("tag")` | One of the panel's [icons](../resources/#icons) beside the action in the row menu; without one, a plain mark |
 | `.Form(fields...)` | Asks for input first; see below |
 | `.FromRecord()` | Opens the form on one record with its values; see [Starting from the record](#starting-from-the-record) |
 | `.When("status", "draft")` | Offers the action only on records whose column holds one of the values; see [Only where it applies](#only-where-it-applies) |
 | `.WhenNot("closed_at", "")` | The other way around: only on records whose column holds none of the values |
-| `.InTrash()` | Offers the action in the trash instead of the list |
+| `.InTrash()` | Offers the action in the trash instead of the list, and runs it on trashed records alone. The resource needs `SoftDeletes` |
 
 ## Only where it applies
 

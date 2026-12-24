@@ -213,6 +213,7 @@ test('an action with a form checks it, then runs', async ({ page }) => {
     await dialog.getByRole('button', { name: 'New category' }).click();
     await dialog.getByRole('option', { name: 'Grocery' }).click();
     await dialog.getByRole('switch').click();
+    await expect(dialog.locator('footer p')).toHaveCount(0); // it asks nothing more
     await dialog.getByRole('button', { name: 'Move to category' }).click();
     await toast(page, 'Moved 1 company.');
     await expect(rows(page)).toContainText('Grocery');
@@ -452,6 +453,9 @@ test('a long action form scrolls, and shows what its handler refuses', async ({ 
     const dialog = page.getByRole('dialog');
     const send = dialog.getByRole('button', { name: 'Publish drafts' });
     await expect(send).toBeInViewport({ ratio: 1 });
+    // The action's question is asked in its form, by the button.
+    await expect(dialog.getByText('Put these companies on the site now?')).toBeInViewport({ ratio: 1 });
+    await expect(send).toHaveAccessibleDescription('Put these companies on the site now?');
     await page.route('**/actions/publish_drafts', (route) =>
         route.fulfill({ status: 422, json: { message: 'The given data was invalid.', errors: { city: [{ rule: 'message', value: 'Nothing is waiting in this city.' }] } } }));
     await dialog.getByText('Leave empty to publish drafts in every city.').scrollIntoViewIfNeeded();
