@@ -3,6 +3,21 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.44
+2026-12-24 security action
+
+Two back offices, a clinic's and a language school's, were built with alpha.43 to find where the panel falls short. This release closes what they found first. The first two items may need a look at your app: [What to look at](/docs/upgrading/#things-only-you-can-check).
+
+- **A time in a form is on the user's clock,** as it is in the lists. A form took it as UTC, so 10:20 typed in Istanbul was listed as 13:20. Stored times stay as they are.
+- **The trash asks your model's `Deleting` hook,** as deleting does: a record the hook refuses stays where it is.
+- **A value whose field is hidden from a user no longer shows elsewhere.** If no column showed it either, a tab on it still told its name and count, and an action's form that starts from the record still held the value.
+- **Private files.** `.Private()` on a `File` or `Media` field: only users who may see the record can open them. [Private files](/docs/media/#private-files).
+- **Your own rule shows its message under the field,** when a record is saved, edited in the list or imported: "This room is taken" stands where the room is chosen. [A rule of your own](/docs/forms/#a-rule-of-your-own).
+- **Actions for some users, or by what is filled in.** `.VisibleTo(isManager)` hides an action from the others, and `.WhenNot("closed_at", "")` offers it once a column holds something. [Actions](/docs/actions/).
+- **A shorter menu and a dashboard of your own.** [`InMenu`](/docs/resources/#inmenu-out-of-the-menu) keeps a resource out of the menu, for some users or all, and `Config.HideLatestRecords` leaves the [dashboard](/docs/dashboard/) to your widgets.
+- `Config.ActivityAccess` says who reads the [activity log](/docs/pages-and-settings/#activity-log), and the trash opens only for those who can do something in it.
+- A `Date` field works on a `date.Date` of the framework. Every save of such a model failed.
+
 ## admin/v0.1.0-alpha.43
 2026-12-24
 

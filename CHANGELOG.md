@@ -6,6 +6,15 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.44 (2026-12-24)
+
+Two back offices, a clinic's and a language school's, were built with alpha.43 to find where the panel falls short. This release closes what they found first. Two changes may need a look at your app: [times in forms, and the trash](https://tungstengo.com/docs/upgrading/#things-only-you-can-check).
+
+**Security**
+
+- A value that has no column and whose field is hidden from the user was still told by a tab on it, through its name and count, and by an action's form that starts from the record. Neither tells it now.
+- A record's page named the related lists of resources the user may not open in what the server sends. They are left out.
+
 **Added**
 
 - `Config.ActivityAccess` says who reads the activity log: nobody else sees the activity page or a record's history. `admin.ActivityAll` is for who answers for the whole panel: they also read the entries about records that were deleted for good ([Activity log](https://tungstengo.com/docs/pages-and-settings/#activity-log)).
@@ -26,8 +35,6 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - The activity log showed the entries about a record in the trash to nobody where the resource has a `Query` or a `Can`. They show to whoever may see the record, and those about a record deleted for good to the super role.
 - A `DateTime` field took what was typed as UTC while the lists show times on the user's clock: an appointment typed as 10:20 in Istanbul was listed as 13:20, and one listed as 10:20 opened as 07:20. The form is on the user's clock now, in actions and pages too, a file's times are read as an export writes them, and a save that leaves the field alone keeps its seconds. See [Upgrading](https://tungstengo.com/docs/upgrading/) if your app worked around it.
 - A day in the activity log was shown with a time, and west of Greenwich as the day before. A date in a repeater's rows is shown as people write it.
-- A value that has no column and whose field is hidden from the user was still told by a tab on it, through its name and count, and by an action's form that starts from the record. Neither tells it now.
-- A record's page named the related lists of resources the user may not open in what the server sends. They are left out.
 - A `Date` field fills a `date.Date`, the framework's type for a DATE column: every save of such a model ended in an error. The log compares it as a day, and the form asks for it even without `Required()` unless the model has a `*date.Date`, as a plain one cannot be empty.
 
 ## admin/v0.1.0-alpha.43 (2026-12-24)
