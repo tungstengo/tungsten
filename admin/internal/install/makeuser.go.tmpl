@@ -50,12 +50,14 @@ func (m *MakeAdminUser) Run(ctx context.Context, c *console.Console) error {
 		}
 	}
 	// An account that is there already keeps its password: it is only let in.
-	taken, err := model.Query[models.User]().WhereEq("email", email).Count(ctx)
+	taken, err := model.Query[models.User]().WhereEq("email", email).Limit(1).Get(ctx)
 	if err != nil {
 		// Most often the tables are not there yet.
 		return fmt.Errorf("the users table cannot be read; has `go run . migrate` run? (%w)", err)
 	}
-	if taken > 0 {
+	if len(taken) > 0 {
+		// The panel compares letter for letter, a database perhaps not.
+		email = taken[0].Email
 		c.Info(email + " has an account already; its password is left as it was.")
 	} else {
 {{- if .Name}}
@@ -115,7 +117,7 @@ func addAdminEmail(path, email string) (bool, error) {
 		var emails []string
 		for _, e := range strings.Split(strings.Trim(strings.TrimSpace(value), `"'`), ",") {
 			if e = strings.TrimSpace(e); e != "" {
-				if strings.EqualFold(e, email) {
+				if e == email {
 					return false, nil
 				}
 				emails = append(emails, e)

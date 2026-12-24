@@ -7,6 +7,7 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
 	"go.laravel.com/webtest"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -143,6 +144,49 @@ func TestImportOfAnEndlessLabel(t *testing.T) {
 	client.Upload("/admin/api/r/companies/import", nil, csvFile("name,city,category\nAda,Ankara,"+strings.Repeat("a", 60_000)+"\n")).
 		AssertUnprocessable().AssertJSONPath("errors.0.field", "category_id").AssertJSONPath("errors.0.rule", "exists")
 	client.AssertDatabaseCount("companies", 0)
+}
+
+// importMany is ManyCompanies with Import on.
+type importMany struct{ ManyCompanies }
+
+func (importMany) Meta() admin.Meta { return admin.Meta{Slug: "companies", Import: true} }
+
+// Each name in a list's cell is looked up inside the import's transaction,
+// so a cell holds 500 at most, a name is looked up once, and a file with a
+// thousand names wrong is read no further.
+func TestImportOfManyNames(t *testing.T) {
+	client := laraveltest.New(t, laravel.Options{
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.Resources = []admin.Resource{importMany{}, Features{}}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+	for _, name := range []string{"Wi-Fi", "Parking"} {
+		if err := model.Create(client.Context(), &Feature{Name: name}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const url = "/admin/api/r/companies/import"
+	client.Upload(url, nil, csvFile("name,features\nAda,\"wi-fi, Parking\"\nBora,WI-FI\n")).AssertOK().AssertJSONPath("imported", 2)
+	client.AssertDatabaseCount("company_feature", 3)
+	client.Upload(url, nil, csvFile("name,features\nCem,\""+strings.Repeat("Wi-Fi,", 500)+"Parking\"\n")).
+		AssertUnprocessable().AssertJSONPath("errors.0.field", "features")
+	wrong := strings.Repeat("row,\""+strings.Repeat("x,", 400)+"\"\n", 5)
+	client.Upload(url, nil, csvFile("name,features\n"+wrong)).
+		AssertUnprocessable().AssertJSONCount("errors", 3).AssertJSONPath("errors.2.line", 4)
+	client.AssertDatabaseCount("companies", 2)
+}
+
+// A header of any length costs little: the first 500 columns are read, and
+// no field has a name longer than 500 bytes.
+func TestImportOfAnEndlessHeader(t *testing.T) {
+	client := newImportApp(t)
+	client.Upload("/admin/api/r/companies/import", nil, csvFile("company,city"+strings.Repeat(",x", 498)+",published\nAda,Ankara\n")).
+		AssertOK().AssertJSONPath("imported", 1).AssertJSONPath("columns", []any{"name", "city"})
+	client.Upload("/admin/api/r/companies/import", nil, csvFile(strings.Repeat("x", 501)+",company,city\n1,Bora,Ankara\n")).
+		AssertOK().AssertJSONPath("columns", []any{"name", "city"})
 }
 
 // The separator is the one under which the header names the form's fields,

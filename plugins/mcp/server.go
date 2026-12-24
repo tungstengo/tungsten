@@ -1,6 +1,8 @@
 package mcp
 
 import (
+	"bufio"
+	"io"
 	"net/http"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -25,6 +27,16 @@ func (p *Plugin[U]) serve(r *web.Request) *web.Response {
 	// The panel reads a browser's time zone from the address. Here it would
 	// not be the one that list_resources names.
 	r.URL.RawQuery = ""
+	// One request is one message: a batch, which the protocol dropped, would
+	// run any number of calls at once and count as one of them.
+	body := bufio.NewReader(r.Body)
+	if batched(body) {
+		return web.Fail(&web.Error{Status: http.StatusBadRequest, Message: "Send one message in a request: this server takes no batches."})
+	}
+	r.Body = struct {
+		io.Reader
+		io.Closer
+	}{body, r.Body}
 	server := mcp.NewServer(&mcp.Implementation{Name: "tungsten", Title: "Tungsten admin panel"}, &mcp.ServerOptions{
 		Instructions: instructions,
 		Capabilities: &mcp.ServerCapabilities{},
@@ -40,4 +52,18 @@ func (p *Plugin[U]) serve(r *web.Request) *web.Response {
 		// sites, and a page has no key.
 		DisableLocalhostProtection: true,
 	}))(r)
+}
+
+// batched reports whether a body is a list of messages.
+func batched(body *bufio.Reader) bool {
+	for {
+		c, err := body.ReadByte()
+		if err != nil {
+			return false
+		}
+		if c == ' ' || c == '\t' || c == '\r' || c == '\n' {
+			continue
+		}
+		return body.UnreadByte() == nil && c == '['
+	}
 }

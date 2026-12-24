@@ -92,9 +92,9 @@ mcp.New[models.User]().Resources("reservations").Can(func(r *web.Request) error 
 
 - A key is stored as a hash: whoever reads the table cannot use what they find.
 - It ends on the day its user picked, a year away at most, when it is revoked, and when its user's password changes. It stops working at once when they may no longer use the panel.
-- It stands in for the sign-in, the two-factor code included, for reading alone. The page that makes keys is behind both.
+- It stands in for the sign-in, the two-factor code included, for reading alone. The page that makes keys is behind both. Turning two-factor on leaves the keys made before it as they are: look through your list then, and revoke any you do not know.
 - An admin who is [signed in as someone else](../impersonation/) cannot make a key for them, and neither can the shared account of a public demo.
-- A key may make 120 requests a minute. Requests with a cookie in place of a key, and those from other sites' pages, are refused.
+- A user may make 120 requests a minute, with all their keys together, and a request holds one message: batches are refused. Requests with a cookie in place of a key, and those from other sites' pages, are refused.
 
 An app that keeps some accounts out itself, such as suspended ones, with a user finder of its own (`Options.Users` in `bootstrap/app.go`) gives the plugin the same one, because Laravel for Go does not ask it about a request that brings a key:
 

@@ -123,9 +123,13 @@ func (p *Panel) updateSettings(r *web.Request) *web.Response {
 		return resp
 	}
 	// Only the settings the request sends are checked and stored: one left
-	// out keeps its value rather than falling back to its default.
+	// out keeps its value rather than falling back to its default, and so
+	// does a read-only one, whatever is sent for it.
 	var fields []field.Field
 	for _, f := range visibleFields(r, p.cfg.Settings) {
+		if fieldDef(f).ReadOnly {
+			continue
+		}
 		if _, sent := body[fieldDef(f).Name]; sent || !fieldDef(f).IsInput() {
 			fields = append(fields, f)
 		}

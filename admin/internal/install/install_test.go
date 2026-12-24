@@ -91,6 +91,12 @@ func TestInstallIntoAFreshApp(t *testing.T) {
 			t.Errorf("bootstrap/app.go lacks %q:\n%s", want, boot)
 		}
 	}
+	// strings.EqualFold takes ſ for s: who signs up as boſs@example.com would
+	// be let in as boss@example.com.
+	if panel := read(t, dir, "panel/panel.go"); !strings.Contains(panel, "slices.Contains(emails, u.Email)") || strings.Contains(panel, "EqualFold") {
+		t.Errorf("the access rule does not compare emails letter for letter:\n%s", panel)
+	}
+
 	if env := read(t, dir, ".env.example"); !strings.Contains(env, "\nADMIN_EMAILS=\n") || !strings.HasPrefix(env, "APP_NAME=App\n") {
 		t.Errorf(".env.example:\n%s", env)
 	}

@@ -78,11 +78,11 @@ func newApp(t *testing.T, plugin *calendar.Plugin, resources ...admin.Resource) 
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:"}), laraveltest.RefreshDatabase)
 }
 
+type event struct{ Source, ID, Title, Start, End, Tone, URL string }
+
 type answer struct {
-	Events []struct {
-		Source, ID, Title, Start, End, Tone, URL string
-	} `json:"events"`
-	Truncated bool `json:"truncated"`
+	Events    []event `json:"events"`
+	Truncated bool    `json:"truncated"`
 }
 
 func events(t *testing.T, client *laraveltest.Client, query string) answer {
@@ -195,5 +195,64 @@ func TestUnknownNamesStopTheAppAtStartup(t *testing.T) {
 		if err := start(plugin); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v", want, err)
 		}
+	}
+}
+
+// shyVisits hides one of its columns from everyone.
+type shyVisits struct {
+	Visits
+	hidden string
+}
+
+func (s shyVisits) Table() []column.Column {
+	out := []column.Column{column.Text("guest"), column.Date("arrival"), column.Date("departure"), column.Text("status")}
+	for i, name := range []string{"guest", "arrival", "departure", "status"} {
+		if name == s.hidden {
+			out[i] = out[i].VisibleTo(func(*web.Request) bool { return false })
+		}
+	}
+	return out
+}
+
+// second is another source, all of it open.
+type second struct{ Visits }
+
+func (second) Meta() admin.Meta { return admin.Meta{Slug: "second", Label: "Second"} }
+
+// A column hidden from the user leaves the calendar without what it says,
+// and the rest as it is: a source whose day is hidden is left out.
+func TestAHiddenColumnLeavesTheRest(t *testing.T) {
+	full := event{Source: "visits", Title: "Ada", Start: "2027-01-10", End: "2027-01-13", Tone: "positive"}
+	for hidden, want := range map[string]*event{
+		"guest":     {Source: "visits", Start: full.Start, End: full.End, Tone: full.Tone},
+		"status":    {Source: "visits", Title: full.Title, Start: full.Start, End: full.End, Tone: "accent"},
+		"departure": {Source: "visits", Title: full.Title, Start: full.Start, Tone: full.Tone},
+		"arrival":   nil,
+		"":          &full,
+	} {
+		t.Run(hidden, func(t *testing.T) {
+			plugin := calendar.New().Show("visits", "arrival").Until("departure").Title("guest").
+				Tone("status", map[string]string{"confirmed": "positive"}).Show("second", "arrival")
+			client := newApp(t, plugin, shyVisits{hidden: hidden}, second{})
+			v := Visit{Guest: "Ada", Arrival: "2027-01-10", Departure: "2027-01-13", Status: "confirmed"}
+			if err := model.Create(client.Context(), &v); err != nil {
+				t.Fatal(err)
+			}
+			got := events(t, client, "from=2027-01-01&to=2027-02-01").Events
+			if n := len(got); (want != nil && n != 2) || (want == nil && n != 1) || got[n-1].Source != "second" {
+				t.Fatalf("events: %+v", got)
+			}
+			if want == nil {
+				return
+			}
+			want.ID, want.URL = got[0].ID, got[0].URL
+			if hidden == "guest" {
+				want.Title = "Visits #" + got[0].ID
+			}
+			if got[0] != *want {
+				t.Errorf("without %q: %+v, want %+v", hidden, got[0], *want)
+			}
+			client.GetJSON("/admin/api/pages/calendar").AssertOK()
+		})
 	}
 }

@@ -287,10 +287,14 @@ func widgetsData(r *web.Request, widgets []widget.Widget) []widgetData {
 	for i, w := range shown {
 		wg.Go(func() {
 			about := widgetDef(w)
-			sayWidget(r, &about)
-			data, err := widgetValue(r, i, w)
+			var data any
+			err := sheltered(func() (err error) {
+				sayWidget(r, &about)
+				data, err = widgetValue(r, i, w)
+				return err
+			})
 			if err != nil {
-				slog.ErrorContext(r, "admin: widget failed", "widget", widgetDef(w).Label, "error", err)
+				slog.ErrorContext(r, "admin: widget failed", append([]any{"widget", widgetDef(w).Label, "error", err}, stackOf(err)...)...)
 				out[i] = widgetData{Widget: about, Failed: true}
 				return
 			}
@@ -302,8 +306,9 @@ func widgetsData(r *web.Request, widgets []widget.Widget) []widgetData {
 }
 
 // widgetValue runs a widget, or takes its kept value when it has CacheFor:
-// per user, tenant and language, since a widget may count only what they
-// see, and name it with lang.Get.
+// per page, user, tenant and language, since two pages may each have a
+// widget of one label, and a widget may count only what its user sees, and
+// name it with lang.Get.
 func widgetValue(r *web.Request, i int, w widget.Widget) (any, error) {
 	ttl := widgetDef(w).Cache
 	if ttl <= 0 {
@@ -313,7 +318,7 @@ func widgetValue(r *web.Request, i int, w widget.Widget) (any, error) {
 	if t, ok := CurrentTenant(r); ok {
 		tenant = fmt.Sprint(t.ID)
 	}
-	return rememberedFor(r, ttl, false, "widget", widgetDef(w).Label, fmt.Sprint(i), []any{auth.ID(r), tenant, lang.Locale(r)}, func() (any, error) { return w.Data(r) })
+	return rememberedFor(r, ttl, false, "widget", widgetDef(w).Label, fmt.Sprint(i), []any{r.URL.Path, auth.ID(r), tenant, lang.Locale(r)}, func() (any, error) { return w.Data(r) })
 }
 
 // pageFieldOptions answers GET {path}/api/pages/{page}/forms/{form}/options/{field}:

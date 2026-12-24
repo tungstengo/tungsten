@@ -180,6 +180,8 @@ func (in *formTaker) takeValue(f field.Field, raw any) (any, bool, error) {
 	switch {
 	case rule == "max_length" && spec.Type == "tags":
 		return in.refuse(spec, rule, maxTagLength)
+	case rule == "max_items":
+		return in.refuse(spec, rule, maxListItems)
 	case rule != "":
 		return in.refuse(spec, rule, nil)
 	case value == nil && spec.Rules.Required:
@@ -286,17 +288,28 @@ func (p *Panel) visibility(ctx *web.Request, res Resource, fields []field.Field,
 // joinTags trims, drops empty and repeated tags and joins the rest, so
 // " a,b ,,a" is stored as "a, b". No tags is nil, an empty column.
 func joinTags(tags []string) any {
-	var out []string
-	for _, t := range tags {
-		t = strings.TrimSpace(t)
-		if t != "" && !slices.Contains(out, t) {
-			out = append(out, t)
-		}
-	}
+	out := distinct(tags)
 	if len(out) == 0 {
 		return nil
 	}
 	return strings.Join(out, ", ")
+}
+
+// maxListItems is how many different values one Tags or CheckboxList field
+// takes, and how many pairs a KeyValue does.
+const maxListItems = 500
+
+// distinct trims the values and drops empty and repeated ones.
+func distinct(values []string) []string {
+	var out []string
+	seen := make(map[string]bool, len(values))
+	for _, v := range values {
+		if v = strings.TrimSpace(v); v != "" && !seen[v] {
+			seen[v] = true
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 func isBlank(v any) bool {
@@ -328,6 +341,9 @@ func keyValues(raw any) (any, string) {
 	list, ok := raw.([]any)
 	if !ok {
 		return nil, "key_value"
+	}
+	if len(list) > maxListItems {
+		return nil, "max_items"
 	}
 	var out keyValueList
 	for _, item := range list {
@@ -386,16 +402,15 @@ func fileListOf(raw any) (any, string) {
 	if !ok {
 		return nil, "file_path"
 	}
-	var out fileList
+	paths := make([]string, 0, len(list))
 	for _, item := range list {
 		p, ok := item.(string)
 		if !ok {
 			return nil, "file_path"
 		}
-		if p = strings.TrimSpace(p); p != "" && !slices.Contains(out, p) {
-			out = append(out, p)
-		}
+		paths = append(paths, p)
 	}
+	out := fileList(distinct(paths))
 	if len(out) == 0 {
 		return nil, ""
 	}

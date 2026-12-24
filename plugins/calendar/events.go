@@ -34,6 +34,9 @@ func (p *Plugin) setup(path string) func(*web.Request) (any, error) {
 			if !ok {
 				continue
 			}
+			if _, ok := s.seen(about); !ok {
+				continue
+			}
 			src := setupSource{Slug: s.slug, Label: about.Label, Start: s.start}
 			// A day links to a new record only where the form takes the day.
 			if about.Create && contains(about.Fields, s.start) {
@@ -74,10 +77,15 @@ func (p *Plugin) events(path string) func(*web.Request) *web.Response {
 		out := []event{}
 		truncated := false
 		for _, s := range p.sources {
-			if _, ok := admin.AboutResource(r, s.slug); !ok {
+			about, ok := admin.AboutResource(r, s.slug)
+			if !ok {
 				continue
 			}
-			got, full, err := s.read(r, path, from, to)
+			shown, ok := s.seen(about)
+			if !ok {
+				continue
+			}
+			got, full, err := shown.read(r, path, about.Label, from, to)
 			if err != nil {
 				if errors.As(err, new(*auth.Denial)) {
 					continue
@@ -91,8 +99,25 @@ func (p *Plugin) events(path string) func(*web.Request) *web.Response {
 	}
 }
 
+// seen is the source as a user may read it: without the title, tone or end
+// whose column is hidden from them. Without the day there is nothing to
+// show, and ok is false.
+func (s *source) seen(about admin.About) (shown *source, ok bool) {
+	open := func(column string) string {
+		for _, c := range about.Columns {
+			if c.Name == column {
+				return column
+			}
+		}
+		return ""
+	}
+	out := *s
+	out.start, out.end, out.title, out.toneColumn = open(s.start), open(s.end), open(s.title), open(s.toneColumn)
+	return &out, out.start != ""
+}
+
 // read is one source's records on the days [from, to).
-func (s *source) read(r *web.Request, path string, from, to time.Time) ([]event, bool, error) {
+func (s *source) read(r *web.Request, path, label string, from, to time.Time) ([]event, bool, error) {
 	cols := []string{s.start}
 	for _, c := range []string{s.end, s.title, s.toneColumn} {
 		if c != "" && !contains(cols, c) {
@@ -116,7 +141,6 @@ func (s *source) read(r *web.Request, path string, from, to time.Time) ([]event,
 	if err != nil {
 		return nil, false, err
 	}
-	about, _ := admin.AboutResource(r, s.slug)
 	out := make([]event, 0, len(set.Data))
 	for _, row := range set.Data {
 		start := dayOrTime(row[s.start])
@@ -130,7 +154,7 @@ func (s *source) read(r *web.Request, path string, from, to time.Time) ([]event,
 		}
 		switch {
 		case s.title == "":
-			e.Title = about.Label + " #" + id
+			e.Title = label + " #" + id
 		case set.Labels[s.title] != nil:
 			e.Title = set.Labels[s.title][text(row[s.title])]
 		default:

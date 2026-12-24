@@ -410,6 +410,7 @@ export const ptBR: Dict = {
             case 'image': return 'Escolha um arquivo de imagem.';
             case 'max_size': return `O arquivo deve ter no máximo ${value} KB.`;
             case 'max_views': return `Você tem ${value} visualizações salvas aqui, o máximo permitido. Exclua uma primeiro.`;
+            case 'max_dashboards': return `Você tem ${value} dashboards, o máximo permitido. Exclua um primeiro.`;
             case 'upload_quota': return `Você enviou ${value} MB hoje, o máximo permitido. Tente novamente amanhã.`;
             case 'file_path': return 'Este caminho de arquivo não é permitido.';
             default: return 'Este valor não é válido.';

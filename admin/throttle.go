@@ -20,6 +20,7 @@ var (
 	importRate    = lg.PerMinute(10)
 	dashboardRate = lg.PerMinute(60)
 	searchRate    = lg.PerMinute(120)
+	activityRate  = lg.PerMinute(120)
 )
 
 // throttled answers 429, with Retry-After, once one user from one address

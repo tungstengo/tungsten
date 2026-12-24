@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -35,8 +36,12 @@ import (
 // app's six-digit code, or a one-time recovery code. Build it with
 // TwoFactor.
 type TwoFactors struct {
-	validate func(r *web.Request, email, password string) (id string, err error)
-	login    func(r *web.Request, id string, remember bool) error
+	// validate finds the user of the email and password: their id, and proof,
+	// a digest of the stored password.
+	validate func(r *web.Request, email, password string) (id, proof string, err error)
+	// proof is the user's digest now, or "" when they are gone.
+	proof func(r *web.Request, id string) (string, error)
+	login func(r *web.Request, id string, remember bool) error
 }
 
 // TwoFactor turns on two-factor sign-in for T, the app's user model, which
@@ -46,12 +51,19 @@ type TwoFactors struct {
 //	c.TwoFactor = admin.TwoFactor[models.User]()
 func TwoFactor[T auth.Authenticatable]() *TwoFactors {
 	return &TwoFactors{
-		validate: func(r *web.Request, email, password string) (string, error) {
+		validate: func(r *web.Request, email, password string) (string, string, error) {
 			user, err := auth.Validate[T](r, email, password)
 			if err != nil || user == nil {
+				return "", "", err
+			}
+			return (*user).AuthIdentifier(), passwordProof(*user), nil
+		},
+		proof: func(r *web.Request, id string) (string, error) {
+			rows, err := model.Query[T]().WhereEq("id", id).Limit(1).Get(r)
+			if err != nil || len(rows) == 0 {
 				return "", err
 			}
-			return (*user).AuthIdentifier(), nil
+			return passwordProof(rows[0]), nil
 		},
 		login: func(r *web.Request, id string, remember bool) error {
 			rows, err := model.Query[T]().WhereEq("id", id).Limit(1).Get(r)
@@ -64,6 +76,13 @@ func TwoFactor[T auth.Authenticatable]() *TwoFactors {
 			return lg.Login(r, &rows[0], remember)
 		},
 	}
+}
+
+// passwordProof tells whether a password was changed since, without keeping
+// its hash.
+func passwordProof(u auth.Authenticatable) string {
+	sum := sha256.Sum256([]byte(u.AuthPassword()))
+	return hex.EncodeToString(sum[:])
 }
 
 // TwoFactorMigration names the two-factor table's migration.
@@ -152,7 +171,12 @@ func (p *Panel) holdForCode(r *web.Request) {
 	if pending, ok := r.Session().Value[pendingLogin](pendingKey); ok && pending.ID == auth.ID(r) && date.Now(r).Unix() <= pending.Until {
 		return
 	}
-	r.Session().Put(pendingKey, pendingLogin{ID: auth.ID(r), Until: date.Now(r).Add(pendingFor).Unix()})
+	proof, err := p.cfg.TwoFactor.proof(r, auth.ID(r))
+	if err != nil {
+		slog.ErrorContext(r, "admin: reading the user who owes a two-factor code", "error", err)
+		return
+	}
+	r.Session().Put(pendingKey, pendingLogin{ID: auth.ID(r), Until: date.Now(r).Add(pendingFor).Unix(), Proof: proof})
 }
 
 // askForCode answers a panel request from such a session: the API says so,
@@ -170,6 +194,9 @@ type pendingLogin struct {
 	Email    string `json:"email"`
 	Remember bool   `json:"remember"`
 	Until    int64  `json:"until"`
+	// Proof is of the password given: a new one ends this sign-in, as it
+	// ends the account's sessions.
+	Proof string `json:"proof"`
 }
 
 func twoFactorOf(ctx context.Context, userID string) (*twoFactorRow, error) {
@@ -249,7 +276,7 @@ func (p *Panel) twoFactorOn() *web.Response {
 // password is checked without signing in; a user with two-factor on is
 // asked for a code, the others are signed in at once.
 func (p *Panel) beginTwoFactor(r *web.Request, email, password string, remember bool) (twoStep bool, err error) {
-	id, err := p.cfg.TwoFactor.validate(r, email, password)
+	id, proof, err := p.cfg.TwoFactor.validate(r, email, password)
 	if err != nil {
 		return false, err
 	}
@@ -263,7 +290,7 @@ func (p *Panel) beginTwoFactor(r *web.Request, email, password string, remember 
 	if row == nil || row.ConfirmedAt == nil {
 		return false, p.cfg.TwoFactor.login(r, id, remember)
 	}
-	r.Session().Put(pendingKey, pendingLogin{ID: id, Email: email, Remember: remember, Until: date.Now(r).Add(pendingFor).Unix()})
+	r.Session().Put(pendingKey, pendingLogin{ID: id, Email: email, Remember: remember, Until: date.Now(r).Add(pendingFor).Unix(), Proof: proof})
 	return true, nil
 }
 
@@ -274,7 +301,15 @@ func (p *Panel) loginTwoFactor(r *web.Request) *web.Response {
 		return resp
 	}
 	pending, ok := r.Session().Value[pendingLogin](pendingKey)
-	if !ok || pending.ID == "" || date.Now(r).Unix() > pending.Until {
+	ok = ok && pending.ID != "" && date.Now(r).Unix() <= pending.Until
+	if ok {
+		proof, err := p.cfg.TwoFactor.proof(r, pending.ID)
+		if err != nil {
+			return web.Fail(err)
+		}
+		ok = proof != "" && proof == pending.Proof
+	}
+	if !ok {
 		r.Session().Forget(pendingKey)
 		return web.JSON(map[string]string{"message": tell(r, "Sign in again."), "restart": "1"}).WithStatus(http.StatusUnprocessableEntity)
 	}

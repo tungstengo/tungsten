@@ -129,10 +129,11 @@ func (p *Plugin[U]) find(r *web.Request) (*Key, *U, error) {
 	return &key, u, nil
 }
 
-// Limits of the server's address, per minute. A key is too long to guess;
-// the limit on wrong ones tells who tries to stop.
+// Limits of the server's address, per minute. The first is a user's, with
+// all of their keys: a key more is no larger share. A key is too long to
+// guess; the limit on wrong ones tells who tries to stop.
 var (
-	perKey    = rate.PerMinute(120)
+	perUser   = rate.PerMinute(120)
 	wrongKeys = rate.PerMinute(30)
 )
 
@@ -160,7 +161,7 @@ func (s signIn[U]) Handle(r *web.Request, next web.Next) *web.Response {
 		}
 		return web.Fail(auth.ErrUnauthenticated).WithHeader("WWW-Authenticate", "Bearer")
 	}
-	if _, err := rate.Attempt(r, fmt.Sprint("mcp-key:", key.ID), perKey); err != nil {
+	if _, err := rate.Attempt(r, "mcp-user:"+key.UserID, perUser); err != nil {
 		return web.Fail(err)
 	}
 	if key.MadeIn != "" {

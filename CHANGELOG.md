@@ -6,6 +6,38 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+The panel had a second security review before 0.1: three reviewers read it as a user with few rights, a stranger at the sign-in page and someone who types hostile text. What they found is fixed below, each with a test. **Your app must do one thing itself**, the first item.
+
+**Security**
+
+- **Your app's `CanAccess`** (panel/panel.go). The rule the installer wrote compared emails with `strings.EqualFold`, which takes some letters outside ASCII for plain ones: where anyone may sign up, an address made for it could pass for an admin's. Write `slices.Contains(emails, u.Email)` instead ([Upgrading](https://tungstengo.com/docs/upgrading/#your-app-s-own-access-rule)). New apps get that rule, and the profile page, where a user may change their email to another listed one, compares the same way.
+- A save writes only the columns the form changed, in a transaction that locks the record. It wrote the whole record back as it was read, so a right taken away or a password changed in the same moment could return.
+- An action runs once on each record: one named several times in a request counts once, and an action on one record refuses several.
+- `admin.Super` refuses everyone on a route outside the panel, where it let everyone in.
+- A remember-me cookie does not open a panel with an idle timeout, also after another page of the app began the session with it.
+- A new password ends a sign-in that waits for its two-factor code.
+- A user in the trash of a users resource with `SoftDeletes` is out of the panel.
+- What tells of a column hidden with `VisibleTo` is hidden with it: a record's name in the activity log and in a refused action, the value an action's form starts with, a tab's count, a list of related records, the suggestions of shared tags. The log leaves out an action's fields hidden from its reader, and names related records only to those who may see them.
+- A panic in the app's own `Query`, `Can` or widget is one failed request where the panel asks several questions side by side. It stopped the server.
+- Two pages with a widget of one label in one place no longer share its kept value.
+- Text and pictures made to keep the server or the page busy no longer can: rich text tangled so that cleaning it took gigabytes, a JPEG in thousands of passes, a Markdown text of brackets.
+- An exported CSV cell is escaped behind a semicolon, a tab or a line break in it too, where a spreadsheet set to a decimal comma starts a new cell.
+- Limits where there were none: the activity log (120 requests a minute), 50 dashboards a user, 500 values in a list field, 500 columns and 1,000 unknown names in an import, 20 languages read from a browser's header.
+
+**Changed**
+
+- `Updating` hooks of a model get only the values an edit changed, and an edit that changes nothing writes nothing.
+- An id has one spelling: `7`, not `07` or `+7`.
+- A setting that is `ReadOnly()` is not saved, whatever is sent.
+- `admin:doctor` warns of a model that leaves out its table's tenant column.
+
+**Plugins** (each has a release of its own)
+
+- Impersonation: whoever signs in over an impersonation, in a browser an admin left open, ends it. The way back to the admin's account stayed with them.
+- AI assistants: the 120 requests a minute are a user's, with all their keys together, and a request holds one message; a batch is refused.
+- Calendar: a column hidden from the user leaves out only what it says. The whole calendar failed for them. Needs the panel at `v0.1.0-alpha.41` or later.
+- Log viewer: a record with bytes that are not text is kept, with a sign in their place. PostgreSQL refused it, and everything written with it.
+
 ## plugins/mcp/v0.1.0-alpha.2 (2026-12-23)
 
 - Assistants can total records: the new `total_records` gives the sum, average, least and most of number and money columns, of all records that match or for each value of a column, such as each city or each month. The database works them out, where an assistant had to read every record and add it up ([docs](https://tungstengo.com/docs/mcp/#what-it-can-ask)).

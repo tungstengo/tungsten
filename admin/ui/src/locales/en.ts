@@ -411,6 +411,7 @@ export const en = {
             case 'image': return 'Choose an image file.';
             case 'max_size': return `The file must be at most ${value} KB.`;
             case 'max_views': return `You have ${value} saved views here, the most allowed. Delete one first.`;
+            case 'max_dashboards': return `You have ${value} dashboards, the most allowed. Delete one first.`;
             case 'upload_quota': return `You have uploaded ${value} MB today, the most allowed. Try again tomorrow.`;
             case 'file_path': return 'This file path is not allowed.';
             default: return 'This value is not valid.';

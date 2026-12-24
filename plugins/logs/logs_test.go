@@ -25,12 +25,30 @@ func newApp(t *testing.T) *laraveltest.Client {
 		Drivers: []db.Driver{sqlite.Driver},
 		Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
 			route.Get("/boom", func(*web.Request) *web.Response { return web.Fail(errors.New("billing: the card was declined")) })
+			route.Get("/plan", func(r *web.Request) *web.Response {
+				return web.Fail(errors.New("billing: no plan " + r.URL.Query().Get("name")))
+			})
 		}},
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = func(*web.Request) error { return nil }
 			c.Plugins = []admin.Plugin{logs.New()}
 		})},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:"}), laraveltest.RefreshDatabase)
+}
+
+// A visitor who sends bytes no text holds cannot hide what was logged beside
+// them. PostgreSQL refuses such a text; SQLite takes it.
+func TestABadByteHidesNothing(t *testing.T) {
+	client := newApp(t)
+	client.Get("/boom").AssertServerError()
+	client.Get("/plan?name=%00%ff").AssertServerError()
+	if err := client.Tick("logs-flush"); err != nil {
+		t.Fatal(err)
+	}
+	client.AssertDatabaseCount("log_entries", 2)
+	if body := client.GetJSON("/admin/api/r/logs").AssertOK().Body; !strings.Contains(body, "no plan \uFFFD\uFFFD") {
+		t.Errorf("the list: %s", body)
+	}
 }
 
 // An error the app reports reaches the table at the next flush and the

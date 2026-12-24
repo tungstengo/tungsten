@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"net/http"
+	"slices"
 
 	"go.laravel.com/web"
 
@@ -68,6 +69,15 @@ func relationsOf(p *Panel, res Resource) []RelationSpec {
 		out = append(out, spec)
 	}
 	return out
+}
+
+// relationsFor drops the relations by a column that the related resource
+// hides from this user: the list of one record's rows tells its value.
+func relationsFor(r *web.Request, p *Panel, res Resource) []RelationSpec {
+	return slices.DeleteFunc(relationsOf(p, res), func(rel RelationSpec) bool {
+		child, ok := p.bySlug[rel.Resource]
+		return ok && slices.Contains(hiddenColumns(r, child), rel.ForeignKey)
+	})
 }
 
 // checkDetails rejects layouts the UI could not draw: a Section in a table,
@@ -196,7 +206,7 @@ func (p *Panel) parentCondition(r *web.Request, child Resource) (*condition, *we
 	}
 
 	var fk string
-	for _, rel := range relationsOf(p, parent) {
+	for _, rel := range relationsFor(r, p, parent) {
 		if rel.Resource == child.Meta().Slug {
 			fk = rel.ForeignKey
 		}

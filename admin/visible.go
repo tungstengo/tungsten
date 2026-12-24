@@ -106,9 +106,25 @@ func filtersFor(r *web.Request, res Resource) []def.Filter {
 	return slices.DeleteFunc(filtersOf(res), func(f def.Filter) bool { return slices.Contains(hidden, f.Name) })
 }
 
+// hiddenInputs lists the fields of the form of the action with this name
+// that this user may not see.
+func hiddenInputs(r *web.Request, res Resource, name string) []string {
+	var out []string
+	for _, a := range actionsOf(res) {
+		if readAction(a).Def.Name != name {
+			continue
+		}
+		for _, f := range readAction(a).Fields {
+			if !fieldVisible(r, f) {
+				out = append(out, fieldDef(f).Name)
+			}
+		}
+	}
+	return out
+}
+
 // visibleChanges strips hidden fields from an activity entry's changes.
-func visibleChanges(r *web.Request, res Resource, raw string) json.RawMessage {
-	hidden := hiddenNames(r, res)
+func visibleChanges(hidden []string, raw string) json.RawMessage {
 	if len(hidden) == 0 {
 		return json.RawMessage(raw)
 	}

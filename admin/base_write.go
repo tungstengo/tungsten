@@ -101,6 +101,20 @@ func (Base[T]) rowScoped(self Resource) bool {
 	return queried || checked
 }
 
+// trashedUser reports whether the signed-in user is a record of the
+// resource that is in its trash. Laravel for Go signs in whoever has a row,
+// and knows nothing of a trash.
+func (Base[T]) trashedUser(r *web.Request, self Resource) bool {
+	if !self.Meta().SoftDeletes {
+		return false
+	}
+	if _, account := lg.Account(new(T)); !account {
+		return false
+	}
+	u := lg.SignedInAs[T](r)
+	return u != nil && deref(lg.Values(u, []string{deletedAt})[deletedAt]) != nil
+}
+
 // scoped starts a query through the resource's Query method, if it has one,
 // leaving out a SoftDeletes resource's trashed records.
 func (b Base[T]) scoped(r *web.Request, self Resource) *model.Builder[T] {
@@ -166,11 +180,16 @@ func (b Base[T]) permits(r *web.Request, self Resource, op Op) error {
 // load finds one record inside the resource's scope; a key outside it is
 // errNotFound, as if the row did not exist.
 func (b Base[T]) load(r *web.Request, self Resource, rawKey string) (*T, error) {
+	return b.one(r, rawKey, b.scoped(r, self))
+}
+
+// one is the record of q with the key.
+func (b Base[T]) one(r *web.Request, rawKey string, q *model.Builder[T]) (*T, error) {
 	key, err := lg.ParseKey(b.modelType(), rawKey)
 	if err != nil {
 		return nil, errNotFound
 	}
-	rows, err := b.scoped(r, self).WhereEq("id", key).Limit(1).Get(r)
+	rows, err := q.WhereEq("id", key).Limit(1).Get(r)
 	if err != nil {
 		return nil, err
 	}
@@ -182,11 +201,18 @@ func (b Base[T]) load(r *web.Request, self Resource, rawKey string) (*T, error) 
 
 // authorize loads a record in scope and checks op on it.
 func (b Base[T]) authorize(r *web.Request, self Resource, op Op, rawKey string) error {
+	_, err := b.authorized(r, self, op, rawKey)
+	return err
+}
+
+// authorized is authorize, and returns the record's id as the database has
+// it: MySQL finds the text id "A1" under "a1" too.
+func (b Base[T]) authorized(r *web.Request, self Resource, op Op, rawKey string) (any, error) {
 	m, err := b.load(r, self, rawKey)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return b.can(r, self, op, m)
+	return lg.Values(m, []string{"id"})["id"], b.can(r, self, op, m)
 }
 
 func (b Base[T]) find(r *web.Request, self Resource, rawKey string, columns []string) (map[string]any, error) {
@@ -238,28 +264,37 @@ func (b Base[T]) create(r *web.Request, self Resource, values map[string]any) (a
 	return lg.Values(&m, []string{"id"})["id"], nil
 }
 
+// update writes the columns of values that change, and no other: a right or
+// a password set by another request since the record was read stays as that
+// request left it. The row is locked from the reading to the write, so what
+// Can was asked about is what is changed.
 func (b Base[T]) update(r *web.Request, self Resource, rawKey string, values map[string]any) error {
-	m, err := b.load(r, self, rawKey)
-	if err != nil {
-		return err
-	}
-	if err := b.can(r, self, OpUpdate, m); err != nil {
-		return err
-	}
-	for col, v := range values {
-		if s := tenantOf(r); s != nil && col == s.column {
-			continue // a record stays in its tenant
+	return db.Transaction(r, func(ctx context.Context) error {
+		r := r.WithContext(ctx)
+		m, err := b.one(r, rawKey, b.scoped(r, self).LockForUpdate())
+		if err != nil {
+			return err
 		}
-		if err := lg.Set(m, col, v); err != nil {
-			return fmt.Errorf("setting %s: %w", col, err)
+		if err := b.can(r, self, OpUpdate, m); err != nil {
+			return err
 		}
-	}
-	// Can is asked again about the record as it would be saved: a rule
-	// such as "editors change drafts only" holds for the change itself.
-	if err := b.can(r, self, OpUpdate, m); err != nil {
-		return err
-	}
-	return model.Save(r, m)
+		next, changed := *m, make([]string, 0, len(values))
+		for col, v := range values {
+			if s := tenantOf(r); col == "id" || (s != nil && col == s.column) {
+				continue // a record keeps its id and stays in its tenant
+			}
+			if err := lg.Set(&next, col, v); err != nil {
+				return fmt.Errorf("setting %s: %w", col, err)
+			}
+			changed = append(changed, col)
+		}
+		// Can is asked again about the record as it would be saved: a rule
+		// such as "editors change drafts only" holds for the change itself.
+		if err := b.can(r, self, OpUpdate, &next); err != nil {
+			return err
+		}
+		return model.Update(r, m, lg.Stored(&next, changed))
+	})
 }
 
 func (b Base[T]) remove(r *web.Request, self Resource, rawKey string) error {

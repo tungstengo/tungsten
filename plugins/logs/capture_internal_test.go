@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -28,6 +29,23 @@ func TestCapture(t *testing.T) {
 	want := map[string]any{"order": int64(42), "payment.err": "card_declined", "payment.card.brand": "visa"}
 	if got[1].level != "ERROR" || got[1].host != "web-1" || !reflect.DeepEqual(got[1].context, want) {
 		t.Errorf("error = %+v, want context %v", got[1], want)
+	}
+}
+
+// What a visitor typed may hold bytes that a database refuses, and an app
+// may log a field of any size: neither may take the rest of the log along.
+func TestValuesAreStorable(t *testing.T) {
+	v := entry{level: "ERROR", message: "no plan \x00\xff!", host: "web\x00", context: map[string]any{"body": strings.Repeat("é", maxContext), "zero": "\x00"}}.values()
+	if v["message"] != "no plan \uFFFD\uFFFD!" || v["host"] != "web\uFFFD" {
+		t.Errorf("message %q, host %q", v["message"], v["host"])
+	}
+	ctx, _ := v["context"].(string)
+	if !strings.HasPrefix(ctx, `{"cut":"{\"body\":\"éé`) || len(ctx) > maxContext || strings.ContainsRune(ctx, 0) {
+		t.Errorf("a context of %d bytes: %.60s", len(ctx), ctx)
+	}
+	small := entry{context: map[string]any{"ms": 2300}}.values()
+	if small["context"] != `{"ms":2300}` {
+		t.Errorf("a small context = %v", small["context"])
 	}
 }
 

@@ -2,6 +2,7 @@ package admin
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -63,10 +64,15 @@ func cleanRichColumns(cols []def.Column, rows []map[string]any) {
 }
 
 // sanitizeHTML returns the allowed part of s, or "" when no text is left.
+// Markup no parser should be given, tangled or nested too deep, leaves its
+// text alone.
 func sanitizeHTML(s string) string {
+	if tangled(s) {
+		return onlyText(s)
+	}
 	nodes, err := html.ParseFragment(strings.NewReader(s), &html.Node{Type: html.ElementNode, Data: "div", DataAtom: atom.Div})
 	if err != nil {
-		return ""
+		return onlyText(s)
 	}
 	var out strings.Builder
 	for _, n := range nodes {
@@ -77,6 +83,77 @@ func sanitizeHTML(s string) string {
 		return ""
 	}
 	return clean
+}
+
+// onlyText is s as one paragraph without formatting, "" when it has no text.
+func onlyText(s string) string {
+	if s = plainOf(s); s == "" {
+		return ""
+	}
+	return "<p>" + html.EscapeString(s) + "</p>"
+}
+
+// formatting are the tags that a parser opens again, all that are still
+// open, where the element around them ended: "<b><p>a</p>" goes on in bold.
+var formatting = map[atom.Atom]bool{
+	atom.A: true, atom.B: true, atom.Big: true, atom.Code: true, atom.Em: true, atom.Font: true,
+	atom.I: true, atom.Nobr: true, atom.S: true, atom.Small: true, atom.Strike: true,
+	atom.Strong: true, atom.Tt: true, atom.U: true,
+}
+
+// maxReopened is how many tags a text may make the parser open again. What
+// an editor writes closes its tags and stays near none, and a whole document
+// in bold needs one or two a paragraph; this many take about 20 MB.
+const maxReopened = 100_000
+
+// tangled reports whether s would make the parser open more than maxReopened
+// tags again. A few KB can ask for gigabytes: 400 formatting tags left open,
+// then paragraphs, which each get all of them.
+func tangled(s string) bool { return reopenedBy(s) > maxReopened }
+
+// reopenedBy is how many tags s may make the parser open again, or a number
+// over maxReopened once it is past that. It reads the tags alone, and counts
+// what each end of an element may bring back.
+func reopenedBy(s string) int {
+	z := html.NewTokenizer(strings.NewReader(s))
+	var open []atom.Atom
+	reopened := 0
+	for {
+		kind := z.Next()
+		if kind == html.ErrorToken || reopened > maxReopened {
+			return reopened
+		}
+		if kind != html.StartTagToken && kind != html.EndTagToken && kind != html.SelfClosingTagToken {
+			continue
+		}
+		name, _ := z.TagName()
+		tag := atom.Lookup(name)
+		last := len(open) - 1
+		switch {
+		case !formatting[tag]:
+			// These start inside what is open and end nothing.
+			if kind == html.EndTagToken || tag != atom.Br && tag != atom.Img && tag != atom.Wbr && tag != atom.Span {
+				reopened += len(open)
+			}
+		case kind != html.EndTagToken:
+			// A link in a link ends the first one.
+			if (tag == atom.A || tag == atom.Nobr) && slices.Contains(open, tag) {
+				reopened += len(open)
+			}
+			open = append(open, tag)
+		case last >= 0 && open[last] == tag:
+			open = open[:last]
+		default:
+			// Closed out of turn: those opened after it come back.
+			reopened += len(open)
+			for i := last; i >= 0; i-- {
+				if open[i] == tag {
+					open = slices.Delete(open, i, i+1)
+					break
+				}
+			}
+		}
+	}
 }
 
 func writeClean(out *strings.Builder, n *html.Node) {

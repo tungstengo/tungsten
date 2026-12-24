@@ -99,13 +99,14 @@ func (p *Panel) updateProfile(r *web.Request) *web.Response {
 				return failRecord(err)
 			}
 			next := strings.TrimSpace(fmt.Sprint(body[s.Name]))
-			if old := fmt.Sprint(deref(stored[s.Name])); !strings.EqualFold(next, old) {
+			old := fmt.Sprint(deref(stored[s.Name]))
+			if lowerASCII(next) != lowerASCII(old) {
 				sensitive = true
-				// Let in by ADMIN_EMAILS under the old email, the user
-				// would lock themselves out with the new one.
-				if listed(p.cfg.AdminEmails, old) && !listed(p.cfg.AdminEmails, next) {
-					errs.add(s.Name, "admin_email", next)
-				}
+			}
+			// Let in by ADMIN_EMAILS under the old email, the user would
+			// lock themselves out with the new one, another case included.
+			if listed(p.cfg.AdminEmails, old) && !listed(p.cfg.AdminEmails, next) {
+				errs.add(s.Name, "admin_email", next)
 			}
 		}
 	}
@@ -206,13 +207,20 @@ func (p *Panel) profileTarget(r *web.Request) (*ProfilePage, string, *web.Respon
 	return &page, id, nil
 }
 
-// listed reports whether emails holds email, ignoring case and spaces.
+// listed reports whether emails holds email, letter for letter as the
+// installer's access rule asks.
 func listed(emails []string, email string) bool {
-	email = strings.TrimSpace(email)
-	for _, e := range emails {
-		if strings.EqualFold(strings.TrimSpace(e), email) {
-			return true
+	return slices.ContainsFunc(emails, func(e string) bool { return strings.TrimSpace(e) == email })
+}
+
+// lowerASCII is s with A to Z made small. strings.EqualFold and ToLower take
+// a few other letters for these too (ſ for s, the Kelvin sign for k), and an
+// email with one of them is somebody else's.
+func lowerASCII(s string) string {
+	return strings.Map(func(c rune) rune {
+		if 'A' <= c && c <= 'Z' {
+			return c + 'a' - 'A'
 		}
-	}
-	return false
+		return c
+	}, s)
 }

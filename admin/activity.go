@@ -20,6 +20,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // The activity log keeps who changed which record, how and when. It is off
@@ -79,9 +80,9 @@ func (p *Panel) logActivity(r *web.Request, res Resource, recordID any, title, a
 	e := RecordChanged{Resource: res.Meta().Slug, RecordID: fmt.Sprint(recordID), Title: title, Action: action, UserID: auth.ID(r)}
 	switch c := changes.(type) {
 	case map[string]Change:
-		e.Changes = c
+		e.Changes = namedChanges(c)
 	case map[string]any:
-		e.Values = c
+		e.Values = namedValues(c)
 	}
 	if err := dispatchChange(r, e); err != nil {
 		slog.ErrorContext(r, "admin: a RecordChanged listener failed", "resource", res.Meta().Slug, "action", action, "error", err)
@@ -394,25 +395,43 @@ func (p *Panel) activity(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	items := make([]activityItem, 0, activityPage)
+	// A record's entries are often next to each other: whether it may be
+	// seen is asked once.
+	seen := map[[2]string]bool{}
+	hidden := map[string][]string{}
 	var next any
 	for i, row := range rows {
 		if len(items) == activityPage || i == activityScan {
 			next = rows[i-1].ID
 			break
 		}
-		if !p.entryVisible(r, row) {
+		record := [2]string{row.Resource, row.RecordID}
+		visible, asked := seen[record]
+		if !asked {
+			visible = p.entryVisible(r, row)
+			seen[record] = visible
+		}
+		if !visible {
 			continue
 		}
 		item := activityItem{activityRow: row, Yours: yours(row, me, behind)}
 		if res, ok := p.bySlug[row.Resource]; ok {
-			if titleHidden(r, res) {
+			names, asked := hidden[row.Resource]
+			if !asked {
+				names = hiddenNames(r, res)
+				hidden[row.Resource] = names
+			}
+			if f, ok := nameField(res); ok && slices.Contains(names, f.Name) {
 				item.Title = nil
 			}
-			if row.Changes != nil {
-				item.Changes = visibleChanges(r, res, *row.Changes)
+			if row.Changes != nil && valuesOpen(r, res, row, item.Yours) {
+				item.Changes = visibleChanges(append(slices.Clip(names), hiddenInputs(r, res, row.Action)...), *row.Changes)
 			}
 		}
 		items = append(items, item)
+	}
+	if err := p.nameRelated(r, items); err != nil {
+		return web.Fail(err)
 	}
 	return web.JSON(map[string]any{"data": items, "next": next})
 }
@@ -446,22 +465,31 @@ func (p *Panel) entryVisible(r *web.Request, row activityRow) bool {
 	return err == nil
 }
 
-// titleHidden reports whether the field the log names records by is one
-// this user may not see.
-func titleHidden(r *web.Request, res Resource) bool {
+// valuesOpen reports whether the user may read what an entry's action was
+// given. A header action's entry names no record, so nothing else can tell
+// whose data it is about: where each user sees records of their own, what
+// was typed is for who typed it and for the super role.
+func valuesOpen(r *web.Request, res Resource, row activityRow, yours bool) bool {
+	return row.RecordID != "" || !res.rowScoped(res) || yours || IsSuper(r)
+}
+
+// nameField is the field the log and a refused action name a record by:
+// the form's first text field.
+func nameField(res Resource) (def.Field, bool) {
 	for _, f := range formOf(res) {
-		if fieldDef(f).Type == "text" {
-			return !fieldVisible(r, f)
+		if s := fieldDef(f); s.Type == "text" {
+			return s, true
 		}
 	}
-	return false
+	return def.Field{}, false
 }
 
 // titleFor names a record for the log by its first text field, read
 // before a delete or after a write. It is a snapshot: the log keeps the
-// name the record had then. A user who may not see that field logs no name:
-// the next text field would be shown to readers it is hidden from, who are
-// asked about the first one only (titleHidden).
+// name the record had then. A user who may not see that field, or the
+// column of its name, logs no name: the next text field would be shown to
+// readers it is hidden from, who are asked about the first one only
+// (nameField).
 func (p *Panel) titleFor(r *web.Request, res Resource, key string) string {
 	// The name costs a query: only the log or a listener needs it.
 	if !p.cfg.ActivityLog && !changeHeard(r) {
@@ -473,17 +501,13 @@ func (p *Panel) titleFor(r *web.Request, res Resource, key string) string {
 // recordName is the record's first text field as the user sees it, or ""
 // when there is none or it is hidden from them.
 func recordName(r *web.Request, res Resource, key string) string {
-	for _, f := range formOf(res) {
-		if s := fieldDef(f); s.Type == "text" {
-			if !fieldVisible(r, f) {
-				return ""
-			}
-			values, err := res.find(r, res, key, []string{s.Name})
-			if err != nil || values[s.Name] == nil {
-				return ""
-			}
-			return displayText(r, values[s.Name])
-		}
+	f, ok := nameField(res)
+	if !ok || slices.Contains(hiddenNames(r, res), f.Name) {
+		return ""
 	}
-	return ""
+	values, err := res.find(r, res, key, []string{f.Name})
+	if err != nil || values[f.Name] == nil {
+		return ""
+	}
+	return displayText(r, values[f.Name])
 }

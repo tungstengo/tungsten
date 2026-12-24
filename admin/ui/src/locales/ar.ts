@@ -410,6 +410,7 @@ export const ar: Dict = {
             case 'image': return 'اختر ملف صورة.';
             case 'max_size': return `يجب ألا يتجاوز حجم الملف ${num(value)} KB.`;
             case 'max_views': return `لديك ${num(value)} طرق عرض محفوظة هنا، وهو الحد الأقصى المسموح. احذف واحدة أولًا.`;
+            case 'max_dashboards': return `لديك ${num(value)} لوحات معلومات، وهو الحد الأقصى المسموح. احذف واحدة أولًا.`;
             case 'upload_quota': return `لقد رفعت ${num(value)} MB اليوم، وهو الحد الأقصى المسموح. حاول مجددًا غدًا.`;
             case 'file_path': return 'مسار الملف هذا غير مسموح.';
             default: return 'هذه القيمة غير صالحة.';

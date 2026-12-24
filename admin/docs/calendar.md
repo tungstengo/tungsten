@@ -35,7 +35,7 @@ The month shows up to three records a day and how many more; a click on "more" o
 The calendar reads records with [`admin.Rows`](plugins.md#reading-a-resource-s-records), the same way the resource's list does, so nothing on it is new to the user:
 
 - a resource the user may not view is left out, and the page is theirs only when they may view at least one;
-- the resource's `Can`, `Query`, [roles](roles.md), [tenancy](tenancy.md) and hidden columns all apply: a house manager sees only their own house's stays;
+- the resource's `Can`, `Query`, [roles](roles.md), [tenancy](tenancy.md) and hidden columns all apply: a house manager sees only their own house's stays. A record whose title or tone column is hidden from the user is shown without it, and a resource whose start column is hidden is left out;
 - a day offers a new record (the **+** in its corner) only to a user who may create one, and only when the resource's form has the start column, which it then fills with that day.
 
 At most 1000 records of each resource are read for the days on screen; past that the calendar says so.

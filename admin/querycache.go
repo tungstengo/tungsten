@@ -59,6 +59,14 @@ type countCache struct {
 	floor uint64
 }
 
+// land ends a flight, with c locked: who waits for it goes on.
+func (c *countCache) land(key string, f *flight) {
+	close(f.done)
+	if c.flights[key] == f {
+		delete(c.flights, key)
+	}
+}
+
 func newCountCache() *countCache {
 	return &countCache{values: map[string]cachedValue{}, flights: map[string]*flight{}, wrote: map[string]uint64{}}
 }
@@ -152,15 +160,23 @@ func rememberedFor[V any](ctx context.Context, ttl time.Duration, followWrites b
 	c.flights[key] = f
 	c.Unlock()
 
+	// A computation that panics is over too: the requests that wait for it,
+	// and the ones after it, compute for themselves.
+	returned := false
+	defer func() {
+		if !returned {
+			c.Lock()
+			defer c.Unlock()
+			c.land(key, f)
+		}
+	}()
 	v, err := compute()
+	returned = true
 
 	c.Lock()
 	defer c.Unlock()
 	f.value, f.err = v, err
-	close(f.done)
-	if c.flights[key] == f {
-		delete(c.flights, key)
-	}
+	c.land(key, f)
 	if err != nil {
 		return v, err
 	}

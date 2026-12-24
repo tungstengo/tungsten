@@ -78,7 +78,7 @@ func (p *Panel) routes(route *routing.Router, _ *config.Config) {
 	route.Get(base+"/api/pages/{page}", p.guard(throttled("dashboard", dashboardRate, p.showPage))).Name("admin.page")
 	route.Post(base+"/api/pages/{page}/forms/{form}", p.guard(p.runPageForm)).Name("admin.page.form")
 	route.Get(base+"/api/pages/{page}/forms/{form}/options/{field}", p.guard(searching(p.pageFieldOptions))).Name("admin.page.options")
-	route.Get(base+"/api/activity", p.guard(p.activity)).Name("admin.activity")
+	route.Get(base+"/api/activity", p.guard(throttled("activity", activityRate, p.activity))).Name("admin.activity")
 	route.Get(base+"/api/r/{resource}/export", p.guard(throttled("export", exportRate, p.export))).Name("admin.export")
 	route.Get(base+"/api/r/{resource}/counts", p.guard(p.counts)).Name("admin.counts")
 	route.Post(base+"/api/r/{resource}/import", p.guard(throttled("import", importRate, p.importCSV))).Name("admin.import")
@@ -253,10 +253,10 @@ func (p *Panel) schemaFor(r *web.Request) schemaResponse {
 			Table:       sayAll(r, table, sayColumn),
 			Form:        fieldSpecs(r, formFor(r, res)),
 			Filters:     sayAll(r, filtersFor(r, res), sayFilter),
-			Tabs:        sayAll(r, tabSpecs(res), sayTab),
+			Tabs:        sayAll(r, tabSpecs(tabsFor(r, res)), sayTab),
 			Actions:     actionSpecsFor(r, res),
 			Detail:      sayAll(r, detailFor(r, res), sayColumn),
-			Relations:   sayAll(r, relationsOf(p, res), sayRelation),
+			Relations:   sayAll(r, relationsFor(r, p, res), sayRelation),
 			Can: permissions{
 				Create:      editable && res.permits(r, res, OpCreate) == nil,
 				Update:      editable && res.permits(r, res, OpUpdate) == nil,
@@ -357,7 +357,7 @@ func (p *Panel) listQueryFrom(r *web.Request, res Resource, params url.Values) (
 		Trashed: res.Meta().SoftDeletes && params.Get("trashed") == "1",
 	}
 	if !q.Trashed {
-		q.Where = append(q.Where, tabConditions(res, params.Get("tab"))...)
+		q.Where = append(q.Where, tabConditions(r, res, params.Get("tab"))...)
 	}
 	c, resp := p.parentCondition(r, res)
 	if resp != nil {
@@ -563,12 +563,13 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 	if resp != nil {
 		return resp
 	}
-	key := r.PathValue("id")
 	// May they edit this record at all? Asked before the input is checked,
 	// so a refusal never shows which values would have passed.
-	if err := res.authorize(r, res, OpUpdate, key); err != nil {
+	id, err := res.authorized(r, res, OpUpdate, r.PathValue("id"))
+	if err != nil {
 		return failRecord(err)
 	}
+	key := fmt.Sprint(id)
 	before, err := res.find(r, res, key, inputNames(fields))
 	if err != nil {
 		return failRecord(err)

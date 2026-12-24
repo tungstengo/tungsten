@@ -23,6 +23,7 @@ var notTold = map[string]string{
 	"The given data was invalid.":                                "each field says what is wrong with it",
 	"The admin panel is locked: set admin.Config.CanAccess.":     "for the developer",
 	"The request body must be a JSON object.":                    "only a request written by hand gets it",
+	"This action runs on one record at a time.":                  "only a request written by hand gets it",
 	"": "nothing to say",
 }
 

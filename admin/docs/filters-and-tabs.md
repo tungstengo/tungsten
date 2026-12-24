@@ -54,7 +54,7 @@ An "All" tab comes first on its own. Each tab shows how many rows it holds, coun
 | `.WhereNull(col)`, `.WhereNotNull(col)` | is empty, or is not |
 | `.WhereGe(col, v)`, `.WhereLe(col, v)`, `.WhereLt(col, v)` | is at least, at most, or below `v` |
 
-Several conditions on one tab must all hold. Tab conditions name model columns and are checked at startup.
+Several conditions on one tab must all hold. Tab conditions name model columns and are checked at startup. A tab on a column [hidden from the user](resources.md#hiding-a-column-or-field-from-some-users) is not shown to them.
 
 ## Search
 
@@ -62,4 +62,4 @@ The search box matches the columns marked `Searchable()` in `Table()` and those 
 
 ## CSV import
 
-`Meta{Import: true}` adds an import button to the list. The file's header names form fields by name or label, as you wrote it or [in the user's language](languages.md#translate-your-labels); every row goes through the form's rules and the resource's `Can`, and one bad row imports nothing. A dry run lists the problems without writing. Cells may hold a BelongsTo's label instead of its id, and the label of a Select, Radio or CheckboxList option instead of its value, in capitals too (`KAPALI` for `Kapalı`). Files and Media fields are left out of imports: a column that names one is reported as ignored.
+`Meta{Import: true}` adds an import button to the list. The file's header names form fields by name or label, as you wrote it or [in the user's language](languages.md#translate-your-labels); every row goes through the form's rules and the resource's `Can`, and one bad row imports nothing. A dry run lists the problems without writing. Cells may hold a BelongsTo's label instead of its id, and the label of a Select, Radio or CheckboxList option instead of its value, in capitals too (`KAPALI` for `Kapalı`). Files and Media fields are left out of imports: a column that names one is reported as ignored. A file holds at most 5,000 rows; its first 500 columns are read, a cell of a list takes 500 names, and after 1,000 names that match no record the rest of the file is not looked at.

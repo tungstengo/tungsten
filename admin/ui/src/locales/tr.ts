@@ -409,6 +409,7 @@ export const tr: Dict = {
             case 'image': return 'Bir görsel dosyası seçin.';
             case 'max_size': return `Dosya en fazla ${value} KB olabilir.`;
             case 'max_views': return `Burada ${value} kayıtlı görünümünüz var, izin verilen en fazla bu. Önce birini silin.`;
+            case 'max_dashboards': return `${value} panonuz var, izin verilen en fazla bu. Önce birini silin.`;
             case 'upload_quota': return `Bugün ${value} MB yüklediniz, izin verilen en fazla bu. Yarın tekrar deneyin.`;
             case 'file_path': return 'Bu dosya yoluna izin verilmiyor.';
             default: return 'Bu değer geçerli değil.';

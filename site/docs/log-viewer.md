@@ -50,7 +50,7 @@ logs.New().
 ## In production
 
 - With several servers, each writes its own records; the **Host** column, hidden until you show it, names the machine.
-- A message longer than 4,000 characters is cut there.
+- A message longer than 4,000 characters is cut there, and of fields longer than 64 KB together the first 32 KB are kept. Bytes that are not text are replaced, as PostgreSQL would refuse the whole write for one of them.
 - The [impersonation](../impersonation/) plugin logs each start and return at warning level, so the viewer keeps that trail.
 
 [Versions](../versions/#compatibility) lists the plugin's current release and the panel release it needs.

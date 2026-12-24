@@ -26,6 +26,15 @@ const (
 	importMaxRows  = 5000
 	importMaxBytes = 5 << 20
 	importMaxErrs  = 100
+	// importMaxCells is how many columns of a file are read, and
+	// importMaxHeader how long a column's name may be, in bytes.
+	importMaxCells  = 500
+	importMaxHeader = 500
+	// importMaxNames is how many names one cell of a list may hold, and
+	// importMaxMisses how many names of records a file may get wrong before
+	// the rest of it is left unread: each is a query.
+	importMaxNames  = 500
+	importMaxMisses = 1000
 )
 
 // errDryRun rolls back an import that only checks the file.
@@ -135,9 +144,13 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 	// Unique rule sees the rows above it in the same file.
 	err = db.Transaction(r, func(ctx context.Context) error {
 		tr := r.WithContext(ctx)
+		found := &foundNames{ids: map[string]any{}}
 		for i, row := range rows {
+			if found.missed > importMaxMisses {
+				break // nothing is created: these are errors already
+			}
 			line := i + 2
-			body, err := p.importBody(tr, columns, row)
+			body, err := p.importBody(tr, columns, row, found)
 			if err != nil {
 				return err
 			}
@@ -329,8 +342,14 @@ func matchHeader(ctx context.Context, fields []field.Field, header []string) []*
 	for _, same := range sameness {
 		for _, names := range [][][]string{written, said} {
 			for i, cell := range header {
+				if i == importMaxCells {
+					break
+				}
+				if out[i] != nil || len(cell) > importMaxHeader {
+					continue
+				}
 				want := norm(cell)
-				if out[i] != nil || want == "" {
+				if want == "" {
 					continue
 				}
 				for at, f := range fields {
@@ -356,7 +375,7 @@ func labelValues(ctx context.Context, columns []*importColumn) {
 
 // importBody turns one CSV row into a request body like the create form's,
 // translating the cells people write into the values fields expect.
-func (p *Panel) importBody(r *web.Request, columns []*importColumn, row []string) (map[string]any, error) {
+func (p *Panel) importBody(r *web.Request, columns []*importColumn, row []string, found *foundNames) (map[string]any, error) {
 	body := map[string]any{}
 	for i, spec := range columns {
 		if spec == nil {
@@ -384,25 +403,20 @@ func (p *Panel) importBody(r *web.Request, columns []*importColumn, row []string
 				break
 			}
 			picked := []any{}
-			for _, part := range strings.Split(cell, ",") {
-				if part = strings.TrimSpace(part); part != "" {
-					picked = append(picked, spec.value(part))
-				}
+			for _, part := range names(cell) {
+				picked = append(picked, spec.value(part))
 			}
 			body[spec.Name] = picked
 		case "belongs_to":
-			id, err := p.idByLabel(r, spec.Field, cell)
+			id, err := p.idByLabel(r, spec.Field, cell, found)
 			if err != nil {
 				return nil, err
 			}
 			body[spec.Name] = id
 		case manyType:
 			ids := []any{}
-			for _, part := range strings.Split(cell, ",") {
-				if part = strings.TrimSpace(part); part == "" {
-					continue
-				}
-				id, err := p.idByLabel(r, spec.Field, part)
+			for _, part := range names(cell) {
+				id, err := p.idByLabel(r, spec.Field, part, found)
 				if err != nil {
 					return nil, err
 				}
@@ -423,6 +437,25 @@ func (p *Panel) importBody(r *web.Request, columns []*importColumn, row []string
 	return body, nil
 }
 
+// names are the names in a list's cell. Past importMaxNames the last is the
+// rest of the cell as it is, which names nothing: the row gets an error.
+func names(cell string) []string {
+	var out []string
+	for _, part := range strings.SplitN(cell, ",", importMaxNames) {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
+}
+
+// foundNames keeps the records a file's cells named, so that each is looked
+// up once. A name not found is not kept: a row above may have just made it.
+type foundNames struct {
+	ids    map[string]any
+	missed int
+}
+
 // maxLabel is the longest cell, in bytes, looked up as a record's name.
 const maxLabel = 10_000
 
@@ -430,10 +463,14 @@ const maxLabel = 10_000
 // the first by id if several share it);
 // a cell that matches none is passed on as written, so an id still works
 // and anything else fails the field's "exists" rule.
-func (p *Panel) idByLabel(r *web.Request, spec def.Field, label string) (any, error) {
+func (p *Panel) idByLabel(r *web.Request, spec def.Field, label string, found *foundNames) (any, error) {
 	related, ok := p.bySlug[spec.Resource]
-	if !ok || label == "" || len(label) > maxLabel {
+	if !ok || label == "" || len(label) > maxLabel || found.missed > importMaxMisses {
 		return label, nil
+	}
+	key := spec.Name + "\x00" + label
+	if id, ok := found.ids[key]; ok {
+		return id, nil
 	}
 	opts, err := related.byLabel(r, related, spec.Display, label)
 	if err != nil {
@@ -442,10 +479,12 @@ func (p *Panel) idByLabel(r *web.Request, spec def.Field, label string) (any, er
 	for _, same := range sameness {
 		for _, o := range opts {
 			if same(label, o.Label) {
-				return fmt.Sprint(o.Value), nil
+				found.ids[key] = fmt.Sprint(o.Value)
+				return found.ids[key], nil
 			}
 		}
 	}
+	found.missed++
 	return label, nil
 }
 

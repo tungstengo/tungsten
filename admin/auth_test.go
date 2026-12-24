@@ -50,6 +50,7 @@ func createUsers(ctx context.Context) error {
 		table.String("password")
 		table.RememberToken()
 		table.Boolean("is_admin")
+		table.SoftDeletes() // for the tests of a users resource with a trash
 		table.Timestamps()
 	})
 }

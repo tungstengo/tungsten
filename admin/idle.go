@@ -17,6 +17,9 @@ const (
 	// activeKey holds, in the session, when the user last used the panel
 	// (Unix seconds).
 	activeKey = "admin.active_at"
+	// rememberedKey marks a session that a remember-me cookie began on
+	// another page of the app.
+	rememberedKey = "admin.remembered"
 	// backgroundHeader marks a request the panel sends by itself, such as
 	// the bell's poll: it is not the user at work, so it keeps no one
 	// signed in.
@@ -33,7 +36,8 @@ func (p *Panel) idleOut(r *web.Request) bool {
 	}
 	now := date.Now(r)
 	last, seen := r.Session().Value[int64](activeKey)
-	if lg.ViaRemember(r) || (seen && now.Sub(time.Unix(last, 0)) > p.cfg.IdleTimeout) {
+	remembered := lg.ViaRemember(r) || (!seen && r.Session().Has(rememberedKey))
+	if remembered || (seen && now.Sub(time.Unix(last, 0)) > p.cfg.IdleTimeout) {
 		lg.EndThisDevice(r)
 		return true
 	}
@@ -41,6 +45,21 @@ func (p *Panel) idleOut(r *web.Request) bool {
 		r.Session().Put(activeKey, now.Unix())
 	}
 	return false
+}
+
+// watchRemembered is a middleware for the app's own pages, which comes
+// before the one that loads the user. The framework tells of the cookie only
+// in the request it signs the user in with, and that may be one for the
+// app's front page: the panel, opened next, would see a session like any.
+func watchRemembered(r *web.Request, next web.Next) *web.Response {
+	if !r.HasSession() || lg.SignedInSession(r) || !lg.HasRememberCookie(r) {
+		return next(r)
+	}
+	res := next(r)
+	if lg.SignedInSession(r) {
+		r.Session().Put(rememberedKey, true)
+	}
+	return res
 }
 
 // markActive starts the idle clock at a sign-in.

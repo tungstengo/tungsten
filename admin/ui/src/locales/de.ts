@@ -410,6 +410,7 @@ export const de: Dict = {
             case 'image': return 'Wählen Sie eine Bilddatei.';
             case 'max_size': return `Die Datei darf höchstens ${value} KB groß sein.`;
             case 'max_views': return `Sie haben hier ${value} gespeicherte Ansichten, das erlaubte Maximum. Löschen Sie zuerst eine.`;
+            case 'max_dashboards': return `Sie haben ${value} Dashboards, das erlaubte Maximum. Löschen Sie zuerst eines.`;
             case 'upload_quota': return `Sie haben heute ${value} MB hochgeladen, das erlaubte Maximum. Versuchen Sie es morgen erneut.`;
             case 'file_path': return 'Dieser Dateipfad ist nicht erlaubt.';
             default: return 'Dieser Wert ist ungültig.';

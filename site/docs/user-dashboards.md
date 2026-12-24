@@ -34,7 +34,7 @@ Charts group by the local day, week (from Monday) or month, across summer-time c
 
 ## Sharing
 
-A dashboard starts private. Its owner can share it with everyone in the same tenant, who can then open it but not change or delete it. Only the owner edits its widgets.
+A dashboard starts private. Its owner can share it with everyone in the same tenant, who can then open it but not change or delete it. Only the owner edits its widgets. A user has at most 50 dashboards of their own; `CreateDashboard`, below, may go past that.
 
 ## Making one from Go
 

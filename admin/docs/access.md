@@ -21,13 +21,16 @@ The installer writes a rule that lets in signed-in users whose email is listed i
 emails := c.AdminEmails // ADMIN_EMAILS, comma-separated
 c.CanAccess = func(r *web.Request) error {
     u := auth.User[models.User](r)
-    return auth.Allow(u != nil && slices.ContainsFunc(emails, func(e string) bool {
-        return strings.EqualFold(strings.TrimSpace(e), u.Email)
-    }))
+    return auth.Allow(u != nil && slices.Contains(emails, u.Email))
 }
 ```
 
-It is a safe start, not a permission system: once your users have roles, check the role instead.
+Write each address exactly as its account has it, capital and small letters included. It is a safe start, not a permission system: once your users have roles, check the role instead.
+
+If anyone can sign up in your app:
+
+- **List an address only once it has its account.** Whoever signs up with a listed address is let in, and an app that does not verify emails cannot tell that it is theirs. `admin:make-user` makes the account first, then lists it.
+- **Do not compare emails with `strings.EqualFold`.** It takes some letters outside ASCII for plain ones, so two different addresses can pass for one. The rule the installer wrote before alpha.42 did; [replace it](upgrading.md#your-app-s-own-access-rule).
 
 ## The user in the header
 
@@ -86,10 +89,14 @@ c.IdleTimeout = 15 * time.Minute
 - **What counts as use.** A click, a key or a request the user makes. The requests the panel sends by itself, such as the bell's poll, do not, so a tab left open still times out. While someone types a long form without saving, the page tells the server that they are at work.
 - **When it runs out,** the page reloads to the sign-in page, which says why and brings the user back to where they were after they sign in. A page with unsaved changes stays as it is; its save then asks to sign in again.
 - **The whole browser is signed out.** The panel and your app share one session, so the user is signed out of the app in that browser too; their other devices stay signed in. Coming back from the app after the timeout, they sign in again.
-- **No "Keep me signed in".** The sign-in page hides it and the panel gives no remember-me cookie, and a remember-me cookie from your app's own sign-in does not open the panel: it would bring back whoever just timed out.
+- **No "Keep me signed in".** The sign-in page hides it and the panel gives no remember-me cookie, and a remember-me cookie from your app's own sign-in does not open the panel, also after it signed the user in on another page of your app: it would bring back whoever just timed out.
 - **Two-factor sign-in and impersonation** start over: signing in again asks for the code again, and an impersonation ends with the session.
 
 Without it, `SESSION_LIFETIME` decides for the whole app.
+
+### Users in the trash
+
+If your users are a resource of the panel with [`SoftDeletes`](resources.md), a user in the trash is out of the panel at once, whatever `CanAccess` says: they cannot sign in to it, their open sessions stop working in it, and so do their keys for [AI assistants](mcp.md). Restoring them lets them back in. Your app's own pages do not follow: Laravel for Go signs in every user it finds in the table.
 
 ## Narrower rules
 

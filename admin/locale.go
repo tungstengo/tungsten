@@ -84,8 +84,12 @@ func matchLocale(tag string) string {
 // preferredLocale is the panel's language an Accept-Language header asks for
 // first, or "" when it names none the panel speaks.
 func preferredLocale(header string) string {
-	best, weight := "", 0.0
+	best, weight, read := "", 0.0, 0
 	for part := range strings.SplitSeq(header, ",") {
+		// A browser sends a handful; anyone can send a million.
+		if read++; read > 20 {
+			break
+		}
 		tag, params, _ := strings.Cut(part, ";")
 		q := 1.0
 		if v, ok := strings.CutPrefix(strings.TrimSpace(params), "q="); ok {

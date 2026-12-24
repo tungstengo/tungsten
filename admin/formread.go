@@ -171,8 +171,12 @@ func tagsOf(raw any) (any, string) {
 	default:
 		return nil, "string"
 	}
+	tags = distinct(tags)
+	if len(tags) > maxListItems {
+		return nil, "max_items"
+	}
 	for _, t := range tags {
-		if utf8.RuneCountInString(strings.TrimSpace(t)) > maxTagLength {
+		if utf8.RuneCountInString(t) > maxTagLength {
 			return nil, "max_length"
 		}
 	}

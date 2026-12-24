@@ -129,7 +129,7 @@ func (p *Panel) sourcesFor(r *web.Request) []source {
 		if res.permits(r, res, OpView) != nil {
 			continue
 		}
-		s := source{Slug: res.Meta().Slug, Label: res.Meta().Label, Numbers: []sourceCol{}, Dates: []sourceCol{}, Groups: []sourceCol{}, Tabs: sayAll(r, tabSpecs(res), sayTab)}
+		s := source{Slug: res.Meta().Slug, Label: res.Meta().Label, Numbers: []sourceCol{}, Dates: []sourceCol{}, Groups: []sourceCol{}, Tabs: sayAll(r, tabSpecs(tabsFor(r, res)), sayTab)}
 		if s.Label == "" {
 			s.Label = def.Humanize(s.Slug)
 		}
@@ -199,7 +199,7 @@ func (p *Panel) widgetData(r *web.Request, w DashboardWidget) (any, error) {
 		return nil, auth.Deny(tell(r, "This widget shows what you may not see."))
 	}
 	res := p.bySlug[w.Resource]
-	sub, args, err := res.scopedSQL(r, res, listQuery{Where: tabConditions(res, w.Tab)})
+	sub, args, err := res.scopedSQL(r, res, listQuery{Where: tabConditions(r, res, w.Tab)})
 	if err != nil {
 		return nil, err
 	}
@@ -563,6 +563,10 @@ func (p *Panel) readDashboard(r *web.Request) (dashboardInput, *web.Response) {
 	return in, nil
 }
 
+// maxDashboards is how many dashboards a user may make; a shared one is in
+// everybody's list.
+const maxDashboards = 50
+
 func (p *Panel) storeDashboard(r *web.Request) *web.Response {
 	in, resp := p.readDashboard(r)
 	if resp != nil {
@@ -570,6 +574,11 @@ func (p *Panel) storeDashboard(r *web.Request) *web.Response {
 	}
 	if in.Name == nil {
 		return invalid(fieldErrors{"name": {{Rule: "required"}}})
+	}
+	if made, err := db.Table(dashboardsTable).WhereEq("user_id", auth.ID(r)).Count(r); err != nil {
+		return web.Fail(err)
+	} else if made >= maxDashboards {
+		return invalid(fieldErrors{"name": {{Rule: "max_dashboards", Value: maxDashboards}}})
 	}
 	widgets := "[]"
 	if in.Widgets != nil {

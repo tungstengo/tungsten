@@ -2,6 +2,7 @@ package mcp_test
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -324,11 +325,13 @@ func TestTheServerTakesAKeyAndNothingElse(t *testing.T) {
 	send(client, "", func(r *http.Request) { r.URL.RawQuery = "key=" + key + "&access_token=" + key }).AssertStatus(http.StatusUnauthorized)
 }
 
-// Wrong keys are counted by address, right ones by key.
+// Wrong keys are counted by address, right ones by their user: a second key
+// is no second share.
 func TestLimits(t *testing.T) {
 	client := newApp(t, plugin()).Freeze()
 	b := signedIn(t, client, ada)
 	first, second := makeKey(t, b, "First"), makeKey(t, b, "Second")
+	others := makeKey(t, signedIn(t, client, bo), "Bo's")
 
 	there := func(r *http.Request) { r.RemoteAddr = "203.0.113.7:4000" }
 	for i := range 30 {
@@ -343,8 +346,9 @@ func TestLimits(t *testing.T) {
 	for range 119 {
 		status(t, client, first)
 	}
-	wantStatus(t, client, first, http.StatusTooManyRequests, "past the key's limit")
-	wantStatus(t, client, second, http.StatusOK, "another key")
+	wantStatus(t, client, first, http.StatusTooManyRequests, "past the user's limit")
+	wantStatus(t, client, second, http.StatusTooManyRequests, "another key of theirs")
+	wantStatus(t, client, others, http.StatusOK, "a key of another user")
 }
 
 func TestLastUsedIsNotedOnceAMinute(t *testing.T) {
@@ -390,4 +394,35 @@ func TestWhatTheAppDoesNotStartWith(t *testing.T) {
 			t.Errorf("the app's start = %v, want an error with %q", err, want)
 		}
 	}
+}
+
+// One request is one message. A batch, which the protocol dropped in 2025,
+// would run any number of calls and be counted once.
+func TestABatchIsRefused(t *testing.T) {
+	client := newApp(t, plugin())
+	key := makeKey(t, signedIn(t, client, ada), "Batch")
+	body := func(s string) func(*http.Request) {
+		return func(r *http.Request) { r.Body, r.ContentLength = io.NopCloser(strings.NewReader(s)), int64(len(s)) }
+	}
+	for _, s := range []string{"[" + message + "," + message + "]", " \r\n\t[" + message + "]", "[]"} {
+		if got := send(client, key, body(s)).Status; got != http.StatusBadRequest {
+			t.Errorf("%.40q: %d, want 400", s, got)
+		}
+	}
+	for _, s := range []string{message, "\n  " + message} {
+		if got := send(client, key, body(s)).Status; got != http.StatusOK {
+			t.Errorf("one message, %.40q: %d", s, got)
+		}
+	}
+}
+
+// The activity log says that a key was made, and what it was called to its
+// owner and the super role only.
+func TestTheLogKeepsAKeysNameToItsOwner(t *testing.T) {
+	client := newApp(t, plugin(), roles)
+	boss, clerk := signedIn(t, client, ada), signedIn(t, client, bo)
+	makeKey(t, boss, "Laptop of the boss")
+	makeKey(t, clerk, "Phone of the clerk")
+	boss.GetJSON("/admin/api/activity").AssertOK().AssertSee("Laptop of the boss").AssertSee("Phone of the clerk")
+	clerk.GetJSON("/admin/api/activity").AssertOK().AssertSee("new_key").AssertSee("Phone of the clerk").AssertDontSee("Laptop of the boss")
 }

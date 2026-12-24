@@ -27,6 +27,24 @@ Start the app and open the panel. A name the panel cannot place, such as a colum
 
 Up to alpha.35 no release removed or changed one of the panel's public names. Before 0.1 freezes them, alpha.36 renames a few, so that each says what it does; the compiler finds every one. What else changed is below. Look up the release you are on in `go.mod`, and read the parts for the releases after it.
 
+### Your app's own access rule
+
+*Coming from alpha.41 or before. Do this first.*
+
+The installer wrote a `CanAccess` rule into your `panel/panel.go`, and an update of the panel cannot change your file. The old rule compared emails with `strings.EqualFold`, which takes some letters outside ASCII for plain ones, so in an app where anyone may sign up a stranger could make an account that passes for an admin's. If your file has it, replace it:
+
+```go
+// Before
+return auth.Allow(u != nil && slices.ContainsFunc(emails, func(e string) bool {
+    return strings.EqualFold(strings.TrimSpace(e), u.Email)
+}))
+
+// After
+return auth.Allow(u != nil && slices.Contains(emails, u.Email))
+```
+
+`ADMIN_EMAILS` must now hold each address exactly as its account has it, capital and small letters included; `strings` goes from the imports if nothing else there uses it. If your `commands/admin_user.go` has `strings.EqualFold(e, email)`, write `e == email` there. Then look through your users for an address you do not know that looks like an admin's.
+
 ### Names that changed
 
 *Coming from alpha.35 or before.*
@@ -93,6 +111,12 @@ Each of these used to start and then fail, or do nothing, when someone opened th
 
 These do not stop the app, so nothing tells you about them:
 
+- **What a save writes** (alpha.41 or before). An edit used to write every column of the record back; it now writes those the form changed, inside a transaction that locks the row. An `Updating` hook of your model gets only the changed values; what it adds to them is saved, a change it makes to the record itself is not. A save that changes nothing writes nothing: `updated_at` stays and no `Updated` hook runs.
+- **Actions on one record** (alpha.41 or before). A script that sends several ids to an `action.Row` without `AlsoRow` or `Bulk` gets a 422, where the handler ran on all of them; use a `Bulk` action. A number as an id has one spelling: `7`, not `07` or `+7`.
+- **Users in the trash** (alpha.41 or before). With a users resource that has `SoftDeletes`, a user in the trash can no longer use the panel ([Sign-in and access](access.md#users-in-the-trash)).
+- **Tabs and related lists on a hidden column** (alpha.41 or before) are hidden from those who may not see the column. If a tab should stay, put its condition on another column or in `Query`.
+- **`admin.Super` on routes outside the panel** (alpha.41 or before) now refuses everyone; before, it could let everyone in. Check the user there yourself.
+- **Long lists** (alpha.41 or before). A tags, checkbox or many-to-many field takes 500 values unless `MaxItems` says otherwise, and a user 50 dashboards. Records that hold more keep them until someone saves that field.
 - **Columns with `VisibleTo`** (alpha.36 or before). Users who may not see a column no longer get the form's field of the same name either. Before, those who may edit the record could read its value in the form and change it, unless the field had a `VisibleTo` too: if yours had none, check who could. If you hid the column only to save room, use `HiddenByDefault()` instead. A field someone must fill in to create a record needs its column visible to them ([Resources](resources.md#hiding-a-column-or-field-from-some-users)).
 - **Date filters in scripts** (alpha.36 or before). A script that calls a list's API with a date filter gets the days of the server's time zone, where it got UTC's. Send `tz=UTC`, or the zone you mean.
 - **Roles and widgets** (alpha.1). With `Config.Roles` on, a dashboard widget without `VisibleTo` is shown to the super role only. Give each widget the roles that should see it, such as `.VisibleTo(admin.CanView("orders"))` ([Dashboard](dashboard.md)).

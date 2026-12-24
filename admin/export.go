@@ -281,15 +281,37 @@ func exportRow(table []def.Column, row map[string]any, labels map[string]map[str
 
 // csvSafe stops a spreadsheet from running a cell as a formula: a value a
 // user typed like "=HYPERLINK(...)" is kept as text.
+//
+// Where the comma is the decimal mark, a spreadsheet parts a CSV's cells at
+// semicolons, quoted or not, and its rows at the line breaks in them. So what
+// follows one of those is a cell of its own there, and is looked at as one.
 func csvSafe(s string) string {
-	// A number such as -5 or +3.2 stays a number; anything else a
-	// spreadsheet would read as a formula does not, even after leading spaces,
-	// line breaks or signs nobody sees.
-	if _, err := strconv.ParseFloat(s, 64); err == nil {
-		return s
+	tabbed := false
+	if t := strings.TrimLeft(s, " "); t != "" {
+		tabbed = strings.ContainsRune("\t\r", rune(t[0]))
 	}
-	if t := strings.TrimLeft(s, " "); t != "" && strings.ContainsRune("\t\r", rune(t[0])) {
-		return "'" + s
+	var out strings.Builder
+	if tabbed {
+		out.WriteByte('\'')
+	}
+	for {
+		i := strings.IndexAny(s, ";\t\r\n")
+		if i < 0 {
+			out.WriteString(cellSafe(s))
+			return out.String()
+		}
+		out.WriteString(cellSafe(s[:i]))
+		out.WriteByte(s[i])
+		s = s[i+1:]
+	}
+}
+
+// cellSafe is csvSafe for one cell without separators in it. A number such
+// as -5 or +3.2 stays a number; anything else a spreadsheet would read as a
+// formula does not, even after leading spaces or signs nobody sees.
+func cellSafe(s string) string {
+	if _, err := strconv.ParseFloat(strings.TrimSpace(s), 64); err == nil {
+		return s
 	}
 	t := strings.TrimLeftFunc(s, func(c rune) bool {
 		return unicode.IsSpace(c) || unicode.IsControl(c) || unicode.Is(unicode.Cf, c)

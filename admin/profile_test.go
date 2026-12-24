@@ -86,11 +86,27 @@ func TestProfileEmailKeepsTheAdminIn(t *testing.T) {
 	client.AssertDatabaseHas("users", map[string]any{"id": 1, "email": "admin@example.com"})
 }
 
+// Nor to one that only looks the same: ſ is no s, and the list is compared
+// letter for letter. It is a new email, so it needs the password too.
+func TestProfileEmailKeepsTheAdminInLetterForLetter(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.Profile = admin.Profile[User]()
+		c.AdminEmails = []string{"admin@example.com", "boss@example.com"}
+	})
+	signIn(t, client, "admin@example.com")
+	client.PatchJSON("/admin/api/profile", map[string]any{"email": "Admin@example.com"}).
+		AssertUnprocessable().AssertJSONPath("errors.email.0.rule", "admin_email")
+	client.PatchJSON("/admin/api/profile", map[string]any{"email": "boſs@example.com"}).
+		AssertUnprocessable().AssertJSONPath("errors.email.0.rule", "admin_email").AssertJSONPath("errors.current_password.0.rule", "required")
+	client.PatchJSON("/admin/api/profile", map[string]any{"email": "boss@example.com", "current_password": "password"}).AssertOK()
+	client.AssertDatabaseHas("users", map[string]any{"id": 1, "email": "boss@example.com"})
+}
+
 // With the new email listed too, the change goes through.
 func TestProfileEmailListedGoesThrough(t *testing.T) {
 	client := newAuthApp(t, func(c *admin.Config) {
 		c.Profile = admin.Profile[User]()
-		c.AdminEmails = []string{"admin@example.com", " New@Example.com "}
+		c.AdminEmails = []string{"admin@example.com", " new@example.com "}
 	})
 	signIn(t, client, "admin@example.com")
 	client.PatchJSON("/admin/api/profile", map[string]any{"email": "new@example.com", "current_password": "password"}).AssertOK()

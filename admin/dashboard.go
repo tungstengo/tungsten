@@ -78,8 +78,11 @@ func (p *Panel) totals(r *web.Request) *web.Response {
 	var wg sync.WaitGroup
 	for i, res := range visible {
 		wg.Go(func() {
-			n, err := res.countWhere(r, res, listQuery{})
-			out[i], errs[i] = resourceTotal{Slug: res.Meta().Slug, Total: n}, err
+			errs[i] = sheltered(func() error {
+				n, err := res.countWhere(r, res, listQuery{})
+				out[i] = resourceTotal{Slug: res.Meta().Slug, Total: n}
+				return err
+			})
 		})
 	}
 	wg.Wait()

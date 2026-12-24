@@ -24,14 +24,27 @@ func (e entry) values() db.Values {
 	var ctx any
 	if len(e.context) > 0 {
 		if b, err := json.Marshal(e.context); err == nil {
+			if len(b) > maxContext {
+				b, _ = json.Marshal(map[string]string{"cut": truncate(string(b), maxContext/2)})
+			}
 			ctx = string(b)
 		}
 	}
 	host := any(nil)
 	if e.host != "" {
-		host = e.host
+		host = storable(e.host)
 	}
-	return db.Values{"level": e.level, "message": truncate(e.message, 4000), "context": ctx, "host": host, "logged_at": e.at}
+	return db.Values{"level": storable(e.level), "message": truncate(storable(e.message), 4000), "context": ctx, "host": host, "logged_at": e.at}
+}
+
+// maxContext is how many bytes of a record's fields are kept.
+const maxContext = 64 << 10
+
+// storable is s without what a database refuses in a text: bytes that are
+// not UTF-8 and, in PostgreSQL, the zero byte. A visitor's input may hold
+// them, and would take everything written with it out of the log.
+func storable(s string) string {
+	return strings.ReplaceAll(strings.ToValidUTF8(s, "\uFFFD"), "\x00", "\uFFFD")
 }
 
 // buffer holds records between flushes, at most size; past it the oldest

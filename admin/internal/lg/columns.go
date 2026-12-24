@@ -33,6 +33,20 @@ func Values(model any, columns []string) map[string]any {
 	return out
 }
 
+// Stored is Values with each field as the model holds it, a nil pointer
+// included, for a write.
+func Stored(model any, columns []string) map[string]any {
+	v := reflect.Indirect(reflect.ValueOf(model))
+	index := fieldIndex(v.Type())
+	out := make(map[string]any, len(columns))
+	for _, c := range columns {
+		if path, ok := index[c]; ok {
+			out[c] = v.FieldByIndex(path).Interface()
+		}
+	}
+	return out
+}
+
 // Columns are the model type's columns, sorted.
 func Columns(t reflect.Type) []string {
 	for t.Kind() == reflect.Pointer {

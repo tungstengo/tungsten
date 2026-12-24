@@ -29,7 +29,7 @@ For every model with the `Column`:
 - the activity log shows only the tenant's entries;
 - [user dashboards](../user-dashboards/) and [shared tag](../tags-and-translations/) pools are per tenant.
 
-A resource whose model lacks the column, such as a shared list of countries or the users, is not narrowed. `Unique` rules still look across every tenant: two tenants cannot both have a company named "Acme" if the name is unique.
+A resource whose model lacks the column, such as a shared list of countries or the users, is not narrowed. When the table has the column and only the model leaves it out, `go run . admin:doctor` warns you: such a resource shows every tenant's records. `Unique` rules still look across every tenant: two tenants cannot both have a company named "Acme" if the name is unique.
 
 ## Your own code
 

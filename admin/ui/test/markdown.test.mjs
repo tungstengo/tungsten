@@ -65,3 +65,15 @@ test('renderMarkdown escapes the text it does not make into markup', () => {
     assert.ok(!link.includes('<img'));
     assert.ok(link.includes('&lt;img'));
 });
+
+test('renderMarkdown takes no longer for a long run of brackets than for text', () => {
+    // 128 KB took two minutes, on the page of whoever opened the record.
+    for (const unit of ['[', '[a](', '**a', '`a', ' *a']) {
+        const start = performance.now();
+        renderMarkdown(unit.repeat((128 << 10) / unit.length));
+        const took = performance.now() - start;
+        assert.ok(took < 5000, `128 KB of ${unit} took ${took.toFixed(0)} ms`);
+    }
+    assert.match(renderMarkdown('[[1] docs](https://example.com)'), /docs/);
+    assert.match(renderMarkdown('[wiki](https://example.com/a_(b)'), /<a href="https:\/\/example\.com\/a_\(b"/);
+});

@@ -6,11 +6,14 @@ import (
 	"testing"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/middleware"
 	"go.laravel.com/web"
+
+	"github.com/tungstengo/tungsten/admin"
 
 	"github.com/tungstengo/tungsten/plugins/impersonate"
 )
@@ -87,4 +90,23 @@ func TestStopChecksCSRFItself(t *testing.T) {
 	client.GetJSON("/").AssertJSONPath("id", strconv.FormatInt(ids["cem@example.com"], 10))
 	client.PostJSON(impersonate.StopPath, nil).AssertOK().AssertJSONPath("redirect", "/admin")
 	client.GetJSON("/").AssertJSONPath("id", strconv.FormatInt(ids["ada@example.com"], 10))
+}
+
+// Whoever signs in with their own password over an impersonation, in a
+// browser an admin left open, is impersonated by nobody: the way back to
+// the admin's account is not theirs.
+func TestASignInOverAnImpersonationEndsIt(t *testing.T) {
+	client, ids := newAppOf(t, func(c *admin.Config) {
+		c.CanAccess = func(r *web.Request) error { return auth.Allow(auth.User[User](r) != nil) }
+	}, nil)
+	cem := strconv.FormatInt(ids["cem@example.com"], 10)
+	signIn(t, client, "ada@example.com")
+	client.PostJSON("/admin/api/r/users/actions/impersonate", map[string]any{"ids": []any{ids["cem@example.com"]}}).AssertOK()
+	client.GetJSON("/admin/api/schema").AssertOK().AssertSee(impersonate.StopPath)
+
+	client.PostJSON("/admin/api/login", map[string]any{"email": "cem@example.com", "password": "password"}).AssertOK()
+	client.GetJSON("/").AssertJSONPath("id", cem)
+	client.GetJSON("/admin/api/schema").AssertOK().AssertDontSee(impersonate.StopPath)
+	client.WithHeader("Accept", "application/json").Post(impersonate.StopPath, nil)
+	client.GetJSON("/").AssertJSONPath("id", cem)
 }

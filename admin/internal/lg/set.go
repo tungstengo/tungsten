@@ -130,7 +130,8 @@ func toFloat(value any) (float64, error) {
 }
 
 // ParseKey converts a primary key from a URL into the type of T's id field,
-// so model.Find receives what the driver expects.
+// so model.Find receives what the driver expects. A number has one
+// spelling: "01" and "+1" are no ids, as the record 1 would then have several.
 func ParseKey(t reflect.Type, raw string) (any, error) {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
@@ -148,6 +149,15 @@ func ParseKey(t reflect.Type, raw string) (any, error) {
 		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
 		if err := assign(key, raw); err != nil {
 			return nil, err
+		}
+		plain := ""
+		if key.CanInt() {
+			plain = strconv.FormatInt(key.Int(), 10)
+		} else {
+			plain = strconv.FormatUint(key.Uint(), 10)
+		}
+		if plain != raw {
+			return nil, fmt.Errorf("%q is not an id", raw)
 		}
 		return key.Interface(), nil
 	}

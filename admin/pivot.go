@@ -28,6 +28,7 @@ func manyIDs(raw any) ([]string, bool) {
 	if raw == nil {
 		return out, true
 	}
+	seen := map[string]bool{}
 	list, ok := raw.([]any)
 	if !ok {
 		return nil, false
@@ -45,7 +46,8 @@ func manyIDs(raw any) ([]string, bool) {
 		default:
 			return nil, false
 		}
-		if id != "" && !slices.Contains(out, id) {
+		if id != "" && !seen[id] {
+			seen[id] = true
 			out = append(out, id)
 		}
 	}
@@ -261,8 +263,8 @@ func (p *Panel) deleting(r *web.Request, res Resource, key string, forGood bool,
 	})
 }
 
-// manyLabels returns each BelongsToMany field's current links as one
-// "a, b" string, for the activity log.
+// manyLabels returns each BelongsToMany field's current links as the
+// activity log keeps them (relatedNames).
 func (p *Panel) manyLabels(r *web.Request, res Resource, fields []field.Field, key string) (map[string]any, error) {
 	out := map[string]any{}
 	for _, f := range fields {
@@ -274,20 +276,9 @@ func (p *Panel) manyLabels(r *web.Request, res Resource, fields []field.Field, k
 		if err != nil {
 			return nil, err
 		}
-		out[spec.Name] = joinLabels(opts)
+		out[spec.Name] = namesOf(spec, opts)
 	}
 	return out, nil
-}
-
-func joinLabels(opts []field.Option) any {
-	if len(opts) == 0 {
-		return nil
-	}
-	names := make([]string, len(opts))
-	for i, o := range opts {
-		names[i] = o.Label
-	}
-	return strings.Join(names, ", ")
 }
 
 // manyColumnLabels fills a page's BelongsToMany columns: each row's value
@@ -368,8 +359,8 @@ func (p *Panel) inTransaction(r *web.Request, needed bool, fn func(*web.Request)
 	return db.Transaction(r, func(ctx context.Context) error { return fn(r.WithContext(ctx)) })
 }
 
-// withManyLabels adds the record's BelongsToMany links to values as "a, b"
-// strings, for the activity log: its diff compares them, a create lists
+// withManyLabels adds the record's BelongsToMany links to values, by name,
+// for the activity log: its diff compares them, a create lists
 // them. Without the log it does nothing.
 func (p *Panel) withManyLabels(r *web.Request, res Resource, fields []field.Field, key string, values map[string]any) error {
 	if !p.cfg.ActivityLog {

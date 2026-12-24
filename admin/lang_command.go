@@ -178,7 +178,7 @@ func (p *Panel) labels(parent context.Context) []string {
 		sayAll(ctx, detailOf(res), sayColumn)
 		fieldSpecs(ctx, formOf(res))
 		sayAll(ctx, filtersOf(res), sayFilter)
-		sayAll(ctx, tabSpecs(res), sayTab)
+		sayAll(ctx, tabSpecs(tabsOf(res)), sayTab)
 		sayAll(ctx, relationsOf(p, res), sayRelation)
 		for _, a := range actionsOf(res) {
 			spec := readAction(a)

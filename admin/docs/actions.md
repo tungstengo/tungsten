@@ -22,7 +22,7 @@ func publish(r *web.Request, in action.Input) (action.Result, error) {
 | Constructor | Where it appears | `in.IDs` |
 | --- | --- | --- |
 | `action.Bulk(name, label)` | The bar that opens when rows are selected | the selected records' ids |
-| `action.Row(name, label)` | Each row's menu and the record page | the one record's id |
+| `action.Row(name, label)` | Each row's menu and the record page | the one record's id; a request that names more is refused |
 | `action.Header(name, label)` | A button above the list | nil |
 
 `.AlsoRow()` puts a bulk action in each row's menu too. Bulk delete is built in and needs no declaration.
@@ -50,6 +50,20 @@ action.Bulk("publish", "Publish").AlsoRow().When("published", false).Handle(publ
 ```
 
 A row's menu and the record's page leave the action out where it does not hold. The server checks the same and refuses it there, whatever the browser sends; for a bulk action, one selected record it does not hold for refuses the whole run, and nothing changes. Call `When` again to add a condition that must hold too. The column need not be in the table: the panel reads it itself and sends the browser only which actions apply, never the column. A `When` on a column the model lacks, or on a header action, stops the app at startup.
+
+The check runs before your handler, so two requests at the same moment can both pass it. Where running twice does harm, such as paying money back, let the database decide: write the change with the condition in it, and stop when no row changed.
+
+```go
+n, err := model.Query[models.Order]().WhereEq("id", in.IDs[0]).WhereEq("status", "paid").
+    Update(r, db.Values{"status": "refunded"})
+if err != nil {
+    return action.Result{}, err
+}
+if n == 0 {
+    return action.Message("This order was refunded already"), nil
+}
+// Only now pay the money back.
+```
 
 `When` decides what is offered. A rule that needs more than a column's value, such as "only the manager, and only before noon", belongs in [`Can`](#who-may-run-it).
 
@@ -107,7 +121,7 @@ action.Row("answer", "Answer").FromRecord().Form(
 ).Handle(answer)
 ```
 
-The values come only to a user who may run the action on that record and may view it, inside the resource's `Query` and tenant. A bulk action with `AlsoRow()` opens with them from a row's menu, or with one record selected; with several selected it opens with the fields' defaults. A field that is not a column of the model, such as `reply` on a model without one, starts empty.
+The values come only to a user who may run the action on that record and may view it, inside the resource's `Query` and tenant. A bulk action with `AlsoRow()` opens with them from a row's menu, or with one record selected; with several selected it opens with the fields' defaults. A field that is not a column of the model, such as `reply` on a model without one, starts empty, and so does one whose column is [hidden from the user](resources.md#hiding-a-column-or-field-from-some-users).
 
 ### A link that opens the form
 
@@ -153,7 +167,7 @@ case admin.OpAction:
 
 A button the user could never use is not shown. With [roles](roles.md) on, that is every action of a resource whose `action` right the role lacks. A header action's button also goes when `Can` refuses it. For a bulk or row action the answer depends on the record, so the button stays and `Can` decides when it runs.
 
-Each id must also be within the resource's `Query`, so an id the user may not see is refused before the handler runs, and an action's form is checked after that. Your handler works on ids that are already allowed. With `Config.ActivityLog` on, every record an action ran on gets an entry under the action's name, with the form's values.
+Each id must also be within the resource's `Query`, so an id the user may not see is refused before the handler runs, and an action's form is checked after that. Your handler works on ids that are already allowed. A record named twice in one request runs once. With `Config.ActivityLog` on, every record an action ran on gets an entry under the action's name, with the form's values. A header action's entry belongs to no record: where the resource has a `Query` or a `Can` of its own, only whoever ran it and the super role see its values.
 
 ## Reacting to changes
 

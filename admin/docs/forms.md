@@ -60,10 +60,10 @@ Rules run on the server on every save; errors come back next to each field, in t
 | `.Regex(pattern)` | The text matches |
 | `.Unique(table, column)` | No other row has the value |
 | none needed | A `Number` over an integer column takes whole numbers only |
-| `.MinItems(n)`, `.MaxItems(n)` | Items in a list field |
+| `.MinItems(n)`, `.MaxItems(n)` | Items in a list field. Without `MaxItems` it takes 500; each value counts once |
 | `.MaxKB(n)` | The size of an upload: 5 MB for `File` and 10 MB for `Media` unless set. The request is refused before it is read when it is larger. |
 
-`Email` fields check the address, `Select` and `Radio` values must be one of the options, and `BelongsTo` ids must exist in the related resource, within that resource's `Query`. A form saved over a record someone else changed since it was opened answers with a conflict, and the form asks what to keep. The panel knows by the record's `updated_at`, so a model without an `UpdatedAt` field has no such check: the last save wins.
+`Email` fields check the address, `Select` and `Radio` values must be one of the options, and `BelongsTo` ids must exist in the related resource, within that resource's `Query`. A form saved over a record someone else changed since it was opened answers with a conflict, and the form asks what to keep. The panel knows by the record's `updated_at`, so a model without an `UpdatedAt` field has no such check: the last save wins. Either way a save writes only the fields it changed: a column your app sets meanwhile, such as a balance or a status, keeps its new value.
 
 `Unique` looks before it writes, so two saves in the same instant can both pass it. Give the column a unique index in its migration too: the database then refuses the second, and the form shows the same message on the field.
 

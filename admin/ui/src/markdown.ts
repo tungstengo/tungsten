@@ -22,7 +22,9 @@ function inline(s: string): string {
     out = out
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
         .replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, '$1<em>$2</em>')
-        .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, text: string, href: string) => (safeHref(href.replace(/&amp;/g, '&')) ? `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>` : text));
+        // The lengths have an end, and a text no "[" of its own: without them
+        // a long run of "[" kept the page busy for minutes.
+        .replace(/\[([^[\]]{1,500})\]\(([^)\s]{1,2000})\)/g, (_, text: string, href: string) => (safeHref(href.replace(/&amp;/g, '&')) ? `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>` : text));
     // eslint-disable-next-line no-control-regex -- \u0000 marks where code spans go back
     return out.replace(/\u0000(\d+)\u0000/g, (_, i: string) => codes[Number(i)]);
 }

@@ -242,8 +242,11 @@ func limitedRole(ctx context.Context) bool {
 // Can, for a plugin's page or endpoint that should keep it.
 //
 //	page.New("backups", "Backups").Can(admin.Super)
+//
+// It knows the user from the panel's own check, so it refuses everyone on a
+// route that is not the panel's, such as one a plugin adds to the app.
 func Super(r *web.Request) error {
-	if !limitedRole(r) {
+	if _, in := r.Context().Value(panelKey{}).(*Panel); in && !limitedRole(r) {
 		return nil
 	}
 	return auth.Deny(tell(r, "Only the super role may open this."))

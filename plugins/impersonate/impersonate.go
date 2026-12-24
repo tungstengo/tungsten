@@ -126,6 +126,7 @@ func (p *Plugin[U]) Register(r *admin.Registry) error {
 		// before auth.Session loads the user: what it ends is a guest's
 		// request from there on.
 		app.Middleware(func(m *laravel.Middleware) { m.Web.Append(watch[U]{p}) })
+		app.Listeners(laravel.ListenAtDispatch(signedInOver[U]))
 		app.Web(func(route *routing.Router, _ *config.Config) {
 			route.Post(StopPath, p.stop).Name("impersonate.stop")
 		})
@@ -246,6 +247,23 @@ func (p *Plugin[U]) starter(r *web.Request) (by *U, why string, err error) {
 // the browser is signed out, as the starter's other sessions are.
 type watch[U auth.Authenticatable] struct{ p *Plugin[U] }
 
+// signedInOver forgets the impersonation when somebody signs in while it
+// lasts, on the panel's page or the app's: the way back to the account
+// behind it is not theirs.
+func signedInOver[U auth.Authenticatable](ctx context.Context, _ auth.LoggedIn[U]) error {
+	r, ok := ctx.Value(requestKey{}).(*web.Request)
+	if ok && !Switching(ctx) {
+		id, _ := r.Session().Value[string](sessionKey)
+		r.Session().Forget(sessionKey, proofKey, nameKey)
+		slog.WarnContext(ctx, "impersonation ended by a sign-in", "by", id)
+	}
+	return nil
+}
+
+// requestKey holds an impersonating browser's request, for signedInOver:
+// an event's context has no session of its own.
+type requestKey struct{}
+
 // Handle costs a request nothing unless it is impersonating, and then one
 // query.
 func (w watch[U]) Handle(r *web.Request, next web.Next) *web.Response {
@@ -261,7 +279,7 @@ func (w watch[U]) Handle(r *web.Request, next web.Next) *web.Response {
 		r.Session().Invalidate()
 		slog.WarnContext(r, "impersonation cut short", "by", id, "reason", why)
 	}
-	return next(r)
+	return next(r.WithContext(context.WithValue(r.Context(), requestKey{}, r)))
 }
 
 // Behind names the user who started the impersonation, for the panel's

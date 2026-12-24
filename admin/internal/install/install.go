@@ -425,7 +425,6 @@ package panel
 import (
 {{- if .Emails}}
 	"slices"
-	"strings"
 {{end}}
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
@@ -443,13 +442,13 @@ func Configure(c *admin.Config) {
 {{- if .Emails}}
 	// Only signed-in users whose email is in ADMIN_EMAILS (.env,
 	// comma-separated) may use the panel; with none listed it stays locked.
+	// The email must be the same letter for letter: to a looser comparison
+	// someone else's address can pass for yours.
 	// Replace this with your own rule, a role say, once you have one.
 	emails := c.AdminEmails
 	c.CanAccess = func(r *web.Request) error {
 		u := auth.User[models.User](r)
-		return auth.Allow(u != nil && slices.ContainsFunc(emails, func(e string) bool {
-			return strings.EqualFold(strings.TrimSpace(e), u.Email)
-		}))
+		return auth.Allow(u != nil && slices.Contains(emails, u.Email))
 	}
 {{- if .Name}}
 	c.User = func(r *web.Request) admin.UserInfo {

@@ -246,6 +246,9 @@ func (p *Panel) Register(app *laravel.Registrar) error {
 		slog.Warn("admin: DemoAccounts are set in production: their passwords show on the sign-in page to anyone")
 	}
 	p.cfg.Path = "/" + strings.Trim(p.cfg.Path, "/")
+	if p.cfg.IdleTimeout > 0 {
+		app.Middleware(func(m *laravel.Middleware) { m.Web.Append(web.MiddlewareFunc(watchRemembered)) })
+	}
 	if err := p.registerPlugins(app); err != nil {
 		return err
 	}

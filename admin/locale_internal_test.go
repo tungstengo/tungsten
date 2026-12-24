@@ -1,6 +1,9 @@
 package admin
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // The same cases as ui/test/language.test.mjs: both sides match alike.
 func TestMatchLocale(t *testing.T) {
@@ -30,6 +33,9 @@ func TestPreferredLocale(t *testing.T) {
 		"tr;q=oops, es":              "es",
 		"pt-PT , en;q=0.5":           "pt-BR",
 		"de, tr":                     "de",
+		// Only the first 20 are read: anyone can send a million.
+		strings.Repeat("nl,", 19) + "tr": "tr",
+		strings.Repeat("nl,", 20) + "tr": "",
 	} {
 		if got := preferredLocale(header); got != want {
 			t.Errorf("preferredLocale(%q) = %q, want %q", header, got, want)

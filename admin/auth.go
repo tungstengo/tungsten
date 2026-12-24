@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"slices"
 	"strings"
-	"unicode"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -74,11 +73,12 @@ func (p *Panel) loginBuckets(r *web.Request, email string) []loginBucket {
 	}
 	if !p.isDemoEmail(email) && !knownDevice(r, email) {
 		// MySQL finds admin@ under ádmin@ as well, and under more spellings
-		// than could be listed: those with a letter outside ASCII share one
-		// count, or each would be a fresh set of guesses at the account.
+		// than could be listed, control characters included: those with a sign
+		// no plain address has share one count, or each would be a fresh set
+		// of guesses at the account.
 		account := email
-		if strings.ContainsFunc(email, func(c rune) bool { return c > unicode.MaxASCII }) {
-			account = "(not ascii)"
+		if strings.ContainsFunc(email, func(c rune) bool { return c <= ' ' || c > '~' }) {
+			account = "(not plain)"
 		}
 		buckets = append(buckets, loginBucket{"admin-login-account:" + account, loginAccountLimit, true, true})
 	}
@@ -155,11 +155,21 @@ func (p *Panel) denied(r *web.Request, err error) *web.Response {
 	return p.page(r, false).WithStatus(http.StatusForbidden)
 }
 
+// access is CanAccess, and refuses an account that a users resource of the
+// panel holds in its trash: deleted there, it is deleted here.
 func (p *Panel) access(r *web.Request) error {
 	if p.cfg.CanAccess == nil {
 		return auth.Deny("The admin panel is locked: set admin.Config.CanAccess.")
 	}
-	return p.cfg.CanAccess(r)
+	if err := p.cfg.CanAccess(r); err != nil {
+		return err
+	}
+	for _, res := range p.cfg.Resources {
+		if res.trashedUser(r, res) {
+			return auth.Deny(tell(r, "You may not use the admin panel."))
+		}
+	}
+	return nil
 }
 
 func (p *Panel) unauthenticated(r *web.Request) *web.Response {

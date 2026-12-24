@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -90,8 +91,10 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 			WithStatus(http.StatusUnprocessableEntity)
 	}
 
-	ids := make([]any, 0, len(raw))
+	// Each record once, however often it is named: an action's When is asked
+	// before the first, and its handler may go through the ids one by one.
 	keys := make([]string, 0, len(raw))
+	named := map[string]bool{}
 	for _, v := range raw {
 		s := idString(v)
 		key, err := lg.ParseKey(res.modelType(), s)
@@ -99,8 +102,14 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 			return web.JSON(map[string]string{"message": fmt.Sprintf("Invalid id %q.", s)}).
 				WithStatus(http.StatusUnprocessableEntity)
 		}
-		ids = append(ids, key)
-		keys = append(keys, s)
+		if id := fmt.Sprint(key); !named[id] {
+			named[id] = true
+			keys = append(keys, s)
+		}
+	}
+	if d := readAction(*found).Def; !d.Bulk && len(keys) > 1 {
+		return web.JSON(map[string]string{"message": "This action runs on one record at a time."}).
+			WithStatus(http.StatusUnprocessableEntity)
 	}
 
 	if builtin := builtinAction(res, readAction(*found).Def.Name); builtin != nil && readAction(*found).Handle == nil {
@@ -136,11 +145,23 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 	fields := visibleFields(r, readAction(*found).Fields)
 	withForm := len(readAction(*found).Fields) > 0
 
-	// Every record must be in the resource's scope and allowed by Can.
+	// Every record must be in the resource's scope and allowed by Can. From
+	// here on it goes by the id it is stored under.
+	ids := make([]any, 0, len(keys))
+	clear(named)
 	for _, k := range keys {
-		if err := res.authorize(r, res, OpAction, k); err != nil {
+		id, err := res.authorized(r, res, OpAction, k)
+		if err != nil {
 			return failRecord(err)
 		}
+		if s := fmt.Sprint(id); !named[s] {
+			named[s] = true
+			ids = append(ids, id)
+		}
+	}
+	keys = keys[:0]
+	for _, id := range ids {
+		keys = append(keys, fmt.Sprint(id))
 	}
 	// And meet the action's When rules.
 	if err := checkActionWhen(r, res, *found, keys); err != nil {
@@ -210,10 +231,16 @@ func (p *Panel) actionValues(r *web.Request) *web.Response {
 	if err := checkActionWhen(r, res, *found, []string{key}); err != nil {
 		return failRecord(err)
 	}
+	// The value of a column hidden from the user is not told here either: the
+	// field stays, and opens empty.
+	hidden := hiddenColumns(r, res)
 	var cols []string
 	specs := map[string]def.Field{}
 	for _, f := range visibleFields(r, readAction(*found).Fields) {
 		s := fieldDef(f)
+		if slices.Contains(hidden, s.Name) {
+			continue
+		}
 		if fieldDef(f).IsInput() && s.Type != "password" && s.Type != manyType && s.Type != mediaType && lg.HasColumn(res.modelType(), s.Name) {
 			cols = append(cols, s.Name)
 			specs[s.Name] = s
@@ -326,7 +353,7 @@ func idString(v any) string {
 }
 
 // labelled swaps BelongsTo ids in logged values for the related rows'
-// labels, so the activity log reads "Category: Cafe", not "Category: 3".
+// names, so the activity log reads "Category: Cafe", not "Category: 3".
 func (p *Panel) labelled(r *web.Request, fields []field.Field, values map[string]any) map[string]any {
 	for _, f := range fields {
 		s := fieldDef(f)
@@ -339,7 +366,7 @@ func (p *Panel) labelled(r *web.Request, fields []field.Field, values map[string
 			continue
 		}
 		if opts, err := related.options(r, related, s.Display, "", []string{fmt.Sprint(id)}, 1); err == nil && len(opts) == 1 {
-			values[s.Name] = opts[0].Label
+			values[s.Name] = namesOf(s, opts)
 		}
 	}
 	return values

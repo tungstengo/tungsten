@@ -8,6 +8,7 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/cache"
+	"go.laravel.com/session"
 	"go.laravel.com/web"
 )
 
@@ -56,6 +57,18 @@ func EndSession(r *web.Request) {
 	}
 }
 
+// SignedInAs is the signed-in user when the app's users are of type T, and
+// nil otherwise. Laravel for Go panics when asked for a user of another
+// type, and has no question for which type they are.
+func SignedInAs[T any](r *web.Request) (user *T) {
+	defer func() {
+		if recover() != nil {
+			user = nil
+		}
+	}()
+	return auth.User[T](r)
+}
+
 // Account is record, a pointer to a model, as a user who can sign in, if
 // its type is one.
 func Account(record any) (auth.Authenticatable, bool) {
@@ -87,6 +100,16 @@ func CheckPassword(r *web.Request, password string) bool { return auth.CheckPass
 // ViaRemember reports whether a remember-me cookie signed the user in on
 // this request.
 func ViaRemember(r *web.Request) bool { return auth.ViaRemember(r) }
+
+// HasRememberCookie reports whether the browser sent a remember-me cookie,
+// good or not. Laravel for Go names it for the web guard.
+func HasRememberCookie(r *web.Request) bool {
+	_, err := r.Cookie("remember_web")
+	return err == nil
+}
+
+// SignedInSession reports whether the session is somebody's.
+func SignedInSession(r *web.Request) bool { return r.Session().Has(session.UserIDKey) }
 
 // EndThisDevice signs this browser out, its remember-me cookie included;
 // the user's other devices stay signed in.

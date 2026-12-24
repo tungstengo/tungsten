@@ -122,7 +122,7 @@ set, err := admin.Totals(r, "reservations", admin.TotalsQuery{
 
 `admin.AboutResource(r, slug)` gives what a link to the resource needs: its label, the list columns the user may see, whether they may create one, and the fields its form lets them fill (a new record's form takes `?field=value` for each). It says false for a resource the user may not view.
 
-A plugin's page or endpoint that should be the super role's, as a page without `Can` is, uses `admin.Super` as its rule. `admin.IsSuper(r)` tells whether roles are on and the user has the super one, for a page that shows such a user everyone's records and others their own.
+A plugin's page or endpoint that should be the super role's, as a page without `Can` is, uses `admin.Super` as its rule. It knows the user from the panel's own check, so on a route outside the panel (`Registry.App`) it refuses everyone: check the user there yourself. `admin.IsSuper(r)` tells whether roles are on and the user has the super one, for a page that shows such a user everyone's records and others their own.
 
 While an admin is signed in as someone else with the [impersonation plugin](impersonation.md), `admin.Behind(r)` names the admin; it is empty otherwise. Refuse there what only the user themselves should do: a key made in their name would outlive the visit.
 

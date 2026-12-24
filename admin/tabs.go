@@ -3,6 +3,7 @@ package admin
 import (
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 
@@ -95,18 +96,34 @@ func tabsOf(res Resource) []Tab {
 	return nil
 }
 
-func tabSpecs(res Resource) []TabSpec {
+// tabsFor drops the tabs on a column hidden from this user: which records a
+// tab keeps tells as much as the column would.
+func tabsFor(r *web.Request, res Resource) []Tab {
+	tabs := tabsOf(res)
+	if len(tabs) == 0 {
+		return nil
+	}
+	hidden := hiddenColumns(r, res)
+	return slices.DeleteFunc(slices.Clone(tabs), func(t Tab) bool {
+		return slices.ContainsFunc(t.where, func(c condition) bool { return slices.Contains(hidden, c.Column) })
+	})
+}
+
+func tabSpecs(tabs []Tab) []TabSpec {
 	out := []TabSpec{}
-	for _, t := range tabsOf(res) {
+	for _, t := range tabs {
 		out = append(out, t.spec)
 	}
 	return out
 }
 
 // tabConditions returns the conditions of the tab the request names; an
-// unknown tab is ignored, like an unknown filter.
-func tabConditions(res Resource, name string) []condition {
-	for _, t := range tabsOf(res) {
+// unknown tab, or one on a hidden column, is ignored, like such a filter.
+func tabConditions(r *web.Request, res Resource, name string) []condition {
+	if name == "" {
+		return nil
+	}
+	for _, t := range tabsFor(r, res) {
 		if t.spec.Name == name {
 			return t.where
 		}
@@ -125,7 +142,7 @@ func (p *Panel) counts(r *web.Request) *web.Response {
 	// Every badge is its own COUNT; they run side by side, so the slowest
 	// one, not their sum, is what the user waits for.
 	queries := map[string]listQuery{"all": {}}
-	for _, t := range tabsOf(res) {
+	for _, t := range tabsFor(r, res) {
 		queries["tab:"+t.spec.Name] = listQuery{Where: t.where}
 	}
 	if res.Meta().SoftDeletes {
@@ -137,7 +154,11 @@ func (p *Panel) counts(r *web.Request) *web.Response {
 	var firstErr error
 	for key, q := range queries {
 		wg.Go(func() {
-			n, err := res.countWhere(r, res, q)
+			var n int
+			err := sheltered(func() (err error) {
+				n, err = res.countWhere(r, res, q)
+				return err
+			})
 			mu.Lock()
 			defer mu.Unlock()
 			if err != nil && firstErr == nil {

@@ -409,6 +409,7 @@ export const es: Dict = {
             case 'image': return 'Elija un archivo de imagen.';
             case 'max_size': return `El archivo debe ocupar como máximo ${value} KB.`;
             case 'max_views': return `Ya tiene ${value} vistas guardadas aquí, el máximo permitido. Elimine una primero.`;
+            case 'max_dashboards': return `Ya tiene ${value} tableros, el máximo permitido. Elimine uno primero.`;
             case 'upload_quota': return `Hoy ha subido ${value} MB, el máximo permitido. Inténtelo de nuevo mañana.`;
             case 'file_path': return 'Esta ruta de archivo no está permitida.';
             default: return 'Este valor no es válido.';

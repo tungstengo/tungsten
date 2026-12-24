@@ -13,8 +13,10 @@ package logs
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"os"
+	"slices"
 	"time"
 
 	laravel "go.laravel.com"
@@ -120,7 +122,15 @@ func (p *Plugin) flush(ctx context.Context) error {
 	for i, e := range records {
 		rows[i] = e.values()
 	}
-	return db.Table(table).Insert(ctx, rows...)
+	// A hundred at a time: what the database refuses in one takes few others
+	// along, and no statement is larger than it reads.
+	var failed error
+	for some := range slices.Chunk(rows, 100) {
+		if err := db.Table(table).Insert(ctx, some...); err != nil {
+			failed = errors.Join(failed, err)
+		}
+	}
+	return failed
 }
 
 func (p *Plugin) prune(ctx context.Context) error {

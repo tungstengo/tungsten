@@ -117,6 +117,12 @@ func TestParseKey(t *testing.T) {
 	if _, err := ParseKey(reflect.TypeFor[intID](), "4x"); err == nil {
 		t.Error("int id from 4x did not fail")
 	}
+	// One record, one spelling of its id.
+	for _, raw := range []string{"042", "+42", " 42", "42 ", "4_2", "42.0", "-0"} {
+		if k, err := ParseKey(reflect.TypeFor[intID](), raw); err == nil {
+			t.Errorf("int id from %q: %#v", raw, k)
+		}
+	}
 	if k, err := ParseKey(reflect.TypeFor[*stringID](), "abc"); err != nil || k != "abc" {
 		t.Errorf("string id through a pointer: %#v, %v", k, err)
 	}

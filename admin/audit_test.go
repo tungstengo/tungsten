@@ -415,6 +415,7 @@ func TestSpellingsOfAnEmailShareOneCount(t *testing.T) {
 		guess(i, "\u00e1dmin"+strings.Repeat("\u0301", i)+"@example.com").AssertJSONPath("errors.email.0.rule", "credentials")
 	}
 	guess(99, "adm\u00edn@example.com").AssertJSONPath("errors.email.0.rule", "throttled")
+	guess(99, "ad\u0001min@example.com").AssertJSONPath("errors.email.0.rule", "throttled")
 	guess(99, "user@example.com").AssertJSONPath("errors.email.0.rule", "credentials")
 }
 

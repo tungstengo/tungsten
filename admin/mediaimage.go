@@ -35,6 +35,13 @@ var conversionSizes = []struct {
 // decoding.
 const maxDecodeBytes = 192 << 20
 
+// maxScans caps the passes a progressive JPEG is sent in. Each one visits
+// the whole picture again, and an empty one is 50 bytes of file: 10 MB of
+// them would keep a processor for hours. Cameras and editors write ten or so.
+const maxScans = 64
+
+var startOfScan = []byte{0xff, 0xda}
+
 // decoding shares maxDecodeBytes out: small pictures are decoded side by
 // side, a large one waits for room and is decoded alone.
 var decoding = newBudget(maxDecodeBytes)
@@ -74,6 +81,11 @@ func decodeBytes(cfg image.Config, format string, raw []byte) (n int64, ok bool)
 // jpegBytesPerPixel reads a JPEG's frame header: a byte a sample, colour
 // channels often at a quarter of the size. A progressive one also keeps
 // every coefficient, four bytes a sample, until its last scan.
+//
+// Go's decoder passes over what is out of place in front of the header, by
+// rules of its own. A walk that took it for something else could be led to
+// another header than the one Go reads, so this one knows only what belongs
+// there and takes the worst case for anything else.
 func jpegBytesPerPixel(raw []byte) float64 {
 	const worst = 4 * 5 // four full channels, progressive
 	for i := 2; i+4 <= len(raw); {
@@ -87,6 +99,12 @@ func jpegBytesPerPixel(raw []byte) float64 {
 		}
 		size := int(raw[i+2])<<8 | int(raw[i+3])
 		if marker < 0xc0 || marker > 0xc2 {
+			// The application's data, a comment, tables and the restart
+			// interval may come first.
+			known := marker >= 0xe0 && marker <= 0xef || marker == 0xfe || marker == 0xc4 || marker == 0xdb || marker == 0xdd
+			if !known || size < 2 {
+				return worst
+			}
 			i += 2 + size
 			continue
 		}
@@ -94,12 +112,25 @@ func jpegBytesPerPixel(raw []byte) float64 {
 		if len(frame) < 6 || len(frame) < 6+3*int(frame[5]) {
 			return worst
 		}
+		channels := int(frame[5])
 		sum, hMax, vMax := 0, 1, 1
-		for c := range int(frame[5]) {
+		for c := range channels {
 			h, v := int(frame[7+3*c]>>4), int(frame[7+3*c]&15)
+			if h == 0 || v == 0 {
+				return worst
+			}
 			sum, hMax, vMax = sum+h*v, max(hMax, h), max(vMax, v)
 		}
 		samples := float64(sum) / float64(hMax*vMax)
+		// Colour channels that are not both the same usual part of the first
+		// one (all of it, a half, a quarter, an eighth) are made full size.
+		if channels >= 3 {
+			h, v := hMax/int(frame[10]>>4), vMax/int(frame[10]&15)
+			usual := h == 1 && v == 1 || h == 1 && v == 2 || h == 2 && v == 1 || h == 2 && v == 2 || h == 4 && v == 1 || h == 4 && v == 2
+			if !usual || frame[7] != byte(hMax<<4|vMax) || frame[10] != frame[13] {
+				samples = float64(channels)
+			}
+		}
 		if marker == 0xc2 {
 			return samples * 5
 		}
@@ -160,7 +191,7 @@ func makeConversions(ctx context.Context, disk *storage.Disk, original string, r
 		return nil, 0, 0, false
 	}
 	size, ok := decodeBytes(cfg, format, raw)
-	if !ok || !decoding.take(ctx, size) {
+	if !ok || format == "jpeg" && bytes.Count(raw, startOfScan) > maxScans || !decoding.take(ctx, size) {
 		return nil, 0, 0, false
 	}
 	defer func() {

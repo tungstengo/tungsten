@@ -40,6 +40,7 @@ type Resource interface {
 	restore(r *web.Request, self Resource, key string) error
 	forceRemove(r *web.Request, self Resource, key string) error
 	authorize(r *web.Request, self Resource, op Op, key string) error
+	authorized(r *web.Request, self Resource, op Op, key string) (any, error)
 	permits(r *web.Request, self Resource, op Op) error
 	options(r *web.Request, self Resource, display, search string, ids []string, limit int) ([]field.Option, error)
 	namedLike(r *web.Request, self Resource, display, term string) (*db.Query, bool)
@@ -49,6 +50,7 @@ type Resource interface {
 	modelType() reflect.Type
 	tableName(ctx context.Context) string
 	rowScoped(self Resource) bool
+	trashedUser(r *web.Request, self Resource) bool
 	typedMethods() []optionalMethod
 	countWhere(r *web.Request, self Resource, q listQuery) (int, error)
 	scopedSQL(r *web.Request, self Resource, q listQuery) (string, []any, error)

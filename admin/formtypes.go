@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"math"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -177,12 +176,12 @@ func checkedOf(raw any) (any, string) {
 	default:
 		return nil, "in"
 	}
-	var out checkedList
+	picked := make([]string, 0, len(items))
 	for _, item := range items {
 		var s string
 		switch v := item.(type) {
 		case string:
-			s = strings.TrimSpace(v)
+			s = v
 		case float64:
 			s = strconv.FormatFloat(v, 'f', -1, 64)
 		case bool:
@@ -190,9 +189,11 @@ func checkedOf(raw any) (any, string) {
 		default:
 			return nil, "in"
 		}
-		if s != "" && !slices.Contains(out, s) {
-			out = append(out, s)
-		}
+		picked = append(picked, s)
+	}
+	out := checkedList(distinct(picked))
+	if len(out) > maxListItems {
+		return nil, "max_items"
 	}
 	if len(out) == 0 {
 		return nil, ""

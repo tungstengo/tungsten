@@ -23,7 +23,7 @@ func (Companies) Table() []column.Column    { return []column.Column{column.Text
 | `SoftDeletes` | `true` | Deleting moves records to a trash, where they can be restored |
 | `Import` | `true` | Adds CSV import to the list |
 
-`SoftDeletes` needs a nullable `deleted_at` column (`table.SoftDeletes()` in the migration) and a `DeletedAt *time.Time` field on the model. Records in the trash are left out of everything else: lists, pickers, counts and record pages.
+`SoftDeletes` needs a nullable `deleted_at` column (`table.SoftDeletes()` in the migration) and a `DeletedAt *time.Time` field on the model. Records in the trash are left out of everything else: lists, pickers, counts and record pages. A resource of your users keeps those in its trash [out of the panel](../access/#users-in-the-trash).
 
 ### Icons
 
@@ -98,7 +98,7 @@ A record that others still point to with a foreign key is not deleted: the panel
 
 ## Hiding a column or field from some users
 
-`VisibleTo` on a column removes it for users it does not allow, everywhere at once: the list, the record page, the form's field of the same name, exports, search, filters, writes and the activity log. Other resources that show the column as a label, through a `BelongsTo`, show the record's number to those users, such as `#12`.
+`VisibleTo` on a column removes it for users it does not allow, everywhere at once: the list, the record page, the form's field of the same name, exports, search, filters, writes and the activity log. What would tell the value another way goes with it: a tab with a condition on the column, a list of related records tied by it, the suggestions of a shared tags column, and the value an [action's form](../actions/#starting-from-the-record) starts with, whose field then opens empty. Other resources that show the column as a label, through a `BelongsTo`, show the record's number to those users, such as `#12`.
 
 ```go
 column.Money("cost").Currency("EUR").VisibleTo(isManager)

@@ -67,7 +67,7 @@ name := admin.SettingString(ctx, "shop_name", "My shop")
 v, ok, err := admin.Setting(ctx, "orders_open") // decoded JSON: string, float64, bool...
 ```
 
-`Default` only fills the form; until someone saves, `Setting` reports `ok == false` and your code picks the fallback. Run `go run . migrate` after adding settings. Settings keep values: a file, media, `BelongsToMany` or password field stops the app at startup. Keep secrets in `.env`.
+`Default` only fills the form; until someone saves, `Setting` reports `ok == false` and your code picks the fallback. Run `go run . migrate` after adding settings. A `ReadOnly()` field shows its value and is never saved. Settings keep values: a file, media, `BelongsToMany` or password field stops the app at startup. Keep secrets in `.env`.
 
 ## Notifications
 
@@ -86,7 +86,7 @@ admin.Notify(ctx, order.OwnerID, admin.Notification{
 
 ## Activity log
 
-`Config.ActivityLog = true` records every create, update, delete, restore and action made in the panel, with who made it and the fields it changed, before and after. Record pages show their history, and the activity page lists everything a user may see. Entries are filtered like the records: a reader sees only entries about records they may open, only fields they may see, and only their tenant's.
+`Config.ActivityLog = true` records every create, update, delete, restore and action made in the panel, with who made it and the fields it changed, before and after. Record pages show their history, and the activity page lists everything a user may see. Entries are filtered like the records: a reader sees only entries about records they may open, only fields they may see, and only their tenant's. A related record, such as an order's customer, is named only to a reader who may see it; others get its number. An entry from before alpha.42 did not keep that number, so its related names show only where every reader may see the related resource's records, to whoever made the entry, and to the super role.
 
 Changes to the settings are in it for those who may open the Settings page, and changes users make to their own account (the profile, two-factor sign-in) for the super role, or for everyone when roles are off. Both name what was changed, never the values.
 

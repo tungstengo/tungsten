@@ -37,7 +37,7 @@ func (c *doctorCommand) Flags(flags *flag.FlagSet) {
 
 // doctorProblem is one thing admin:doctor found wrong.
 type doctorProblem struct {
-	Check   string `json:"check"`   // "migration", "table", "column" or "icon"
+	Check   string `json:"check"`   // "migration", "table", "column", "tenant" or "icon"
 	Subject string `json:"subject"` // the migration, resource or column
 	Message string `json:"message"`
 	Fix     string `json:"fix"`
@@ -129,6 +129,13 @@ func (p *Panel) diagnose(ctx context.Context) (doctorReport, error) {
 				Fix:     fmt.Sprintf("Create it in a migration, or check the table name of %s.", model.Name()),
 			})
 			continue
+		}
+		if t := p.cfg.Tenancy; t != nil && columns[t.Column] && !lg.HasColumn(model, t.Column) {
+			report.Warnings = append(report.Warnings, doctorProblem{
+				Check: "tenant", Subject: slug,
+				Message: fmt.Sprintf("The table %s has the tenant's column %s, but %s has no field for it: the resource %q shows every tenant's records to all.", table, t.Column, model.Name(), slug),
+				Fix:     fmt.Sprintf("Add a field for %s to %s, unless every tenant may see these records.", t.Column, model.Name()),
+			})
 		}
 		for _, column := range lg.Columns(model) {
 			if columns[column] {

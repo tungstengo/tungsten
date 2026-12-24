@@ -1,12 +1,19 @@
 package admin
 
 import (
+	"bytes"
 	"context"
 	"image"
 	"image/color"
+	"image/jpeg"
+	"log/slog"
+	"slices"
 	"sync"
 	"testing"
 	"time"
+
+	"go.laravel.com/config"
+	"go.laravel.com/storage"
 )
 
 func TestShrinkAveragesAndKeepsEdgesClean(t *testing.T) {
@@ -79,6 +86,71 @@ func TestDecodeBudget(t *testing.T) {
 		if ok != c.ok || n < 0 || n > maxDecodeBytes {
 			t.Errorf("%s: %d MB, ok %v, want %v", c.name, n>>20, ok, c.ok)
 		}
+	}
+}
+
+// What the budget counts is what Go's decoder will take, also for a file
+// made to look smaller: a header hidden in a comment behind a marker that Go
+// skips, and colour channels Go makes full size.
+func TestDecodeBudgetReadsTheFrameGoReads(t *testing.T) {
+	const side = 5000
+	frame := func(marker byte, sampling ...byte) []byte {
+		out := []byte{0xff, marker, 0, byte(8 + 3*len(sampling)), 8, side >> 8, side & 0xff, side >> 8, side & 0xff, byte(len(sampling))}
+		for i, s := range sampling {
+			out = append(out, byte(i+1), s, 0)
+		}
+		return out
+	}
+	// One channel of nothing: the size this asks for is 0.
+	hidden := []byte{0xff, 0xfe, 0, 15, 0xff, 0xc0, 0, 11, 8, 0, 1, 0, 1, 1, 1, 0x00, 0}
+	for _, c := range []struct {
+		name     string
+		front    []byte
+		frame    []byte
+		perPixel float64
+	}{
+		{"an ordinary photo", nil, frame(0xc0, 0x22, 0x11, 0x11), 1.5},
+		{"tables and a comment first", []byte{0xff, 0xdb, 0, 3, 0, 0xff, 0xfe, 0, 3, 'x', 0xff, 0xff, 0xdd, 0, 4, 0, 0}, frame(0xc2, 0x22, 0x11, 0x11), 7.5},
+		{"grey, whatever sampling it names", nil, frame(0xc0, 0x22), 1},
+		{"a restart marker", append([]byte{0xff, 0xd0, 0, 6}, hidden...), frame(0xc2, 0x11, 0x11, 0x11), 15},
+		{"a zero after ff", append([]byte{0xff, 0x00, 0, 6}, hidden...), frame(0xc2, 0x11, 0x11, 0x11), 15},
+		{"the first channel is the small one", nil, frame(0xc0, 0x11, 0x44, 0x11), 3},
+		{"colours of two sizes", nil, frame(0xc0, 0x22, 0x11, 0x21), 3},
+		{"four rows to one", nil, frame(0xc0, 0x14, 0x11, 0x11), 3},
+	} {
+		raw := slices.Concat([]byte{0xff, 0xd8}, c.front, c.frame, []byte{0xff, 0xda, 0, 12})
+		cfg, format, err := image.DecodeConfig(bytes.NewReader(raw))
+		if err != nil || cfg.Width != side || cfg.Height != side {
+			t.Errorf("%s: Go reads %d×%d, %v", c.name, cfg.Width, cfg.Height, err)
+			continue
+		}
+		needs := int64(side * side * c.perPixel)
+		if n, ok := decodeBytes(cfg, format, raw); ok && n < needs {
+			t.Errorf("%s: counted as %d MB, and takes %d", c.name, n>>20, needs>>20)
+		} else if c.front == nil && ok != (needs <= maxDecodeBytes) {
+			t.Errorf("%s: let through %v, and takes %d MB", c.name, ok, needs>>20)
+		}
+	}
+}
+
+// A picture sent in more passes than any camera writes gets no copies: each
+// pass visits the whole of it.
+func TestAPictureOfManyPassesIsNotDecoded(t *testing.T) {
+	var b bytes.Buffer
+	if err := jpeg.Encode(&b, image.NewGray(image.Rect(0, 0, 400, 400)), nil); err != nil {
+		t.Fatal(err)
+	}
+	// In front of the end marker, where a decoder no longer minds them.
+	many := slices.Concat(b.Bytes()[:b.Len()-2], bytes.Repeat(startOfScan, maxScans+1), []byte{0xff, 0xd9})
+	disk, err := storage.New(config.Filesystems{Default: "local", Disks: map[string]config.Disk{"local": config.LocalDisk{Root: t.TempDir()}}}, t.TempDir(), slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, ok := makeConversions(t.Context(), disk, "a.jpg", b.Bytes()); !ok {
+		t.Error("the picture itself gets no copies")
+	}
+	if _, _, _, ok := makeConversions(t.Context(), disk, "b.jpg", many); ok {
+		t.Error("a picture of many passes was decoded")
 	}
 }
 
