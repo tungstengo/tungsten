@@ -29,6 +29,8 @@ import (
 
 // blogPosts is the order posts are listed in, newest first.
 var blogPosts = []string{
+	"ai-or-ready-made-admin-panel",
+	"who-should-use-tungsten",
 	"date-filter-timezone-bug",
 	"ipv6-rate-limiter-go",
 	"laravel-go-admin-panel-tutorial",
