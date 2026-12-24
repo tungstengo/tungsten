@@ -154,7 +154,7 @@ Rules that matter:
   }
   ```
 
-- `Can` allows or denies each operation; `record` is nil for questions about the resource as a whole (list it, create one). Denying `admin.OpView` with a nil record hides the resource from the menu. The operations are `OpView`, `OpCreate`, `OpUpdate`, `OpDelete`, `OpRestore`, `OpForceDelete`, `OpExport`, `OpImport` and `OpAction` (`admin.ActionName(r)` names the action). Write `Can` as an allow list: a `switch` that denies by default does not let a new operation through. Its signature is checked at startup; a wrong one (record by value, a pointer receiver on a value resource) stops the app with the expected signature.
+- `Can` allows or denies each operation; `record` is nil for questions about the resource as a whole (list it, create one). Denying `admin.OpView` with a nil record hides the resource from the menu, and its names from pickers and columns. To leave only the menu, give the resource `func (OrderLines) InMenu(r *web.Request) bool { return false }`: pickers, relations, search and its own address keep working. The operations are `OpView`, `OpCreate`, `OpUpdate`, `OpDelete`, `OpRestore`, `OpForceDelete`, `OpExport`, `OpImport` and `OpAction` (`admin.ActionName(r)` names the action). Write `Can` as an allow list: a `switch` that denies by default does not let a new operation through. Its signature is checked at startup; a wrong one (record by value, a pointer receiver on a value resource) stops the app with the expected signature.
 
   ```go
   func (Companies) Can(r *web.Request, op admin.Op, c *models.Company) error {

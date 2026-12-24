@@ -12,6 +12,7 @@ import { fetchSearch, type ResourceSchema } from './api';
 import { t } from './i18n';
 import { iconFor } from './icons';
 import { finder } from './letters';
+import { listed } from './listed';
 
 interface Item {
     key: string;
@@ -74,12 +75,12 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
         const match = finder(query);
         const pages: Item[] = [
             { key: 'home', label: t.dashboard, href: path || '/', icon: <LayoutDashboard className="size-4" /> },
-            ...resources.map((r) => {
+            ...listed(resources).map((r) => {
                 const Icon = iconFor(r.icon);
                 return { key: `r:${r.slug}`, label: r.label, hint: r.group, href: `${path}/r/${r.slug}`, icon: <Icon className="size-4" /> };
             }),
         ].filter((i) => match(i.label));
-        const creates: Item[] = resources
+        const creates: Item[] = listed(resources)
             .filter((r) => r.form.length > 0 && r.can.create)
             .map((r) => ({ key: `new:${r.slug}`, label: r.singular ? t.create(r.singular) : `${t.newRecord}: ${r.label}`, href: `${path}/r/${r.slug}/create`, icon: <Plus className="size-4" /> }))
             .filter((i) => match(i.label));

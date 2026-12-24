@@ -20,6 +20,7 @@ import { locale, t } from './i18n';
 import { Dashboard } from './Dashboard';
 import { iconFor } from './icons';
 import { LoginPage } from './Login';
+import { listed, phoneMenu } from './listed';
 import { ForgotPasswordPage, ResetPasswordPage } from './PasswordPages';
 import { RecordForm } from './RecordForm';
 import { RolesPage } from './RolesPage';
@@ -208,7 +209,7 @@ export function App({ path, brand }: { path: string; brand: string }) {
                             {t.roles}
                         </a>
                     )}
-                    {groupsOf<ResourceSchema | PageSpec>([...resources, ...pages]).map(([group, items]) => (
+                    {groupsOf<ResourceSchema | PageSpec>([...listed(resources), ...pages]).map(([group, items]) => (
                         <div key={group} className={group ? 'mt-3' : ''}>
                             {group && <p className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-[0.06em] text-ink-faint uppercase">{group}</p>}
                             {items.map((item) =>
@@ -361,7 +362,7 @@ function MobileMenu({ brand, resources, current, path, navigate, bell, profile, 
                     {dashboards && <option value="#dashboards">{t.dashboardsTitle}</option>}
                     {settings && <option value="#settings">{t.settings}</option>}
                     {roles && <option value="#roles">{t.roles}</option>}
-                    {resources.map((r) => <option key={r.slug} value={r.slug}>{r.label}</option>)}
+                    {phoneMenu(resources, current).map((r) => <option key={r.slug} value={r.slug}>{r.label}</option>)}
                     {pages.map((p) => <option key={`p/${p.slug}`} value={`#p/${p.slug}`}>{p.label}</option>)}
                 </select>
                 <ChevronsUpDown className="pointer-events-none absolute top-1/2 end-3 size-4 -translate-y-1/2 text-ink-faint" />

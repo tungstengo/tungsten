@@ -33,6 +33,7 @@ var optionalMethods = []optionalMethod{
 	{"Actions", func(r Resource) bool { _, ok := r.(actionResource); return ok }, "Actions() []action.Action"},
 	{"Tabs", func(r Resource) bool { _, ok := r.(tabResource); return ok }, "Tabs() []admin.Tab"},
 	{"Relations", func(r Resource) bool { _, ok := r.(relationResource); return ok }, "Relations() []admin.Relation"},
+	{"InMenu", func(r Resource) bool { _, ok := r.(menuResource); return ok }, "InMenu(r *web.Request) bool"},
 }
 
 // checkMethods finds optional methods whose signature does not fit, at

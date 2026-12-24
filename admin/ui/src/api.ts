@@ -100,6 +100,8 @@ export interface ResourceSchema {
     icon?: string;
     default_sort?: string;
     soft_deletes?: boolean;
+    // Kept out of the menu (InMenu); its pages open all the same.
+    unlisted?: boolean;
     import?: boolean;
     group?: string;
     searchable: boolean;

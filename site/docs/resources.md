@@ -63,6 +63,7 @@ Any other name shows as a plain circle, and `go run . admin:doctor` names it. Mi
 | `Relations() []admin.Relation` | no | [Detail pages and relations](../detail-and-relations/) |
 | `Query(r, q)` | no | below |
 | `Can(r, op, record)` | no | below |
+| `InMenu(r) bool` | no; without it the resource is in the menu | below |
 
 Every method is called once at startup and checked: a column the model does not have, a relation to a resource that is not registered or a `Can` with the wrong signature stops the app with a message that names the fix. A mistake never waits for the first user to find it.
 
@@ -111,6 +112,18 @@ The operations are `OpView`, `OpCreate`, `OpUpdate`, `OpDelete`, `OpRestore`, `O
 Write `Can` as an allow list that ends in a refusal, as above: an operation added in a later version is then denied until you decide about it. The message of an `auth.Deny` is shown to the user.
 
 A record that others still point to with a foreign key is not deleted: the panel says it is in use. To say why in your own words, or to ask before the database does, refuse `OpDelete` in `Can`.
+
+## InMenu: out of the menu
+
+Some resources need no place of their own: the lines of an order are read below the order, the rooms of a school are picked in a form. `InMenu` keeps one out of the menu, for everyone or for some users:
+
+```go
+func (OrderLines) InMenu(r *web.Request) bool { return false }
+
+func (Rooms) InMenu(r *web.Request) bool { return isOffice(r) }
+```
+
+It is then out of the menu, the pages Ctrl+K offers and the dashboard's latest records, and nowhere else: its records are listed below the ones they belong to, picked in forms, named in columns and found by the search, and its pages open by their address. It is no permission. To keep a resource from someone, refuse `OpView` in `Can`; the names it gives to pickers and columns go with it.
 
 ## Hiding a column or field from some users
 

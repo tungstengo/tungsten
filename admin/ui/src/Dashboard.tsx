@@ -5,6 +5,7 @@ import { Centered, ErrorState } from './App';
 import { fetchDashboard, type ColumnSpec, type ResourceSchema, type Row } from './api';
 import { Cell } from './cells';
 import { locale, t } from './i18n';
+import { listed } from './listed';
 import { PageTitle } from './PageTitle';
 import { Widgets } from './Widgets';
 import { iconFor } from './icons';
@@ -37,7 +38,7 @@ export function Dashboard({ path, resources, go }: Props) {
                 <Widgets path={path} />
                 {resources.length === 0 && <Welcome />}
                 <div className="grid items-start gap-5 lg:grid-cols-2">
-                    {resources.map((r) => {
+                    {listed(resources).map((r) => {
                         const stats = bySlug.get(r.slug);
                         return (
                             <ResourceSection

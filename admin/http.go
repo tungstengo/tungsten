@@ -186,16 +186,18 @@ type schemaResponse struct {
 }
 
 type resourceSchema struct {
-	Slug        string       `json:"slug"`
-	Label       string       `json:"label"`
-	Singular    string       `json:"singular,omitempty"`
-	Icon        string       `json:"icon,omitempty"`
-	DefaultSort string       `json:"default_sort,omitempty"`
-	SoftDeletes bool         `json:"soft_deletes,omitempty"`
-	Import      bool         `json:"import,omitempty"`
-	Group       string       `json:"group,omitempty"`
-	Searchable  bool         `json:"searchable"`
-	Table       []def.Column `json:"table"`
+	Slug        string `json:"slug"`
+	Label       string `json:"label"`
+	Singular    string `json:"singular,omitempty"`
+	Icon        string `json:"icon,omitempty"`
+	DefaultSort string `json:"default_sort,omitempty"`
+	SoftDeletes bool   `json:"soft_deletes,omitempty"`
+	Import      bool   `json:"import,omitempty"`
+	Group       string `json:"group,omitempty"`
+	// Unlisted is a resource its InMenu keeps out of this user's menu.
+	Unlisted   bool         `json:"unlisted,omitempty"`
+	Searchable bool         `json:"searchable"`
+	Table      []def.Column `json:"table"`
 	// Form is empty for a read-only resource.
 	Form      []def.Field    `json:"form"`
 	Filters   []def.Filter   `json:"filters"`
@@ -251,6 +253,7 @@ func (p *Panel) schemaFor(r *web.Request) schemaResponse {
 			Icon:        meta.Icon,
 			DefaultSort: meta.DefaultSort,
 			Group:       meta.Group,
+			Unlisted:    !inMenu(r, res),
 			SoftDeletes: meta.SoftDeletes && editable,
 			Import:      meta.Import && editable,
 			Searchable:  len(searchColumns(table, meta)) > 0,

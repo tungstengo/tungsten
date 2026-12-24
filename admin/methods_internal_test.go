@@ -49,6 +49,10 @@ func (fine) Table() []column.Column                        { return nil }
 func (fine) Form() []field.Field                           { return nil }
 func (fine) Can(r *web.Request, op Op, record *item) error { return nil }
 
+type inMenuOfNothing struct{ fine }
+
+func (inMenuOfNothing) InMenu() bool { return false }
+
 func TestOptionalMethodsMustFit(t *testing.T) {
 	cases := map[string]struct {
 		res  Resource
@@ -60,6 +64,7 @@ func TestOptionalMethodsMustFit(t *testing.T) {
 		"wrong and pointer": {&canByValue{}, "canByValue.Can is func(*web.Request, admin.Op, admin.item) error"},
 		"Can on a pointer":  {canOnPointer{}, "pointer receiver"},
 		"Form of columns":   {formWrongType{}, "Form() []field.Field"},
+		"InMenu of nothing": {inMenuOfNothing{}, "the panel calls InMenu(r *web.Request) bool"},
 	}
 	for name, c := range cases {
 		err := (&Panel{cfg: Config{Resources: []Resource{c.res}}}).checkMethods()

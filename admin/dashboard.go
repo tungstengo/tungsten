@@ -20,12 +20,12 @@ type dashboardResource struct {
 	Labels map[string]map[string]string `json:"labels,omitempty"`
 }
 
-// dashboard answers GET {path}/api/dashboard: every resource's record count
-// and its latest records in the resource's default order.
+// dashboard answers GET {path}/api/dashboard: each listed resource's record
+// count and its latest records in the resource's default order.
 func (p *Panel) dashboard(r *web.Request) *web.Response {
-	visible := p.visible(r)
-	out := make([]dashboardResource, 0, len(visible))
-	for _, res := range visible {
+	listed := p.listed(r)
+	out := make([]dashboardResource, 0, len(listed))
+	for _, res := range listed {
 		meta, table := metaFor(r, res), tableFor(r, res)
 		q := listQuery{Page: 1, PerPage: dashboardRecent, Sort: meta.DefaultSort, Order: newestFirst(res)}
 		page, err := res.list(r, res, q, table, meta)
@@ -66,17 +66,17 @@ type resourceTotal struct {
 	Total int    `json:"total"`
 }
 
-// totals answers GET {path}/api/totals: every visible resource's record
+// totals answers GET {path}/api/totals: every listed resource's record
 // count, for the menu's badges. Every page asks for it, so it reads no rows:
 // the dashboard's latest records are ordered by created_at, which a large
 // table may not index, and the menu never shows them. The counts run side
 // by side and come from the panel's count cache (querycache.go).
 func (p *Panel) totals(r *web.Request) *web.Response {
-	visible := p.visible(r)
-	out := make([]resourceTotal, len(visible))
-	errs := make([]error, len(visible))
+	listed := p.listed(r)
+	out := make([]resourceTotal, len(listed))
+	errs := make([]error, len(listed))
 	var wg sync.WaitGroup
-	for i, res := range visible {
+	for i, res := range listed {
 		wg.Go(func() {
 			errs[i] = sheltered(func() error {
 				n, err := res.countWhere(r, res, listQuery{})
