@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/routing"
@@ -214,6 +215,8 @@ type permissions struct {
 	ForceDelete bool `json:"force_delete"`
 	Export      bool `json:"export"`
 	Import      bool `json:"import"`
+	// Trash is whether the user may open the trash: see trashOpen.
+	Trash bool `json:"trash"`
 }
 
 func (p *Panel) schema(r *web.Request) *web.Response {
@@ -221,7 +224,7 @@ func (p *Panel) schema(r *web.Request) *web.Response {
 }
 
 func (p *Panel) schemaFor(r *web.Request) schemaResponse {
-	out := schemaResponse{Brand: p.cfg.Brand, Path: p.cfg.Path, Resources: []resourceSchema{}, Activity: p.cfg.ActivityLog, Profile: p.cfg.Profile != nil,
+	out := schemaResponse{Brand: p.cfg.Brand, Path: p.cfg.Path, Resources: []resourceSchema{}, Activity: p.activityAccess(r) > ActivityNone, Profile: p.cfg.Profile != nil,
 		Themes: p.themeSpecs(r), Theme: p.defaultTheme(), Density: p.defaultDensity(), Locales: p.cfg.ContentLocales, Dashboards: p.cfg.Dashboards}
 	out.Notifications, out.SavedViews = p.cfg.Notifications, p.cfg.SavedViews
 	out.Pages = p.pagesFor(r)
@@ -265,6 +268,7 @@ func (p *Panel) schemaFor(r *web.Request) schemaResponse {
 				ForceDelete: editable && res.permits(r, res, OpForceDelete) == nil,
 				Export:      res.permits(r, res, OpExport) == nil,
 				Import:      editable && res.permits(r, res, OpImport) == nil && res.permits(r, res, OpCreate) == nil,
+				Trash:       trashOpen(r, res),
 			},
 		})
 		if out.Resources[len(out.Resources)-1].Filters == nil {
@@ -355,6 +359,9 @@ func (p *Panel) listQueryFrom(r *web.Request, res Resource, params url.Values) (
 		Search:  params.Get("search"),
 		Where:   conditions(params, filters, viewerZone(r), dateOnly),
 		Trashed: res.Meta().SoftDeletes && params.Get("trashed") == "1",
+	}
+	if q.Trashed && !trashOpen(r, res) {
+		return q, web.Fail(auth.Deny(tell(r, "You may not open this.")))
 	}
 	if !q.Trashed {
 		q.Where = append(q.Where, tabConditions(r, res, params.Get("tab"))...)

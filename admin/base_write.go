@@ -94,11 +94,34 @@ func (Base[T]) typedMethods() []optionalMethod {
 
 // rowScoped reports whether the resource decides per record who sees what
 // (a Query or a Can method): then a record that is gone can no longer be
-// checked, and what the log says of it is not shown.
+// checked, and what the log says of it is shown to nobody but the readers
+// of the whole log (ActivityAll).
 func (Base[T]) rowScoped(self Resource) bool {
 	_, queried := self.(querier[T])
 	_, checked := self.(canner[T])
 	return queried || checked
+}
+
+// mayRead checks that a record is inside the resource's scope, in its trash
+// too, and that the user may view it: what the log asks before it shows an
+// entry about it.
+func (b Base[T]) mayRead(r *web.Request, self Resource, rawKey string) error {
+	m, err := b.one(r, rawKey, b.queried(r, self))
+	if err != nil {
+		return err
+	}
+	return b.can(r, self, OpView, m)
+}
+
+// stored reports whether a record is there at all, for whomever. A key the
+// model cannot have counts as there: nothing is known of it.
+func (b Base[T]) stored(r *web.Request, rawKey string) (bool, error) {
+	key, err := lg.ParseKey(b.modelType(), rawKey)
+	if err != nil {
+		return true, nil
+	}
+	n, err := model.Query[T]().WhereEq("id", key).Count(r)
+	return n > 0, err
 }
 
 // trashedUser reports whether the signed-in user is a record of the

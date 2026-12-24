@@ -1,6 +1,7 @@
 {
     "Your role may not do this.": "Rolünüzün bunu yapma izni yok.",
     "Only the super role may open this.": "Bunu yalnız en yetkili rol açabilir.",
+    "You may not open this.": "Bunu açamazsınız.",
     "Only the super role edits roles.": "Rolleri yalnız en yetkili rol düzenler.",
     "You may not use the admin panel.": "Yönetim paneline erişim izniniz yok.",
     "This widget shows what you may not see.": "Bu bileşen, görme izniniz olmayan bir şeyi gösteriyor.",

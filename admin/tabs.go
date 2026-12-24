@@ -145,7 +145,8 @@ func (p *Panel) counts(r *web.Request) *web.Response {
 	for _, t := range tabsFor(r, res) {
 		queries["tab:"+t.spec.Name] = listQuery{Where: t.where}
 	}
-	if res.Meta().SoftDeletes {
+	trash := trashOpen(r, res)
+	if trash {
 		queries["trash"] = listQuery{Trashed: true}
 	}
 	results := make(map[string]int, len(queries))
@@ -178,7 +179,7 @@ func (p *Panel) counts(r *web.Request) *web.Response {
 		}
 	}
 	out := map[string]any{"all": results["all"], "tabs": tabs}
-	if res.Meta().SoftDeletes {
+	if trash {
 		out["trash"] = results["trash"]
 	}
 	return lg.JSON(out)

@@ -1,6 +1,7 @@
 {
     "Your role may not do this.": "لا يسمح لك دورك بفعل هذا.",
     "Only the super role may open this.": "لا يمكن فتح هذا إلا للدور الأعلى.",
+    "You may not open this.": "لا يمكنك فتح هذا.",
     "Only the super role edits roles.": "لا يعدّل الأدوار إلا الدور الأعلى.",
     "You may not use the admin panel.": "غير مسموح لك باستخدام لوحة الإدارة.",
     "This widget shows what you may not see.": "تعرض هذه الأداة ما لا يُسمح لك برؤيته.",

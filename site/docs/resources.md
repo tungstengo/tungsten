@@ -23,7 +23,7 @@ func (Companies) Table() []column.Column    { return []column.Column{column.Text
 | `SoftDeletes` | `true` | Deleting moves records to a trash, where they can be restored |
 | `Import` | `true` | Adds CSV import to the list |
 
-`SoftDeletes` needs a nullable `deleted_at` column (`table.SoftDeletes()` in the migration) and a `DeletedAt *time.Time` field on the model. Records in the trash are left out of everything else: lists, pickers, counts and record pages. A resource of your users keeps those in its trash [out of the panel](../access/#users-in-the-trash).
+`SoftDeletes` needs a nullable `deleted_at` column (`table.SoftDeletes()` in the migration) and a `DeletedAt *time.Time` field on the model. Records in the trash are left out of everything else: lists, pickers, counts and record pages. The trash opens for users who may do something in it: restore (`OpRestore`), delete for good (`OpForceDelete`) or run an action of yours with `.InTrash()`; for others the list has no Trash tab. A resource of your users keeps those in its trash [out of the panel](../access/#users-in-the-trash).
 
 ### Icons
 

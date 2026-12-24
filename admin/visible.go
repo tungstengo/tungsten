@@ -173,6 +173,28 @@ func actionSpecsFor(r *web.Request, res Resource) []actionSchema {
 	return out
 }
 
+// trashOpen tells whether the user may open the resource's trash: whether
+// they may do anything with what lies in it, by Can without a record and
+// their role. To anyone else it would be a tab that leads nowhere.
+func trashOpen(r *web.Request, res Resource) bool {
+	if !res.Meta().SoftDeletes || len(formOf(res)) == 0 {
+		return false
+	}
+	return slices.ContainsFunc(actionsOf(res), func(a action.Action) bool {
+		s := readAction(a).Def
+		if !s.Trash {
+			return false
+		}
+		switch s.Name {
+		case restoreAction:
+			return res.permits(r, res, OpRestore) == nil
+		case forceAction:
+			return res.permits(r, res, OpForceDelete) == nil
+		}
+		return res.permits(asking(r, s.Name), res, OpAction) == nil
+	})
+}
+
 // actionDenied reports whether the user may not run a on any record, so
 // that its button can be left out. The role decides that for every action.
 // The resource's Can is asked only for a header action, which runs on no

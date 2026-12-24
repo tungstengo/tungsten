@@ -47,7 +47,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
     const tabs = parent ? [] : (resource.tabs ?? []);
     const tab = tabs.some((x) => x.name === state.tab) ? state.tab : '';
     // The trash is its own view of the list: same table, only trashed rows.
-    const trashed = !!resource.soft_deletes && !parent && state.trashed;
+    const trashed = resource.can.trash && !parent && state.trashed;
     const setParams = state.set;
     const setFilters = state.setFilters;
 
@@ -98,7 +98,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
     const counts = useQuery({
         queryKey: ['list', resource.slug, 'counts'],
         queryFn: () => fetchCounts(path, resource.slug),
-        enabled: (!!resource.soft_deletes || tabs.length > 0) && !parent,
+        enabled: (resource.can.trash || tabs.length > 0) && !parent,
     });
     // A saved view that matches the URL is the active tab, not the tab under it.
     const saved = useQuery({ queryKey: ['views', resource.slug], queryFn: () => fetchViews(path, resource.slug), enabled: !!savedViews && !parent });
@@ -107,7 +107,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
     const views = [
         { key: '', label: tabs.length ? t.allTab : t.records_tab, count: tabs.length ? counts.data?.all : undefined, on: !trashed && !viewOn && tab === '', go: { trashed: false, tab: '', page: 1 } },
         ...tabs.map((x) => ({ key: x.name, label: x.label, count: counts.data?.tabs[x.name], on: !trashed && !viewOn && tab === x.name, go: { trashed: false, tab: x.name, page: 1 } })),
-        ...(resource.soft_deletes ? [{ key: '#trash', label: t.trash, count: counts.data?.trash || undefined, on: trashed, go: { trashed: true, tab: '', page: 1 } }] : []),
+        ...(resource.can.trash ? [{ key: '#trash', label: t.trash, count: counts.data?.trash || undefined, on: trashed, go: { trashed: true, tab: '', page: 1 } }] : []),
     ];
     // With nothing but the list itself to choose (no tab, trash or saved
     // view), there is no tab bar: "Save view" sits with the list's tools.

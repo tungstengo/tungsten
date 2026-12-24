@@ -138,6 +138,18 @@ type Config struct {
 	// the panel, with who made it and what changed. It adds a migration
 	// for its admin_activity table; run migrate after turning it on.
 	ActivityLog bool
+	// ActivityAccess decides how much of the log each user reads. Nil lets
+	// everyone read the entries about records they may see (ActivitySeen),
+	// and the super role the whole log (ActivityAll). For a log that only
+	// managers read:
+	//
+	//	c.ActivityAccess = func(r *web.Request) admin.ActivityAccess {
+	//		if isManager(r) {
+	//			return admin.ActivityAll
+	//		}
+	//		return admin.ActivityNone
+	//	}
+	ActivityAccess func(r *web.Request) ActivityAccess
 	// Settings are app-wide values edited on a Settings page and read with
 	// admin.Setting. Setting them adds a migration for the panel's
 	// admin_settings table; run migrate.

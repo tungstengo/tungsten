@@ -1,6 +1,7 @@
 {
     "Your role may not do this.": "Your role may not do this.",
     "Only the super role may open this.": "Only the super role may open this.",
+    "You may not open this.": "You may not open this.",
     "Only the super role edits roles.": "Only the super role edits roles.",
     "You may not use the admin panel.": "You may not use the admin panel.",
     "This widget shows what you may not see.": "This widget shows what you may not see.",

@@ -1,6 +1,7 @@
 {
     "Your role may not do this.": "Su rol no puede hacer esto.",
     "Only the super role may open this.": "Solo el rol superior puede abrir esto.",
+    "You may not open this.": "No puede abrir esto.",
     "Only the super role edits roles.": "Solo el rol superior edita los roles.",
     "You may not use the admin panel.": "No tiene permiso para usar el panel de administración.",
     "This widget shows what you may not see.": "Este widget muestra algo que usted no puede ver.",

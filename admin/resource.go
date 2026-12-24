@@ -45,6 +45,8 @@ type Resource interface {
 	options(r *web.Request, self Resource, display, search string, ids []string, limit int) ([]field.Option, error)
 	namedLike(r *web.Request, self Resource, display, term string) (*db.Query, bool)
 	exists(r *web.Request, self Resource, key string) (bool, error)
+	mayRead(r *web.Request, self Resource, key string) error
+	stored(r *web.Request, key string) (bool, error)
 	byLabel(r *web.Request, self Resource, display, label string) ([]field.Option, error)
 	lockedVersion(r *web.Request, self Resource, key string) (string, error)
 	modelType() reflect.Type

@@ -330,6 +330,38 @@ func (p *Panel) behind(r *web.Request) string {
 	return ""
 }
 
+// ActivityAccess is how much of the activity log a user reads; see
+// Config.ActivityAccess. Its zero value is the least.
+type ActivityAccess int
+
+const (
+	// ActivityNone keeps the log from the user: they have no activity page
+	// and see no history on a record's page.
+	ActivityNone ActivityAccess = iota
+	// ActivitySeen shows the entries about records the user may see, in the
+	// trash too. Once a record is gone for good, nobody can tell whose it
+	// was: where a resource's Query or Can decide who sees what, its
+	// entries are then left out.
+	ActivitySeen
+	// ActivityAll adds the entries about records that are gone, of every
+	// resource the user may view. It is for who answers for the whole
+	// panel: such an entry may be about a record their Query would hide.
+	ActivityAll
+)
+
+// activityAccess is how much of the log the request's user reads.
+func (p *Panel) activityAccess(r *web.Request) ActivityAccess {
+	switch {
+	case !p.cfg.ActivityLog:
+		return ActivityNone
+	case p.cfg.ActivityAccess != nil:
+		return p.cfg.ActivityAccess(r)
+	case IsSuper(r):
+		return ActivityAll
+	}
+	return ActivitySeen
+}
+
 const (
 	activityPage = 25
 	// activityScan is how many entries one answer looks through for those
@@ -346,6 +378,10 @@ const (
 func (p *Panel) activity(r *web.Request) *web.Response {
 	if !p.cfg.ActivityLog {
 		return web.Abort(http.StatusNotFound)
+	}
+	access := p.activityAccess(r)
+	if access <= ActivityNone {
+		return web.Fail(auth.Deny(tell(r, "You may not open this.")))
 	}
 	var slugs []string
 	for _, res := range p.visible(r) {
@@ -378,8 +414,10 @@ func (p *Panel) activity(r *web.Request) *web.Response {
 		q = q.WhereEq("resource", slug)
 		if record := r.URL.Query().Get("record"); record != "" {
 			if res, ok := p.bySlug[slug]; ok {
-				if err := res.authorize(r, res, OpView, record); err != nil {
+				if visible, err := p.recordRead(r, res, record, access); err != nil {
 					return failRecord(err)
+				} else if !visible {
+					return web.Abort(http.StatusNotFound)
 				}
 			}
 			q = q.WhereEq("record_id", record)
@@ -395,6 +433,14 @@ func (p *Panel) activity(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if len(rows) == 0 {
+		// A record that is not there and never was: nothing is known of it.
+		if res, ok := p.bySlug[r.URL.Query().Get("resource")]; ok {
+			if key := r.URL.Query().Get("record"); key != "" && errors.Is(res.mayRead(r, res, key), errNotFound) {
+				return web.Abort(http.StatusNotFound)
+			}
+		}
+	}
 	items := make([]activityItem, 0, activityPage)
 	// A record's entries are often next to each other: whether it may be
 	// seen is asked once.
@@ -409,7 +455,7 @@ func (p *Panel) activity(r *web.Request) *web.Response {
 		record := [2]string{row.Resource, row.RecordID}
 		visible, asked := seen[record]
 		if !asked {
-			visible = p.entryVisible(r, row)
+			visible = p.entryVisible(r, row, access)
 			seen[record] = visible
 		}
 		if !visible {
@@ -425,7 +471,7 @@ func (p *Panel) activity(r *web.Request) *web.Response {
 			if f, ok := nameField(res); ok && slices.Contains(names, f.Name) {
 				item.Title = nil
 			}
-			if row.Changes != nil && valuesOpen(r, res, row, item.Yours) {
+			if row.Changes != nil && valuesOpen(res, row, item.Yours, access) {
 				item.Changes = visibleChanges(append(slices.Clip(names), hiddenInputs(r, res, row.Action)...), *row.Changes)
 			}
 		}
@@ -449,8 +495,8 @@ func yours(row activityRow, me string, behind bool) bool {
 // entryVisible decides, entry by entry, what the resource's own rules let
 // this user see: an entry about a record only if they may view that record
 // (its Query scope and Can), one about a record that is gone only when the
-// resource has no per-record rules.
-func (p *Panel) entryVisible(r *web.Request, row activityRow) bool {
+// resource has no per-record rules or the user reads the whole log.
+func (p *Panel) entryVisible(r *web.Request, row activityRow, access ActivityAccess) bool {
 	res, ok := p.bySlug[row.Resource]
 	if !ok {
 		// The panel's own entries: the query left out those not for this user.
@@ -459,19 +505,37 @@ func (p *Panel) entryVisible(r *web.Request, row activityRow) bool {
 	if row.RecordID == "" {
 		return res.permits(r, res, OpView) == nil
 	}
-	err := res.authorize(r, res, OpView, row.RecordID)
-	if errors.Is(err, errNotFound) {
-		return !res.rowScoped(res) && res.permits(r, res, OpView) == nil
+	visible, err := p.recordRead(r, res, row.RecordID, access)
+	return err == nil && visible
+}
+
+// recordRead tells whether the user may read what the log says of a record.
+// The error is why not, for a record that is there.
+func (p *Panel) recordRead(r *web.Request, res Resource, key string, access ActivityAccess) (bool, error) {
+	err := res.mayRead(r, res, key)
+	if !errors.Is(err, errNotFound) {
+		return err == nil, err
 	}
-	return err == nil
+	if res.permits(r, res, OpView) != nil {
+		return false, nil
+	}
+	if !res.rowScoped(res) {
+		return true, nil
+	}
+	if access < ActivityAll {
+		return false, nil
+	}
+	// Not found for this user is either gone or kept from them.
+	there, err := res.stored(r, key)
+	return !there, err
 }
 
 // valuesOpen reports whether the user may read what an entry's action was
 // given. A header action's entry names no record, so nothing else can tell
 // whose data it is about: where each user sees records of their own, what
-// was typed is for who typed it and for the super role.
-func valuesOpen(r *web.Request, res Resource, row activityRow, yours bool) bool {
-	return row.RecordID != "" || !res.rowScoped(res) || yours || IsSuper(r)
+// was typed is for who typed it and for who reads the whole log.
+func valuesOpen(res Resource, row activityRow, yours bool, access ActivityAccess) bool {
+	return row.RecordID != "" || !res.rowScoped(res) || yours || access >= ActivityAll
 }
 
 // nameField is the field the log and a refused action name a record by:

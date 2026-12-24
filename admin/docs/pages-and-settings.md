@@ -88,6 +88,25 @@ admin.Notify(ctx, order.OwnerID, admin.Notification{
 
 `Config.ActivityLog = true` records every create, update, delete, restore and action made in the panel, with who made it and the fields it changed, before and after. Record pages show their history, and the activity page lists everything a user may see. Entries are filtered like the records: a reader sees only entries about records they may open, only fields they may see, and only their tenant's. A related record, such as an order's customer, is named only to a reader who may see it; others get its number. An entry from before alpha.42 did not keep that number, so its related names show only where every reader may see the related resource's records, to whoever made the entry, and to the super role.
 
+`Config.ActivityAccess` says who reads the log. Without it everyone reads it, each the entries about the records they may see. For a log that only managers read:
+
+```go
+c.ActivityAccess = func(r *web.Request) admin.ActivityAccess {
+    if u := auth.User[models.User](r); u != nil && u.Role == "manager" {
+        return admin.ActivityAll
+    }
+    return admin.ActivityNone
+}
+```
+
+| Answer | The user reads |
+| --- | --- |
+| `ActivityNone` | Nothing: no activity page, and no history on a record's page |
+| `ActivitySeen` | The entries about records they may see, in the trash too |
+| `ActivityAll` | Those, and the entries about records that were deleted for good |
+
+A record deleted for good can no longer be asked whose it was. Where a resource has a `Query` or a `Can`, `ActivitySeen` leaves its entries out, since they may be about someone else's record. Without `ActivityAccess` the [super role](roles.md) has `ActivityAll`; with roles off nobody has, so name who should. When two people change one record at the same time, the second is told who saved it before them, whatever they may read of the log.
+
 Changes to the settings are in it for those who may open the Settings page, and changes users make to their own account (the profile, two-factor sign-in) for the super role, or for everyone when roles are off. Both name what was changed, never the values.
 
 ## Saved views and the profile

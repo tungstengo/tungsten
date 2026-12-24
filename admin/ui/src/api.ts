@@ -108,7 +108,7 @@ export interface ResourceSchema {
     filters: FilterSpec[];
     tabs?: { name: string; label: string }[];
     actions: ActionSpec[];
-    can: { create: boolean; update: boolean; delete: boolean; restore: boolean; force_delete: boolean; export: boolean; import: boolean };
+    can: { create: boolean; update: boolean; delete: boolean; restore: boolean; force_delete: boolean; export: boolean; import: boolean; trash: boolean };
     detail: ColumnSpec[];
     relations: RelationSpec[];
 }

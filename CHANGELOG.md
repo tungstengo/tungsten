@@ -6,6 +6,18 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Added**
+
+- `Config.ActivityAccess` says who reads the activity log: nobody else sees the activity page or a record's history. `admin.ActivityAll` is for who answers for the whole panel: they also read the entries about records that were deleted for good ([Activity log](https://tungstengo.com/docs/pages-and-settings/#activity-log)).
+
+**Changed**
+
+- The trash opens only for users who may restore from it, delete for good or run an action in it. Others had a Trash tab they could do nothing in.
+
+**Fixed**
+
+- The activity log showed the entries about a record in the trash to nobody where the resource has a `Query` or a `Can`. They show to whoever may see the record, and those about a record deleted for good to the super role.
+
 ## admin/v0.1.0-alpha.43 (2026-12-24)
 
 **Fixed**
