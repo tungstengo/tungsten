@@ -67,6 +67,8 @@ Any other name shows as a plain circle, and `go run . admin:doctor` names it. Mi
 
 Every method is called once at startup and checked: a column the model does not have, a relation to a resource that is not registered or a `Can` with the wrong signature stops the app with a message that names the fix. A mistake never waits for the first user to find it.
 
+The methods without an `r` know nothing of a request, at startup least of all: the signed-in user, `lang.Get` and `date.Now(r)` are not to be had there. `time.Now()` is, and as the panel calls them again for each request, a tab of this week's orders does not go stale. What hangs on the user goes in `Can`, `Query`, `InMenu` or a `VisibleTo`.
+
 Every column name you write as text is checked against the model this way: table and detail columns, form fields, filters, tab conditions, totals, `DefaultSort`, `Search`, the column a relation shows (`Display`) and the column a dashboard widget reads. Names within a form are checked against the form: `VisibleWhen`, a `Slug`'s source and a `Repeater`'s `ItemLabel`. Names of tables outside the model, a `Unique` rule's and a pivot's, are in the database rather than the code: [`admin:doctor`](production.md) checks those.
 
 ## Query: which rows a user sees
@@ -87,7 +89,7 @@ Add your conditions to the `q` you are given. An OR is fine: the panel puts what
 
 ## Can: what a user may do
 
-`Can` allows or denies each operation. `record` is the record in question, or nil for questions about the resource as a whole, such as listing it or creating one:
+`Can` allows or denies each operation. `record` is the record in question, or nil for questions about the resource as a whole: may this user list it, may they create one at all?
 
 ```go
 func (Companies) Can(r *web.Request, op admin.Op, c *models.Company) error {
@@ -108,6 +110,8 @@ func (Companies) Can(r *web.Request, op admin.Op, c *models.Company) error {
 ```
 
 The operations are `OpView`, `OpCreate`, `OpUpdate`, `OpDelete`, `OpRestore`, `OpForceDelete`, `OpExport`, `OpImport` and `OpAction`; for an action, `admin.ActionName(r)` names it. Denying `OpView` with a nil record hides the resource from the menu.
+
+A save asks twice. `OpCreate` comes with nil first, which decides about the button, then with the new record as it would be saved; `OpUpdate` comes with the record as it is, then as it would be. So a rule such as "editors write drafts only" can look at the values, and [refuse one of them](forms.md#a-rule-of-your-own) under its field.
 
 Write `Can` as an allow list that ends in a refusal, as above: an operation added in a later version is then denied until you decide about it. The message of an `auth.Deny` is shown to the user.
 

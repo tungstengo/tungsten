@@ -94,7 +94,9 @@ func (b *Booking) Creating(ctx context.Context) error {
 }
 ```
 
-Both also show in the list where a value is edited, and beside the line of an imported file. A field that is not on the screen has no place for its message, so it shows above the form then. `auth.Deny("...")` refuses the save as a whole.
+The model's `Creating` and `Updating` hooks run on every save in the panel, a create, an edit, one in the list and each line of an import, and `Deleting` on every delete, all in the transaction of the write: a hook that fails leaves nothing behind. An action's handler runs them where it writes with `model.Update` and the like, not with an update on a query.
+
+Both refusals also show in the list where a value is edited, and beside the line of an imported file. A field that is not on the screen has no place for its message, so it shows above the form then. `auth.Deny("...")` refuses the save as a whole.
 
 ## Options
 
@@ -123,6 +125,10 @@ column.Badge("status").Map(map[any]string{models.ProductDraft: "Draft"})
 - `.Half()` puts two fields side by side.
 - `field.Tab("Details")` splits the form into tabs, and `field.Step("Address")` into a wizard: Next checks the step's required fields, and every rule is checked again on save.
 - `.Help("...")` writes a hint under a field and `.Placeholder("...")` inside it.
+
+## Opening it filled in
+
+The create form takes values from its address, by field name: `/admin/r/bookings/create?room_id=4&starts_at=2027-01-04T10:20` opens a booking for that room and hour, for a link in an email or on a page of yours. The user still sees the form and saves it. A password, a file and a BelongsToMany are not read, and neither is a field the user's form does not have.
 
 ## Behaviour
 

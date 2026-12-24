@@ -16,7 +16,7 @@ c.Tenancy = &admin.Tenancy{
 }
 ```
 
-`Of` lists the tenants the signed-in user may work in; a user with none may not use the panel. The picker in the menu says "Workspace" above them; `Label: "Team"` calls them what your app does.
+`Of` lists the tenants the signed-in user may work in; a user with none may not use the panel. There is no "all of them": the panel is always in one. Where a head office has to read every branch in one list, leave tenancy out and narrow each resource with [`Query`](../resources/#query-which-rows-a-user-sees). The picker in the menu says "Workspace" above them; `Label: "Team"` calls them what your app does.
 
 ## What is narrowed
 
