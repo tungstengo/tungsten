@@ -6,7 +6,9 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
-The panel had a second security review before 0.1: three reviewers read it as a user with few rights, a stranger at the sign-in page and someone who types hostile text. What they found is fixed below, each with a test. **Your app must do one thing itself**, the first item.
+## admin/v0.1.0-alpha.42 (2026-12-24)
+
+The panel had a second security review before 0.1: three reviewers read it as a user with few rights, a stranger at the sign-in page and someone who types hostile text. What they found is fixed here and in the four plugin releases below, each with a test. **Your app must do one thing itself**, the first item.
 
 **Security**
 
@@ -32,12 +34,25 @@ The panel had a second security review before 0.1: three reviewers read it as a 
 - A setting that is `ReadOnly()` is not saved, whatever is sent.
 - `admin:doctor` warns of a model that leaves out its table's tenant column.
 
-**Plugins** (each has a release of its own)
+## plugins/impersonate/v0.1.0-alpha.5 (2026-12-24)
 
-- Impersonation: whoever signs in over an impersonation, in a browser an admin left open, ends it. The way back to the admin's account stayed with them.
-- AI assistants: the 120 requests a minute are a user's, with all their keys together, and a request holds one message; a batch is refused.
-- Calendar: a column hidden from the user leaves out only what it says. The whole calendar failed for them. Needs the panel at `v0.1.0-alpha.41` or later.
-- Log viewer: a record with bytes that are not text is kept, with a sign in their place. PostgreSQL refused it, and everything written with it.
+- A security fix: whoever signs in over an impersonation, in a browser an admin left open, ends it. The way back to the admin's account stayed with them.
+- Works with the panel from `v0.1.0-alpha.7` on, as before.
+
+## plugins/mcp/v0.1.0-alpha.3 (2026-12-24)
+
+- Security fixes: the 120 requests a minute are a user's, with all their keys together, where each key had its own; and a request holds one message. A batch, which ran any number of calls and counted as one, is refused.
+- The name a user gives a key is shown in the activity log to them and to the super role, no longer to everyone who may read the log. That is the panel's doing, so the plugin needs it at `v0.1.0-alpha.42` or later. No new migrations; the keys your users made go on working.
+
+## plugins/logs/v0.1.0-alpha.2 (2026-12-24)
+
+- A security fix: a record with bytes that are not text, such as a visitor may send, is kept, with a sign in their place. PostgreSQL refused it, and everything written with it, so it could keep other records out of the log.
+- Records are written a hundred at a time, and a record's fields are cut at 64 KB. No new migrations.
+
+## plugins/calendar/v0.1.0-alpha.5 (2026-12-24)
+
+- Fixed: a column hidden from the user leaves out only what it says: the title, the end or the colour. The whole calendar failed for them.
+- Needs the panel at `v0.1.0-alpha.41` or later, and with it Laravel for Go v0.5.0 ([Upgrading](https://tungstengo.com/docs/upgrading/)).
 
 ## plugins/mcp/v0.1.0-alpha.2 (2026-12-23)
 

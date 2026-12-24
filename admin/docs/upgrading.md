@@ -139,7 +139,9 @@ Older releases of these have a weakness that the named one fixes:
 | Queue monitor | `v0.1.0-alpha.3` | With roles on, every role could open its page |
 | System health | `v0.1.0-alpha.3` | With roles on, every role could open its page |
 | Backups | `v0.1.0-alpha.3` | The PostgreSQL password was visible to other users of the server while a backup ran |
-| Impersonation | `v0.1.0-alpha.2` | An impersonation outlived a change of the password of the one who started it |
+| Impersonation | `v0.1.0-alpha.5` | Whoever signed in over an impersonation, in a browser left open, kept the way back to the admin's account; before `v0.1.0-alpha.2` it also outlived a change of the admin's password |
+| AI assistants | `v0.1.0-alpha.3` | More keys, or many calls in one request, got around the limit of requests; the names of keys showed to all who may read the activity log |
+| Log viewer | `v0.1.0-alpha.2` | On PostgreSQL, bytes a visitor sent could keep other records out of the log |
 
 If you wrote down how to restore a backup before `plugins/backup/v0.1.0-alpha.4`, replace it with [the current steps](backups.md#restoring): two of the old ones were wrong. The backups themselves are fine.
 

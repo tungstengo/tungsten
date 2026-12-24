@@ -15,12 +15,13 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 
 | Panel | Laravel for Go | Go | Databases | Status |
 | --- | --- | --- | --- | --- |
-| `admin/v0.1.0-alpha.41` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
-| `admin/v0.1.0-alpha.40` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.39` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.38` | v0.4.0, v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: for apps still on v0.4.0 |
-| `admin/v0.1.0-alpha.37` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes a security hole |
-| `admin/v0.1.0-alpha.36` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes a security hole |
+| `admin/v0.1.0-alpha.42` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
+| `admin/v0.1.0-alpha.41` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.40` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.39` | v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.38` | v0.4.0, v0.5.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: the last for v0.4.0, without the security fixes since |
+| `admin/v0.1.0-alpha.37` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
+| `admin/v0.1.0-alpha.36` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
 | `admin/v0.1.0-alpha.35` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
 | `admin/v0.1.0-alpha.34` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
 | `admin/v0.1.0-alpha.33` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
@@ -37,7 +38,7 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 | `admin/v0.1.0-alpha.22` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
 | `admin/v0.1.0-alpha.21` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
 | `admin/v0.1.0-alpha.20` | v0.4.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha |
-| `admin/v0.1.0-alpha.19` | v0.3.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: for apps still on v0.3.0 |
+| `admin/v0.1.0-alpha.19` | v0.3.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: the last for v0.3.0, without the security fixes since |
 | `admin/v0.1.0-alpha.1` to `alpha.18` | v0.3.0 | 1.27 | SQLite, PostgreSQL 17, MySQL 8.4 | Superseded: upgrade to the current alpha |
 | `main` | v0.5.0, and the newest each night | 1.27, and the newest stable each night | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | In development |
 
@@ -45,11 +46,11 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 | --- | --- | --- |
 | Queue monitor | `plugins/queue/v0.1.0-alpha.3` | `alpha.7` |
 | System health | `plugins/health/v0.1.0-alpha.3` | `alpha.7` |
-| Log viewer | `plugins/logs/v0.1.0-alpha.1` | `alpha.7` |
+| Log viewer | `plugins/logs/v0.1.0-alpha.2` | `alpha.7` |
 | Backups | `plugins/backup/v0.1.0-alpha.6` | `alpha.13` |
-| Impersonation | `plugins/impersonate/v0.1.0-alpha.4` | `alpha.7` |
-| Calendar | `plugins/calendar/v0.1.0-alpha.4` | `alpha.36` |
-| AI assistants | `plugins/mcp/v0.1.0-alpha.2` | `alpha.41` |
+| Impersonation | `plugins/impersonate/v0.1.0-alpha.5` | `alpha.7` |
+| Calendar | `plugins/calendar/v0.1.0-alpha.5` | `alpha.41` |
+| AI assistants | `plugins/mcp/v0.1.0-alpha.3` | `alpha.42` |
 
 Only the current alpha gets fixes until 0.1; from 0.1 on, the newest patch of the newest minor does. A newer Laravel for Go is supported once a panel release names it here: until then, keep the version above, as the panel's own `go.mod` does.
 

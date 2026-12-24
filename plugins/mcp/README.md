@@ -27,4 +27,4 @@ It can then list the resources and their columns, find, sort and count records, 
 - What an assistant reads goes to the company that runs it. Name only what your users may share with it.
 - A record can hold text that someone wrote to mislead an assistant. Assistants are told that values are data, but that is a request, not a guarantee: it matters when the same assistant can also act elsewhere, such as send mail.
 
-Needs the admin panel `v0.1.0-alpha.41` or later. MIT, like the panel.
+Needs the admin panel `v0.1.0-alpha.42` or later. MIT, like the panel.

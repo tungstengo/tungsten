@@ -3,6 +3,41 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.42
+2026-12-24 security action
+
+The panel had a second security review before 0.1, by three reviewers, and this release fixes what they found. Please update, and **change one line in your own app** if its installer wrote it: [Your app's own access rule](/docs/upgrading/#your-app-s-own-access-rule).
+
+- **The rule that lets admins in compares emails letter for letter.** The one the installer wrote was looser: in an app where anyone may sign up, an address made to look like an admin's could pass for it. It is in your `panel/panel.go`, which an update cannot change.
+- **A save writes only what you changed,** and locks the record while it does. A right taken away or a password changed in the same moment could come back.
+- **A hidden column stays hidden everywhere:** in tabs, related lists, tag suggestions, the start of an action's form and the activity log.
+- A user in the trash is out of the panel, and a new password ends a sign-in that waits for its code.
+- On SQLite, a visitor could type bytes that are not text into a form of your app, and the list that held the record then opened for nobody. It is shown with a sign in their place.
+- Pictures and texts made to keep the server busy no longer can, and the activity log, dashboards, list fields and imports have limits. [Security](/docs/security/).
+- A save that changes nothing writes nothing, and `Updating` hooks get only what changed. [What to look at in your app](/docs/upgrading/#things-only-you-can-check).
+
+## plugins/impersonate/v0.1.0-alpha.5
+2026-12-24 security
+
+- **Whoever signs in over an impersonation ends it.** In a browser an admin left open, the way back to the admin's account stayed with them.
+
+## plugins/mcp/v0.1.0-alpha.3
+2026-12-24 security
+
+- **The limit of 120 requests a minute is a user's,** with all their keys together, and a request holds one message. More keys, or many calls in one request, got around it.
+- What a user calls a key shows in the activity log to them and the super role only.
+- The keys your users made go on working. Needs the panel at alpha.42 or later; updating the plugin brings it.
+
+## plugins/logs/v0.1.0-alpha.2
+2026-12-24 security
+
+- **A record with bytes that are not text is kept.** PostgreSQL refused it and what was written with it, so a visitor who sent such bytes could keep other records out of the log.
+
+## plugins/calendar/v0.1.0-alpha.5
+2026-12-24
+
+- A column hidden from a user leaves out only what it says. The whole calendar failed for them. Needs the panel at alpha.41 or later.
+
 ## plugins/mcp/v0.1.0-alpha.2
 2026-12-23
 
