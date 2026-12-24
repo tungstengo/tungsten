@@ -106,17 +106,23 @@ func TestTwoRelationsToOneResource(t *testing.T) {
 // form has a field for it; a field the user can change decides itself.
 func TestNewFromAParentBelongsToIt(t *testing.T) {
 	const from = "/admin/api/r/companies?parent=categories&parent_id=1&parent_by=category_id"
-	for _, companies := range []admin.Resource{plainCompanies{}, lockedCompanies{}} {
-		client := newRelatedApp(t, companies, Categories{})
-		category(t, client, "Bakers")
-		client.PostJSON(from, map[string]any{"name": "Ada", "category_id": 7}).AssertCreated()
-		client.AssertDatabaseHas("companies", db.Values{"name": "Ada", "category_id": 1})
-		// A parent that is not there, or not this resource's, is refused.
-		client.PostJSON("/admin/api/r/companies?parent=categories&parent_id=99", map[string]any{"name": "Lost"}).AssertNotFound()
-		client.PostJSON("/admin/api/r/companies?parent=companies&parent_id=1", map[string]any{"name": "Lost"}).AssertNotFound()
-		client.AssertDatabaseCount("companies", 1)
+	for name, companies := range map[string]admin.Resource{"no field": plainCompanies{}, "read-only": lockedCompanies{}} {
+		t.Run(name, func(t *testing.T) {
+			client := newRelatedApp(t, companies, Categories{})
+			category(t, client, "Bakers")
+			client.PostJSON(from, map[string]any{"name": "Ada", "category_id": 7}).AssertCreated()
+			client.AssertDatabaseHas("companies", db.Values{"name": "Ada", "category_id": 1})
+			// A parent that is not there, or not this resource's, is refused.
+			client.PostJSON("/admin/api/r/companies?parent=categories&parent_id=99", map[string]any{"name": "Lost"}).AssertNotFound()
+			client.PostJSON("/admin/api/r/companies?parent=companies&parent_id=1", map[string]any{"name": "Lost"}).AssertNotFound()
+			client.AssertDatabaseCount("companies", 1)
+		})
 	}
+	t.Run("a field", testNewFromAParentWithAField)
+}
 
+func testNewFromAParentWithAField(t *testing.T) {
+	const from = "/admin/api/r/companies?parent=categories&parent_id=1&parent_by=category_id"
 	client := newApp(t, allow)
 	category(t, client, "Bakers")
 	category(t, client, "Tailors")
