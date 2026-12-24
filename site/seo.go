@@ -62,6 +62,12 @@ type ld map[string]any
 
 func ldRef(id string) ld { return ld{"@id": SiteURL + "/#" + id} }
 
+// orgLD names the project on a page that is not the home page, where it is
+// described in full.
+func orgLD() ld {
+	return ld{"@type": "Organization", "@id": SiteURL + "/#organization", "name": "Tungsten", "url": SiteURL + "/"}
+}
+
 // homeLD is the home page's graph: the project, the site, the panel and the
 // install video.
 func (s *site) homeLD() ld {
@@ -119,7 +125,6 @@ func (s *site) docLD(p *docPage, first string) ld {
 	if url != docs {
 		crumbs = append(crumbs, ld{"@type": "ListItem", "position": 3, "name": p.Title, "item": url})
 	}
-	org := ld{"@type": "Organization", "@id": SiteURL + "/#organization", "name": "Tungsten", "url": SiteURL + "/"}
 	return ld{
 		"@context": "https://schema.org",
 		"@graph": []ld{
@@ -127,7 +132,7 @@ func (s *site) docLD(p *docPage, first string) ld {
 				"@type": "TechArticle", "@id": url + "#article",
 				"headline": p.Title, "description": p.Description, "url": url, "mainEntityOfPage": url,
 				"articleSection": p.Section, "inLanguage": "en", "image": s.absolute("img/og.png"),
-				"author": org, "publisher": ldRef("organization"),
+				"author": orgLD(), "publisher": ldRef("organization"),
 				"isPartOf": ld{"@type": "WebSite", "@id": SiteURL + "/#website", "name": "Tungsten", "url": SiteURL + "/"},
 			},
 			{"@type": "BreadcrumbList", "@id": url + "#breadcrumbs", "itemListElement": crumbs},

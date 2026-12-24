@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"regexp"
 	"strings"
+	"time"
 )
 
 // docsNav is the docs' order: sections and the pages in them, each a file
@@ -74,36 +75,12 @@ func loadDocs(files fs.FS, version map[string]string) (*docSet, error) {
 			}
 			src := fillPlaceholders(string(raw))
 			page := markdown(src)
-			var missing error
-			page.HTML = template.HTML(reStatic.ReplaceAllStringFunc(string(page.HTML), func(m string) string {
-				file := strings.TrimSuffix(strings.TrimPrefix(m, `src="/static/`), `"`)
-				v, ok := version[file]
-				if !ok {
-					missing = fmt.Errorf("docs: %s.md shows /static/%s, which is not in static/", slug, file)
-				}
-				// Relative to the page (/docs/<slug>/), like the templates' assets.
-				out := `src="../../static/` + file + "?v=" + v + `"`
-				// Its size keeps the picture's place while it loads.
-				if strings.HasSuffix(file, ".webp") {
-					b, err := fs.ReadFile(files, "static/"+file)
-					if err == nil {
-						var w, h int
-						if w, h, err = webpSize(b); err == nil {
-							out += fmt.Sprintf(` width="%d" height="%d"`, w, h)
-						}
-					}
-					if err != nil && missing == nil {
-						missing = fmt.Errorf("docs: %s.md shows /static/%s: %w", slug, file, err)
-					}
-				}
-				return out
-			}))
+			if page.HTML, err = placeImages(files, version, page.HTML, "docs/"+slug+".md"); err != nil {
+				return nil, err
+			}
 			// The first picture is usually at the top of the page: load it
 			// with the page, not when it scrolls into view.
 			page.HTML = template.HTML(strings.Replace(string(page.HTML), `loading="lazy" decoding="async"`, `fetchpriority="high" decoding="async"`, 1))
-			if missing != nil {
-				return nil, missing
-			}
 			p := &docPage{Slug: slug, Section: sec.Section, Source: src, Description: docDescriptions[slug], doc: page}
 			if p.Title == "" {
 				return nil, fmt.Errorf("docs: %s.md has no \"# \" title", slug)
@@ -121,6 +98,37 @@ func loadDocs(files fs.FS, version map[string]string) (*docSet, error) {
 		set.Sections = append(set.Sections, section)
 	}
 	return set, nil
+}
+
+// placeImages gives the pictures of a page two folders deep (/docs/<page>/,
+// /blog/<post>/) their address, with the file's version, and their size. from
+// is the Markdown file, for errors.
+func placeImages(files fs.FS, version map[string]string, html template.HTML, from string) (template.HTML, error) {
+	var missing error
+	placed := reStatic.ReplaceAllStringFunc(string(html), func(m string) string {
+		file := strings.TrimSuffix(strings.TrimPrefix(m, `src="/static/`), `"`)
+		v, ok := version[file]
+		if !ok {
+			missing = fmt.Errorf("%s shows /static/%s, which is not in static/", from, file)
+		}
+		// Relative to the page, like the templates' assets.
+		out := `src="../../static/` + file + "?v=" + v + `"`
+		// Its size keeps the picture's place while it loads.
+		if strings.HasSuffix(file, ".webp") {
+			b, err := fs.ReadFile(files, "static/"+file)
+			if err == nil {
+				var w, h int
+				if w, h, err = webpSize(b); err == nil {
+					out += fmt.Sprintf(` width="%d" height="%d"`, w, h)
+				}
+			}
+			if err != nil && missing == nil {
+				missing = fmt.Errorf("%s shows /static/%s: %w", from, file, err)
+			}
+		}
+		return out
+	})
+	return template.HTML(placed), missing
 }
 
 // docData is what templates/docs.html reads.
@@ -179,15 +187,15 @@ func (set *docSet) llmsFull() []byte {
 
 // llmsIndex is the short guide for AI agents at /llms.txt, in the
 // llmstxt.org format: what Tungsten is, where the whole documentation is,
-// and each page with its first sentence.
-func (set *docSet) llmsIndex() []byte {
+// each page with its first sentence, and the blog's posts.
+func (s *site) llmsIndex() []byte {
 	var b strings.Builder
 	b.WriteString("# Tungsten\n\n> The admin panel for Laravel for Go (" + modulePath() + "/admin): describe a model in Go and get a full admin panel at /admin, compiled into the app's binary. Other projects are also called Tungsten: install this one by its path, " + "`go get " + modulePath() + "/admin@latest`" + " then " + "`go run " + modulePath() + "/admin/cmd/install`" + ". Laravel for Go is not Laravel PHP: never guess its APIs from PHP.\n\n")
 	b.WriteString("- Every page below in one file: " + SiteURL + "/llms-full.txt\n")
 	b.WriteString("- The agent skill, the panel's rules in one page, which the installer copies to .agents/skills/admin-panel/SKILL.md: " + RepoURL + "/blob/main/admin/.agents/skills/admin-panel/SKILL.md\n")
 	b.WriteString("- The Go API: https://pkg.go.dev/" + modulePath() + "/admin\n")
 	b.WriteString("- What changed in each release: " + SiteURL + "/changelog/\n")
-	for _, sec := range set.Sections {
+	for _, sec := range s.docs.Sections {
 		b.WriteString("\n## " + sec.Title + "\n\n")
 		for _, p := range sec.Pages {
 			b.WriteString("- [" + p.Title + "](" + SiteURL + "/docs/" + p.Slug + "/)")
@@ -196,6 +204,10 @@ func (set *docSet) llmsIndex() []byte {
 			}
 			b.WriteString("\n")
 		}
+	}
+	b.WriteString("\n## Blog\n\n")
+	for _, p := range s.posts {
+		b.WriteString("- [" + p.Title + "](" + p.URL() + "): " + p.Description + "\n")
 	}
 	return []byte(b.String())
 }
@@ -232,14 +244,18 @@ func docsRedirect(first string) []byte {
 	return []byte(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=` + u + `"><title>Tungsten docs</title></head><body><a href="` + u + `">Tungsten docs</a></body></html>`)
 }
 
-// sitemap lists the home page and every doc page for search engines.
-func (set *docSet) sitemap() []byte {
+// sitemap lists every page for search engines, and when each post was written.
+func (s *site) sitemap() []byte {
 	var b strings.Builder
 	b.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n")
 	b.WriteString("  <url><loc>" + SiteURL + "/</loc></url>\n")
 	b.WriteString("  <url><loc>" + SiteURL + "/changelog/</loc></url>\n")
-	for _, p := range set.Pages {
+	for _, p := range s.docs.Pages {
 		b.WriteString("  <url><loc>" + SiteURL + "/docs/" + p.Slug + "/</loc></url>\n")
+	}
+	b.WriteString("  <url><loc>" + SiteURL + "/blog/</loc></url>\n")
+	for _, p := range s.posts {
+		b.WriteString("  <url><loc>" + p.URL() + "</loc><lastmod>" + p.Date.Format(time.DateOnly) + "</lastmod></url>\n")
 	}
 	b.WriteString("</urlset>\n")
 	return []byte(b.String())

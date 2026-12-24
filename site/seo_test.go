@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"html"
 	"image"
+	_ "image/jpeg"
 	_ "image/png"
 	"net/http/httptest"
 	"regexp"
@@ -34,11 +35,17 @@ func TestEveryPageDescribesItself(t *testing.T) {
 	}
 	types := map[string]string{"/": "Organization WebSite SoftwareApplication SoftwareSourceCode VideoObject"}
 	types["/changelog/"] = "WebPage BreadcrumbList"
-	paths := []string{"/", "/changelog/"}
+	types["/blog/"] = "Blog BreadcrumbList"
+	paths := []string{"/", "/changelog/", "/blog/"}
 	for _, p := range s.docs.Pages {
 		path := "/docs/" + p.Slug + "/"
 		paths = append(paths, path)
 		types[path] = "TechArticle BreadcrumbList"
+	}
+	for _, p := range s.posts {
+		path := "/blog/" + p.Slug + "/"
+		paths = append(paths, path)
+		types[path] = "BlogPosting BreadcrumbList"
 	}
 	seen := map[string]string{}
 	for _, path := range paths {
@@ -121,9 +128,13 @@ func TestShareImagesHaveTheSizesTheTagsSay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for file, want := range map[string]image.Point{
+	sizes := map[string]image.Point{
 		"img/og.png": {X: 1200, Y: 630}, "brand/icon-512.png": {X: 512, Y: 512}, "brand/apple-touch-icon.png": {X: 180, Y: 180},
-	} {
+	}
+	for _, p := range s.posts {
+		sizes[p.Share()] = image.Point{X: 1200, Y: 630}
+	}
+	for file, want := range sizes {
 		f, err := s.static.Open(file)
 		if err != nil {
 			t.Fatal(err)

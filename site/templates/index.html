@@ -21,6 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image:alt" content="Tungsten, the admin panel for Laravel for Go, beside a list of records in the panel">
 <link rel="canonical" href="{{.Site}}/">
+<link rel="alternate" type="application/rss+xml" title="Tungsten blog" href="blog/feed.xml">
 <link rel="icon" href="{{asset "brand/icon.svg"}}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{asset "brand/apple-touch-icon.png"}}">
 <link rel="preload" href="static/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -47,6 +48,7 @@
         <li><a href="#security">Security</a></li>
         <li><a href="#parity">Parity</a></li>
         <li><a href="docs/">Docs</a></li>
+        <li><a href="blog/">Blog</a></li>
       </ul>
     </nav>
     <div class="nav-end">
@@ -68,6 +70,7 @@
           <li><a href="#security">Security</a></li>
           <li><a href="#parity">Parity</a></li>
           <li><a href="docs/">Docs</a></li>
+          <li><a href="blog/">Blog</a></li>
           <li><a href="changelog/">Changelog</a></li>
           <li><a href="docs/help/">Help and services</a></li>
           <li><a href="{{.Repo}}">GitHub</a></li>
@@ -397,6 +400,27 @@
       </div>
     </div>
     <p class="source">From <a href="docs/ai-agents/">Building with AI agents</a> and the skill, <a href="{{.Repo}}/blob/main/admin/.agents/skills/admin-panel/SKILL.md"><code>SKILL.md</code></a>.</p>
+  </div>
+</section>
+
+<section class="section section-blog" id="blog" aria-labelledby="blog-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="blog-title">Lessons from building it.</h2>
+      <p>Bugs found in the panel, how they were fixed and the tests that hold them, written for anyone building an app.</p>
+    </div>
+    <ul class="latest">
+      {{range .Posts}}
+      <li>
+        <time datetime="{{.Date.Format "2006-01-02"}}">{{.Date.Format "January 2, 2006"}}</time>
+        <div>
+          <h3><a href="blog/{{.Slug}}/">{{.Title}}</a></h3>
+          <p>{{.Lead}}</p>
+        </div>
+      </li>
+      {{end}}
+    </ul>
+    <p class="source"><a href="blog/">All posts</a>, also by <a href="blog/feed.xml">RSS</a>.</p>
   </div>
 </section>
 

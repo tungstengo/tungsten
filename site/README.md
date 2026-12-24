@@ -23,6 +23,12 @@ The docs are Markdown files in `docs/`, in the order and sections `docs.go` list
 
 `changelog.md` is the page at `/changelog/`: a part for each release, newest first, its heading the release's tag and the line under it the date, with `security` and `action` (read before upgrading) as marks. Add one when a release goes out: a test fails while the release `docs/versions.md` calls current is missing from it.
 
+## Blog
+
+A post is a Markdown file in `blog/`, served at `/blog/<file>/`, and `blogPosts` in `blog.go` lists them, newest first. It starts with its details between two `---` lines (date, topics, the title and description a search result shows, its picture and the sentence under the title; `blog.go` explains each), then the headline as `# `. Its picture is two files in `static/img/blog/`: `<image>.webp` for the page and `<image>-og.jpg`, 1200 by 630, for link previews. Link to the site's own pages from where the post is, two folders deep: `../../docs/tables/`, `../another-post/`. The home page shows the three newest, and `/blog/feed.xml` has every post whole.
+
+The tests render each post and fail on a missing detail, a description that is too long for a search result, Markdown left unconverted or a link to a page of the site that does not exist.
+
 ## Export a static site
 
 ```sh

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{{.CSP}}">
+<title>{{.Title}} · Tungsten</title>
+<meta name="description" content="{{.Description}}">
+<meta property="og:site_name" content="Tungsten">
+<meta property="og:title" content="{{.Heading}}{{if not .Post}} · Tungsten{{end}}">
+<meta property="og:description" content="{{.Description}}">
+<meta property="og:type" content="{{.OGType}}">
+<meta property="og:url" content="{{.URL}}">
+<meta property="og:image" content="{{.Site}}/{{asset .Image}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{.ImageAlt}}">
+{{with .Post}}<meta property="article:published_time" content="{{.Date.Format "2006-01-02"}}">
+{{end}}<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image:alt" content="{{.ImageAlt}}">
+<link rel="canonical" href="{{.URL}}">
+<link rel="alternate" type="application/rss+xml" title="Tungsten blog" href="{{.Root}}blog/feed.xml">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="{{.Root}}{{asset "brand/icon.svg"}}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{.Root}}{{asset "brand/apple-touch-icon.png"}}">
+<link rel="preload" href="{{.Root}}static/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{.Root}}{{asset "css/site.css"}}">
+<link rel="stylesheet" href="{{.Root}}{{asset "css/docs.css"}}">
+<script src="{{.Root}}{{asset "js/theme.js"}}"></script>
+<script src="{{.Root}}{{asset "js/site.js"}}" defer></script>
+<script type="application/ld+json">{{.LD}}</script>
+<script type="speculationrules">{"prerender":[{"where":{"href_matches":"/blog/*"},"eagerness":"moderate"}]}</script>
+</head>
+<body class="docs-body">{{emailOff}}
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-row docs-nav-row">
+    <a class="nav-brand" href="{{.Root}}" aria-label="Tungsten home">
+      <img class="logo logo-light" src="{{.Root}}{{asset "brand/logo.svg"}}" alt="" width="124" height="32">
+      <img class="logo logo-dark" src="{{.Root}}{{asset "brand/logo-dark.svg"}}" alt="" width="124" height="32">
+    </a>
+    <a class="docs-tag blog-tag" href="{{.Root}}blog/"{{if not .Post}} aria-current="page"{{end}}>Blog</a>
+    <div class="nav-end">
+      <button class="theme-toggle" type="button" data-theme-toggle hidden aria-label="Switch to dark theme">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <a class="btn btn-quiet" href="{{.Root}}docs/">Docs</a>
+      <a class="btn btn-quiet nav-extra" href="{{.Repo}}">GitHub</a>
+    </div>
+  </div>
+</header>
+
+{{with .Post}}
+<main id="main" class="wrap post">
+  <header class="post-head">
+    <h1>{{.Title}}</h1>
+    <p>{{.Lead}}</p>
+  </header>
+  <p class="post-meta">
+    <time datetime="{{.Date.Format "2006-01-02"}}">{{.Date.Format "January 2, 2006"}}</time>
+    <span>{{.Minutes}} min read</span>
+    <a href="{{$.X}}" rel="author">{{$.Author}}</a>
+  </p>
+  <nav class="docs-toc post-toc" aria-label="On this page">
+    <p class="docs-side-title">On this page</p>
+    <ul>
+      {{range .Headings}}
+      <li class="toc-{{.Level}}"><a href="#{{.ID}}">{{.Text}}</a></li>
+      {{end}}
+    </ul>
+  </nav>
+  <div class="post-body">
+    <figure class="post-cover">
+      <img src="{{$.Root}}{{asset .Cover}}" alt="{{.ImageAlt}}" width="{{.ImageW}}" height="{{.ImageH}}" fetchpriority="high" decoding="async">
+      <figcaption>{{.Caption}}</figcaption>
+    </figure>
+    <article class="prose">
+      {{.HTML}}
+    </article>
+    <aside class="post-about" aria-label="About Tungsten">
+      <p><strong>Tungsten</strong> is an open-source admin panel for Laravel for Go: describe a model in Go and get lists, forms and roles at <code>/admin</code>, in one binary.</p>
+      <p class="actions"><a class="btn btn-primary" href="https://demo.tungstengo.com/admin">Try the demo</a> <a class="btn btn-quiet" href="{{$.Root}}docs/installation/">Install it</a></p>
+    </aside>
+    <nav class="docs-pager" aria-label="Other posts">
+      {{with $.Newer}}<a class="docs-prev" href="../{{.Slug}}/"><span>Newer</span>{{.Title}}</a>{{else}}<span></span>{{end}}
+      {{with $.Older}}<a class="docs-next" href="../{{.Slug}}/"><span>Older</span>{{.Title}}</a>{{end}}
+    </nav>
+    <p class="docs-edit"><a href="../">All posts</a></p>
+  </div>
+</main>
+{{else}}
+<main id="main" class="wrap blog">
+  <header class="changelog-head">
+    <h1>Blog</h1>
+    <p>What goes wrong while building an admin panel in Go, how it was fixed, and the tests that hold it. New posts come by <a href="feed.xml">RSS</a> and on <a href="{{.X}}">X</a>.</p>
+  </header>
+  <ol class="posts">
+    {{range $i, $p := .Posts}}
+    <li class="post-row">
+      <div>
+        <h2><a href="{{.Slug}}/">{{.Title}}</a></h2>
+        <p>{{.Lead}}</p>
+        <p class="post-meta"><time datetime="{{.Date.Format "2006-01-02"}}">{{.Date.Format "January 2, 2006"}}</time> <span>{{.Minutes}} min read</span></p>
+      </div>
+      <img src="{{$.Root}}{{asset .Cover}}" alt="" width="{{.ImageW}}" height="{{.ImageH}}"{{if gt $i 1}} loading="lazy"{{end}} decoding="async">
+    </li>
+    {{end}}
+  </ol>
+</main>
+{{end}}
+
+{{template "footer" .}}
+{{emailOn}}</body>
+</html>

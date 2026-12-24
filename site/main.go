@@ -9,7 +9,8 @@
 //	go run . export -out public # or elsewhere
 //	go run . module-docs        # the docs as Markdown in ../admin/docs
 //
-// The docs are docs/*.md, in the order docs.go lists them, at /docs/.
+// The docs are docs/*.md, in the order docs.go lists them, at /docs/. The
+// blog is blog/*.md, in the order blog.go lists them, at /blog/.
 package main
 
 import (
@@ -27,11 +28,12 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
 
-//go:embed templates static docs changelog.md
+//go:embed templates static docs blog changelog.md
 var embedded embed.FS
 
 // files is where the page is read from: the embedded copy, or the folder
@@ -94,6 +96,7 @@ type site struct {
 	version  map[string]string
 	docs     *docSet
 	releases []release
+	posts    []*post
 }
 
 func load() (*site, error) {
@@ -134,11 +137,14 @@ func load() (*site, error) {
 		"pct":      func(v, max float64) string { return fmt.Sprintf("%.1f", v/max*100) },
 		"num":      func(v float64) string { return fmt.Sprintf("%g", v) },
 		"ratio":    func(a, b float64) string { return fmt.Sprintf("%.1f", b/a) },
-	}).ParseFS(files, "templates/index.html", "templates/docs.html", "templates/changelog.html", "templates/footer.html")
+	}).ParseFS(files, "templates/index.html", "templates/docs.html", "templates/changelog.html", "templates/blog.html", "templates/footer.html")
 	if err != nil {
 		return nil, err
 	}
 	if s.releases, err = loadChangelog(files); err != nil {
+		return nil, err
+	}
+	if s.posts, err = loadBlog(files, s.version); err != nil {
 		return nil, err
 	}
 	s.docs, err = loadDocs(files, s.version)
@@ -177,6 +183,7 @@ type data struct {
 	// homepage never shows an old one.
 	Latest    string
 	LaravelGo string
+	Posts     []*post // the newest ones
 }
 
 func pageData() data {
@@ -233,6 +240,7 @@ func (s *site) render() ([]byte, error) {
 	var buf bytes.Buffer
 	d := pageData()
 	d.LD = s.homeLD()
+	d.Posts = s.posts[:min(3, len(s.posts))]
 	err := s.tmpl.Execute(&buf, d)
 	return buf.Bytes(), err
 }
@@ -327,6 +335,39 @@ func handler(dev bool) (http.Handler, error) {
 		w.Header().Set("Cache-Control", "no-cache")
 		_, _ = w.Write(page)
 	})
+	// The blog: /blog/ lists the posts, /blog/<post>/ is one.
+	blog := func(contentType string, render func(s *site, r *http.Request) ([]byte, error)) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			cur, err := current()
+			var page []byte
+			if err == nil {
+				page, err = render(cur, r)
+			}
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			w.Header().Set("Content-Type", contentType)
+			w.Header().Set("Cache-Control", "no-cache")
+			_, _ = w.Write(page)
+		}
+	}
+	mux.HandleFunc("GET /blog", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/blog/", http.StatusMovedPermanently)
+	})
+	mux.HandleFunc("GET /blog/{$}", blog("text/html; charset=utf-8", func(s *site, _ *http.Request) ([]byte, error) { return s.renderBlog() }))
+	mux.HandleFunc("GET /blog/feed.xml", blog("application/xml; charset=utf-8", func(s *site, _ *http.Request) ([]byte, error) { return s.blogFeed() }))
+	mux.HandleFunc("GET /blog/{post}", func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/blog/"+r.PathValue("post")+"/", http.StatusMovedPermanently)
+	})
+	post := blog("text/html; charset=utf-8", func(s *site, r *http.Request) ([]byte, error) { return s.renderPost(r.PathValue("post")) })
+	mux.HandleFunc("GET /blog/{post}/{$}", func(w http.ResponseWriter, r *http.Request) {
+		if !slices.Contains(blogPosts, r.PathValue("post")) {
+			http.NotFound(w, r)
+			return
+		}
+		post(w, r)
+	})
 	mux.HandleFunc("GET /docs/search.json", func(w http.ResponseWriter, r *http.Request) {
 		cur, err := current()
 		if err != nil {
@@ -355,7 +396,7 @@ func handler(dev bool) (http.Handler, error) {
 		}
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")
-		_, _ = w.Write(cur.docs.llmsIndex())
+		_, _ = w.Write(cur.llmsIndex())
 	})
 	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/static/brand/icon.svg", http.StatusMovedPermanently)
@@ -375,8 +416,8 @@ func headers(next http.Handler) http.Handler {
 	})
 }
 
-// export writes index.html, the docs, llms.txt, llms-full.txt and the static files to
-// out, for any static host.
+// export writes index.html, the docs, the blog, llms.txt, llms-full.txt and the
+// static files to out, for any static host.
 func export(out string) error {
 	s, err := load()
 	if err != nil {
@@ -432,19 +473,22 @@ func export(out string) error {
 	if err := os.WriteFile(filepath.Join(out, "changelog", "index.html"), changes, 0o644); err != nil {
 		return err
 	}
+	if err := s.exportBlog(filepath.Join(out, "blog")); err != nil {
+		return err
+	}
 	if err := os.WriteFile(filepath.Join(out, "docs", "search.json"), s.docs.searchIndex(), 0o644); err != nil {
 		return err
 	}
 	if err := os.WriteFile(filepath.Join(out, "llms-full.txt"), s.docs.llmsFull(), 0o644); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(out, "llms.txt"), s.docs.llmsIndex(), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(out, "llms.txt"), s.llmsIndex(), 0o644); err != nil {
 		return err
 	}
 	if err := os.WriteFile(filepath.Join(out, "robots.txt"), []byte("User-agent: *\nAllow: /\n\nSitemap: "+SiteURL+"/sitemap.xml\n"), 0o644); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(out, "sitemap.xml"), s.docs.sitemap(), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(out, "sitemap.xml"), s.sitemap(), 0o644); err != nil {
 		return err
 	}
 	// Cloudflare Pages and Netlify answer a missing page with 404.html.

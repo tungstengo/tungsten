@@ -434,11 +434,20 @@ tbody th { font-weight: 500; }
 .agents-grid .ticks strong { display: block; color: var(--color-ink); font-weight: 600; }
 .agents-grid .ticks li { color: var(--color-muted); }
 .code-wrap pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* the blog's newest posts */
+.latest { list-style: none; border-bottom: 1px solid var(--color-line); }
+.latest li { display: grid; grid-template-columns: 14rem minmax(0, 46rem); gap: var(--space-s) var(--space-xl); padding-block: var(--space-l); border-top: 1px solid var(--color-line); }
+.latest time { color: var(--color-muted); font-size: 0.9375rem; line-height: 1.9; }
+.latest h3 { font-size: var(--text-lg); text-wrap: balance; }
+.latest h3 a { color: inherit; text-decoration: none; }
+.latest h3 a:hover { text-decoration: underline; }
+.latest p { margin-top: var(--space-xs); color: var(--color-muted); }
 @media (max-width: 68rem) {
   .examples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 60rem) {
-  .agents-grid { grid-template-columns: minmax(0, 1fr); }
+  .agents-grid, .latest li { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 40rem) {
   .examples { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); }
