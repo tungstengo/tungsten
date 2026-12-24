@@ -90,7 +90,7 @@ The panel needs Laravel for Go v0.4.0 since alpha.20, so updating the panel upda
 
 ### Mistakes that now stop the app
 
-*Coming from alpha.35 or before.*
+*Coming from alpha.44 or before.*
 
 Each of these used to start and then fail, or do nothing, when someone opened the screen. The app now refuses to start and names the place:
 
@@ -106,6 +106,8 @@ Each of these used to start and then fail, or do nothing, when someone opened th
 | A Media, password or shared tags field in `Config.Settings` | alpha.17 | Take it out; keep secrets in `.env` |
 | A Media field on a page form | alpha.27 | Take it out; a page form has no record for the files to belong to, so it never saved them |
 | `Min` or `Max` on a KeyValue field | alpha.36 | Use `MaxItems(n)` to cap the pairs; `Max` never capped them |
+| A resource's method of the shape of `Query`, `Can`, `Form`, `Filters`, `Actions`, `Tabs` or `Relations` under another name, and none under the right one | alpha.45 | Rename it: the panel never called it, so a filter called `Scope` hid nothing. Start the name of a helper of your own with a small letter |
+| `column.Money` on a decimal model field | alpha.45 | Keep minor units in an integer field, or show it with `column.Number`; 12.50 was shown as 0.13 |
 
 ### Things only you can check
 

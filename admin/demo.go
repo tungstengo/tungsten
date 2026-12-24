@@ -20,10 +20,12 @@ import (
 // else (records, roles, settings) stays theirs to try. Plugins ask with
 // IsDemoAccount, as the backups plugin does before a download.
 
-// A demo visitor is known three ways: the session that signed in on the
+// A demo visitor is known four ways: the session that signed in on the
 // panel's page with a demo account's email, any later session of that user
-// (a remember-me cookie, kept in memory until a restart), and, for a
-// sign-in elsewhere, the email Config.User reports.
+// (a remember-me cookie, kept in memory until a restart), for a sign-in
+// elsewhere, the email Config.User reports, and as a user that a demo
+// visitor made or changed (in memory as well): signed in as an account of
+// their own making, they would be past every refusal here.
 
 // demoUsers holds the ids of the users who signed in with a demo account's
 // email on the panel's sign-in page.
@@ -58,15 +60,31 @@ func (p *Panel) isDemoEmail(email string) bool {
 const demoSessionKey = "admin.demo"
 
 // markDemo notes the signed-in user, and the session, as a demo account's
-// when email is one.
+// when email is one, and the session of a user that a demo visitor made.
 func (p *Panel) markDemo(r *web.Request, email string) {
 	id := auth.ID(r)
-	if id == "" || !p.isDemoEmail(email) {
+	switch {
+	case id == "":
+		return
+	case p.isDemoEmail(email):
+		p.demo.add(id)
+	case !p.demoMade.has(id):
 		return
 	}
-	p.demo.add(id)
 	if r.HasSession() {
 		r.Session().Put(demoSessionKey, true)
+	}
+}
+
+// noteDemoAccount remembers a user that a demo visitor makes or changes, a
+// new password included: whoever signs in with it is still that visitor.
+func noteDemoAccount(r *web.Request, record any) {
+	p, ok := r.Context().Value(panelKey{}).(*Panel)
+	if !ok || !p.demoUser(r) {
+		return
+	}
+	if user, ok := lg.Account(record); ok {
+		p.demoMade.add(user.AuthIdentifier())
 	}
 }
 
@@ -79,7 +97,7 @@ func (p *Panel) demoUser(r *web.Request) bool {
 			return true
 		}
 	}
-	if p.demo.has(auth.ID(r)) {
+	if p.demo.has(auth.ID(r)) || p.demoMade.has(auth.ID(r)) {
 		return true
 	}
 	// Signed in some other way (the app's own sign-in page, a remember-me
@@ -89,7 +107,7 @@ func (p *Panel) demoUser(r *web.Request) bool {
 
 // IsDemoAccount reports whether the request's user signed in as one of
 // Config.DemoAccounts, whose password everyone can read on the sign-in
-// page. A plugin refuses what would leak others' data or lock the account
+// page, or as a user that such a visitor made. A plugin refuses what would leak others' data or lock the account
 // for the next visitor, such as downloading a backup. It is false outside
 // a panel request.
 func IsDemoAccount(r *web.Request) bool {

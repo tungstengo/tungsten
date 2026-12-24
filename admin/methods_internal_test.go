@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/action"
@@ -53,7 +54,34 @@ type inMenuOfNothing struct{ fine }
 
 func (inMenuOfNothing) InMenu() bool { return false }
 
+// scoped, allowed, buttons and draft have methods of the right shape under
+// a name the panel does not call; helped has such a helper beside the right one.
+type (
+	scoped  struct{ Base[item] }
+	allowed struct{ Base[item] }
+	buttons struct{ Base[item] }
+	draft   struct{ Base[item] }
+	helped  struct{ fine }
+)
+
+func (scoped) Meta() Meta                                                        { return Meta{Slug: "items"} }
+func (scoped) Table() []column.Column                                            { return nil }
+func (scoped) Scope(r *web.Request, q *model.Builder[item]) *model.Builder[item] { return q }
+func (allowed) Meta() Meta                                                       { return Meta{Slug: "items"} }
+func (allowed) Table() []column.Column                                           { return nil }
+func (allowed) Allows(r *web.Request, op Op, record *item) error                 { return nil }
+func (buttons) Meta() Meta                                                       { return Meta{Slug: "items"} }
+func (buttons) Table() []column.Column                                           { return nil }
+func (*buttons) RowActions() []action.Action                                     { return nil }
+func (draft) Meta() Meta                                                         { return Meta{Slug: "items"} }
+func (draft) Table() []column.Column                                             { return nil }
+func (draft) Columns() []column.Column                                           { return nil } // Table's and Detail's
+func (draft) IsOpen(r *web.Request) bool                                         { return true }
+func (draft) scope(r *web.Request, q *model.Builder[item]) *model.Builder[item]  { return q }
+func (helped) Fields() []field.Field                                             { return nil }
+
 func TestOptionalMethodsMustFit(t *testing.T) {
+	_ = draft{}.scope // there for its shape alone
 	cases := map[string]struct {
 		res  Resource
 		want string
@@ -64,6 +92,11 @@ func TestOptionalMethodsMustFit(t *testing.T) {
 		"wrong and pointer": {&canByValue{}, "canByValue.Can is func(*web.Request, admin.Op, admin.item) error"},
 		"Can on a pointer":  {canOnPointer{}, "pointer receiver"},
 		"Form of columns":   {formWrongType{}, "Form() []field.Field"},
+		"Scope for Query":   {scoped{}, "scoped.Scope has the shape of Query("},
+		"Allows for Can":    {allowed{}, "allowed.Allows has the shape of Can("},
+		"on a pointer":      {buttons{}, "buttons.RowActions has the shape of Actions()"},
+		"helpers":           {draft{}, ""},
+		"helper beside it":  {helped{}, ""},
 		"InMenu of nothing": {inMenuOfNothing{}, "the panel calls InMenu(r *web.Request) bool"},
 	}
 	for name, c := range cases {

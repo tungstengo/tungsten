@@ -87,8 +87,10 @@ func (Base[T]) tableName(ctx context.Context) string { return lg.Table[T](ctx) }
 func (Base[T]) typedMethods() []optionalMethod {
 	m := reflect.TypeFor[T]().String()
 	return []optionalMethod{
-		{"Query", func(r Resource) bool { _, ok := r.(querier[T]); return ok }, fmt.Sprintf("Query(r *web.Request, q *model.Builder[%s]) *model.Builder[%s]", m, m)},
-		{"Can", func(r Resource) bool { _, ok := r.(canner[T]); return ok }, fmt.Sprintf("Can(r *web.Request, op admin.Op, record *%s) error", m)},
+		{"Query", func(r Resource) bool { _, ok := r.(querier[T]); return ok }, fmt.Sprintf("Query(r *web.Request, q *model.Builder[%s]) *model.Builder[%s]", m, m),
+			reflect.TypeFor[func(*web.Request, *model.Builder[T]) *model.Builder[T]]()},
+		{"Can", func(r Resource) bool { _, ok := r.(canner[T]); return ok }, fmt.Sprintf("Can(r *web.Request, op admin.Op, record *%s) error", m),
+			reflect.TypeFor[func(*web.Request, Op, *T) error]()},
 	}
 }
 
@@ -286,6 +288,7 @@ func (b Base[T]) create(r *web.Request, self Resource, values map[string]any) (a
 	if err := model.Create(r, &m); err != nil {
 		return nil, err
 	}
+	noteDemoAccount(r, &m)
 	return lg.Values(&m, []string{"id"})["id"], nil
 }
 
@@ -318,6 +321,7 @@ func (b Base[T]) update(r *web.Request, self Resource, rawKey string, values map
 		if err := b.can(r, self, OpUpdate, &next); err != nil {
 			return err
 		}
+		noteDemoAccount(r, m)
 		return model.Update(r, m, lg.Stored(&next, changed))
 	})
 }

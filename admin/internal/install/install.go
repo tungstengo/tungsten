@@ -17,6 +17,7 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -233,10 +234,42 @@ func database(o Options, rep *Report, write func(string, []byte) error) error {
 			return err
 		}
 	}
+	// The database is a file of the project now, with the accounts and all
+	// they enter: git must not take it along.
+	if ignore, err := os.ReadFile(filepath.Join(o.Dir, ".gitignore")); err == nil && !ignoresDatabase(ignore) {
+		if len(ignore) > 0 && !bytes.HasSuffix(ignore, []byte("\n")) {
+			ignore = append(ignore, '\n')
+		}
+		if err := write(".gitignore", append(ignore, "/storage/*.sqlite*\n"...)); err != nil {
+			return err
+		}
+	}
 	if !o.DryRun {
 		return os.MkdirAll(filepath.Join(o.Dir, "storage"), 0o755)
 	}
 	return nil
+}
+
+// ignoresDatabase reports whether a .gitignore keeps the SQLite file out,
+// and the -wal file beside it, which holds the newest rows.
+func ignoresDatabase(text []byte) bool {
+	covered := func(file string) bool {
+		out := false
+		for line := range strings.Lines(string(text)) {
+			line, again := strings.CutPrefix(strings.TrimSpace(line), "!")
+			pattern := strings.TrimSuffix(strings.TrimPrefix(line, "/"), "/")
+			name := file
+			if !strings.Contains(line, "/") {
+				name = path.Base(file) // a pattern without a slash fits in any folder
+			}
+			fits, _ := path.Match(pattern, name)
+			if fits || pattern == "storage" || pattern == "storage/*" {
+				out = !again
+			}
+		}
+		return out
+	}
+	return covered("storage/database.sqlite") && covered("storage/database.sqlite-wal")
 }
 
 // envValue reads key's value from an env file, without quotes.

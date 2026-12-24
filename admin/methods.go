@@ -6,7 +6,10 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/tungstengo/tungsten/admin/action"
 	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/filter"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
@@ -16,7 +19,10 @@ import (
 // builder, a pointer receiver on a resource registered as a value) would
 // silently not be called: a Can that is never asked allows everything. So
 // at startup every known name is checked, and a method that has the name
-// but not the shape stops the app with the shape it needs.
+// but not the shape stops the app with the shape it needs. So does one with
+// the shape and another name (Scope for Query) while the resource has no
+// method of the right name: the filter it writes would never be applied, and
+// everyone would see every record.
 
 type optionalMethod struct {
 	name string
@@ -24,16 +30,20 @@ type optionalMethod struct {
 	// signature.
 	fits func(Resource) bool
 	want string
+	// shape is the method's type, for finding it under another name; nil
+	// for a shape that a helper of the app's may well have too (a list of
+	// columns that Table and Detail share, a question about the request).
+	shape reflect.Type
 }
 
 var optionalMethods = []optionalMethod{
-	{"Form", func(r Resource) bool { _, ok := r.(formResource); return ok }, "Form() []field.Field"},
-	{"Detail", func(r Resource) bool { _, ok := r.(detailResource); return ok }, "Detail() []column.Column"},
-	{"Filters", func(r Resource) bool { _, ok := r.(filterResource); return ok }, "Filters() []filter.Filter"},
-	{"Actions", func(r Resource) bool { _, ok := r.(actionResource); return ok }, "Actions() []action.Action"},
-	{"Tabs", func(r Resource) bool { _, ok := r.(tabResource); return ok }, "Tabs() []admin.Tab"},
-	{"Relations", func(r Resource) bool { _, ok := r.(relationResource); return ok }, "Relations() []admin.Relation"},
-	{"InMenu", func(r Resource) bool { _, ok := r.(menuResource); return ok }, "InMenu(r *web.Request) bool"},
+	{"Form", func(r Resource) bool { _, ok := r.(formResource); return ok }, "Form() []field.Field", reflect.TypeFor[func() []field.Field]()},
+	{"Detail", func(r Resource) bool { _, ok := r.(detailResource); return ok }, "Detail() []column.Column", nil},
+	{"Filters", func(r Resource) bool { _, ok := r.(filterResource); return ok }, "Filters() []filter.Filter", reflect.TypeFor[func() []filter.Filter]()},
+	{"Actions", func(r Resource) bool { _, ok := r.(actionResource); return ok }, "Actions() []action.Action", reflect.TypeFor[func() []action.Action]()},
+	{"Tabs", func(r Resource) bool { _, ok := r.(tabResource); return ok }, "Tabs() []admin.Tab", reflect.TypeFor[func() []Tab]()},
+	{"Relations", func(r Resource) bool { _, ok := r.(relationResource); return ok }, "Relations() []admin.Relation", reflect.TypeFor[func() []Relation]()},
+	{"InMenu", func(r Resource) bool { _, ok := r.(menuResource); return ok }, "InMenu(r *web.Request) bool", nil},
 }
 
 // checkMethods finds optional methods whose signature does not fit, at
@@ -71,7 +81,36 @@ func methodFits(res Resource, t reflect.Type, name string, m optionalMethod) err
 			return fmt.Errorf("admin: %s.%s has a pointer receiver, but the resource is registered as a value (%s{}); give the method a value receiver, or register &%s{}", name, m.name, name, name)
 		}
 	}
+	if m.shape == nil {
+		return nil
+	}
+	if t.Kind() != reflect.Pointer {
+		t = reflect.PointerTo(t)
+	}
+	for i := range t.NumMethod() {
+		if other := t.Method(i); hasShape(other.Type, m.shape) {
+			return fmt.Errorf("admin: %s.%s has the shape of %s, which %s does not have, and the panel never calls it; rename it %s, or if it is a helper of your own, start its name with a small letter", name, other.Name, m.want, name, m.name)
+		}
+	}
 	return nil
+}
+
+// hasShape tells whether a method's type, its receiver left out, is shape.
+func hasShape(method, shape reflect.Type) bool {
+	if method.NumIn()-1 != shape.NumIn() || method.NumOut() != shape.NumOut() {
+		return false
+	}
+	for i := range shape.NumIn() {
+		if method.In(i+1) != shape.In(i) {
+			return false
+		}
+	}
+	for i := range shape.NumOut() {
+		if method.Out(i) != shape.Out(i) {
+			return false
+		}
+	}
+	return true
 }
 
 // signature prints a method's type without its receiver.

@@ -205,6 +205,7 @@ type Panel struct {
 	// What plugins registered (plugin.go).
 	owners           map[string][]string
 	demo             demoUsers
+	demoMade         demoUsers // users that demo visitors made or changed
 	pluginMigrations []db.Migration
 	pluginRoutes     []pluginRoutes
 	clientRoutes     []clientRoutes

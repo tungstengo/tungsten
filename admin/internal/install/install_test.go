@@ -204,6 +204,9 @@ func postgresApp(t *testing.T, url string) string {
 	if err := os.WriteFile(filepath.Join(dir, "bootstrap", "app.go"), []byte(boot), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("/node_modules\n.env\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	env := "APP_NAME=Laravel\nDATABASE_URL=" + url + "\nDB_STICKY=true\n"
 	for _, name := range []string{".env", ".env.example"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(env), 0o644); err != nil {
@@ -251,13 +254,36 @@ func TestInstallMovesAnAppToSQLite(t *testing.T) {
 	if example := read(t, dir, ".env.example"); !strings.Contains(example, "DATABASE_URL=sqlite:storage/database.sqlite\n") || strings.Contains(example, "postgres://") {
 		t.Errorf(".env.example:\n%s", example)
 	}
+	// The file stays out of git, with the newest rows' file beside it.
+	if ignore := read(t, dir, ".gitignore"); ignore != "/node_modules\n.env\n/storage/*.sqlite*\n" {
+		t.Errorf(".gitignore:\n%s", ignore)
+	}
 	// Running it again changes nothing more.
 	rep, err := Run(Options{Dir: dir, Admin: adminPath, SQLite: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if slicesContain(rep.Changes, "bootstrap/app.go") || slicesContain(rep.Changes, ".env") {
+	if slicesContain(rep.Changes, "bootstrap/app.go") || slicesContain(rep.Changes, ".env") || slicesContain(rep.Changes, ".gitignore") {
 		t.Errorf("a second run changed the database again: %q", rep.Changes)
+	}
+}
+
+func TestIgnoresDatabase(t *testing.T) {
+	for text, want := range map[string]bool{
+		"":                                       false,
+		".env\n/node_modules\n":                  false,
+		"/storage/*.sqlite\n":                    false, // not the -wal file
+		"# /storage\n":                           false,
+		"/storage/*.sqlite*\n":                   true,
+		"*.sqlite*":                              true,
+		"*.sqlite\r\n*.sqlite-*\r\n":             true,
+		"/storage/\n":                            true,
+		"storage/*\n!storage/public\n":           true,
+		"*.sqlite*\n!/storage/database.sqlite\n": false,
+	} {
+		if got := ignoresDatabase([]byte(text)); got != want {
+			t.Errorf("ignoresDatabase(%q) = %v", text, got)
+		}
 	}
 }
 

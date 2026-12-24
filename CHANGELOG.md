@@ -6,6 +6,12 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Security**
+
+- A resource whose filter was written under another name, such as `Scope` instead of `Query`, showed every user every record, and one with `Allows` instead of `Can` allowed everything, without a word. The app now stops at startup when a resource has a method of the shape of `Query`, `Can`, `Form`, `Filters`, `Actions`, `Tabs` or `Relations` under another name and none under the right one. A helper of your own that has such a shape starts with a small letter, or stands outside the resource.
+- On a public demo, a visitor could make an account of their own and sign in with it, past everything a demo account may not do: change a password, download a backup, make an AI key. An account that a demo visitor makes or changes counts as a demo account now, until the app restarts.
+- The installer's `--sqlite` left the database file out of `.gitignore`, so a first `git add .` could take the accounts and data along. It adds the line now. If you installed that way before, check that `.gitignore` has `/storage/*.sqlite*`.
+
 **Fixed**
 
 - Saving a form wrote back every field it showed, so a value your app had changed while the form was open, such as a balance, went back to the old one when the app's write left `updated_at` alone or the model has none. A save now writes only the fields the user changed; the rules still look at the whole form. The settings and profile pages do the same, and the activity log names only the settings that changed.
