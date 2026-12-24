@@ -113,6 +113,9 @@ function CustomWidget({ widget }: { widget: WidgetData }) {
 
 function StatTile({ widget, data }: { widget: WidgetData; data: StatData }) {
     const delta = data.delta;
+    // A hint of its own stands beside the change, and the description under
+    // them; the caption of a ready-made count makes way for a description.
+    const beside = data.hint ?? widget.description ?? (delta !== undefined && widget.past_30 ? t.vsPrevious30 : undefined);
     const good = delta !== undefined && (widget.down_is_good ? delta <= 0 : delta >= 0);
     return (
         <section className="adm-card rounded-xl border border-line bg-surface shadow-card p-5">
@@ -121,7 +124,7 @@ function StatTile({ widget, data }: { widget: WidgetData; data: StatData }) {
                 <p className="text-[28px] leading-none font-semibold tracking-tight tabular-nums">{formatterFor(widget.currency)(data.value)}</p>
                 {data.trend && data.trend.length > 1 && <Sparkline values={data.trend} />}
             </div>
-            {(delta !== undefined || data.hint || widget.description) && (
+            {(delta !== undefined || beside) && (
                 <p className="mt-3 flex items-center gap-1.5 text-[13px] text-ink-muted">
                     {delta !== undefined && (
                         <span className={`inline-flex items-center gap-0.5 font-medium tabular-nums ${good ? 'text-positive' : 'text-danger'}`}>
@@ -129,9 +132,10 @@ function StatTile({ widget, data }: { widget: WidgetData; data: StatData }) {
                             <bdi>{`${delta >= 0 ? '+' : '−'}${full.format(Math.round(Math.abs(delta)))}%`}</bdi>
                         </span>
                     )}
-                    <span className="truncate">{widget.description ?? data.hint ?? (delta !== undefined ? t.vsPrevious30 : '')}</span>
+                    <span className="truncate">{beside}</span>
                 </p>
             )}
+            {data.hint && widget.description && <p className="mt-1 text-[13px] text-ink-muted">{widget.description}</p>}
         </section>
     );
 }

@@ -383,7 +383,7 @@ export function ColorInput({ field, id, value, onChange, onBlur, invalid, descri
                 id={id}
                 name={field.name}
                 value={text}
-                placeholder="#2563eb"
+                placeholder={field.placeholder ?? '#2563eb'}
                 maxLength={7}
                 spellCheck={false}
                 aria-invalid={invalid || undefined}

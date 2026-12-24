@@ -165,7 +165,7 @@ export function RichText({ field, id, value, onChange, onBlur, invalid, describe
     ];
 
     return (
-        <div className={`overflow-hidden rounded-md border bg-surface focus-within:ring-2 ${invalid ? 'border-danger focus-within:ring-danger/60' : 'border-line-strong focus-within:border-accent focus-within:ring-accent/70'}`}>
+        <div className={`adm-input overflow-hidden rounded-md border bg-surface focus-within:ring-2 ${invalid ? 'border-danger focus-within:ring-danger/60' : 'border-line-strong focus-within:border-accent focus-within:ring-accent/70'}`}>
             <div role="toolbar" aria-label={t.formatting} className="flex flex-wrap gap-0.5 border-b border-line bg-surface-sunken/50 p-1">
                 {tools.map(([label, Icon, action]) => (
                     <button key={label} type="button" aria-label={label} title={label} onMouseDown={(e) => e.preventDefault()} onClick={action} className="grid size-7 place-items-center rounded text-ink-muted hover:bg-surface hover:text-ink">

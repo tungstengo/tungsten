@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { fetchOptions, type FilterSpec } from './api';
 import { useTagSuggestions } from './fields-extra';
 import { locale, t } from './i18n';
+import { amountParam, amountText, currencySymbol, formatMoney, toMinor } from './money';
 import { Option, useActive } from './options';
 
 export type FilterValues = Record<string, string>;
@@ -150,6 +151,7 @@ function FilterChip({ filter, values, label, set, path, slug }: ChipProps) {
                     )}
                     {filter.type === 'number_range' && (
                         <NumberRange
+                            currency={filter.currency}
                             min={values[`${filter.name}.min`] ?? ''}
                             max={values[`${filter.name}.max`] ?? ''}
                             onApply={(min, max) => { set({ [`${filter.name}.min`]: min, [`${filter.name}.max`]: max }); close(); }}
@@ -285,20 +287,25 @@ function DateRange({ from, to, onApply }: { from: string; to: string; onApply: (
 
 const popInput = 'h-9 w-full rounded-md border border-line-strong bg-surface px-2 text-sm focus:border-accent focus:ring-2 focus:ring-accent/70 focus:outline-none';
 
-function NumberRange({ min, max, onApply }: { min: string; max: string; onApply: (min: string, max: string) => void }) {
-    const [a, setA] = useState(min);
-    const [b, setB] = useState(max);
-    const clean = (s: string) => s.trim().replace(',', '.');
+function NumberRange({ currency, min, max, onApply }: { currency?: string; min: string; max: string; onApply: (min: string, max: string) => void }) {
+    const shown = (s: string) => {
+        const minor = currency ? toMinor(s, currency) : s;
+        return typeof minor === 'number' ? amountText(minor, currency) : s;
+    };
+    const [a, setA] = useState(shown(min));
+    const [b, setB] = useState(shown(max));
+    const clean = (s: string) => currency ? amountParam(s, currency) : s.trim().replace(',', '.');
+    const unit = currency ? ` (${currencySymbol(currency)})` : '';
     return (
         <form className="flex flex-col gap-3 p-3" onSubmit={(e) => { e.preventDefault(); onApply(clean(a), clean(b)); }}>
             <div className="flex items-end gap-2">
                 <label className="flex flex-1 flex-col gap-1 text-xs text-ink-muted">
-                    {t.min}
+                    {t.min + unit}
                     <input autoFocus inputMode="decimal" value={a} onChange={(e) => setA(e.target.value)} className={popInput} />
                 </label>
                 <span className="pb-2 text-ink-faint">–</span>
                 <label className="flex flex-1 flex-col gap-1 text-xs text-ink-muted">
-                    {t.max}
+                    {t.max + unit}
                     <input inputMode="decimal" value={b} onChange={(e) => setB(e.target.value)} className={popInput} />
                 </label>
             </div>
@@ -357,8 +364,12 @@ function summarize(filter: FilterSpec, values: FilterValues, label?: string): st
             return v === undefined ? undefined : (values[`${filter.name}.label`] ?? label ?? `#${v}`);
         }
         case 'number_range': {
-            const lo = values[`${filter.name}.min`];
-            const hi = values[`${filter.name}.max`];
+            const written = (v?: string) => {
+                const minor = v && filter.currency ? toMinor(v, filter.currency) : v;
+                return typeof minor === 'number' ? formatMoney(minor, filter.currency) : v;
+            };
+            const lo = written(values[`${filter.name}.min`]);
+            const hi = written(values[`${filter.name}.max`]);
             if (!lo && !hi) return undefined;
             if (lo && hi) return `${lo} – ${hi}`;
             return lo ? `≥ ${lo}` : `≤ ${hi}`;

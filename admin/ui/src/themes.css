@@ -63,6 +63,10 @@
     outline-width: 3px;
     outline-offset: 3px;
 }
+/* A field draws its ring itself (ring-2); here it is as thick as the rest. */
+[data-theme='contrast'] :is(input, textarea, select, .adm-input):is(:focus, :focus-within) {
+    --tw-ring-shadow: 0 0 0 3px var(--tw-ring-color);
+}
 [data-theme='contrast'] .adm-main a:not([role]) {
     text-decoration: underline;
 }

@@ -44,6 +44,14 @@ test('number, date, text and looked-up filters', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Employees: 10 – 20' })).toBeVisible();
     await page.getByRole('button', { name: 'Clear Employees filter' }).click();
 
+    // An amount is typed as the list shows it, not in cents.
+    await chip(page, 'Min. order').click();
+    await page.getByLabel('Min (€)').fill('10.50');
+    await page.getByRole('button', { name: 'Apply' }).click();
+    await expect(page).toHaveURL(/min_order.*10\.50/);
+    await expect(page.getByRole('button', { name: /^Min\. order.*€10\.50/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Clear Min. order filter' }).click();
+
     await chip(page, 'Category').click();
     await page.getByPlaceholder('Type to search…').fill('Pharm');
     await page.getByRole('option', { name: 'Pharmacy' }).click();

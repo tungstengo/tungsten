@@ -133,12 +133,15 @@ export function SelectionBar({ actions, count, onRun, onClear }: { actions: Acti
                         {labelOf(a)}
                     </button>
                 ))}
-                {bulk.filter((a) => a.destructive).map((a) => (
-                    <button key={a.name} type="button" onClick={() => onRun(a)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 font-medium text-danger-on-ink hover:bg-canvas/10">
-                        <Trash2 className="size-4" />
-                        {labelOf(a)}
-                    </button>
-                ))}
+                {bulk.filter((a) => a.destructive).map((a) => {
+                    const Icon = a.icon ? iconFor(a.icon) : Trash2;
+                    return (
+                        <button key={a.name} type="button" onClick={() => onRun(a)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 font-medium text-danger-on-ink hover:bg-canvas/10">
+                            <Icon className="size-4" />
+                            {labelOf(a)}
+                        </button>
+                    );
+                })}
                 <span className="mx-1 h-5 w-px bg-canvas/20" />
                 <button type="button" onClick={onClear} aria-label={t.clearSelection} title={t.clearSelection} className="grid size-8 place-items-center rounded-lg hover:bg-canvas/10">
                     <X className="size-4" />
@@ -250,12 +253,15 @@ export function RowMenu({ name, actions, editHref, onEdit, onRun }: { name?: str
                         );
                     })}
                     {(editHref || rowActions.some((a) => !a.destructive)) && rowActions.some((a) => a.destructive) && <div role="separator" className="my-1 h-px bg-line" />}
-                    {rowActions.filter((a) => a.destructive).map((a) => (
-                        <button key={a.name} role="menuitem" type="button" onClick={() => { setOpen(false); onRun(a); }} className={`${item} text-danger`}>
-                            <Trash2 className="size-4" />
-                            {labelOf(a)}
-                        </button>
-                    ))}
+                    {rowActions.filter((a) => a.destructive).map((a) => {
+                        const Icon = a.icon ? iconFor(a.icon) : Trash2;
+                        return (
+                            <button key={a.name} role="menuitem" type="button" onClick={() => { setOpen(false); onRun(a); }} className={`${item} text-danger`}>
+                                <Icon className="size-4" />
+                                {labelOf(a)}
+                            </button>
+                        );
+                    })}
                 </div>
             )}
         </div>

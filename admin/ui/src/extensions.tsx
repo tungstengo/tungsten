@@ -10,7 +10,7 @@
 
 import * as React from 'react';
 import { request } from './api';
-import { Component, createElement, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
+import { Component, createElement, useEffect, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
 
 export type Kind = 'field' | 'column' | 'widget';
 
@@ -36,13 +36,39 @@ const subscribe = (l: () => void) => {
 };
 
 // useExtension returns the component registered under name, and re-renders
-// when a script registers one later.
+// when a script registers one later. A name nobody has registered a while
+// after the page stands is said in the console, once: a slip in it would
+// otherwise show nowhere.
 export function useExtension<P>(kind: Kind, name: string | undefined): ComponentType<P> | undefined {
     useSyncExternalStore(subscribe, () => version);
-    return name ? (registry[kind].get(name) as ComponentType<P> | undefined) : undefined;
+    const found = name ? (registry[kind].get(name) as ComponentType<P> | undefined) : undefined;
+    const missing = !!name && !found;
+    useEffect(() => {
+        if (!missing) return;
+        const wait = setTimeout(() => {
+            if (!once(`${kind} ${name}`)) return;
+            console.warn(`admin: no ${kind} component is registered as "${name}"; ${kind === 'widget' ? 'the widget stays empty' : 'showing the built-in one instead'}`);
+        }, 3000);
+        return () => clearTimeout(wait);
+    }, [missing, kind, name]);
+    return found;
 }
 
 const reported = new Set<string>();
+
+// once: whether this is the first word about it, for what every row of a
+// list would otherwise repeat.
+function once(what: string): boolean {
+    if (reported.has(what)) return false;
+    reported.add(what);
+    return true;
+}
+
+// onCaughtError is React's own report of an error a boundary caught. This
+// file's boundary writes its own line, once per component.
+export function onCaughtError(error: unknown, info: { errorBoundary?: unknown }) {
+    if (!(info.errorBoundary instanceof Boundary)) console.error(error);
+}
 
 // Boundary shows fallback when the app's component throws, and says which
 // one in the console.
@@ -53,9 +79,7 @@ export class Boundary extends Component<{ name: string; fallback: ReactNode; chi
     }
     componentDidCatch(error: unknown) {
         // Once per component, not once per row of a list.
-        if (reported.has(this.props.name)) return;
-        reported.add(this.props.name);
-        console.error(`admin: component "${this.props.name}" failed; showing the built-in one instead`, error);
+        if (once(this.props.name)) console.error(`admin: component "${this.props.name}" failed; showing the built-in one instead`, error);
     }
     render() {
         return this.state.failed ? this.props.fallback : this.props.children;

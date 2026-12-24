@@ -1,6 +1,7 @@
 // Renders one table cell by column type. Adding a column type means adding a
 // Go builder in admin/column and a case here.
 
+import { createContext, useContext } from 'react';
 import { Check, ImageIcon, Minus } from 'lucide-react';
 
 import type { ColumnSpec, FieldSpec } from './api';
@@ -29,7 +30,13 @@ const numberFormat = new Intl.NumberFormat(locale);
 
 // names is the column's id → label map, for BelongsToMany chips.
 // sub is a Repeater column's sub-fields, from the form, for the detail page.
-type CellProps = { column: ColumnSpec; value: unknown; label?: string; names?: Record<string, string>; full?: boolean; sub?: FieldSpec[] };
+// linked turns a BelongsTo's name into a link to its record; a cell that is
+// itself in a link or a button leaves it out.
+type CellProps = { column: ColumnSpec; value: unknown; label?: string; names?: Record<string, string>; full?: boolean; sub?: FieldSpec[]; linked?: boolean };
+
+// RecordLinks says where a record of a resource is: nowhere for one this
+// user may not open. The app provides it.
+export const RecordLinks = createContext<{ to: (slug: string, id: string) => string | undefined; go: (href: string) => void }>({ to: () => undefined, go: () => {} });
 
 // Cell draws the app's component for a column that names one, and the
 // built-in cell otherwise or when that component fails.
@@ -47,7 +54,7 @@ export function Cell(props: CellProps) {
     );
 }
 
-function BuiltinCell({ column, value, label, names, full, sub }: CellProps) {
+function BuiltinCell({ column, value, label, names, full, sub, linked }: CellProps) {
     // A gallery column holds a JSON list of paths: the first, then a count.
     if (column.type === 'image' && typeof value === 'string' && value.startsWith('[')) {
         const files = filesOf(value).filter((p) => names?.[p]);
@@ -168,7 +175,8 @@ function BuiltinCell({ column, value, label, names, full, sub }: CellProps) {
 
     switch (column.type) {
         case 'relation':
-            return <bdi>{label ?? <span className="text-ink-faint">#{String(value)}</span>}</bdi>;
+            if (label === undefined) return <bdi className="text-ink-faint">#{String(value)}</bdi>;
+            return linked ? <RecordLink slug={column.resource} id={String(value)} label={label} full={full} /> : <Line text={label} full={full} />;
         case 'image':
             return label ? (
                 <img src={label} alt="" loading="lazy" width={32} height={32} className="block size-8 max-w-none shrink-0 rounded-md border border-line object-cover" />
@@ -221,8 +229,35 @@ function BuiltinCell({ column, value, label, names, full, sub }: CellProps) {
             // Isolated, a value keeps its own direction among the page's:
             // a phone number (+43 1 555) or a time range reads left to right
             // in an Arabic panel, an Arabic name right to left in an English one.
-            return <bdi>{String(value)}</bdi>;
+            return <Line text={String(value)} full={full} />;
     }
+}
+
+// Line is a text on one line of a list, cut where it would push the other
+// columns out; the whole of it is in the tooltip and on the record's page.
+function Line({ text, full }: { text: string; full?: boolean }) {
+    if (full) return <bdi>{text}</bdi>;
+    return <bdi className="block max-w-96 truncate" title={text.length > 40 ? text : undefined}>{text}</bdi>;
+}
+
+function RecordLink({ slug, id, label, full }: { slug?: string; id: string; label: string; full?: boolean }) {
+    const links = useContext(RecordLinks);
+    const href = slug ? links.to(slug, id) : undefined;
+    if (!href) return <Line text={label} full={full} />;
+    return (
+        <a
+            href={href}
+            onClick={(e) => {
+                e.stopPropagation(); // the row opens its own record
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                links.go(href);
+            }}
+            className="underline decoration-line-strong hover:decoration-current"
+        >
+            <Line text={label} full={full} />
+        </a>
+    );
 }
 
 function Badge({ value, map, tones: named }: { value: unknown; map?: Record<string, string>; tones?: ColumnSpec['tones'] }) {

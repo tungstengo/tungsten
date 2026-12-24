@@ -8,6 +8,7 @@ import { RecordHistory } from './Activity';
 import { Breadcrumbs } from './Breadcrumbs';
 import { Cell } from './cells';
 import { InlineEdit, inlineField } from './DetailEdit';
+import { Hint } from './Hint';
 import { t } from './i18n';
 import { PageTitle, titleStyle } from './PageTitle';
 import { ResourceList } from './ResourceList';
@@ -98,9 +99,9 @@ export function RecordView({ path, resources, resource, id, url, navigate, notif
                                 <dl className={`grid grid-cols-1 gap-x-6 gap-y-5 p-5 ${detailCols[section.columns ?? 2] ?? detailCols[2]}`}>
                                     {section.items.map((c) => (
                                         <div key={c.name} className={`min-w-0 ${c.span ? detailSpan[c.span] ?? '' : ''}`}>
-                                            <dt className="text-xs font-medium text-ink-muted">{c.label}</dt>
+                                            <dt className="text-xs font-medium text-ink-muted">{c.label}{c.help && <Hint label={c.label} text={c.help} />}</dt>
                                             <dd className="mt-1 min-w-0 text-sm break-words">
-                                                {inline(c, <Cell column={c} value={data[c.name]} label={label(c)} names={labels?.[c.name]} full sub={resource.form.find((f) => f.name === c.name)?.fields} />)}
+                                                {inline(c, <Cell column={c} value={data[c.name]} label={label(c)} names={labels?.[c.name]} full linked sub={resource.form.find((f) => f.name === c.name)?.fields} />)}
                                             </dd>
                                         </div>
                                     ))}
@@ -113,9 +114,9 @@ export function RecordView({ path, resources, resource, id, url, navigate, notif
                         <dl className="divide-y divide-line">
                             {shown.map((c) => (
                                 <div key={c.name} className="grid gap-1 px-5 py-3 sm:grid-cols-[12rem_1fr] sm:gap-4">
-                                    <dt className="text-sm text-ink-muted">{c.label}</dt>
+                                    <dt className="text-sm text-ink-muted">{c.label}{c.help && <Hint label={c.label} text={c.help} />}</dt>
                                     <dd className="min-w-0 text-sm break-words">
-                                        {inline(c, <Cell column={c} value={data[c.name]} label={label(c)} names={labels?.[c.name]} full sub={resource.form.find((f) => f.name === c.name)?.fields} />)}
+                                        {inline(c, <Cell column={c} value={data[c.name]} label={label(c)} names={labels?.[c.name]} full linked sub={resource.form.find((f) => f.name === c.name)?.fields} />)}
                                     </dd>
                                 </div>
                             ))}

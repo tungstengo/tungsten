@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { amountText, formatMoney, minorDigits, toMinor } from '../src/money.ts';
+import { amountParam, amountText, formatMoney, minorDigits, toMinor } from '../src/money.ts';
 
 test('minorDigits follows the currency', () => {
     assert.equal(minorDigits('EUR'), 2);
@@ -25,6 +25,11 @@ test('toMinor reads amounts in either decimal mark', () => {
         ['  7 ', 'USD', 700],
     ];
     for (const [text, currency, want] of cases) assert.equal(toMinor(text, currency), want, `${text} ${currency}`);
+});
+
+test('amountParam writes an amount alike in every language', () => {
+    for (const [text, currency, want] of [['12,5', 'EUR', '12.50'], ['1 234,56', 'EUR', '1234.56'], ['1500', 'JPY', '1500'], ['1.234', 'KWD', '1.234'], ['-3', 'USD', '-3.00'], ['', 'USD', ''], [' about ten ', 'USD', 'about ten']])
+        assert.equal(amountParam(text, currency), want, `${text} ${currency}`);
 });
 
 test('toMinor hands back what it cannot read, for the server to name', () => {

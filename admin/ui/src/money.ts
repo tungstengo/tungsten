@@ -60,6 +60,14 @@ export function toMinor(text: string, currency = 'USD'): number | string | null 
     return m[1] === '-' ? -minor : minor;
 }
 
+// amountParam is what the user typed as the address writes it, "1234.50",
+// the same in every language; text that is no amount goes as it is.
+export function amountParam(text: string, currency = 'USD'): string {
+    const minor = toMinor(text, currency);
+    const digits = minorDigits(currency);
+    return typeof minor === 'number' ? (minor / 10 ** digits).toFixed(digits) : (minor ?? '');
+}
+
 // currencySymbol is the symbol shown beside the input: "€".
 export function currencySymbol(currency: string): string {
     return formatOf(currency).formatToParts(0).find((p) => p.type === 'currency')?.value ?? currency;

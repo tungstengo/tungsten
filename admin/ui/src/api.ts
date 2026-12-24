@@ -42,6 +42,8 @@ export interface FilterSpec {
     display?: string;
     true_label?: string;
     false_label?: string;
+    // currency: a number_range over a Money column, in amounts of it.
+    currency?: string;
 }
 
 export interface FieldSpec {
@@ -474,6 +476,8 @@ export interface WidgetData {
     description?: string;
     half?: boolean;
     down_is_good?: boolean;
+    // past_30: its change is the last 30 days against the 30 before.
+    past_30?: boolean;
     // currency: the values are minor units of it.
     currency?: string;
     failed?: boolean;

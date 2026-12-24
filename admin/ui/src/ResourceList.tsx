@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { available, RowMenu, SelectionBar, useActionRunner } from './Actions';
 import { ErrorState } from './App';
 import { ImportButton } from './Import';
+import { Hint } from './Hint';
 import { InlineEdit, inlineTypes } from './InlineEdit';
 import { PageTitle } from './PageTitle';
 import { SavedViewTabs, sameQuery, viewQuery } from './Views';
@@ -120,7 +121,9 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
         navigate(to);
     };
     // A click anywhere on a row opens it, unless the user is selecting text.
-    const openRow = (id: Row['id']) => () => {
+    const openRow = (id: Row['id']) => (e: React.MouseEvent) => {
+        // A modified click on a link in the row opens a tab of its own.
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
         if (trashed || window.getSelection()?.toString()) return;
         navigate(`${listURL}/${id}`);
     };
@@ -315,6 +318,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                                 ) : (
                                                     c.label || <span className="sr-only">{c.name.replaceAll('_', ' ')}</span>
                                                 )}
+                                                {c.help && <Hint label={c.label} text={c.help} />}
                                             </th>
                                         ))}
                                         {hasMenu && <th scope="col" className={`w-12 ${pinned} bg-[color-mix(in_oklab,var(--color-surface-sunken)_60%,var(--color-surface))]`}><span className="sr-only">{t.rowActions}</span></th>}
@@ -344,7 +348,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                                             <Cell column={c} value={row[c.name]} label={relationLabel(c, row)} names={data?.labels?.[c.name]} />
                                                         </a>
                                                     ) : (
-                                                        <Cell column={c} value={row[c.name]} label={relationLabel(c, row)} names={data?.labels?.[c.name]} />
+                                                        <Cell column={c} value={row[c.name]} label={relationLabel(c, row)} names={data?.labels?.[c.name]} linked />
                                                     )}
                                                 </td>
                                             ))}

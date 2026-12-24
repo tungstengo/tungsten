@@ -132,6 +132,7 @@ function BuiltinInput(props: InputProps) {
                     rows={4}
                     value={text}
                     placeholder={field.placeholder}
+                    dir="auto"
                     onChange={(e) => onChange(e.target.value)}
                     className={`${common.className} h-auto py-2 leading-relaxed`}
                 />
@@ -140,7 +141,7 @@ function BuiltinInput(props: InputProps) {
             return (
                 <div className="relative">
                     <select {...common} value={text} onChange={(e) => onChange(e.target.value)} className={`${common.className} pe-9 ${text ? '' : 'text-ink-faint'}`}>
-                        <option value="">{t.choose}</option>
+                        <option value="">{field.placeholder ?? t.choose}</option>
                         {field.options?.map((o) => (
                             <option key={String(o.value)} value={String(o.value)} className="text-ink">{o.label}</option>
                         ))}
@@ -174,6 +175,9 @@ function BuiltinInput(props: InputProps) {
                 <input
                     {...common}
                     type={field.type === 'email' ? 'email' : field.type === 'password' ? 'password' : 'text'}
+                    // By its first letter: a phone number or a time range
+                    // reads left to right in an Arabic panel, a name does not.
+                    dir={field.type === 'text' ? 'auto' : undefined}
                     autoComplete={field.type !== 'password' ? undefined : field.current_password ? 'current-password' : 'new-password'}
                     value={text}
                     placeholder={field.placeholder}
@@ -306,7 +310,7 @@ function BelongsTo({ field, id, value, onChange, onBlur, invalid, describedBy, p
                 }}
                 className={`${inputClass} ${invalid ? badBorder : okBorder} flex items-center justify-between text-start`}
             >
-                <span className={current ? '' : 'text-ink-faint'}>{current ? (picked ?? `#${current}`) : t.choose}</span>
+                <span className={current ? '' : 'text-ink-faint'}>{current ? (picked ?? `#${current}`) : (field.placeholder ?? t.choose)}</span>
                 <ChevronsUpDown className="size-4 text-ink-faint" />
             </button>
 
@@ -432,7 +436,7 @@ function BelongsToMany({ field, id, value, onChange, onBlur, invalid, describedB
                     setOpen(true);
                     input.current?.focus();
                 }}
-                className={`flex min-h-9 w-full cursor-text flex-wrap items-center gap-1.5 rounded-md border bg-surface px-1.5 py-1 focus-within:ring-2 ${
+                className={`adm-input flex min-h-9 w-full cursor-text flex-wrap items-center gap-1.5 rounded-md border bg-surface px-1.5 py-1 focus-within:ring-2 ${
                     invalid ? 'border-danger focus-within:ring-danger/60' : 'border-line-strong focus-within:border-accent focus-within:ring-accent/70'
                 }`}
             >
@@ -463,7 +467,7 @@ function BelongsToMany({ field, id, value, onChange, onBlur, invalid, describedB
                     aria-invalid={invalid || undefined}
                     aria-describedby={describedBy}
                     value={query}
-                    placeholder={picked.length ? '' : t.searchOptions}
+                    placeholder={picked.length ? '' : (field.placeholder ?? t.searchOptions)}
                     onFocus={() => setOpen(true)}
                     onChange={(e) => {
                         setQuery(e.target.value);

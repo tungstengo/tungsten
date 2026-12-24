@@ -110,6 +110,7 @@ func (Companies) Filters() []filter.Filter {
 		filter.Select("city").Label("City").Options(cities),
 		filter.Boolean("published").Label("Status").Labels("Published", "Draft"),
 		filter.NumberRange("employees").Label("Employees"),
+		filter.NumberRange("min_order").Label("Min. order"),
 		filter.Text("phone").Label("Phone"),
 		filter.DateRange("created_at").Label("Added"),
 	}
@@ -221,7 +222,7 @@ func (Companies) Table() []column.Column {
 		column.Text("phone").Label("Phone").Editable(),
 		column.Toggle("published").Label("Published"),
 		column.Text("price_level").Label("Price").HiddenByDefault(),
-		column.Number("employees").Label("Employees").Sortable().Sum().Avg().VisibleTo(isAdmin).Component("headcount"),
+		column.Number("employees").Label("Employees").Help("Everyone on the payroll, the branches included.").Sortable().Sum().Avg().VisibleTo(isAdmin).Component("headcount"),
 		column.Boolean("delivery").Label("Delivery").HiddenByDefault(),
 		column.Money("min_order").Label("Min. order").Currency("EUR").Sortable().Avg().Editable().HiddenByDefault(),
 		column.Tags("payments").Label("Payments").Map(paymentLabels).HiddenByDefault(),

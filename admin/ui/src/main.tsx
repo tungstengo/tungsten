@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { ApiError, alive, primeList } from './api';
 import { App } from './App';
 import { dir, locale } from './i18n';
-import { installAdmin } from './extensions';
+import { installAdmin, onCaughtError } from './extensions';
 import { watchIdle } from './idle';
 import { hasUnsaved } from './router';
 import { applyAppearance, storedAppearance } from './theme';
@@ -67,7 +67,7 @@ if (root.dataset.boot) {
 }
 
 const render = () =>
-    createRoot(root).render(
+    createRoot(root, { onCaughtError }).render(
         <StrictMode>
             <QueryClientProvider client={queries}>
                 <App path={path} brand={root.dataset.brand ?? 'Admin'} />

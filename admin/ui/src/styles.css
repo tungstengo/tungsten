@@ -58,12 +58,6 @@
     --color-positive-on-ink: light-dark(#7fd3a1, #1f6b42);
     --color-danger-on-ink: light-dark(#fca5a5, #b42318);
 
-    /* Depth: warm, layered shadows (a tight contact shadow under a soft
-       ambient one), never a flat halo. Dark mode deepens them below. */
-    --shadow-card: 0 1px 2px rgb(28 27 25 / 0.04), 0 1px 3px -1px rgb(28 27 25 / 0.05);
-    --shadow-lift: 0 1px 2px rgb(28 27 25 / 0.06), 0 2px 6px -2px rgb(28 27 25 / 0.08);
-    --shadow-pop: 0 2px 4px rgb(28 27 25 / 0.04), 0 12px 32px -8px rgb(28 27 25 / 0.18);
-
     --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
     --animate-pop: pop-in 180ms var(--ease-out-expo);
     --animate-rise: rise-in 260ms var(--ease-out-expo);
@@ -97,6 +91,30 @@
     --color-series-5: light-dark(#ee7fac, #e24d8b);
     --color-series-6: light-dark(#008a17, #0aac23);
 }
+/* Depth: warm, layered shadows (a tight contact shadow under a soft
+   ambient one), never a flat halo. Dark mode deepens them below. Outside
+   @theme, whose shadows Tailwind copies into each class as numbers: these
+   classes read the token, so a theme, or a part of the page, can set it. */
+@layer theme {
+    :root {
+        --shadow-card: 0 1px 2px rgb(28 27 25 / 0.04), 0 1px 3px -1px rgb(28 27 25 / 0.05);
+        --shadow-lift: 0 1px 2px rgb(28 27 25 / 0.06), 0 2px 6px -2px rgb(28 27 25 / 0.08);
+        --shadow-pop: 0 2px 4px rgb(28 27 25 / 0.04), 0 12px 32px -8px rgb(28 27 25 / 0.18);
+    }
+}
+@utility shadow-card {
+    --tw-shadow: var(--shadow-card);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+@utility shadow-lift {
+    --tw-shadow: var(--shadow-lift);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+@utility shadow-pop {
+    --tw-shadow: var(--shadow-pop);
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+
 /* Mode: the system's choice unless the user picked one (data-mode).
    Native controls, scrollbars and light-dark() all follow color-scheme. */
 :root {
@@ -156,10 +174,18 @@ body {
 
 /* Inherited text colour is resolved where it is set: a region a theme
    turns dark (color-scheme: dark on the sidebar) sets its own, so text that
-   only inherits follows the region's mode, not the page's. */
+   only inherits follows the region's mode, not the page's. A card, a table
+   and an input do the same, below their own classes. */
 .adm-sidebar,
 .adm-main {
     color: var(--color-ink);
+}
+@layer base {
+    .adm-card,
+    .adm-table,
+    .adm-input {
+        color: var(--color-ink);
+    }
 }
 
 ::selection {
