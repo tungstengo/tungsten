@@ -217,10 +217,13 @@ func (f Field) Schema(fields ...Field) Field {
 	return f
 }
 
-// MinItems and MaxItems bound how many items a Repeater holds.
+// MinItems and MaxItems bound how many a list field holds: a Repeater's
+// items, the values of Tags and CheckboxList, a KeyValue's pairs, the
+// records of a BelongsToMany.
 func (f Field) MinItems(n int) Field { f.spec.MinItems = n; return f }
 
-// MaxItems caps how many items a Repeater holds, or pairs a KeyValue.
+// MaxItems caps what MinItems counts. Without it a KeyValue takes 50 pairs,
+// Tags and CheckboxList 500 values.
 func (f Field) MaxItems(n int) Field { f.spec.MaxItems = n; return f }
 
 // AddLabel names a Repeater's add button, e.g. "Add branch".
@@ -395,7 +398,6 @@ func init() {
 	def.Bridges.FieldParts = func(f Field) def.FieldParts[Field] {
 		return def.FieldParts[Field]{Pattern: f.regex, Children: f.children}
 	}
-	def.Bridges.FieldWithoutUnique = func(f Field) Field { f.spec.Rules.Unique = ""; return f }
 }
 
 func toOptions(options any) []Option {

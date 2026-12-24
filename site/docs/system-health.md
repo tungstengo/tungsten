@@ -48,7 +48,7 @@ health.New().Can(func(r *web.Request) error {
 ## In production
 
 - Laravel for Go's own `/up` stays what a load balancer should ask: it says whether the app started. This page is for people, and runs every check each time it opens.
-- `health.Run(r)` runs every check, skipped ones included, and returns the results, for an endpoint or a command of your own.
+- `health.Run(ctx)` runs every check, skipped ones included, and returns the results, for an endpoint, a command or a scheduled task of your own.
 - `admin:doctor` checks the panel's own setup from the command line ([Production](../production/)).
 
 [Versions](../versions/#compatibility) lists the plugin's current release and the panel release it needs.

@@ -3,6 +3,7 @@ package calendar_test
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -269,5 +270,42 @@ func TestATitleThatIsNotTextIsShown(t *testing.T) {
 	got := events(t, client, "from=2027-01-01&to=2027-02-01").Events
 	if len(got) != 2 || got[0].Title != "Ada\uFFFD" || got[1].Title != "Bo" {
 		t.Errorf("events: %+v", got)
+	}
+}
+
+// A date-time is on its day in the browser's time zone, up to a day away
+// from the server's: the days beside the ones asked for come along, and the
+// script leaves out what is off its screen. "There are more" is said only
+// when there are.
+func TestTheDaysBesideComeAlong(t *testing.T) {
+	client := newApp(t, calendar.New().Show("visits", "arrival").Title("guest"), Visits{})
+	add := func(guest, day string, n int) {
+		t.Helper()
+		rows := make([]db.Values, n)
+		for i := range rows {
+			rows[i] = db.Values{"guest": guest, "arrival": day, "departure": day, "status": "confirmed"}
+		}
+		for some := range slices.Chunk(rows, 100) {
+			if err := db.Table("visits").Insert(client.Context(), some...); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	add("Two before", "2027-01-02", 1)
+	add("Before", "2027-01-03", 1)
+	add("After", "2027-01-11", 1)
+	add("Two after", "2027-01-12", 1)
+	const week = "from=2027-01-04&to=2027-01-11"
+	got := events(t, client, week)
+	if len(got.Events) != 2 || got.Events[0].Title != "Before" || got.Events[1].Title != "After" || got.Truncated {
+		t.Errorf("events = %+v", got)
+	}
+	add("Guest", "2027-01-05", admin.MaxRows-2)
+	if got := events(t, client, week); len(got.Events) != admin.MaxRows || got.Truncated {
+		t.Errorf("%d events, more: %v", len(got.Events), got.Truncated)
+	}
+	// A day longer takes in one more.
+	if got := events(t, client, "from=2027-01-04&to=2027-01-12"); len(got.Events) != admin.MaxRows || !got.Truncated {
+		t.Errorf("%d events, more: %v", len(got.Events), got.Truncated)
 	}
 }

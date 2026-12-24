@@ -1,6 +1,7 @@
 package health
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -14,7 +15,6 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/queue"
 	"go.laravel.com/storage"
-	"go.laravel.com/web"
 )
 
 // Status is a check's outcome.
@@ -38,7 +38,7 @@ type Result struct {
 // check is one of the page's checks.
 type check struct {
 	name string
-	run  func(r *web.Request) (Status, string)
+	run  func(ctx context.Context) (Status, string)
 }
 
 var checks = []check{
@@ -50,27 +50,28 @@ var checks = []check{
 	{"Production settings", checkSettings},
 }
 
-// Run runs every check, in order.
-func Run(r *web.Request) []Result {
-	return runChecks(r, func(string) bool { return true })
+// Run runs every check, in order: from an endpoint with its request, or in
+// a command or a scheduled task with its context.
+func Run(ctx context.Context) []Result {
+	return runChecks(ctx, func(string) bool { return true })
 }
 
-func runChecks(r *web.Request, keep func(name string) bool) []Result {
+func runChecks(ctx context.Context, keep func(name string) bool) []Result {
 	var out []Result
 	for _, c := range checks {
 		if !keep(c.name) {
 			continue
 		}
 		start := time.Now()
-		status, detail := c.run(r)
+		status, detail := c.run(ctx)
 		out = append(out, Result{Check: c.name, Status: status, Detail: detail, Took: time.Since(start)})
 	}
 	return out
 }
 
-func checkDatabase(r *web.Request) (Status, string) {
+func checkDatabase(ctx context.Context) (Status, string) {
 	start := time.Now()
-	n, err := db.Table("migrations").Count(r)
+	n, err := db.Table("migrations").Count(ctx)
 	if err != nil {
 		return Fail, err.Error()
 	}
@@ -97,34 +98,34 @@ func probeName() string {
 	return hex.EncodeToString(b)
 }
 
-func checkCache(r *web.Request) (Status, string) {
-	store := config.From(r).Cache.Store
+func checkCache(ctx context.Context) (Status, string) {
+	store := config.From(ctx).Cache.Store
 	key := "health-probe-" + probeName()
-	if err := cache.Put(r, key, key, time.Minute); err != nil {
+	if err := cache.Put(ctx, key, key, time.Minute); err != nil {
 		return Fail, store + ": " + err.Error()
 	}
-	got, ok, err := cache.Get[string](r, key)
-	_ = cache.Forget(r, key)
+	got, ok, err := cache.Get[string](ctx, key)
+	_ = cache.Forget(ctx, key)
 	switch {
 	case err != nil:
 		return Fail, store + ": " + err.Error()
 	case !ok || got != key:
 		return Fail, store + ": a value put was not read back"
 	}
-	if (store == "array" || store == "memory") && production(r) {
+	if (store == "array" || store == "memory") && production(ctx) {
 		return Warn, store + " store: rate limits and caches are not shared between servers or processes"
 	}
 	return OK, store + " store: a value put and read back"
 }
 
-func checkStorage(r *web.Request) (Status, string) {
-	disk := storage.From(r)
+func checkStorage(ctx context.Context) (Status, string) {
+	disk := storage.From(ctx)
 	path := "health/" + probeName() + ".txt"
-	if err := disk.Put(r, path, []byte("ok")); err != nil {
+	if err := disk.Put(ctx, path, []byte("ok")); err != nil {
 		return Fail, "writing: " + err.Error()
 	}
-	got, err := disk.Get(r, path)
-	delErr := disk.Delete(r, path)
+	got, err := disk.Get(ctx, path)
+	delErr := disk.Delete(ctx, path)
 	switch {
 	case err != nil:
 		return Fail, "reading: " + err.Error()
@@ -136,13 +137,13 @@ func checkStorage(r *web.Request) (Status, string) {
 	return OK, "the default disk takes a file, gives it back and deletes it"
 }
 
-func checkQueue(r *web.Request) (Status, string) {
-	q := queue.From(r)
+func checkQueue(ctx context.Context) (Status, string) {
+	q := queue.From(ctx)
 	name := q.DefaultConnection()
 	if err := q.CheckConnection(name); err != nil {
 		return Fail, err.Error()
 	}
-	sizes, ok, err := q.Sizes(r, name, "")
+	sizes, ok, err := q.Sizes(ctx, name, "")
 	if err != nil {
 		return Fail, name + ": " + err.Error()
 	}
@@ -151,7 +152,7 @@ func checkQueue(r *web.Request) (Status, string) {
 	}
 	detail := fmt.Sprintf("%s: %d pending, %d delayed, %d running", name, sizes.Pending, sizes.Delayed, sizes.Reserved)
 	if !sizes.OldestPending.IsZero() {
-		wait := date.Now(r).Sub(sizes.OldestPending)
+		wait := date.Now(ctx).Sub(sizes.OldestPending)
 		detail += "; the oldest has waited " + wait.Round(time.Second).String()
 		if wait > 10*time.Minute {
 			return Warn, detail + ": is a worker running?"
@@ -164,28 +165,28 @@ type beatRow struct {
 	At time.Time `db:"at"`
 }
 
-func checkScheduler(r *web.Request) (Status, string) {
-	rows, err := db.Table(stateTable).WhereEq("key", "scheduler").Get[beatRow](r)
+func checkScheduler(ctx context.Context) (Status, string) {
+	rows, err := db.Table(stateTable).WhereEq("key", "scheduler").Get[beatRow](ctx)
 	if err != nil {
 		return Fail, err.Error()
 	}
 	if len(rows) == 0 {
 		return Fail, "has never run: add schedule:run to cron, every minute"
 	}
-	ago := date.Now(r).Sub(rows[0].At).Round(time.Second)
+	ago := date.Now(ctx).Sub(rows[0].At).Round(time.Second)
 	if ago > 2*time.Minute {
 		return Fail, "last ran " + ago.String() + " ago: is schedule:run in cron?"
 	}
 	return OK, "ran " + ago.String() + " ago"
 }
 
-func production(r *web.Request) bool {
-	return config.From(r).App.Env == config.Production
+func production(ctx context.Context) bool {
+	return config.From(ctx).App.Env == config.Production
 }
 
-func checkSettings(r *web.Request) (Status, string) {
-	app := config.From(r).App
-	if !production(r) {
+func checkSettings(ctx context.Context) (Status, string) {
+	app := config.From(ctx).App
+	if !production(ctx) {
 		return OK, fmt.Sprintf("APP_ENV is %s: production settings are checked in production", app.Env)
 	}
 	var problems []string

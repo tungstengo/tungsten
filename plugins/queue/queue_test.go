@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -135,4 +136,24 @@ func TestSchedulerHeartbeat(t *testing.T) {
 	client.Travel(10 * time.Minute)
 	client.GetJSON("/admin/api/pages/queue").AssertOK().
 		AssertJSONPath("blocks.0.widgets.4.data.value", 10)
+}
+
+// The page has every task's last run, however many runs another has had
+// since.
+func TestADailyTaskStaysOnThePage(t *testing.T) {
+	client := newApp(t)
+	now := time.Now().UTC()
+	rows := []db.Values{
+		{"task": "daily", "expression": "", "status": "ok", "duration_ms": 1, "ran_at": now.Add(-20 * time.Hour)},
+	}
+	for i := range 600 {
+		rows = append(rows, db.Values{"task": "each-minute", "expression": "", "status": "ok", "duration_ms": 1, "ran_at": now.Add(time.Duration(i-600) * time.Minute)})
+	}
+	for some := range slices.Chunk(rows, 100) {
+		if err := db.Table("queue_panel_runs").Insert(client.Context(), some...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	client.GetJSON("/admin/api/pages/queue").AssertOK().AssertJSONCount("blocks.3.rows", 2).
+		AssertJSONPath("blocks.3.rows.0.task", "each-minute").AssertJSONPath("blocks.3.rows.1.task", "daily")
 }

@@ -221,6 +221,7 @@ func blockOf(r *web.Request, b page.Block) (blockData, error) {
 			}
 			d.Rows[i] = kept
 		}
+		cleanRichColumns(d.Columns, d.Rows)
 	case "form":
 		fields := visibleFields(r, readBlock(b).Fields)
 		d.Form = fieldSpecs(r, fields)

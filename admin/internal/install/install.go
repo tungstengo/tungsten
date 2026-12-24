@@ -91,10 +91,11 @@ func Run(o Options) (Report, error) {
 	var types []string
 	slugs := gen.Slugs(models)
 	linked := func(slug string) bool { return slices.Contains(slugs, slug) }
+	declared := typesIn(filepath.Join(o.Dir, "panel"))
 	for _, m := range models {
 		types = append(types, gen.Plural(m.Name))
 		rel := filepath.Join("panel", lg.SnakeCase(gen.Plural(m.Name))+".go")
-		if exists(rel) {
+		if exists(rel) || slices.Contains(declared, gen.Plural(m.Name)) {
 			continue
 		}
 		src, err := gen.Resource(m, gen.Options{Package: "panel", ModelsImport: module + "/models", Linked: linked})
@@ -184,6 +185,29 @@ func Run(o Options) (Report, error) {
 		rep.MakeUser = exists(filepath.Join("commands", "admin_user.go")) || o.DryRun
 	}
 	return rep, nil
+}
+
+// typesIn lists the types the Go files of dir declare: a resource moved to
+// another file is still there. A file that does not parse tells nothing.
+func typesIn(dir string) []string {
+	var out []string
+	files, _ := filepath.Glob(filepath.Join(dir, "*.go"))
+	for _, name := range files {
+		file, err := parser.ParseFile(token.NewFileSet(), name, nil, parser.SkipObjectResolution)
+		if err != nil {
+			continue
+		}
+		for _, decl := range file.Decls {
+			if g, ok := decl.(*ast.GenDecl); ok {
+				for _, spec := range g.Specs {
+					if t, ok := spec.(*ast.TypeSpec); ok {
+						out = append(out, t.Name.Name)
+					}
+				}
+			}
+		}
+	}
+	return out
 }
 
 // sqliteURL is where a SQLite app keeps its database.

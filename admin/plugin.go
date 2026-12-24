@@ -66,8 +66,10 @@ func (r *Registry) Banner(show func(*web.Request) *Banner) {
 	r.panel.banners = append(r.panel.banners, show)
 }
 
-// Path is the panel's path, such as "/admin", for links a plugin builds.
-func (r *Registry) Path() string { return r.panel.cfg.Path }
+// Path is what the panel's addresses start with, for links a plugin builds:
+// "/admin", or "" for a panel at the root of its site, so that
+// r.Path()+"/r/orders" is right in both.
+func (r *Registry) Path() string { return r.panel.prefix() }
 
 // App is the app's own Laravel for Go registrar, for what a plugin brings
 // beyond the panel: event listeners, scheduled tasks, console commands,
@@ -373,7 +375,8 @@ func (p *Panel) pluginScriptURLs() []string {
 const (
 	// ResourceSettings is the settings page.
 	ResourceSettings = "@settings"
-	// ResourceAccount is a user's change to their own account.
+	// ResourceAccount is a user's change to their own account, a new
+	// password through a reset link (the action password_reset) included.
 	ResourceAccount = "@account"
 	// ResourceRoles is the roles page.
 	ResourceRoles = "@roles"

@@ -280,14 +280,12 @@ func (b Base[T]) sorted(r *web.Request, self Resource, q listQuery, table []def.
 // ordered puts a list query in the order sorted describes, and names it.
 func (b Base[T]) ordered(ctx context.Context, query *model.Builder[T], q listQuery, table []def.Column, meta Meta) (*model.Builder[T], string) {
 	sort := q.Sort
-	if sort == "" {
-		sort = meta.DefaultSort
-	}
 	col, desc := strings.CutPrefix(sort, "-")
-	// The default sort column orders the list even when it is not shown;
-	// asked for by name, it must be a sortable column this user sees.
-	if !sortable(table, col) && (q.Sort != "" || col != meta.defaultSortColumn()) {
-		col, desc, sort = "", false, ""
+	// Asked for by name, it must be a sortable column this user sees. The
+	// default orders the list even when its column is not shown.
+	if !sortable(table, col) {
+		sort = meta.DefaultSort
+		col, desc = strings.CutPrefix(sort, "-")
 	}
 	if q.Order != "" {
 		sort = q.Order
@@ -514,7 +512,14 @@ func (b Base[T]) filtered(r *web.Request, self Resource, q listQuery, table []de
 		case "<=":
 			query = query.WhereLe(c.Column, c.Value)
 		case "!=":
-			query = query.WhereNe(c.Column, c.Value)
+			if c.Value == "" {
+				query = query.WhereNe(c.Column, c.Value)
+				continue
+			}
+			// SQL's <> leaves out the rows without a value.
+			query = query.WhereGroup(func(g *model.Builder[T]) *model.Builder[T] {
+				return g.WhereNe(c.Column, c.Value).OrWhereGroup(func(h *model.Builder[T]) *model.Builder[T] { return h.WhereNull(c.Column) })
+			})
 		case taggedOp:
 			v, ok := c.Value.(tagFilterValue)
 			if !ok {

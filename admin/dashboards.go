@@ -575,11 +575,6 @@ func (p *Panel) storeDashboard(r *web.Request) *web.Response {
 	if in.Name == nil {
 		return invalid(fieldErrors{"name": {{Rule: "required"}}})
 	}
-	if made, err := db.Table(dashboardsTable).WhereEq("user_id", auth.ID(r)).Count(r); err != nil {
-		return web.Fail(err)
-	} else if made >= maxDashboards {
-		return invalid(fieldErrors{"name": {{Rule: "max_dashboards", Value: maxDashboards}}})
-	}
 	widgets := "[]"
 	if in.Widgets != nil {
 		b, _ := json.Marshal(*in.Widgets)
@@ -590,6 +585,18 @@ func (p *Panel) storeDashboard(r *web.Request) *web.Response {
 		"shared": in.Shared != nil && *in.Shared, "created_at": now, "updated_at": now})
 	if err != nil {
 		return web.Fail(err)
+	}
+	// Counted with the new one in: of requests sent together the last to
+	// count sees them all, so no burst leaves more than there may be.
+	made, err := db.Table(dashboardsTable).WhereEq("user_id", auth.ID(r)).Count(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if made > maxDashboards {
+		if _, err := db.Table(dashboardsTable).WhereEq("id", id).Delete(r); err != nil {
+			return web.Fail(err)
+		}
+		return invalid(fieldErrors{"name": {{Rule: "max_dashboards", Value: maxDashboards}}})
 	}
 	return lg.JSON(map[string]any{"id": id}).WithStatus(http.StatusCreated)
 }

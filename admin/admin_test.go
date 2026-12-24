@@ -384,10 +384,10 @@ func TestListIgnoresUnsortableColumns(t *testing.T) {
 	client := newApp(t, allow)
 	seed(t, client, 3)
 
-	// published is not sortable and api_token is not a column; both fall back
-	// to the default sort instead of reaching SQL.
+	// published is not sortable and api_token is not a column; both leave the
+	// list in its default sort and never reach SQL.
 	for _, sort := range []string{"published", "-api_token", "name;drop table companies"} {
-		client.GetJSON("/admin/api/r/companies?sort="+url.QueryEscape(sort)).AssertOK().AssertJSONPath("sort", "")
+		client.GetJSON("/admin/api/r/companies?sort="+url.QueryEscape(sort)).AssertOK().AssertJSONPath("sort", "name")
 	}
 }
 

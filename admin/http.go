@@ -442,11 +442,7 @@ func (p *Panel) show(r *web.Request) *web.Response {
 	// out as on the detail page: a value written by another app or a job
 	// never reaches the panel's page as markup.
 	// A translatable field's value is its languages by now: each is cleaned.
-	for _, f := range fields {
-		if fieldDef(f).Type == "rich_text" && values[fieldDef(f).Name] != nil {
-			values[fieldDef(f).Name] = cleanRichText(values[fieldDef(f).Name])
-		}
-	}
+	cleanRichFields(fields, values)
 
 	// A BelongsToMany value is its linked ids; choices labels them.
 	choices := map[string][]field.Option{}

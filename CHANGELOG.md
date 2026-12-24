@@ -10,14 +10,48 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 - A resource whose filter was written under another name, such as `Scope` instead of `Query`, showed every user every record, and one with `Allows` instead of `Can` allowed everything, without a word. The app now stops at startup when a resource has a method that looks like `Query`, `Can` (a `CanEdit` too), `Form`, `Filters`, `Actions`, `Tabs` or `Relations` under another name and none under the right one. A helper of your own that looks like one starts with a small letter, or stands outside the resource.
 - On a public demo, a visitor could make an account of their own and sign in with it, past everything a demo account may not do: change a password, download a backup, make an AI key. An account that a demo visitor makes or changes counts as a demo account now, until the app restarts.
+- Rich text that something other than the panel had written, with a script in it, reached the profile, the settings and the tables of your own pages as it was stored, where only the panel's Content-Security-Policy stopped the script. It is cleaned there too now, as in lists, record pages and forms.
 - The installer's `--sqlite` left the database file out of `.gitignore`, so a first `git add .` could take the accounts and data along. It adds the line now. If you installed that way before, check that `.gitignore` has `/storage/*.sqlite*`.
 
 **Added**
 
+- `admin.RecordChanged` tells of a new password through a reset link too, as the action `password_reset` of `@account`.
 - `Deletable` in a resource's `Meta` offers Delete on one without a `Form`, such as a log or the messages a site's visitors send. `Can` and roles are asked as for any delete.
+
+**Changed**
+
+- `filter.NumberRange` over a `Money` column takes amounts, `12.50`, and shows the currency. It took the cents behind them, which nobody types. Saved views and links with such a filter need a look ([Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check)).
+- `MinItems` and `MaxItems` hold for Tags, CheckboxList, KeyValue and BelongsToMany, as the docs said; one or both did nothing outside a Repeater. `MaxItems` may also be more than 500 for Tags and CheckboxList.
+- A tab's `WhereNot`, and `!=` in a plugin's `Rows`, keep the rows whose column is empty: "not archived" left out a record that nobody had given a state.
+- `Unique` on a `Translatable` field stops the app at startup: it compared all languages together, so it never found two alike. So does a logo or favicon at a plain `http://` address, which no page ever loaded.
+- `Path()` in a plugin is empty for a panel at the root of its site, where it was `/`, so `r.Path()+"/r/orders"` is right there too.
+- When the cache that keeps the rate limits does not answer, pages and lists open without them and the log says so. The whole panel answered with an error. Sign-ins, exports and imports still wait for it.
+- The panel needs Chrome or Edge 123, Safari 17.5 or Firefox 128, all from the middle of 2024: its colours reach the browser as `light-dark()`.
+- A long name in a list ends in an ellipsis. It pushed the other columns out of the window.
 
 **Fixed**
 
+- The name in a `BelongsTo` column links to its record, for users who may view that resource, in lists and on record pages. The docs said so, but it was plain text.
+- `.Help` on a column showed nowhere. A mark beside the header, on the record's page too, opens it. `.Placeholder` works on Select, BelongsTo, BelongsToMany and Color as well.
+- A theme's `--shadow-card`, `--shadow-lift` and `--shadow-pop` changed nothing, so Slate had shadows in place of its hairlines, and the dark mode those of the light one. `color-scheme: dark` on a hook turned only the tokens the theme had set itself: the docs' own dark menu could not be read. A text colour set on `.adm-card` or `.adm-table` is taken too, and Contrast's thick focus ring is on inputs as well.
+- A phone number or a time range in a form reads left to right in Arabic.
+- A `Destructive` action shows its own `.Icon`, not always the bin.
+- A click with Ctrl or Cmd on a record's name in a list opened it in a new tab and in this one. This one stays now.
+- A component of your own that fails is named in the browser console once, not once for each row, and one whose name nothing is registered under is named too.
+- `admin.TagsOf` outside the panel, on a public page or in a job, found no tags under tenancy.
+- A tag typed in full was not suggested when 50 busier ones contained it. It comes first now.
+- Hiding a form field from a user also took the filter, the search and the default sort of that column from them, though the list shows them the column.
+- The export's file says that it is UTF-8. `Config.Locale` takes `pt_BR` and `de-AT` as the browser's languages were taken. A sort that the list does not know leaves it in its `DefaultSort`.
+- A media item without a small copy, as a picture that is small already has none, gives the original's address as its `Preview` and `Thumb`.
+- `r.Record` in a plugin answered with an error of its own for a record the resource's `Can` refuses. It is `admin.ErrNoRecord` now, as for one that is not there.
+- A burst of new dashboards at the same moment could pass the limit of 50.
+- After the clocks had gone forward, a chart per day counted each day's records on the day before. The line under a ready-made count no longer says "last 30 days" where it is not so.
+- Sign-in at a panel without `CanAccess` spoke of `ADMIN_EMAILS`, which such an app does not have. It says that the panel is locked and what to set.
+- The installer, run again, wrote a resource a second time that you had moved to another file, and the app did not compile.
+- Log viewer plugin: records had lost what the framework adds, such as the request's id and the job they came from. A write that fails is reported to the app's own log, once until one goes well.
+- Queue plugin: a daily task fell off the schedule page when others had run often since.
+- Health plugin: `health.Run` takes a context, so a command or a scheduled task can call it as well as an endpoint, which passes its request.
+- Calendar plugin: an event near midnight was missing or on the wrong day for a user in another time zone, and the page said that there was more when there was not.
 - Saving a form wrote back every field it showed, so a value your app had changed while the form was open, such as a balance, went back to the old one when the app's write left `updated_at` alone or the model has none. A save now writes only the fields the user changed; the rules still look at the whole form. The settings and profile pages do the same, and the activity log names only the settings that changed.
 - When someone else had only added a photo, changed tags or changed links since a form was opened, saving it gave no warning, and could take the new photo off the disk. Such a change now moves the record's `updated_at` on, so the second person is told as for any other field.
 - A change of only a record's photos or shared tags was in neither the activity log nor `RecordChanged`, and one of only its links reached listeners just when the log was on. All three are told now, for new and imported records too.

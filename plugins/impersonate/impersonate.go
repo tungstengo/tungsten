@@ -120,7 +120,8 @@ func (*Plugin[U]) Name() string { return Name }
 
 // Register adds the banner and the return route.
 func (p *Plugin[U]) Register(r *admin.Registry) error {
-	p.path = r.Path()
+	// "" or "/" for a panel at the root of its site.
+	p.path = "/" + strings.TrimPrefix(r.Path(), "/")
 	r.Banner(p.banner)
 	if app := r.App(); app != nil {
 		// A package's middleware comes before the app's own, so this runs

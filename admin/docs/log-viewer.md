@@ -18,13 +18,13 @@ Then `go run . migrate`, for one table, `log_entries`. **Logs** is in the menu's
 
 ## What it shows
 
-Each record's level, message, fields and host, newest first. Search covers the message and the fields; filters pick a level and a span of days. Open a record to read its fields, and delete what is dealt with. Nothing is written from the panel.
+Each record's level, message, fields and host, newest first. Its fields include what the framework adds in the app's own log: the request's id, the command, job or task it came from, and your log context. Search covers the message and the fields; filters pick a level and a span of days. Open a record to read its fields, and delete what is dealt with. Nothing is written from the panel.
 
 ## How it works
 
 - It sees every record through Laravel for Go's log handler hook and passes each one on, so the app's own channels (`stderr`, `daily`) are unchanged.
 - Records at or above the level go into a buffer in memory. A tick in each `serve` and `queue:work` process writes them every 2 seconds, and once more when the process stops. Logging never waits for the database.
-- A write that fails is dropped, not retried, so a database that is down cannot fill the log with errors about itself. A buffer that overflows (2,000 records) drops the oldest and then logs how many it dropped.
+- A write that fails is dropped, not retried, and the app's own log hears of it once, until one goes well again: a database that is down does not fill either log with errors about itself. A buffer that overflows (2,000 records) drops the oldest and then logs how many it dropped.
 - Fields are kept as JSON, with groups as dotted keys (`payment.err`).
 - A daily scheduled task deletes records older than the keep time, so the scheduler must run.
 

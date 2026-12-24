@@ -31,6 +31,10 @@ type Widget struct {
 	// Currency shows the widget's values as amounts of it; the values are
 	// minor units (cents), as a Money field stores them.
 	Currency string `json:"currency,omitempty"`
+	// Past30 is set on a Count and a TableCount, whose change is the last 30
+	// days against the 30 before: the panel says so beside it. What an
+	// app's own Stat compares, only its Hint can say.
+	Past30 bool `json:"past_30,omitempty"`
 	// Visible, when set, decides per request whether the user sees the
 	// widget at all; the browser never needs it.
 	Visible func(r *web.Request) bool `json:"-"`

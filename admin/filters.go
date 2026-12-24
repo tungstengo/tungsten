@@ -49,9 +49,29 @@ func filtersOf(res Resource) []def.Filter {
 	}
 	out := make([]def.Filter, 0)
 	for _, x := range f.Filters() {
-		out = append(out, filterDef(x))
+		d := filterDef(x)
+		if d.Type == "number_range" {
+			d.Currency = currencyOfColumn(res, d.Name)
+		}
+		out = append(out, d)
 	}
 	return out
+}
+
+// currencyOfColumn is the currency a Money column or field of this name
+// shows its amounts in, or "" when neither is one.
+func currencyOfColumn(res Resource, name string) string {
+	for _, c := range append(specs(res.Table()), detailOf(res)...) {
+		if c.Type == "money" && c.Name == name {
+			return c.Currency
+		}
+	}
+	for _, f := range formOf(res) {
+		if s := fieldDef(f); s.Type == "money" && s.Name == name {
+			return s.Currency
+		}
+	}
+	return ""
 }
 
 // conditions turns the request's filter[...] parameters into conditions,
@@ -63,6 +83,7 @@ func filtersOf(res Resource) []def.Filter {
 //	filter[created_at][from]=2026-11-01&filter[created_at][to]=2026-11-30
 //	filter[category_id]=3
 //	filter[employees][min]=10&filter[employees][max]=50
+//	filter[price][min]=12.50 (an amount, for a Money column)
 //	filter[phone]=212
 //
 // A date filter's days are days in zone, as the list shows its times; in a
@@ -85,10 +106,10 @@ func conditions(params url.Values, specs []def.Filter, zone *time.Location, date
 				out = append(out, condition{f.Name, "=", false})
 			}
 		case "number_range":
-			if n, err := strconv.ParseFloat(strings.TrimSpace(params.Get(key+"[min]")), 64); err == nil {
+			if n, ok := rangeEnd(f, params.Get(key+"[min]")); ok {
 				out = append(out, condition{f.Name, ">=", n})
 			}
-			if n, err := strconv.ParseFloat(strings.TrimSpace(params.Get(key+"[max]")), 64); err == nil {
+			if n, ok := rangeEnd(f, params.Get(key+"[max]")); ok {
 				out = append(out, condition{f.Name, "<=", n})
 			}
 		case "text":
@@ -124,6 +145,17 @@ func conditions(params url.Values, specs []def.Filter, zone *time.Location, date
 		}
 	}
 	return out
+}
+
+// rangeEnd reads one end of a NumberRange as its column keeps it: an amount
+// in minor units for a Money column, else the number itself.
+func rangeEnd(f def.Filter, s string) (any, bool) {
+	if s = strings.TrimSpace(s); f.Currency != "" {
+		n, ok := parseAmount(s, def.MinorDigits(f.Currency))
+		return int64(n), ok
+	}
+	n, err := strconv.ParseFloat(s, 64)
+	return n, err == nil
 }
 
 // noneOp is a filter condition no record matches, such as an id that is

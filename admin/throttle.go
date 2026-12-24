@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"log/slog"
 	"net/url"
 	"strings"
 
@@ -29,7 +30,12 @@ var (
 func throttled(name string, limit lg.Limit, next web.Handler) web.Handler {
 	return func(r *web.Request) *web.Response {
 		if err := count(r, name, limit); err != nil {
-			return web.Fail(err)
+			// A cache that is down must not take the pages with it, the
+			// health page least of all. An export or an import waits.
+			if lg.OverLimit(err) || name == "export" || name == "import" {
+				return web.Fail(err)
+			}
+			slog.ErrorContext(r, "admin: the cache that keeps the rate limits does not answer", "limit", name, "error", err)
 		}
 		return next(r)
 	}

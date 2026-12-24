@@ -154,7 +154,7 @@ type checkedList []string
 
 // checkedOf reads a CheckboxList value: a list, its JSON text, or "a, b"
 // (a CSV cell). No values is nil, an empty column.
-func checkedOf(raw any) (any, string) {
+func checkedOf(raw any, most int) (any, string) {
 	var items []any
 	switch v := raw.(type) {
 	case []any:
@@ -192,7 +192,7 @@ func checkedOf(raw any) (any, string) {
 		picked = append(picked, s)
 	}
 	out := checkedList(distinct(picked))
-	if len(out) > maxListItems {
+	if len(out) > most {
 		return nil, "max_items"
 	}
 	if len(out) == 0 {

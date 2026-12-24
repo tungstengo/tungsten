@@ -58,6 +58,9 @@ func checkValue(res Resource, f field.Field, value any, errs fieldErrors) {
 	switch v := value.(type) {
 	case string:
 		checkText(f, v, errs)
+		if spec.Type == "tags" {
+			checkCount(spec, len(strings.Split(v, ",")), errs)
+		}
 	case float64:
 		if v != math.Trunc(v) && lg.IsInteger(res.modelType(), spec.Name) {
 			errs.add(spec.Name, "integer", nil)
@@ -68,13 +71,18 @@ func checkValue(res Resource, f field.Field, value any, errs fieldErrors) {
 	case checkedList:
 		checkTicked(spec, v, errs)
 	case keyValueList:
-		limit := maxPairs
-		if spec.MaxItems > 0 {
-			limit = spec.MaxItems
-		}
-		if len(v) > limit {
-			errs.add(spec.Name, "max_items", limit)
-		}
+		spec.MaxItems = mostItems(spec)
+		checkCount(spec, len(v), errs)
+	}
+}
+
+// checkCount holds a list field to its MinItems and MaxItems.
+func checkCount(spec def.Field, n int, errs fieldErrors) {
+	switch {
+	case spec.MinItems > 0 && n < spec.MinItems:
+		errs.add(spec.Name, "min_items", spec.MinItems)
+	case spec.MaxItems > 0 && n > spec.MaxItems:
+		errs.add(spec.Name, "max_items", spec.MaxItems)
 	}
 }
 
@@ -115,9 +123,7 @@ func checkTicked(spec def.Field, list checkedList, errs fieldErrors) {
 		}
 		list[i] = fmt.Sprint(spec.Options[at].Value)
 	}
-	if spec.MaxItems > 0 && len(list) > spec.MaxItems {
-		errs.add(spec.Name, "max_items", spec.MaxItems)
-	}
+	checkCount(spec, len(list), errs)
 }
 
 // checkPaths refuses too many files, and a path that leads out of the disk.

@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -150,6 +151,10 @@ func (in *formTaker) takeMany(spec def.Field, raw any) (any, bool, error) {
 	if len(ids) == 0 && spec.Rules.Required {
 		return in.refuse(spec, "required", nil)
 	}
+	before := len(in.errs[spec.Name])
+	if checkCount(spec, len(ids), in.errs); len(in.errs[spec.Name]) > before {
+		return nil, false, nil
+	}
 	found, err := in.p.checkMany(in.r, spec, ids)
 	if err != nil {
 		return nil, false, err
@@ -181,11 +186,13 @@ func (in *formTaker) takeValue(f field.Field, raw any) (any, bool, error) {
 	case rule == "max_length" && spec.Type == "tags":
 		return in.refuse(spec, rule, maxTagLength)
 	case rule == "max_items":
-		return in.refuse(spec, rule, maxListItems)
+		return in.refuse(spec, rule, mostItems(spec))
 	case rule != "":
 		return in.refuse(spec, rule, nil)
 	case value == nil && spec.Rules.Required:
 		return in.refuse(spec, "required", nil)
+	case value == nil && spec.MinItems > 0:
+		return in.refuse(spec, "min_items", spec.MinItems)
 	case value == nil:
 		return nil, true, nil
 	}
@@ -296,8 +303,17 @@ func joinTags(tags []string) any {
 }
 
 // maxListItems is how many different values one Tags or CheckboxList field
-// takes, and how many pairs a KeyValue does.
+// takes without MaxItems; no KeyValue is read past as many pairs.
 const maxListItems = 500
+
+// mostItems is how many values a list field takes: its MaxItems, or what
+// its kind takes without one.
+func mostItems(spec def.Field) int {
+	if spec.Type == "key_value" {
+		return cmp.Or(spec.MaxItems, maxPairs)
+	}
+	return cmp.Or(spec.MaxItems, maxListItems)
+}
 
 // distinct trims the values and drops empty and repeated ones.
 func distinct(values []string) []string {

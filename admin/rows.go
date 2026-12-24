@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/internal/def"
@@ -43,7 +44,8 @@ type RowsQuery struct {
 
 // Where is one condition of a RowsQuery: Column Op Value, where Op is "=",
 // "!=", ">", ">=", "<" or "<=". With a nil Value, "=" keeps the records where
-// the column is empty and "!=" those where it is not.
+// the column is empty and "!=" those where it is not; with one, "!=" keeps
+// the empty ones too, as they do not hold it.
 type Where struct {
 	Column string
 	Op     string
@@ -200,8 +202,15 @@ func Record(r *web.Request, slug, id string) (RowSet, error) {
 	if err != nil {
 		return RowSet{}, err
 	}
+	if err := res.permits(r, res, OpView); err != nil {
+		return RowSet{}, err
+	}
 	table := slices.DeleteFunc(detailFor(r, res), func(c def.Column) bool { return c.Type == "section" })
 	values, err := res.find(r, res, id, columnNames(table))
+	if _, refused := errors.AsType[*auth.Denial](err); refused {
+		// Which ids exist is not told: one its Can refuses is as good as none.
+		return RowSet{}, ErrNoRecord
+	}
 	if err != nil {
 		return RowSet{}, err
 	}

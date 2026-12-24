@@ -266,6 +266,17 @@ func TestLoginRedirectStaysInPanel(t *testing.T) {
 	}
 }
 
+// A panel without CanAccess lets nobody in, and says that rather than
+// something about emails, on a live server too.
+func TestAPanelWithoutARuleSaysSo(t *testing.T) {
+	for _, debug := range []string{"true", "false"} {
+		t.Setenv("APP_DEBUG", debug)
+		newAuthApp(t, func(cfg *admin.Config) { cfg.CanAccess, cfg.AdminEmails = nil, nil }).
+			PostJSON("/admin/api/login", map[string]any{"email": "user@example.com", "password": "password"}).AssertForbidden().
+			AssertJSONPath("hint", "The admin panel is locked: set admin.Config.CanAccess.")
+	}
+}
+
 // On a developer's machine with ADMIN_EMAILS empty, the refusal says why:
 // a new app's first sign-in should not end at a bare "cannot use". A live
 // server (debug off, as production must be) or a panel with emails listed

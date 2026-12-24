@@ -21,10 +21,10 @@ var readers = map[string]func(spec def.Field, raw any) (any, string){
 	"time":          func(_ def.Field, raw any) (any, string) { return timeOf(raw) },
 	"money":         moneyOf,
 	"key_value":     func(_ def.Field, raw any) (any, string) { return keyValues(raw) },
-	"checkbox_list": func(_ def.Field, raw any) (any, string) { return checkedOf(raw) },
+	"checkbox_list": func(spec def.Field, raw any) (any, string) { return checkedOf(raw, mostItems(spec)) },
 	"file":          fileOf,
 	"rich_text":     func(_ def.Field, raw any) (any, string) { return richTextOf(raw) },
-	"tags":          func(_ def.Field, raw any) (any, string) { return tagsOf(raw) },
+	"tags":          func(spec def.Field, raw any) (any, string) { return tagsOf(raw, mostItems(spec)) },
 	"belongs_to":    func(_ def.Field, raw any) (any, string) { return belongsToOf(raw) },
 }
 
@@ -164,8 +164,9 @@ func richTextOf(raw any) (any, string) {
 	return nil, ""
 }
 
-// tagsOf reads a list of tags, or one text with commas between them.
-func tagsOf(raw any) (any, string) {
+// tagsOf reads a list of at most most tags, or one text with commas between
+// them.
+func tagsOf(raw any, most int) (any, string) {
 	var tags []string
 	switch v := raw.(type) {
 	case []any:
@@ -182,7 +183,7 @@ func tagsOf(raw any) (any, string) {
 		return nil, "string"
 	}
 	tags = distinct(tags)
-	if len(tags) > maxListItems {
+	if len(tags) > most {
 		return nil, "max_items"
 	}
 	for _, t := range tags {

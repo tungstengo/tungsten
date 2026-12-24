@@ -27,11 +27,11 @@ The event arrives after the write is saved: when the write runs in a transaction
 
 | Field | |
 | --- | --- |
-| `Resource` | The resource's slug, such as `companies`; for the panel's own pages `admin.ResourceSettings` (`@settings`), `admin.ResourceAccount` (`@account`, a user's change to their own account) and `admin.ResourceRoles` (`@roles`) |
+| `Resource` | The resource's slug, such as `companies`; for the panel's own pages `admin.ResourceSettings` (`@settings`), `admin.ResourceAccount` (`@account`, a user's change to their own account, a new password through a reset link included) and `admin.ResourceRoles` (`@roles`) |
 | `RecordID` | The record's id; empty for a header action, which is about the resource as a whole |
 | `Title` | The record's name as the panel shows it, such as `Harbour Market`; empty when it has none |
-| `Action` | `created`, `updated`, `deleted`, `restored`, `force_deleted`, `imported`, or the name of one of your actions |
-| `UserID` | The signed-in user's id |
+| `Action` | `created`, `updated`, `deleted`, `restored`, `force_deleted`, `imported`, `password_reset`, or the name of one of your actions |
+| `UserID` | The signed-in user's id; for `password_reset`, the account's |
 | `Changes` | For `updated`: each changed field, by name, with its old and new value (`e.Changes["price"].From`, `.To`). Links, shared tags and files are there by their names, as text: `Wi-Fi, Parking` |
 | `Values` | For `created` and `imported`: the record's fields, by name. For an action with a form: its form's values. For the settings page and an account: `fields`, the names of what changed |
 

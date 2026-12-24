@@ -67,7 +67,7 @@ func (Companies) Table() []column.Column {
 }
 ```
 
-Only columns marked `Sortable` can be sorted, and the search box matches only `Searchable` columns. A sort or filter the request asks for that you did not declare is ignored. See [Tables](tables.md) for every column type.
+Only columns marked `Sortable` can be sorted, and the search box matches only `Searchable` columns. A filter the request asks for that you did not declare is ignored, and a sort leaves the list in its `DefaultSort`. See [Tables](tables.md) for every column type.
 
 ## Form: create and edit
 

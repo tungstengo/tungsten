@@ -28,7 +28,7 @@ A **Calendar** page joins the menu. It needs the panel at `v0.1.0-alpha.41` or l
 - **Tone(column, map)** colours each record by a column's value, in the panel's tones: `accent`, `positive`, `warning`, `danger` or `neutral`. A value the map does not name is neutral. Tones follow the user's theme and dark mode.
 - **Label(text)** names the page, "Calendar" by default.
 
-The month shows up to three records a day and how many more; a click on "more" opens that week. The week shows every record of its days. The list, the start on a phone, writes each record once with the days it covers. The view a user picks is remembered in their browser.
+The month shows up to three records a day and how many more; a click on "more" opens that week. The week shows every record of its days. A date-time stands on its day in the user's own time zone. The list, the start on a phone, writes each record once with the days it covers. The view a user picks is remembered in their browser.
 
 ## Who sees what
 

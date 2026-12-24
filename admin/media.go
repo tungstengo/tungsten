@@ -98,7 +98,9 @@ type MediaItem struct {
 	Disk string `json:"-"`
 	Path string `json:"-"`
 	// URL is the original; Thumb (up to 320 px) and Preview (up to
-	// 1280 px) are set for pictures. A file on a private disk has none.
+	// 1280 px) are set for pictures: a smaller copy or, for a picture that
+	// has none because it is small already, the original. A file on a
+	// private disk has none.
 	URL     string `json:"url"`
 	Thumb   string `json:"thumb,omitempty"`
 	Preview string `json:"preview,omitempty"`
@@ -204,6 +206,10 @@ func itemAt(ctx context.Context, row mediaRow, url func(file string) string) Med
 		case "preview":
 			item.Preview = url(p)
 		}
+	}
+	if strings.HasPrefix(item.Mime, "image/") {
+		item.Preview = cmpOr(item.Preview, item.URL)
+		item.Thumb = cmpOr(item.Thumb, item.Preview)
 	}
 	return item
 }

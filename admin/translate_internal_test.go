@@ -28,6 +28,7 @@ func TestTranslatableIsChecked(t *testing.T) {
 		"no locales": {nil, []field.Field{field.Text("name").Translatable()}, "Config.ContentLocales"},
 		"one locale": {[]string{"en"}, []field.Field{field.Markdown("name").Translatable()}, "Config.ContentLocales"},
 		"a select":   {[]string{"en", "tr"}, []field.Field{field.Select("name").Options([]string{"a"}).Translatable()}, "a select field cannot be"},
+		"unique":     {[]string{"en", "tr"}, []field.Field{field.Text("name").Translatable().Unique("items", "name")}, "Translatable and Unique"},
 		"not at all": {nil, []field.Field{field.Text("name")}, ""},
 	}
 	for name, c := range cases {

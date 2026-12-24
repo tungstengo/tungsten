@@ -90,3 +90,13 @@ func TestSkipAnUnknownCheck(t *testing.T) {
 func jsonPath(row int, col string) string {
 	return "blocks.1.rows." + strconv.Itoa(row) + "." + col
 }
+
+// Run takes a context too, for a command or a scheduled task, and runs what
+// the page skips.
+func TestRunFromACommand(t *testing.T) {
+	client := newApp(t, nil, health.New().Skip("queue"))
+	results := health.Run(client.Context())
+	if len(results) != 6 || results[0].Status != health.OK || results[3].Check != "Queue" {
+		t.Errorf("results = %+v", results)
+	}
+}

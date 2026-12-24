@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/routing"
+	"go.laravel.com/schema"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -81,5 +82,49 @@ func TestAnOldRecordThatIsNotTextIsShown(t *testing.T) {
 	}
 	if body := client.GetJSON("/admin/api/r/logs").AssertOK().Body; !strings.Contains(body, "no plan") {
 		t.Errorf("the list: %s", body)
+	}
+}
+
+// A record says which request it came from, as the app's own log does.
+func TestARecordNamesItsRequest(t *testing.T) {
+	client := newApp(t)
+	client.Get("/boom").AssertServerError()
+	if err := client.Tick("logs-flush"); err != nil {
+		t.Fatal(err)
+	}
+	if kept, err := db.Table("log_entries").Value[string](client.Context(), "context"); err != nil || !strings.Contains(kept, `"request_id":"`) {
+		t.Errorf("context = %s, %v", kept, err)
+	}
+}
+
+// A database that does not take the records is reported once, not every two
+// seconds, and again when it fails anew; the report itself is not kept, or
+// it would be the next to fail.
+func TestAFailedWriteIsReportedOnce(t *testing.T) {
+	client := newApp(t)
+	ctx := client.Context()
+	rename := func(from, to string) {
+		t.Helper()
+		if err := schema.Rename(ctx, from, to); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rename("log_entries", "away")
+	for i, want := range []bool{true, false, false} {
+		client.Get("/boom").AssertServerError()
+		if err := client.Tick("logs-flush"); (err != nil) != want {
+			t.Errorf("flush %d: %v", i, err)
+		}
+	}
+	rename("away", "log_entries")
+	client.Get("/boom").AssertServerError()
+	if err := client.Tick("logs-flush"); err != nil {
+		t.Fatal(err)
+	}
+	client.AssertDatabaseCount("log_entries", 1)
+	rename("log_entries", "away")
+	client.Get("/boom").AssertServerError()
+	if err := client.Tick("logs-flush"); err == nil {
+		t.Error("a new failure was not reported")
 	}
 }

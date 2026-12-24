@@ -120,6 +120,13 @@ func Hit(ctx context.Context, key string, limit Limit) error { return rate.Hit(c
 // Clear forgets key's attempts.
 func Clear(ctx context.Context, key string) error { return rate.Clear(ctx, key) }
 
+// OverLimit reports whether err is Throttle's refusal, rather than a cache
+// that does not answer.
+func OverLimit(err error) bool {
+	_, over := errors.AsType[*rate.TooManyAttemptsError](err)
+	return over
+}
+
 // Throttle counts one attempt of key and fails past limit with an error
 // that web.Fail answers as 429 with Retry-After.
 func Throttle(ctx context.Context, key string, limit Limit) error {

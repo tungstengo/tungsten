@@ -43,7 +43,7 @@ func ordersByStatus(r *web.Request) (widget.Chart, error) {
 
 | Constructor | Your function returns |
 | --- | --- |
-| `widget.NewStat(label, fn)` | `widget.Stat{Value, Delta, Hint, Trend}`: a number, a change in percent, a line under it and a sparkline |
+| `widget.NewStat(label, fn)` | `widget.Stat{Value, Delta, Hint, Trend}`: a number, a change in percent, the words beside it and a sparkline. Say in `Hint` what the change is against, such as `since Monday`; a `.Description` stands under it |
 | `widget.Line(label, fn)` | `widget.Chart{Labels, Values}`, drawn as a line, or `{Labels, Series}` as several |
 | `widget.Bar(label, fn)` | `widget.Chart{Labels, Values}`, drawn as bars, or `{Labels, Series}` as bars side by side |
 | `widget.Custom(label, component, fn)` | Anything; drawn by your own React component, see [Custom components](custom-components.md) |

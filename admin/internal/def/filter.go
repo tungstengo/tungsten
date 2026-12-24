@@ -9,6 +9,9 @@ type Filter struct {
 	ByLabel  bool     `json:"-"` // as a Field's
 	Resource string   `json:"resource,omitempty"`
 	Display  string   `json:"display,omitempty"`
+	// Currency is set on a NumberRange over a Money column: its two ends are
+	// amounts then, 12.50, and not the minor units the column keeps.
+	Currency string `json:"currency,omitempty"`
 	// Shared is a Tags filter's tag pool.
 	Shared string `json:"shared,omitempty"`
 	// TrueLabel and FalseLabel name a Boolean filter's two choices.

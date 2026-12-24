@@ -71,7 +71,7 @@ func TestAConditionAsPeopleWriteIt(t *testing.T) {
 		{"founded_on", ">=", "2001-03-04", "New Oven, Old Mill"},
 		{"founded_on", "<=", "2001-03-04", "Old Mill"},
 		{"founded_on", "<", "2001-03-04", ""},
-		{"founded_on", "!=", "2001-03-04", "New Oven"},
+		{"founded_on", "!=", "2001-03-04", "New Dock, New Oven"}, // one without a day is not on that day
 		{"created_at", "=", "2026-01-02", all},
 		{"created_at", "<=", "2026-01-02", all},
 		{"created_at", ">=", "2026-01-02", all},

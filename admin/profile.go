@@ -67,6 +67,7 @@ func (p *Panel) profile(r *web.Request) *web.Response {
 	if err != nil {
 		return failRecord(err)
 	}
+	cleanRichFields(page.fields, values)
 	return lg.JSON(map[string]any{"data": values, "form": fieldSpecs(r, page.fields)})
 }
 

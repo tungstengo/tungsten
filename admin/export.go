@@ -161,7 +161,8 @@ func (p *Panel) export(r *web.Request) *web.Response {
 		}
 		w.Flush()
 		return w.Error()
-	}).WithHeader("Cache-Control", "no-store")
+		// Named here: on Windows the system's own table calls a .csv Excel's.
+	}).WithHeader("Content-Type", "text/csv; charset=utf-8").WithHeader("Cache-Control", "no-store")
 }
 
 // xlsxCells types a row for Excel: numbers and amounts as numbers it can

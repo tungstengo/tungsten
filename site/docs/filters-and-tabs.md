@@ -24,7 +24,7 @@ func (Companies) Filters() []filter.Filter {
 | `filter.Boolean(name)` | Yes or no; `.Labels("Live", "Draft")` names them |
 | `filter.BelongsTo(name, resource)` | A record of another resource, picked by search |
 | `filter.DateRange(name)` | Between two dates, either end optional: days in the user's own time zone, as the list shows its times |
-| `filter.NumberRange(name)` | Between two numbers |
+| `filter.NumberRange(name)` | Between two numbers, or two amounts on a `Money` column: `12.50`, as the list shows them |
 | `filter.Text(name)` | Rows whose column contains the text |
 | `filter.Tags(name, pool)` | Rows with a shared tag. `pool` is the one a `Tags` field or column of the resource keeps them in, and may be left out when it is the field's name |
 
@@ -50,7 +50,7 @@ An "All" tab comes first on its own. Each tab shows how many rows it holds, coun
 | Condition | Rows where the column |
 | --- | --- |
 | `.Where(col, v)` | equals `v` |
-| `.WhereNot(col, v)` | does not equal `v` |
+| `.WhereNot(col, v)` | does not equal `v`, an empty one included |
 | `.WhereNull(col)`, `.WhereNotNull(col)` | is empty, or is not |
 | `.WhereGe(col, v)`, `.WhereLe(col, v)`, `.WhereLt(col, v)` | is at least, at most, or below `v` |
 

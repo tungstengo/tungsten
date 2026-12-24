@@ -5,7 +5,6 @@ import (
 	"html/template"
 	"net/url"
 	"regexp"
-	"slices"
 	"strings"
 	"unicode"
 )
@@ -23,15 +22,18 @@ func (p *Panel) checkBrand() error {
 		return fmt.Errorf("admin: Color %q is not a #rrggbb colour", c)
 	}
 	for name, v := range map[string]string{"Logo": p.cfg.Logo, "LogoDark": p.cfg.LogoDark, "Favicon": p.cfg.Favicon} {
-		if v != "" && !imageAddress(v) {
-			return fmt.Errorf("admin: %s %q must be an absolute path (/brand/logo.svg) or an http(s) URL", name, v)
+		if v != "" && !assetAddress(v) {
+			return fmt.Errorf("admin: %s %q must be an absolute path (/brand/logo.svg) or an https URL", name, v)
 		}
 	}
-	if l := p.cfg.Locale; l != "" && l != "auto" && !slices.Contains(panelLocales, l) {
-		return fmt.Errorf("admin: Locale %q must be one of %s, auto", l, strings.Join(panelLocales, ", "))
+	if l := p.cfg.Locale; l != "" && l != "auto" {
+		// de-AT is de, and pt_BR, as Laravel for Go writes it, pt-BR.
+		if p.cfg.Locale = matchLocale(l); p.cfg.Locale == "" {
+			return fmt.Errorf("admin: Locale %q must be one of %s, auto", l, strings.Join(panelLocales, ", "))
+		}
 	}
 	for _, s := range p.cfg.Scripts {
-		if !scriptAddress(s) {
+		if !assetAddress(s) {
 			return fmt.Errorf("admin: script %q must be an absolute path (/js/admin.js) or an https URL", s)
 		}
 	}
@@ -69,22 +71,14 @@ func (p *Panel) favicon() template.URL {
 	return template.URL("data:image/svg+xml," + url.PathEscape(svg))
 }
 
-// scriptAddress is imageAddress without plain http: a script fetched in
-// the clear could be swapped on the way.
-func scriptAddress(v string) bool {
+// assetAddress takes a path on this site or an https URL. Over plain http a
+// script could be swapped on the way, and the page's policy loads no picture.
+func assetAddress(v string) bool {
 	if strings.HasPrefix(v, "/") && !strings.HasPrefix(v, "//") {
 		return true
 	}
 	u, err := url.Parse(v)
 	return err == nil && u.Scheme == "https" && u.Host != ""
-}
-
-func imageAddress(v string) bool {
-	if strings.HasPrefix(v, "/") && !strings.HasPrefix(v, "//") {
-		return true
-	}
-	u, err := url.Parse(v)
-	return err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != ""
 }
 
 // brandCSS makes the brand colour the accent of the Classic theme, the

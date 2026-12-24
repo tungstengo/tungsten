@@ -20,7 +20,7 @@ admin.New(func(c *admin.Config) {
 | `Favicon` | The tab icon. Without one the panel draws the first letter of `Brand` on your `Color` |
 | `Locale` | The interface language for users who have not picked one: `en`, `ar`, `de`, `es`, `fr`, `pt-BR`, `tr` or `auto` ([Languages](../languages/)) |
 
-The colour is written into the page itself, so there is no flash of the default blue, and dark mode uses a lighter mix of it. Pick a colour dark enough to read as text on white. A colour that is not `#rrggbb`, or a logo that is neither a path nor an http(s) URL, stops the app at startup rather than breaking the page.
+The colour is written into the page itself, so there is no flash of the default blue, and dark mode uses a lighter mix of it. Pick a colour dark enough to read as text on white. A colour that is not `#rrggbb`, or a logo that is neither a path nor an https URL, stops the app at startup rather than breaking the page.
 
 `Color` changes the Classic theme only: the other [themes](../themes/) keep the palettes they were drawn with.
 

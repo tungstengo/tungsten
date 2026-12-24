@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 	"unicode/utf8"
@@ -20,7 +21,7 @@ import (
 type PasswordResets struct {
 	send     func(r *web.Request, email string) error
 	validate func(r *web.Request, email, token string) (bool, error)
-	reset    func(r *web.Request, email, token, password string) error
+	reset    func(r *web.Request, email, token, password string) (userID string, err error)
 }
 
 // PasswordReset turns on password resets for T, the app's user model,
@@ -47,9 +48,12 @@ func PasswordReset[T auth.Authenticatable, P interface {
 			user, err := auth.ValidateResetToken[T](r, email, token)
 			return user != nil, err
 		},
-		reset: func(r *web.Request, email, token, password string) error {
-			_, err := auth.ResetPassword[T](r, email, token, password)
-			return err
+		reset: func(r *web.Request, email, token, password string) (string, error) {
+			user, err := auth.ResetPassword[T](r, email, token, password)
+			if err != nil {
+				return "", err
+			}
+			return (*user).AuthIdentifier(), nil
 		},
 	}
 }
@@ -175,12 +179,17 @@ func (p *Panel) resetPassword(r *web.Request) *web.Response {
 	if resp := resetThrottled(r); resp != nil {
 		return resp
 	}
-	if err := p.cfg.PasswordReset.reset(r, email, token, password); err != nil {
+	userID, err := p.cfg.PasswordReset.reset(r, email, token, password)
+	if err != nil {
 		if _, bad := errors.AsType[*web.InputError](err); bad {
 			errs.add("email", "reset_invalid", nil)
 			return invalid(errs)
 		}
 		return web.Fail(err)
+	}
+	// Nobody is signed in: the change is the account's own.
+	if err := dispatchChange(r, RecordChanged{Resource: ResourceAccount, Action: "password_reset", UserID: userID}); err != nil {
+		slog.ErrorContext(r, "admin: a RecordChanged listener failed", "resource", ResourceAccount, "action", "password_reset", "error", err)
 	}
 	return lg.JSON(map[string]string{"redirect": p.prefix() + "/login?reset=1"})
 }

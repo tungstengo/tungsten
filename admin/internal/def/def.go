@@ -22,11 +22,9 @@ var Bridges struct {
 	// Column is func(column.Column) Column.
 	Column any
 	// Field is func(field.Field) Field; FieldParts is
-	// func(field.Field) FieldParts[field.Field], and FieldWithoutUnique
-	// func(field.Field) field.Field, the field without its Unique rule.
-	Field              any
-	FieldParts         any
-	FieldWithoutUnique any
+	// func(field.Field) FieldParts[field.Field].
+	Field      any
+	FieldParts any
 	// Action is func(action.Action) ActionParts[field.Field,
 	// action.Handler].
 	Action any

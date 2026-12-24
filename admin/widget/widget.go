@@ -26,9 +26,9 @@ import (
 	"github.com/tungstengo/tungsten/admin/internal/scope"
 )
 
-// Stat is a headline number. Delta is the change against the previous
-// period in percent (nil hides it); Trend is a short series drawn as a
-// sparkline, oldest first.
+// Stat is a headline number. Delta is a change in percent (nil hides it)
+// and Hint the words beside it, which say against what: "since Monday".
+// Trend is a short series drawn as a sparkline, oldest first.
 type Stat struct {
 	Value float64   `json:"value"`
 	Delta *float64  `json:"delta,omitempty"`
@@ -187,7 +187,7 @@ func Count(label, resource string) Widget {
 		}
 		return countStat(now, total.N, times), nil
 	})
-	w.spec.Resource, w.spec.Column = resource, "created_at"
+	w.spec.Resource, w.spec.Column, w.spec.Past30 = resource, "created_at", true
 	return w
 }
 
@@ -265,7 +265,7 @@ func TableCount(label, table string) Widget {
 		}
 		return countStat(now, int64(total), times), nil
 	})
-	w.spec.Table, w.spec.Column = table, "created_at"
+	w.spec.Table, w.spec.Column, w.spec.Past30 = table, "created_at", true
 	return w
 }
 
@@ -319,11 +319,18 @@ func perDay(today, first time.Time, days int, times []time.Time) Chart {
 		c.Labels[i] = first.AddDate(0, 0, i).Format("2006-01-02")
 	}
 	for _, t := range times {
-		if i := int(startOfDay(t.In(today.Location())).Sub(first) / (24 * time.Hour)); i >= 0 && i < days {
+		if i := dayNumber(t.In(today.Location())) - dayNumber(first); i >= 0 && i < days {
 			c.Values[i]++
 		}
 	}
 	return c
+}
+
+// dayNumber counts days on the calendar: where clocks change, a day may
+// have 23 hours.
+func dayNumber(t time.Time) int {
+	y, m, d := t.Date()
+	return int(time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Unix() / (24 * 60 * 60))
 }
 
 func createdSince(ctx context.Context, table, column string, since time.Time) ([]time.Time, error) {

@@ -100,6 +100,11 @@ func (c *capture) Handle(_ context.Context, r slog.Record) error {
 		addAttr(fields, prefix, a)
 		return true
 	})
+	// The plugin's own failure to write is the app's log's to say: kept
+	// here, it would be written, fail and be kept again.
+	if fields["tick"] == flushTick {
+		return nil
+	}
 	at := r.Time
 	if at.IsZero() {
 		at = time.Now()

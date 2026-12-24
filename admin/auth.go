@@ -155,11 +155,13 @@ func (p *Panel) denied(r *web.Request, err error) *web.Response {
 	return p.page(r, false).WithStatus(http.StatusForbidden)
 }
 
+const lockedPanel = "The admin panel is locked: set admin.Config.CanAccess."
+
 // access is CanAccess, and refuses an account that a users resource of the
 // panel holds in its trash: deleted there, it is deleted here.
 func (p *Panel) access(r *web.Request) error {
 	if p.cfg.CanAccess == nil {
-		return auth.Deny("The admin panel is locked: set admin.Config.CanAccess.")
+		return auth.Deny(lockedPanel)
 	}
 	if err := p.cfg.CanAccess(r); err != nil {
 		return err
@@ -367,14 +369,18 @@ func safeNext(next, base string) string {
 	return u.RequestURI()
 }
 
-// noAccess refuses an account the panel's CanAccess turns away. On a
+// noAccess refuses an account the panel's CanAccess turns away. A panel
+// without one lets nobody in and says so to whoever sets it up. On a
 // developer's machine (APP_DEBUG on, not production) with ADMIN_EMAILS
 // empty it also says why, since the installer's rule admits only those
 // emails: a new app's first sign-in otherwise ends at a refusal with no clue.
 func (p *Panel) noAccess(r *web.Request) *web.Response {
 	body := map[string]string{"message": "This account cannot use the admin panel."}
 	app := config.From(r).App
-	if len(p.cfg.AdminEmails) == 0 && app.Debug && app.Env != config.Production {
+	switch {
+	case p.cfg.CanAccess == nil:
+		body["hint"] = lockedPanel
+	case len(p.cfg.AdminEmails) == 0 && app.Debug && app.Env != config.Production:
 		body["hint"] = "ADMIN_EMAILS in .env is empty, and the panel's access rule (panel/panel.go) lets in only the emails it lists. Put yours there and restart the app."
 	}
 	return lg.JSON(body).WithStatus(http.StatusForbidden)

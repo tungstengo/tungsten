@@ -28,7 +28,7 @@ func TestEveryTextOfADefinitionIsSaid(t *testing.T) {
 		"Field.Type", "Field.Component", "Field.Name", "Field.Resource", "Field.Display", "Field.Disk", "Field.Keys", "Field.From",
 		"Field.Shared", "Field.Currency", "Field.Width", "Field.ItemLabel", "Field.Only",
 		"Column.Type", "Column.Component", "Column.Name", "Column.Resource", "Column.Display", "Column.Disk", "Column.Summary", "Column.Tones", "Column.Shared", "Column.Currency",
-		"Filter.Type", "Filter.Name", "Filter.Resource", "Filter.Display", "Filter.Shared",
+		"Filter.Type", "Filter.Name", "Filter.Resource", "Filter.Display", "Filter.Shared", "Filter.Currency",
 		"Action.Name", "Action.Icon",
 		"Page.Slug", "Page.Icon", "Block.Type", "Block.Name",
 		"Widget.Type", "Widget.Resource", "Widget.Component", "Widget.Currency",

@@ -71,6 +71,10 @@ Every night, CI also runs the whole test suite against the newest published Lara
 - every feature has its page in these docs and an [upgrade note](../upgrading/) for each change since the first alpha,
 - the official plugins build against it.
 
+## Browsers
+
+The panel runs in Chrome and Edge 123, Safari 17.5 and Firefox 128 or later, all out since the middle of 2024. Its colours use `light-dark()`, which older ones do not know: there the page has no colours of its own.
+
 ## Known limits
 
 - **Two ready-made widgets read the whole table.** `widget.TableCount` and `widget.TableCountPerDay` count rows inside the current tenant, but not through a resource's `Query`. Use `widget.Count` and `widget.CountPerDay`, which count what the user's list shows, or give the table ones `VisibleTo` ([Dashboard](../dashboard/)).

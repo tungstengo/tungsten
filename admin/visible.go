@@ -118,7 +118,7 @@ func hiddenNames(r *web.Request, res Resource) []string {
 // its default sort: the order of the rows tells of the values.
 func metaFor(r *web.Request, res Resource) Meta {
 	meta := res.Meta()
-	hidden := hiddenNames(r, res)
+	hidden := hiddenValues(r, res)
 	meta.Search = slices.DeleteFunc(slices.Clone(meta.Search), func(c string) bool { return slices.Contains(hidden, c) })
 	if slices.Contains(hidden, meta.defaultSortColumn()) {
 		meta.DefaultSort = ""
@@ -129,7 +129,7 @@ func metaFor(r *web.Request, res Resource) Meta {
 // filtersFor drops the filters on hidden columns: filtering by a value
 // tells as much as showing it.
 func filtersFor(r *web.Request, res Resource) []def.Filter {
-	hidden := hiddenNames(r, res)
+	hidden := hiddenValues(r, res)
 	return slices.DeleteFunc(filtersOf(res), func(f def.Filter) bool { return slices.Contains(hidden, f.Name) })
 }
 

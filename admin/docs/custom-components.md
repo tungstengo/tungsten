@@ -67,7 +67,7 @@ A plugin's script checks `window.Admin.version >= 2` before using them, so that 
 ## Safe fallbacks
 
 - A field keeps its type's **server** rules whatever the component does: a `Number` field with `.Max(5)` refuses 6 even if a component sends it.
-- A missing or failing component falls back to the built-in one, and the error goes to the browser console once.
+- A failing field or column falls back to the built-in one, and so does one whose name nothing is registered under, a slip in it for example. A widget has no built-in one and says that it could not be loaded. The browser console names each such component once, however many rows of a list draw it.
 - A widget's `data` is sent to the browser as is: return only what it shows.
 
 Use the panel's CSS variables, such as `var(--color-ink)` and `var(--color-accent)`, for colours, so a component follows the user's theme and mode.

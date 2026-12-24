@@ -111,6 +111,7 @@ func (p *Panel) settings(r *web.Request) *web.Response {
 		}
 		values[s.Name] = v
 	}
+	cleanRichFields(fields, values)
 	return lg.JSON(map[string]any{"data": values, "form": fieldSpecs(r, fields)})
 }
 

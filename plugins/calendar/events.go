@@ -66,7 +66,9 @@ const maxDays = 62
 
 // events answers GET events?from=2026-12-01&to=2027-01-12 with the records
 // of every source the user may view that fall on a day from "from" up to,
-// not including, "to".
+// not including, "to", and those of a day more on each side: a date-time is
+// on its day in the browser's time zone, which the server does not know. The
+// script leaves out what is off its screen.
 func (p *Plugin) events(path string) func(*web.Request) *web.Response {
 	return func(r *web.Request) *web.Response {
 		from, err1 := time.Parse(time.DateOnly, r.URL.Query().Get("from"))
@@ -74,6 +76,7 @@ func (p *Plugin) events(path string) func(*web.Request) *web.Response {
 		if err1 != nil || err2 != nil || !to.After(from) || to.Sub(from) > maxDays*24*time.Hour {
 			return web.Abort(422)
 		}
+		from, to = from.AddDate(0, 0, -1), to.AddDate(0, 0, 1)
 		out := []event{}
 		truncated := false
 		for _, s := range p.sources {
@@ -168,7 +171,7 @@ func (s *source) read(r *web.Request, path, label string, from, to time.Time) ([
 		}
 		out = append(out, e)
 	}
-	return out, len(set.Data) >= admin.MaxRows, nil
+	return out, set.Total > len(set.Data), nil
 }
 
 // dayOrTime writes a date column's value as a day, and a date-time's as

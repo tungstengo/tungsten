@@ -58,6 +58,8 @@ for _, it := range items {
 }
 ```
 
+`Thumb` is up to 320 px wide or high and `Preview` up to 1280 px. A picture that is small already has no copy of that size, and the address of the original stands there; a file that is no picture has neither.
+
 For a page of records, such as the cover photos of a product list, `MediaOfMany` reads them all in one query, keyed by each record's id as text:
 
 ```go

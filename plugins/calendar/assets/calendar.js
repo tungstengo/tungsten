@@ -135,6 +135,16 @@
                 })));
     }
 
+    // onScreen are the events with a day from "from" up to, not including,
+    // "to": the server, which does not know this browser's time zone, sends
+    // those of a day more on each side.
+    function onScreen(events, from, to) {
+        return events.filter(function (e) {
+            var first = dayOf(e.start), last = e.end ? dayOf(e.end) : first;
+            return first < to && (last < first ? first : last) >= from;
+        });
+    }
+
     // byDay files each event under every day from its first to its last.
     function byDay(events, from, to) {
         var out = {};
@@ -234,7 +244,7 @@
             var live = true;
             setState(function (s) { return { loading: true, events: s.events }; });
             Admin.request('GET', setup.events + '?from=' + from + '&to=' + to).then(
-                function (res) { if (live) setState({ events: res.events || [], truncated: !!res.truncated }); },
+                function (res) { if (live) setState({ events: onScreen(res.events || [], from, to), truncated: !!res.truncated }); },
                 function (err) { if (live) setState({ error: (err && err.message) || words.failed }); });
             return function () { live = false; };
         }, [setup.events, from, to, tries]);

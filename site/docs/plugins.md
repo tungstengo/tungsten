@@ -73,7 +73,7 @@ func (*Plugin) Register(r *admin.Registry) error {
 | `Script(file)` | One of its Assets loaded as a script, for [custom components](../custom-components/) |
 | `Themes(...)` | Themes whose stylesheets are files of its Assets |
 | `Banner(func(*web.Request) *admin.Banner)` | A line above every panel page while it returns one, with an optional button that POSTs to a path on this site; a signed-in user the panel refuses sees it too |
-| `Path()` | The panel's path, such as `/admin`, for links the plugin builds |
+| `Path()` | What the panel's addresses start with, for links the plugin builds: `/admin`, or nothing for a panel at the root of its site, so `r.Path()+"/r/orders"` is right in both |
 | `Check(func() error)` | A check run once every plugin has registered and the panel knows all its resources; its error stops the app, with the plugin's name |
 | `ListColumns(slug)` | A resource's list columns, inside a `Check`: to refuse at startup a name the plugin was given that the list does not have |
 | `App()` | The app's own Laravel for Go registrar, for event listeners, scheduled tasks, commands and jobs; name them after the plugin. A listener on `admin.RecordChanged` hears every write the panel makes ([Events](../events/)) |
@@ -93,13 +93,13 @@ set, err := admin.Rows(r, "reservations", admin.RowsQuery{
 ```
 
 - **Columns** are list columns the user may see; `id` is always there. Another column, or a condition or an order on one, is an error.
-- **Where** takes `=`, `!=`, `>`, `>=`, `<` and `<=`; the conditions all hold. With no value, `=` finds the records where the column is empty and `!=` those where it is not. **Search** finds what the list's search box finds.
+- **Where** takes `=`, `!=`, `>`, `>=`, `<` and `<=`; the conditions all hold. With no value, `=` finds the records where the column is empty and `!=` those where it is not; with a value, `!=` keeps the empty ones too, as they do not hold it. **Search** finds what the list's search box finds.
 - A condition's `Value` is what the column stores. `Text` in its place is the value as people write it, for one that a person or a program typed: `12.50` for an amount, `2026-12-24` or `2026-12-24 14:30`, `true`, a badge's label, the id of a BelongsTo's record. A day compared with a column of times is that whole day in the app's time zone. One that the column cannot hold is refused with a sentence that says what it holds.
 - **Limit** is at most `admin.MaxRows`, 1000, the default. **Page** 2 is the next so many.
 - **Text** fills `set.Text`: each value as the list's export writes it, for a reader who is not a program. An amount is `12.50` where `set.Data` has the 1250 the column holds, a BelongsTo the related record's name, a badge its label. `set.Columns` says what each column is: its label, its type, a Money column's currency.
 - A resource the panel does not have is `admin.ErrNoResource`; one the user may not view is the resource's own `auth.Deny`, which `web.Fail` answers with 403. A query the list could not answer is `admin.ErrBadQuery`; its text says what is wrong with the query and nothing of the records.
 
-`admin.Record(r, slug, id)` reads one record's page the same way: the columns of its `Detail` that the user may see, with their text. A record that is not there, or is out of the user's sight, is `admin.ErrNoRecord`; which of the two is not told.
+`admin.Record(r, slug, id)` reads one record's page the same way: the columns of its `Detail` that the user may see, with their text. A record that is not there, is out of the user's sight or is refused by the resource's `Can` is `admin.ErrNoRecord`; which of them is not told.
 
 ### Totals and groups
 

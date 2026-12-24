@@ -18,7 +18,7 @@ A new app has no users yet: `go run . db:seed` makes `test@example.com` with the
 
 ## "The admin panel is locked: set admin.Config.CanAccess."
 
-The panel is closed until you say who may use it. Set `CanAccess` in the panel's configuration; the installer writes one that reads `ADMIN_EMAILS`.
+The panel is closed until you say who may use it, and says so under the refusal at its sign-in page. Set `CanAccess` in the panel's configuration; the installer writes one that reads `ADMIN_EMAILS`.
 
 ## "The panel needs a signed-in user"
 

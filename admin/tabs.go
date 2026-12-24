@@ -44,7 +44,9 @@ func (t Tab) Where(column string, value any) Tab {
 	return t
 }
 
-// WhereNot keeps rows whose column differs from value.
+// WhereNot keeps rows whose column differs from value, those where it is
+// empty (NULL) included; WhereNot(column, "") keeps the ones that hold
+// something.
 func (t Tab) WhereNot(column string, value any) Tab {
 	t.where = append(t.where, condition{column, "!=", value})
 	return t

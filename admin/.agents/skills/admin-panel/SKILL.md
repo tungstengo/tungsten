@@ -128,7 +128,7 @@ Rules that matter:
   }
   ```
 
-  A tab's other rules: `.WhereNot`, `.WhereNotNull`, `.WhereLt`, `.WhereLe`, `.WhereGt`, `.WhereGe`; several on one tab must all hold. Tab rules must name model columns (checked at startup). More filters: `filter.NumberRange("employees")`, `filter.Text("phone")`.
+  A tab's other rules: `.WhereNot`, `.WhereNotNull`, `.WhereLt`, `.WhereLe`, `.WhereGe`; several on one tab must all hold. Tab rules must name model columns (checked at startup). More filters: `filter.NumberRange("employees")` (over a `Money` column it takes amounts, 12.50, not cents), `filter.Text("phone")`.
 - `Meta{Import: true}` adds CSV import: the header names form fields by name or label, every row goes through the form's rules and `Can`, and one bad row imports nothing. Cells may hold a BelongsTo's label instead of its id.
 - `column.Number("price").Sum().Avg()` adds totals under the table, over every page of the filtered list.
 - Money: `field.Money("price").Currency("EUR").Min(0)` with `column.Money("price").Currency("EUR")`. The model field must be an integer (`int64`, cents): the panel stores minor units and refuses to start on a float. Through the JSON API a number is cents and a string is an amount ("12.50"); `Min`/`Max` are in whole amounts. `column.Money(...).Whole()` shows whole amounts ("€25,000") where cents say nothing.
@@ -229,7 +229,7 @@ Rules that matter:
 
 ## Shared tags
 
-- `field.Tags("topics").Shared()` + `column.Tags("topics").Shared()` + `filter.Tags("topics")`: tags kept by the panel (no column), suggested while typing, filterable. Use `field.Tags` without `Shared` for a plain "a, b" column. Run `migrate` after adding the first one.
+- `field.Tags("topics").Shared()` + `column.Tags("topics").Shared()` + `filter.Tags("topics")`: tags kept by the panel (no column), suggested while typing, filterable. `admin.TagsOf(ctx, "products", id, "topics")` reads them in your code; the last argument is the pool, the field's name unless `Shared("name")` gives another. Use `field.Tags` without `Shared` for a plain "a, b" column. Run `migrate` after adding the first one.
 
 ## Themes
 

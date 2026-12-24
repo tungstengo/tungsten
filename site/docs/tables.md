@@ -19,14 +19,14 @@ func (Companies) Table() []column.Column {
 
 | Column | Shows |
 | --- | --- |
-| `column.Text(name)` | Text, cut to one line in the list |
+| `column.Text(name)` | Text, on one line in the list and cut with an ellipsis where it is long; whole on the record's page |
 | `column.Number(name)` | A number in the user's locale |
 | `column.Money(name)` | An integer of minor units (cents) as an amount: `.Currency("EUR")`; `.Whole()` rounds to whole amounts, "€25,000" for a price |
 | `column.Badge(name)` | A coloured label; `.Map` names values, `.Tones` colours them |
 | `column.Boolean(name)` | A check or a dash |
 | `column.Toggle(name)` | A switch that saves in the row; needs a `field.Toggle` of the same name |
 | `column.Date(name)` | A date; a timestamp's time is shown when the mouse rests on it. `.Since()` writes "3 days ago" |
-| `column.BelongsTo(name, resource)` | The related record's title, linked to it |
+| `column.BelongsTo(name, resource)` | The related record's title, linked to it for users who may view that resource. In the list's first column, and where the value is edited in the row, a click does that column's work instead |
 | `column.BelongsToMany(name, resource)` | Chips for the records linked through a pivot table |
 | `column.Image(name)` | A thumbnail of a stored image path |
 | `column.Media(name)` | The first picture and the count of a Media field's files |
@@ -51,7 +51,7 @@ func (Companies) Table() []column.Column {
 | `.Currency("EUR")` | The currency of a Money column |
 | `.Since()` | Relative dates |
 | `.Display("title")` | Which column of the related record a BelongsTo shows |
-| `.Help("...")` | A hint next to the header |
+| `.Help("...")` | A mark next to the header, here and on the record's page, that opens these words |
 | `.VisibleTo(fn)` | Only for users `fn` allows; see [Resources](../resources/) |
 
 Search ignores case in every alphabet: `ärger` finds `Ärger` on SQLite, PostgreSQL and MySQL. The four letters i follow both Turkish and English: `istanbul` finds `İstanbul`, `ışık` finds `IŞIK` and `info` finds `INFO`, while `ı` and `i` stay two letters (`kır` does not find `kir`). Characters typed as part of a search, such as `%` or `*`, are matched literally.

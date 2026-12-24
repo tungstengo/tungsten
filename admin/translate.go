@@ -118,6 +118,11 @@ func (p *Panel) checkTranslatable(res Resource, fields []field.Field) error {
 		if !slices.Contains(translatableTypes, s.Type) {
 			return fmt.Errorf("admin: field %s of %q is Translatable, but a %s field cannot be; Text, Textarea, Markdown and RichText can", s.Name, res.Meta().Slug, s.Type)
 		}
+		if s.Rules.Unique != "" {
+			// It would compare the languages together with every other
+			// record's, and find no two alike.
+			return fmt.Errorf("admin: field %s of %q is Translatable and Unique, which cannot be checked for one language; take Unique off, or keep the unique name in a field of its own", s.Name, res.Meta().Slug)
+		}
 		if len(p.cfg.ContentLocales) < 2 {
 			return fmt.Errorf("admin: field %s of %q is Translatable; list the content languages in Config.ContentLocales, the default first", s.Name, res.Meta().Slug)
 		}
@@ -168,10 +173,7 @@ func (p *Panel) translatableInput(r *web.Request, res Resource, f field.Field, r
 			}
 			continue
 		}
-		// Unique compares whole stored values, which a translated value is
-		// not: Max, Min and the format still apply to each language.
-		one := withoutUnique(f)
-		if ok, err := p.checkRules(r, res, one, value, currentKey, errs); err != nil || !ok {
+		if ok, err := p.checkRules(r, res, f, value, currentKey, errs); err != nil || !ok {
 			return nil, err
 		}
 		out[locale] = fmt.Sprint(value)

@@ -61,7 +61,7 @@ Rules run on the server on every save; errors come back next to each field, in t
 | `.Regex(pattern)` | The text matches |
 | `.Unique(table, column)` | No other row has the value |
 | none needed | A `Number` over an integer column takes whole numbers only |
-| `.MinItems(n)`, `.MaxItems(n)` | Items in a list field. Without `MaxItems` it takes 500; each value counts once |
+| `.MinItems(n)`, `.MaxItems(n)` | How many a list field holds: the values of `Tags` and `CheckboxList` (500 without `MaxItems`, each counted once), the pairs of a `KeyValue` (50 without it), the records of a `BelongsToMany`, the items of a `Repeater`. A request holds about 1,000 values in all, which is what bounds a long Repeater |
 | `.MaxKB(n)` | The size of an upload: 5 MB for `File` and 10 MB for `Media` unless set. The request is refused before it is read when it is larger. |
 
 `Email` fields check the address, `Select` and `Radio` values must be one of the options, and `BelongsTo` ids must exist in the related resource, within that resource's `Query`. A form saved over a record someone else changed since it was opened answers with a conflict, and the form asks what to keep. The panel knows by the record's `updated_at`, so a model without an `UpdatedAt` field has no such check: the last save wins. Links, files and shared tags count as well, though they are not in the record's own row: a change to them moves `updated_at` on. Either way a save writes only the fields the user changed, after checking the whole form: a column your app sets meanwhile, such as a balance or a status, keeps its new value.

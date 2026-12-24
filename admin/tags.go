@@ -62,6 +62,7 @@ type tagRow struct {
 type taggingRow struct {
 	RecordID string `db:"record_id"`
 	Name     string `db:"name"`
+	Pool     string `db:"pool"`
 }
 
 // tagSlug is how tags are told apart: "Vegan", " vegan" and "VEGAN" are
@@ -112,13 +113,24 @@ func (p *Panel) usesTags() bool {
 	return slices.ContainsFunc(p.cfg.Resources, hasSharedTags)
 }
 
-// TagsOf returns a record's tags in a Shared Tags field, in order.
+// TagsOf returns a record's tags in a Shared Tags field, in order. pool is
+// the field's name, or the name its Shared gives: "product" for
+// field.Tags("topics").Shared("product").
 //
 //	topics, err := admin.TagsOf(ctx, "products", product.ID, "topics")
-func TagsOf(ctx context.Context, resource string, recordID any, fieldName string) ([]string, error) {
+//
+// With Config.Tenancy it reads the current tenant's tags in a panel request
+// and, on the app's own pages and in jobs, the tags of the record's tenant.
+func TagsOf(ctx context.Context, resource string, recordID any, pool string) ([]string, error) {
 	key := fmt.Sprint(recordID)
-	all, err := tagsFor(ctx, resource, []string{key}, fieldName)
+	all, err := tagsFor(ctx, resource, []string{key}, pool)
 	return all[key], err
+}
+
+// inPool reports whether a tag's type is this pool, whose ever: outside a
+// panel request there is no current tenant, and a record is one tenant's.
+func inPool(tagType, shared string) bool {
+	return tagType == shared || strings.HasPrefix(tagType, shared+"@")
 }
 
 // tagsFor reads each record's tags for one field, by record id. A field's
@@ -128,16 +140,22 @@ func tagsFor(ctx context.Context, resource string, keys []string, shared string)
 	if len(keys) == 0 {
 		return out, nil
 	}
-	rows, err := db.Table(taggingsTable).Join(tagsTable, tagsTable+".id", "=", taggingsTable+".tag_id").
-		Select(taggingsTable+".record_id as record_id", tagsTable+".name as name").
-		WhereEq(taggingsTable+".resource", resource).WhereEq(tagsTable+".type", tagType(ctx, shared)).
-		WhereIn(taggingsTable+".record_id", keys).
-		OrderBy(taggingsTable + ".record_id").OrderBy(taggingsTable + ".position").Get[taggingRow](ctx)
+	q := db.Table(taggingsTable).Join(tagsTable, tagsTable+".id", "=", taggingsTable+".tag_id").
+		Select(taggingsTable+".record_id as record_id", tagsTable+".name as name", tagsTable+".type as pool").
+		WhereEq(taggingsTable+".resource", resource).
+		WhereIn(taggingsTable+".record_id", keys)
+	_, inRequest := ctx.Value(panelKey{}).(*Panel)
+	if inRequest {
+		q = q.WhereEq(tagsTable+".type", tagType(ctx, shared))
+	}
+	rows, err := q.OrderBy(taggingsTable + ".record_id").OrderBy(taggingsTable + ".position").Get[taggingRow](ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, r := range rows {
-		out[r.RecordID] = append(out[r.RecordID], r.Name)
+		if inRequest || inPool(r.Pool, shared) {
+			out[r.RecordID] = append(out[r.RecordID], r.Name)
+		}
 	}
 	return out, nil
 }
@@ -320,30 +338,18 @@ func (p *Panel) tagSuggestions(r *web.Request) *web.Response {
 	if term := tagSlug(r.URL.Query().Get("q")); term != "" {
 		sql, args := lg.Contains(r, tagsTable+".slug", term)
 		q = q.WhereRaw(sql, args...)
+		// The tag that was typed is offered however little it is used.
+		sql, args = lg.MatchOrder(r, tagsTable+".slug", term)
+		q = q.OrderByRaw(sql, args...)
 	}
-	rows, err := q.OrderByRaw("count(*) desc").OrderBy(tagsTable + ".name").Limit(50).Get[suggestion](r)
+	rows, err := q.OrderByRaw("count(*) desc").OrderBy(tagsTable + ".name").Limit(20).Get[suggestion](r)
 	if err != nil {
 		return web.Fail(err)
-	}
-	if term := tagSlug(r.URL.Query().Get("q")); term != "" {
-		slices.SortStableFunc(rows, func(a, b suggestion) int {
-			return boolInt(!strings.HasPrefix(tagSlug(a.Name), term)) - boolInt(!strings.HasPrefix(tagSlug(b.Name), term))
-		})
-	}
-	if len(rows) > 20 {
-		rows = rows[:20]
 	}
 	if rows == nil {
 		rows = []suggestion{}
 	}
 	return lg.JSON(map[string]any{"data": rows})
-}
-
-func boolInt(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
 }
 
 // tagFilterValue is what a Tags filter's condition carries: the pool and

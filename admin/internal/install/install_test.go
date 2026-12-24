@@ -337,3 +337,27 @@ func TestInstallWritesMakeUser(t *testing.T) {
 		t.Error("the command is listed twice")
 	}
 }
+
+// A resource moved to another file is known by its type, so a second run
+// does not write it again: the package would not compile.
+func TestInstallKnowsAResourceThatMoved(t *testing.T) {
+	dir := freshApp(t)
+	opts := Options{Dir: dir, Admin: adminPath}
+	if _, err := Run(opts); err != nil {
+		t.Fatal(err)
+	}
+	panel := func(name string) string { return filepath.Join(dir, "panel", name) }
+	if err := os.Rename(panel("posts.go"), panel("blog.go")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(panel("half.go"), []byte("package panel\n\nfunc ("), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rep, err := Run(opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Changes) != 0 {
+		t.Errorf("a second run changed %v", rep.Changes)
+	}
+}

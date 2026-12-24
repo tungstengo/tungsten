@@ -37,7 +37,8 @@ func Boolean(name string) Filter { return newFilter("boolean", name) }
 func DateRange(name string) Filter { return newFilter("date_range", name) }
 
 // NumberRange keeps rows whose numeric column is between a minimum and a
-// maximum, inclusive; either end may be left open.
+// maximum, inclusive; either end may be left open. Over a Money column the
+// two ends are amounts, as the list shows them.
 func NumberRange(name string) Filter { return newFilter("number_range", name) }
 
 // Text keeps rows whose column contains the typed text, in any case.

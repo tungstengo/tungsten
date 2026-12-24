@@ -67,7 +67,7 @@ It appears on the Appearance page with a live preview. A theme name that is not 
 
 ### Hooks
 
-A theme gets one signature touch through the hooks `.adm-sidebar`, `.adm-main`, `.adm-card`, `.adm-table` and `.adm-input`. Redefining a token inside a hook recolours everything in it, and `color-scheme: dark` on a hook turns it to the dark palette: that is how a light theme gets a dark menu.
+A theme gets one signature touch through the hooks `.adm-sidebar`, `.adm-main`, `.adm-card`, `.adm-table` and `.adm-input`. Redefining a token inside a hook recolours everything in it, its text and its shadow included, and `color-scheme: dark` on a hook turns every token in it to its dark value, the panel's own too: that is how a light theme gets a dark menu.
 
 > Themes change colour, corners, shadows and type. They never change layout, navigation or controls, so a user who switches themes finds everything where it was.
 

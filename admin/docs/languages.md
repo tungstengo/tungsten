@@ -8,9 +8,9 @@ The panel speaks English, Arabic, German, Spanish, French, Brazilian Portuguese 
 
 Each user picks a language under Language in the user menu, and the browser remembers it. Until then the panel is in your app's own language, `APP_LOCALE` or the one your middleware chose for the request, and in English when the panel does not speak it.
 
-`ADMIN_LOCALE` or `Config.Locale` sets another start: `en`, `ar`, `de`, `es`, `fr`, `pt-BR`, `tr`, or `auto` for the first of the browser's languages the panel speaks. Another region of a language counts, so `de-AT` gets German.
+`ADMIN_LOCALE` or `Config.Locale` sets another start: `en`, `ar`, `de`, `es`, `fr`, `pt-BR`, `tr`, or `auto` for the first of the browser's languages the panel speaks. Another region of a language counts, in the setting and in the browser's list: `de-AT` gets German, and `pt_BR` is read as `pt-BR`.
 
-Dates, numbers and amounts follow the language: an amount is typed as `12,50` in German. In Arabic the panel reads right to left: the menu stands on the right and the arrows point the other way. A phone number, a time range or an email address keeps its own direction.
+Dates, numbers and amounts follow the language: an amount is typed as `12,50` in German. In Arabic the panel reads right to left: the menu stands on the right and the arrows point the other way. A phone number, a time range or an email address keeps its own direction, in a form too.
 
 ## Translate your labels
 

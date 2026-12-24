@@ -158,18 +158,14 @@ func jobRows(r *web.Request) ([]map[string]any, error) {
 
 // taskRows is each task's latest run.
 func taskRows(r *web.Request) ([]map[string]any, error) {
-	rows, err := db.Table(runsTable).OrderByDesc("ran_at").OrderByDesc("id").Limit(500).Get[TaskRun](r)
+	latest := db.Table(runsTable).SelectRaw("max(id) as id").GroupBy("task")
+	rows, err := db.Table(runsTable).WhereIn("id", latest).OrderByDesc("ran_at").OrderByDesc("id").Get[TaskRun](r)
 	if err != nil {
 		return nil, err
 	}
 	now := date.Now(r)
-	seen := map[string]bool{}
 	var out []map[string]any
 	for _, run := range rows {
-		if seen[run.Task] {
-			continue
-		}
-		seen[run.Task] = true
 		msg := ""
 		if run.Error != nil {
 			msg = *run.Error

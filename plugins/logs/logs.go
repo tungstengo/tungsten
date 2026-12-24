@@ -17,6 +17,7 @@ import (
 	"log/slog"
 	"os"
 	"slices"
+	"sync/atomic"
 	"time"
 
 	laravel "go.laravel.com"
@@ -44,6 +45,8 @@ type Plugin struct {
 	keep   time.Duration
 	can    func(*web.Request) error
 	buffer *buffer
+	// failing is whether the last write failed.
+	failing atomic.Bool
 }
 
 // New returns the log viewer: warnings and errors, kept 14 days.
@@ -85,7 +88,9 @@ func (p *Plugin) Register(r *admin.Registry) error {
 	}
 	host, _ := os.Hostname()
 	app.LogHandler(func(next slog.Handler) slog.Handler {
-		return slog.NewMultiHandler(next, &capture{level: p.level, buffer: p.buffer, host: host})
+		// web.LogHandler adds what the framework knows of the record: the
+		// request's id, the command, job or task, and the app's log context.
+		return slog.NewMultiHandler(next, web.LogHandler(&capture{level: p.level, buffer: p.buffer, host: host}))
 	})
 	app.Ticks(laravel.Tick{Name: flushTick, Every: 2 * time.Second, RunOnShutdown: true, Run: p.flush})
 	app.Schedule(func(_ context.Context, s *schedule.Schedule) {
@@ -109,7 +114,8 @@ func createTable(ctx context.Context) error {
 
 // flush writes what the handler buffered. A record that cannot be written
 // is dropped, not retried: a database that is down would otherwise fill
-// the buffer with the errors about itself.
+// the buffer with the errors about itself. The app's own log hears of it
+// once, until a write goes well again.
 func (p *Plugin) flush(ctx context.Context) error {
 	records, dropped := p.buffer.take()
 	if dropped > 0 {
@@ -129,6 +135,9 @@ func (p *Plugin) flush(ctx context.Context) error {
 		if err := db.Table(table).Insert(ctx, some...); err != nil {
 			failed = errors.Join(failed, err)
 		}
+	}
+	if said := p.failing.Swap(failed != nil); said {
+		return nil
 	}
 	return failed
 }

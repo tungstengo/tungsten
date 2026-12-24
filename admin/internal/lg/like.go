@@ -72,6 +72,15 @@ func Contains(ctx context.Context, column, term string) (string, []any) {
 	return ILike(ctx, column, "%"+EscapeLike(searchText(term))+"%")
 }
 
+// MatchOrder is a raw order for a grouped query, and its bound arguments:
+// the groups whose column is term come first, then those that start with
+// it, then the rest.
+func MatchOrder(ctx context.Context, column, term string) (string, []any) {
+	term = searchText(term)
+	col := quote(db.From(ctx).Dialect(), column)
+	return "min(case when " + col + " = ? then 0 when " + col + " like ? escape '" + likeEscape + "' then 1 else 2 end)", []any{term, EscapeLike(term) + "%"}
+}
+
 // maxSearch is how many characters of a search are looked for: more than
 // anyone types, and far below the 50,000 bytes at which SQLite refuses a
 // pattern. A longer one is cut, so it finds what starts the same.

@@ -8,6 +8,7 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
+	"github.com/tungstengo/tungsten/admin/field"
 	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
@@ -45,6 +46,16 @@ func cleanRichText(v any) any {
 		return out
 	}
 	return v
+}
+
+// cleanRichFields cleans the values of a form's rich text fields on their
+// way to its editor.
+func cleanRichFields(fields []field.Field, values map[string]any) {
+	for _, f := range fields {
+		if s := fieldDef(f); s.Type == "rich_text" && values[s.Name] != nil {
+			values[s.Name] = cleanRichText(values[s.Name])
+		}
+	}
 }
 
 // cleanRichColumns cleans the table's rich text columns on rows bound for a

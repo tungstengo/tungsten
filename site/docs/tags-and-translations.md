@@ -16,13 +16,13 @@ filter.Tags("topics")
 
 Run `go run . migrate` after adding the first one.
 
-- As the user types, the form suggests the pool's tags, most used first, those starting with what was typed ahead.
+- As the user types, the form suggests up to 20 of the pool's tags: the one that was typed, then those that start with it, then those that contain it, each most used first.
 - "Vegan" and " vegan " are one tag; the first spelling names it. A tag is at most 100 characters.
 - The pool is named after the field. `Shared("product")` on fields of several resources makes them share one pool.
 - Under tenancy each tenant has its own pool.
 - Suggestions come only from records the user may see: a pool shared with a resource they may not open, or rows a `Query` hides, never shows its tag names.
 
-In your code: `admin.TagsOf(ctx, "products", id, "topics")`.
+In your code: `admin.TagsOf(ctx, "products", id, "topics")`. The last argument is the pool: the field's name, or the name given to `Shared`, as in `admin.TagsOf(ctx, "products", id, "product")`. It works outside the panel too, on a public page or in a job, also under tenancy.
 
 ## Translations
 
@@ -43,7 +43,7 @@ Text, Textarea, Markdown and RichText fields can be translatable. The column kee
 
 | | Behaviour |
 | --- | --- |
-| Rules | `Required` asks for the default language only; the other rules apply to each |
+| Rules | `Required` asks for the default language only; the other rules apply to each. `Unique` cannot be checked for one language, so the app stops at startup when a translatable field has it |
 | Lists, record pages | The user's content language, falling back to the default |
 | Pickers, the names of related records, search results | The default language; a search finds a word of any language |
 | Existing data | A value stored as plain text before counts as the default language, so making a field translatable needs no data migration |

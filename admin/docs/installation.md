@@ -24,7 +24,7 @@ The installer:
 5. adds `ADMIN_EMAILS=` to `.env` and `.env.example`;
 6. copies the panel's agent skill to `.agents/skills/admin-panel/SKILL.md` and lists it in the app's `AGENTS.md` when it has one (a new Laravel for Go app does), so AI coding agents working on your app follow the panel's rules ([Building with AI agents](ai-agents.md)).
 
-It never overwrites a file that exists and leaves a registered panel alone, so running it again is safe. `--dry-run` prints what it would do and writes nothing.
+It never overwrites a file that exists, does not write a resource again that you moved to another file of `panel/`, and leaves a registered panel alone, so running it again is safe. `--dry-run` prints what it would do and writes nothing.
 
 ## Let your AI agent do it
 

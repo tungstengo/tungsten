@@ -75,7 +75,8 @@ func TestMediaLibrary(t *testing.T) {
 	if err != nil || len(items) != 2 {
 		t.Fatalf("MediaOf = %v, %v", items, err)
 	}
-	if items[0].Thumb == "" || items[0].Preview == "" || items[1].Thumb == "" || items[1].Preview != "" {
+	// The small one has no larger copy of its own: the original is one.
+	if items[0].Thumb == "" || items[0].Preview == "" || items[0].Preview == items[0].URL || items[1].Thumb == "" || items[1].Preview != items[1].URL {
 		t.Fatalf("conversions: %+v", items)
 	}
 
