@@ -18,14 +18,14 @@ The admin panel for [Laravel for Go](https://laravel.com/go). Describe a model i
 
 ![The admin panel: dashboard, filtered list, Ctrl+K search, a form, dark theme](admin/docs/demo.gif)
 
-**Try it:** [demo.tungstengo.com](https://demo.tungstengo.com/admin), a car dealership's site and panel, with the system health and log viewer plugins (sign in as dealer@example.com / password). For everything at once, [full.tungstengo.com](https://full.tungstengo.com/admin) runs the demo app in this repository with all six official plugins and three roles (admin@, editor@ or viewer@example.com / password). [hotel.tungstengo.com](https://hotel.tungstengo.com) is the largest example: four hotels, their booking site and their back office, with roles, a room chart and charts that compare the houses (sign in at `/admin` with the accounts on the page). All three reset every hour.
+**Try it:** [demo.tungstengo.com](https://demo.tungstengo.com/admin), a car dealership's site and panel, with the system health and log viewer plugins (sign in as dealer@example.com / password). For everything at once, [full.tungstengo.com](https://full.tungstengo.com/admin) runs the demo app in this repository with all seven official plugins and three roles (admin@, editor@ or viewer@example.com / password). [hotel.tungstengo.com](https://hotel.tungstengo.com) is the largest example: four hotels, their booking site and their back office, with roles, a room chart and charts that compare the houses (sign in at `/admin` with the accounts on the page). All three reset every hour.
 
 **Docs: [tungstengo.com/docs](https://tungstengo.com/docs/)** · Status: before v0.1 (January 2027) · Go 1.27+ · MIT
 
 ## Why
 
 - **One Go binary.** The panel and its interface compile into your app: no Node, no PHP, no asset step to deploy.
-- **Fast under load.** With 100 users signed in at once, ten times the pages per second of Filament 4 on Octane, at 74 MB of memory against 370 ([bench/README.md](bench/README.md), and a workflow to run it yourself).
+- **Fast under load.** With 100 users signed in at once, five times the pages per second of Filament 5 on Octane, at 90 MB of memory against 378 ([bench/README.md](bench/README.md), and a workflow to run it yourself).
 - **Your users' language.** The interface in English, Arabic (right to left), German, Spanish, French, Brazilian Portuguese and Turkish; each user picks theirs.
 - **Safe before you configure anything.** Closed until you say who may enter, a strict CSP, rich text cleaned on the server, uploads checked by their bytes ([SECURITY.md](SECURITY.md)).
 

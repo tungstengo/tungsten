@@ -52,7 +52,7 @@ On a public demo, a visitor signed in with one of `Config.DemoAccounts` sees the
 
 Restoring is left to you, on purpose: a button that overwrites the database is one click from a disaster. Download a backup, stop the app, then:
 
-- SQLite: delete the database file **and the `-wal` and `-shm` files beside it**, then `gunzip` the backup into the database file's place. A `-wal` left from before is written over the backup when the app opens it, and brings back what you are undoing, with no error.
+- SQLite: delete the database file **and the `-wal` and `-shm` files beside it**, then `gunzip` the backup into the database file's place. A `-wal` left from before is written over the backup when the app opens it: it brings back what you are undoing, with no error, or leaves a file that does not open.
 - PostgreSQL: `gunzip` it, then `pg_restore --clean --if-exists --no-owner -d <url> backup.pgdump`. It replaces the tables that are there and works on an empty database too.
 - MySQL: `gunzip` it, then `mysql <database> < backup.sql`.
 

@@ -31,7 +31,7 @@ Beside the checks the page shows how many passed, heap memory, uptime, goroutine
 
 ## Options
 
-An app that runs no queue worker or scheduler leaves those checks out; they would fail for good otherwise. Without the scheduler check, the plugin schedules no heartbeat. A name that is not a check stops the app at startup.
+An app that runs no queue worker or scheduler leaves those checks out; otherwise the scheduler check fails for good, and the queue check warns once jobs wait. Without the scheduler check, the plugin schedules no heartbeat. A name that is not a check stops the app at startup.
 
 ```go
 health.New().Skip("queue", "scheduler")

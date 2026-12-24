@@ -57,11 +57,12 @@ type goAPI struct {
 	in      map[string]map[string]bool // package → its exported method names
 	fields  map[string]map[string]bool // admin type → its fields
 	of      map[string][]string        // admin type → its exported methods
+	options map[string][]string        // package → methods that return their own type: a field's or an action's options
 }
 
 func readAPI(t *testing.T) goAPI {
 	t.Helper()
-	api := goAPI{names: map[string]map[string]bool{}, funcs: map[string][]string{}, methods: map[string]bool{}, in: map[string]map[string]bool{}, fields: map[string]map[string]bool{}, of: map[string][]string{}}
+	api := goAPI{names: map[string]map[string]bool{}, funcs: map[string][]string{}, methods: map[string]bool{}, in: map[string]map[string]bool{}, fields: map[string]map[string]bool{}, of: map[string][]string{}, options: map[string][]string{}}
 	for pkg, dir := range skillPackages {
 		api.names[pkg] = map[string]bool{}
 		api.in[pkg] = map[string]bool{}
@@ -87,6 +88,9 @@ func readAPI(t *testing.T) goAPI {
 					if d.Recv != nil {
 						api.methods[d.Name.Name] = true
 						api.in[pkg][d.Name.Name] = true
+						if res := d.Type.Results; res != nil && len(res.List) == 1 && receiver(res.List[0].Type) == receiver(d.Recv.List[0].Type) {
+							api.options[pkg] = append(api.options[pkg], d.Name.Name)
+						}
 						if pkg == "admin" {
 							api.of[receiver(d.Recv.List[0].Type)] = append(api.of[receiver(d.Recv.List[0].Type)], d.Name.Name)
 						}
@@ -168,6 +172,22 @@ func TestSkillNamesOnlyWhatExists(t *testing.T) {
 	}
 }
 
+// The fields of a struct the skill writes out, as an agent would copy it.
+func TestSkillStructsHaveTheirFields(t *testing.T) {
+	api, skill := readAPI(t), readSkill(t)
+	for _, m := range regexp.MustCompile(`admin\.([A-Z]\w*)\{+([^{}]*)`).FindAllStringSubmatch(skill, -1) {
+		fields, ok := api.fields[m[1]]
+		if !ok {
+			continue
+		}
+		for _, f := range regexp.MustCompile(`(?:^|, )([A-Z]\w*):`).FindAllStringSubmatch(m[2], -1) {
+			if !fields[f[1]] {
+				t.Errorf("SKILL.md writes admin.%s{%s: ...}, a field it does not have", m[1], f[1])
+			}
+		}
+	}
+}
+
 func TestSkillTeachesEveryPart(t *testing.T) {
 	api, skill := readAPI(t), readSkill(t)
 
@@ -190,6 +210,13 @@ func TestSkillTeachesEveryPart(t *testing.T) {
 		slices.Sort(missing)
 		if len(missing) > 0 {
 			t.Errorf("SKILL.md does not mention admin.%s's %s", typ, strings.Join(missing, ", "))
+		}
+	}
+	for pkg, names := range api.options {
+		for _, name := range names {
+			if !regexp.MustCompile(`\b` + name + `\b`).MatchString(skill) {
+				t.Errorf("SKILL.md does not mention .%s(), an option of package %s", name, pkg)
+			}
 		}
 	}
 	for _, name := range api.of["Registry"] {

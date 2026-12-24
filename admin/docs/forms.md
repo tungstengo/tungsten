@@ -135,7 +135,7 @@ The create form takes values from its address, by field name: `/admin/r/bookings
 | Option | What it does |
 | --- | --- |
 | `.Default(v)` | The value on the create form |
-| `.ReadOnly()` | Shown, never written |
+| `.ReadOnly()` | Shown, never written; its `.Default(v)` is, when a record is created |
 | `.VisibleWhen("delivery", true)` | Shown only while another field holds one of the values; a hidden field is neither checked nor written, and neither is one that depends on it |
 | `.OnlyOnCreate()`, `.OnlyOnEdit()` | Shown on one form only |
 | `.Translatable()` | One value per content language (Text, Textarea, Markdown, RichText) |

@@ -148,7 +148,7 @@ column.Money("price").Currency("EUR").Editable()
 field.Money("price").Currency("EUR").VisibleTo(isManager)
 ```
 
-Prefer it to leaving a field out of the form by hand: a hand-made rule tends to forget the export. An [action](actions.md#who-may-run-it) takes `VisibleTo` too.
+Prefer it to leaving a field out of the form by hand: a hand-made rule tends to forget the export. An [action](actions.md#who-may-run-it) takes `VisibleTo` too. One thing does tell: an action with `.When("state", "unpaid")` is offered row by row, to those who may not see `state` as well. Give such an action a rule in `Can`, or its own `VisibleTo`.
 
 ## Generating a resource
 

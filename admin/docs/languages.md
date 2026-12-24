@@ -39,7 +39,7 @@ Then fill the file in:
 }
 ```
 
-A user who picked Turkish now sees `column.Money("price").Label("Price")` as "Fiyat". A text without a translation shows as you wrote it, so you can go a few lines at a time.
+A user who picked Turkish now sees `column.Money("price").Label("Price")` as "Fiyat". A text without a translation shows as you wrote it, so you can go a few lines at a time. (Keep `APP_FALLBACK_LOCALE=en`: with another language there, its translation shows instead.)
 
 Run the command again after you add a field: it adds what is new and leaves your translations alone. `laravel lang:publish tr` adds Laravel's own messages, such as the password reset email, to the same file. A Brazilian Portuguese file is `pt_BR.json`.
 
@@ -92,4 +92,4 @@ func publish(r *web.Request, in action.Input) (action.Result, error) {
 - The panel's own sentences from the server, such as "Other records still use this one, so it cannot be deleted.", come translated. To word one your own way, add it to your `lang` file with the English sentence as the key: your line wins.
 - What the queue, health and backup plugins report on their pages ("ready for a worker") is still in English in every language.
 - With `APP_DEBUG=true` an edit of a `lang` file shows when you reload the page. In production the files are read once, when the app starts.
-- English and Turkish are written by the panel's authors; the other languages are machine translations that native speakers have yet to review. Your app cannot add a language of its own yet. A new one, or a better word, is a welcome pull request: a language is two files, `admin/ui/src/locales/<code>.ts` for the interface and `admin/sentences/<code>.json` for what the server says, and a check fails if one misses a text English has.
+- English and Turkish are written by the panel's authors; the other languages are machine translations that native speakers have yet to review. Your app cannot add a language of its own yet. A new one, or a better word, is a welcome pull request: a language is two files, `admin/ui/src/locales/<code>.ts` for the interface and `admin/sentences/<code>.json` for what the server says (`pt.json` for Brazilian Portuguese), and a check fails if one misses a text English has.

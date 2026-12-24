@@ -31,7 +31,7 @@ Two back offices, a clinic's and a language school's, were built with alpha.43 t
 ## admin/v0.1.0-alpha.42
 2026-12-24 security action
 
-The panel had a second security review before 0.1, by three reviewers, and this release fixes what they found. Please update, and **change one line in your own app** if its installer wrote it: [Your app's own access rule](/docs/upgrading/#your-app-s-own-access-rule).
+The panel had a second security review before 0.1, by three AI models, and this release fixes what they found. Please update, and **change one line in your own app** if its installer wrote it: [Your app's own access rule](/docs/upgrading/#your-app-s-own-access-rule).
 
 - **The rule that lets admins in compares emails letter for letter.** The one the installer wrote was looser: in an app where anyone may sign up, an address made to look like an admin's could pass for it. It is in your `panel/panel.go`, which an update cannot change.
 - **A save writes only what you changed,** and locks the record while it does. A right taken away or a password changed in the same moment could come back.

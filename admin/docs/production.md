@@ -59,6 +59,10 @@ A file is uploaded when it is picked, before its form is saved, and a form may n
 
 Without it, nothing is deleted: `./app admin:prune-uploads` does the same by hand. Before deleting a file the panel looks for its path in every File field and in the media table, and files uploaded before it kept this note are never touched. One user may upload 500 MB a day (`ADMIN_UPLOAD_QUOTA_MB`).
 
+## Images from elsewhere
+
+The panel loads images from your site and from any https address. In an app whose users write rich text, name the hosts you use in `Config.ImageSources` or `ADMIN_IMAGE_SOURCES`, so that a picture pasted from another site does not tell that site who opened the record: see [Branding](branding.md#assets-from-elsewhere).
+
 ## More than one server
 
 - **Rate limits and sessions.** Sign-in, two-factor and password-reset limits are kept in the app's cache store. The default `memory` store is per process and empties on every restart, so set `CACHE_STORE=database` or `redis`, and `SESSION_DRIVER=database` or `redis`, so every server shares them.

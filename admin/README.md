@@ -4,7 +4,7 @@ A ready-made admin panel for [Laravel for Go](https://laravel.com/go) apps: desc
 
 ![The panel in ten seconds: dashboard, a filtered list with tabs and a saved view, Ctrl+K search, a form with a photo gallery and opening hours, dark theme](docs/demo.gif)
 
-**Try it:** [demo.tungstengo.com](https://demo.tungstengo.com/admin), a car dealership's site and panel (sign in as dealer@example.com / password). [full.tungstengo.com](https://full.tungstengo.com/admin) is the repository's demo app with all six official plugins and three roles (admin@, editor@ or viewer@example.com / password). Both reset every hour.
+**Try it:** [demo.tungstengo.com](https://demo.tungstengo.com/admin), a car dealership's site and panel (sign in as dealer@example.com / password). [full.tungstengo.com](https://full.tungstengo.com/admin) is the repository's demo app with all seven official plugins and three roles (admin@, editor@ or viewer@example.com / password). Both reset every hour.
 
 **Docs:** [tungstengo.com/docs](https://tungstengo.com/docs/), and the same pages for this version in [`docs/`](docs/README.md), one Markdown file a topic, so you and your AI agent can read them offline.
 
@@ -118,7 +118,7 @@ Optional `Query(r, q)` narrows every query for a user (records outside it answer
 | Notifications | `Config.Notifications` and `admin.Notify(ctx, userID, admin.Notification{Title, URL})`: a bell with an unread count |
 | Dashboard | `Config.Widgets`: `widget.Count`, `widget.CountPerDay` (what a resource's list shows), `widget.TableCount`, `widget.TableCountPerDay` (a whole table), or your own `widget.NewStat`, `widget.Line`, `widget.Bar` |
 | Everywhere | Sign-in page, Ctrl+K search across resources, menu groups (`Meta.Group`) and counts, light/dark/system theme, seven interface languages (English, Arabic right to left, German, Spanish, French, Brazilian Portuguese, Turkish) with [your labels in them too](docs/languages.md), keyboard shortcuts (`?`), `Config.ActivityLog` for who changed what |
-| Filters | Select, Boolean, DateRange, BelongsTo |
+| Filters | Select, Boolean, DateRange, NumberRange, BelongsTo, Tags |
 | Validation | Required, Min, Max, Email, Regex, Unique, plus option and relation checks; errors per field in the user's language |
 | Security | Only form columns are written, only sortable columns sort, only declared filters filter; uploads are typed from their bytes and stored under random names |
 

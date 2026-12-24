@@ -78,7 +78,7 @@ Two back offices, a clinic's and a language school's, were built with alpha.43 t
 
 ## admin/v0.1.0-alpha.42 (2026-12-24)
 
-The panel had a second security review before 0.1: three reviewers read it as a user with few rights, a stranger at the sign-in page and someone who types hostile text. What they found is fixed here and in the four plugin releases below, each with a test. **Your app must do one thing itself**, the first item.
+The panel had a second security review before 0.1: three AI models read it as a user with few rights, a stranger at the sign-in page and someone who types hostile text. What they found is fixed here and in the four plugin releases below, each with a test. **Your app must do one thing itself**, the first item.
 
 **Security**
 

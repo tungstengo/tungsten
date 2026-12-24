@@ -1,6 +1,6 @@
 # Building with AI agents
 
-Most new panel code is now written by asking an agent: Claude, Codex, Cursor and the like. Tungsten is made for that. The panel's rules come with it in a form an agent reads, and a mistake shows up when the app is built or started, with a message the agent can act on, not later in a browser.
+Most new panel code is now written by asking an agent: Claude, Codex, Cursor and the like. Tungsten is made for that. The panel's rules come with it in a form an agent reads, and most mistakes show up when the app is built or started, with a message the agent can act on, not later in a browser.
 
 ## What the agent gets
 
@@ -14,7 +14,7 @@ laravel admin:skills --force
 
 In an app that had the panel before this, the same command lists the skill in `AGENTS.md` too.
 
-**The docs for your version, on disk.** The panel's module carries every page of these docs as Markdown in `docs/`, for the version you installed, so an agent needs no network to read them. The skill sends it there first:
+**The docs for your version, on disk.** The panel's module carries every page about the panel as Markdown in `docs/`, for the version you installed, so an agent needs no network to read them. The skill sends it there first:
 
 ```sh
 ls "$(go list -m -f '{{.Dir}}' github.com/tungstengo/tungsten/admin)/docs"

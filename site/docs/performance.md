@@ -2,19 +2,19 @@
 
 The panel is a Go package in your app's binary: no PHP workers, no Node server, one process. The list reads only the page it shows, and the browser gets a small, pre-compressed bundle that is cached for a year.
 
-## Measured against Filament 4
+## Measured against Filament 5
 
-The same 5,000 companies on PostgreSQL, the same list and the same edit form, on one GitHub Actions runner (Ubuntu, 4 CPUs, December 2026), against Filament 4.17 on Laravel Octane with FrankenPHP, its fastest setup. In a headless Chrome, from the user's action to the result on screen (median of 15):
+The same 5,000 companies on PostgreSQL, the same list and the same edit form, on one GitHub Actions runner (Ubuntu, 4 CPUs, December 2026), against Filament 5.12 on Laravel Octane with FrankenPHP, its fastest setup. In a headless Chrome, from the user's action to the result on screen (median of 15):
 
 | | Tungsten | Filament on Octane | |
 | --- | ---: | ---: | --- |
-| Open the list (cache warm) | 148 ms | 159 ms | 1.1× faster |
-| First visit, empty cache | 78 ms, 282 KB | 191 ms, 368 KB | 2.4× faster |
-| Search, last keystroke to filtered rows | 315 ms | 704 ms | 2.2× faster |
-| Sort by name | 53 ms | 169 ms | 3.2× faster |
-| Open the edit form | 54 ms | 199 ms | 3.7× faster |
+| Open the list (cache warm) | 228 ms | 214 ms | 7% slower |
+| First visit, empty cache | 125 ms, 347 KB | 254 ms, 397 KB | 2× faster |
+| Search, last keystroke to filtered rows | 371 ms | 773 ms | 2.1× faster |
+| Sort by name | 120 ms | 235 ms | 2× faster |
+| Open the edit form | 93 ms | 287 ms | 3.1× faster |
 
-Under load, with 100 users signed in at once, each as a user of their own, opening lists and forms and saving one form in four, Tungsten serves 587 pages a second and saves 64 forms; Filament serves 57 and saves 5 (45 pages on PHP-FPM). The slowest 1% of saves take 331 ms against 1.6 s. After the load the server uses 74 MB against 370 MB (223 MB on PHP-FPM).
+Under load, with 100 users signed in at once, each as a user of their own, opening lists and forms and saving one form in four, Tungsten serves 234 pages a second and saves 25 forms; Filament serves 45 and saves 5 (38 pages on PHP-FPM). A page counts with every request the browser sends for it, static files left out. The slowest 1% of saves take 1.4 s against 4.5 s. After the load the server uses 90 MB against 378 MB (220 MB on PHP-FPM). The benchmark ran three times that day: Tungsten served 4.9 to 5.3 times the pages, and these are the middle run's numbers.
 
 The search figures include each panel's default debounce: 250 ms here, 500 ms in Filament. The method, the full tables (with PHP-FPM) and the workflow that runs it are in the repository's `bench/` folder; start "Benchmark" from the Actions tab to run it yourself.
 

@@ -21,9 +21,9 @@ claude mcp add --transport http panel https://app.example.com/admin/plugins/mcp/
 It can then list the resources and their columns, find, sort and count records, total them (a sum for each month, an average for each city) and read one record's page.
 
 - **Read-only**, and only the resources you name. Each user's assistant sees what that user sees in the panel: roles, `Can`, `Query`, tenancy and hidden columns all apply.
-- A key is made with the user's password, shown once and stored as a hash.
+- A key is made with the user's password (if they have one), shown once and stored as a hash.
 - A key ends on the day its user picked, when it is revoked, and when their password changes. It stops working when they may no longer use the panel or the page.
-- Each call is in the app's log: the user, the key, the tool, the resource and how many records, never what was in them.
+- Each call that reaches a tool is in the app's log: the user, the key, the tool, the resource and how many records, never what was in them.
 - What an assistant reads goes to the company that runs it. Name only what your users may share with it.
 - A record can hold text that someone wrote to mislead an assistant. Assistants are told that values are data, but that is a request, not a guarantee: it matters when the same assistant can also act elsewhere, such as send mail.
 

@@ -25,7 +25,7 @@ func TestPageRendersEveryClaimSection(t *testing.T) {
 	for _, want := range []string{
 		`id="panel"`, `id="speed"`, `id="deploy"`, `id="security"`, `id="parity"`, `id="start"`,
 		modulePath() + "/admin/cmd/install",
-		"10×", "148", "159", "74&nbsp;MB", "Filament 4.17 on Octane",
+		"5×", "228", "214", "90&nbsp;MB", "Filament 5.12 on Octane",
 		"read the ratios rather than the milliseconds",
 	} {
 		if !strings.Contains(body, want) {

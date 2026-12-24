@@ -149,7 +149,7 @@ Behind it the panel's own checks run on every request, as they do for a page: `C
 
 ## Rules
 
-- **Names are unique.** A plugin's name is lowercase letters, digits and dashes. Two parts claiming one name, a resource slug, a page, a setting or a migration, stop the app with both owners named.
+- **Names are unique.** A plugin's name is lowercase letters, digits and dashes. Two parts claiming one name, a resource slug, a page, a setting or a migration, stop the app with both owners named (a migration of your app's own is outside this: `migrate` refuses two of one name).
 - **Same rules as the app.** A plugin's resources are checked at startup like the app's, answer to `Can`, `Query`, roles and tenancy, and appear in search and the activity log.
 - **Stable on purpose.** The `Plugin` interface is two methods. What a plugin may add grows as new `Registry` methods, which never break a plugin already written.
 
