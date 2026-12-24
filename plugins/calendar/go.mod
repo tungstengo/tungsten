@@ -3,7 +3,7 @@ module github.com/tungstengo/tungsten/plugins/calendar
 go 1.27
 
 require (
-	github.com/tungstengo/tungsten/admin v0.1.0-alpha.41
+	github.com/tungstengo/tungsten/admin v0.1.0-alpha.44
 	go.laravel.com v0.5.0
 )
 

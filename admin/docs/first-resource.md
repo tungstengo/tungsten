@@ -82,7 +82,7 @@ func (Companies) Form() []field.Field {
 }
 ```
 
-Without `Form` the resource is read-only. With it, the panel writes **only** these columns: a request that sends anything else has it dropped. Rules run on the server and come back to the form per field. See [Forms](forms.md).
+Without `Form` the resource is read-only (`Deletable` in `Meta` lets its records be deleted all the same). With it, the panel writes **only** these columns: a request that sends anything else has it dropped. Rules run on the server and come back to the form per field. See [Forms](forms.md).
 
 ## Register it
 

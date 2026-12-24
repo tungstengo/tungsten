@@ -160,10 +160,10 @@ What a plugin author can count on, and what to do in return:
 - **Name the panel you need.** Require the oldest panel release that has every `Registry` method and package you use (`go get github.com/tungstengo/tungsten/admin@v0.1.0-alpha.7`), not the newest. Go's module resolution then gives each app the newer of its own and yours, so your plugin keeps working as the app upgrades.
 - **Additions only.** A new panel release may add `Registry` methods, `Config` fields, field and column types and options; adding never breaks a plugin. Until 0.1 an alpha may also rename or change something public: the [changelog](https://github.com/tungstengo/tungsten/blob/main/CHANGELOG.md) lists each such change under **Changed** with what to write instead. From 0.1 on, a patch release changes nothing public, and before 1.0 a minor release lists every break.
 - **Laravel for Go is shared with the app.** Your plugin's resources, migrations and handlers use the app's Laravel for Go: the version is the app's choice, within what the panel release supports ([Versions](../versions/#compatibility)). Use only its documented API, and leave model and table mapping to the panel.
-- **Test against the panel you name and the current one.** `go test` with your `go.mod` as it is, then with `go get github.com/tungstengo/tungsten/admin@latest`.
+- **Test against the panel you name and the current one.** `go test` with your `go.mod` as it is, then with `go get github.com/tungstengo/tungsten/admin@latest`. In a workspace, set `GOWORK=off` for the first: a `go.work` hides what your `go.mod` lacks.
 - **Tag your releases** as `plugins/<name>/vX.Y.Z` in this repository, or plain `vX.Y.Z` in your own, and say in the notes which panel release you need.
 
-The official plugins follow these rules; the table in [Versions](../versions/#compatibility) lists what each needs.
+The official plugins follow these rules, and so does the starter: each change to this repository tests them on the panel their `go.mod` names and on the newest. The table in [Versions](../versions/#compatibility) lists what each needs.
 
 ## A theme pack
 

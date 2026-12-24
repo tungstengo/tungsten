@@ -12,6 +12,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - On a public demo, a visitor could make an account of their own and sign in with it, past everything a demo account may not do: change a password, download a backup, make an AI key. An account that a demo visitor makes or changes counts as a demo account now, until the app restarts.
 - The installer's `--sqlite` left the database file out of `.gitignore`, so a first `git add .` could take the accounts and data along. It adds the line now. If you installed that way before, check that `.gitignore` has `/storage/*.sqlite*`.
 
+**Added**
+
+- `Deletable` in a resource's `Meta` offers Delete on one without a `Form`, such as a log or the messages a site's visitors send. `Can` and roles are asked as for any delete.
+
 **Fixed**
 
 - Saving a form wrote back every field it showed, so a value your app had changed while the form was open, such as a balance, went back to the old one when the app's write left `updated_at` alone or the model has none. A save now writes only the fields the user changed; the rules still look at the whole form. The settings and profile pages do the same, and the activity log names only the settings that changed.
@@ -24,6 +28,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - An action with `Confirm` and a `Form` never asked its question: the form's button ran it at once. The question now stands in the form, above that button; a `Destructive` action's form says that it cannot be undone.
 - An action of your own `InTrash` showed its button and then answered that the record was not there. It runs now, on trashed records alone, with `Query`, `Can`, `When` and `FromRecord` as in the list. `InTrash` on a resource without `SoftDeletes` stops the app.
 - No file over 16 MB could be uploaded, whatever `MaxKB` said, as Laravel for Go refuses a larger request. The panel's upload address now takes as much as its largest file field, 64 MB with `MaxKB(0)`, and gives a slow connection ten minutes rather than 30 seconds.
+- Backups plugin: **Back up now** was cut off after 30 seconds, so a large database got no backup from the button. The copy goes on beside the page now, which lists it when it is done and says so when it failed.
+- The [plugin starter](https://tungstengo.com/docs/plugins/#writing-one) copied with `gonew` did not compile its tests, as it named an older panel than they need.
 - Two `HasMany` lists of the same resource on one page, such as the invoices billed to a customer and those shipped to them, both showed the records of one. Each shows its own now.
 - New on a record's page made a record that belonged to nobody when the form had no field for the parent, or one the user cannot change. It belongs to that record now.
 - Editing a translated name in the list put `[object Object]` in the box. It holds the default language's text, which is the one a table edit changes, and says which language that is; emptying it leaves the other languages alone.

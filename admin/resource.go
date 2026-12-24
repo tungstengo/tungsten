@@ -88,6 +88,11 @@ type Meta struct {
 	// in the trash are left out of everything else: lists, pickers,
 	// counts and record pages.
 	SoftDeletes bool
+	// Deletable offers Delete on a resource without a Form, such as a log
+	// or the messages a site's visitors send, which is read-only otherwise.
+	// Can and roles are asked as anywhere. With a Form, Delete is there
+	// already.
+	Deletable bool
 	// Import adds CSV import to the list: rows go through the form's rules
 	// and the resource's Can, all or nothing. Users need create permission.
 	Import bool

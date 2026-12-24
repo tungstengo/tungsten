@@ -241,7 +241,7 @@ func (p *Panel) schemaFor(r *web.Request) schemaResponse {
 	out.Settings = len(p.cfg.Settings) > 0 && p.settingsAllowed(r) == nil
 	for _, res := range p.visible(r) {
 		meta, table := metaFor(r, res), tableFor(r, res)
-		editable := len(formOf(res)) > 0
+		editable, removable := len(formOf(res)) > 0, deletes(res)
 		label := meta.Label
 		if label == "" {
 			label = def.Humanize(meta.Slug)
@@ -255,7 +255,7 @@ func (p *Panel) schemaFor(r *web.Request) schemaResponse {
 			DefaultSort: meta.DefaultSort,
 			Group:       meta.Group,
 			Unlisted:    !inMenu(r, res),
-			SoftDeletes: meta.SoftDeletes && editable,
+			SoftDeletes: meta.SoftDeletes && removable,
 			Import:      meta.Import && editable,
 			Searchable:  len(searchColumns(table, meta)) > 0,
 			Table:       sayAll(r, table, sayColumn),
@@ -268,9 +268,9 @@ func (p *Panel) schemaFor(r *web.Request) schemaResponse {
 			Can: permissions{
 				Create:      editable && res.permits(r, res, OpCreate) == nil,
 				Update:      editable && res.permits(r, res, OpUpdate) == nil,
-				Delete:      editable && res.permits(r, res, OpDelete) == nil,
-				Restore:     editable && res.permits(r, res, OpRestore) == nil,
-				ForceDelete: editable && res.permits(r, res, OpForceDelete) == nil,
+				Delete:      removable && res.permits(r, res, OpDelete) == nil,
+				Restore:     removable && res.permits(r, res, OpRestore) == nil,
+				ForceDelete: removable && res.permits(r, res, OpForceDelete) == nil,
 				Export:      res.permits(r, res, OpExport) == nil,
 				Import:      editable && res.permits(r, res, OpImport) == nil && res.permits(r, res, OpCreate) == nil,
 				Trash:       trashOpen(r, res),
@@ -684,9 +684,12 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 }
 
 func (p *Panel) destroy(r *web.Request) *web.Response {
-	res, _, resp := p.formTarget(r)
-	if resp != nil {
-		return resp
+	res, ok := p.bySlug[r.PathValue("resource")]
+	if !ok {
+		return web.Abort(http.StatusNotFound)
+	}
+	if !deletes(res) {
+		return web.Abort(http.StatusMethodNotAllowed)
 	}
 	key := r.PathValue("id")
 	title := p.titleFor(r, res, key)

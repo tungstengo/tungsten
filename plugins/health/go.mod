@@ -3,8 +3,8 @@ module github.com/tungstengo/tungsten/plugins/health
 go 1.27
 
 require (
-	github.com/tungstengo/tungsten/admin v0.1.0-alpha.7
-	go.laravel.com v0.4.0
+	github.com/tungstengo/tungsten/admin v0.1.0-alpha.44
+	go.laravel.com v0.5.0
 )
 
 require (

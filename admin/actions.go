@@ -28,6 +28,10 @@ const (
 	forceAction   = "force_delete"
 )
 
+// deletes tells whether the panel deletes the resource's records: those it
+// has a form for, and those marked Deletable.
+func deletes(res Resource) bool { return len(formOf(res)) > 0 || res.Meta().Deletable }
+
 // actionResource is a Resource with actions.
 type actionResource interface {
 	Resource
@@ -35,10 +39,10 @@ type actionResource interface {
 }
 
 // actionsOf lists a resource's actions, with the built-in bulk delete first
-// when the resource has a form (and so may be edited at all).
+// when the resource's records may be deleted at all.
 func actionsOf(res Resource) []action.Action {
 	var out []action.Action
-	if len(formOf(res)) > 0 {
+	if deletes(res) {
 		out = append(out, action.Bulk(deleteAction, "").Destructive())
 		if res.Meta().SoftDeletes {
 			out = append(out,

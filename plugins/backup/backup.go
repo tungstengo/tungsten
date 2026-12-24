@@ -12,6 +12,7 @@ package backup
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"go.laravel.com/schedule"
@@ -30,12 +31,22 @@ type Plugin struct {
 	at   string
 	keep int
 	can  func(*web.Request) error
+
+	// The page's button: how long it waits for a backup, what makes one,
+	// and how the one it started stands.
+	patience time.Duration
+	backUp   func(context.Context) (string, error)
+	mu       sync.Mutex
+	started  time.Time // of the one being made, or zero
+	failed   time.Time // of the last that failed, until one succeeds
 }
 
 // New returns daily backups at 03:00 UTC on the local disk, under
 // backups/, the last 7 kept.
 func New() *Plugin {
-	return &Plugin{disk: "local", dir: "backups", at: "03:00", keep: 7, can: admin.Super}
+	p := &Plugin{disk: "local", dir: "backups", at: "03:00", keep: 7, can: admin.Super, patience: 20 * time.Second}
+	p.backUp = p.Run
+	return p
 }
 
 // Disk sets the disk backups go to: one off the server (s3) survives it.

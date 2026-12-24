@@ -213,7 +213,7 @@ func actionSpecsFor(r *web.Request, res Resource) []actionSchema {
 // they may do anything with what lies in it, by Can without a record and
 // their role. To anyone else it would be a tab that leads nowhere.
 func trashOpen(r *web.Request, res Resource) bool {
-	if !res.Meta().SoftDeletes || len(formOf(res)) == 0 {
+	if !res.Meta().SoftDeletes || !deletes(res) {
 		return false
 	}
 	return slices.ContainsFunc(actionsFor(r, res), func(a action.Action) bool {

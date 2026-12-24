@@ -41,10 +41,11 @@ jobs:
           for m in admin demo-app examples/shop examples/gallery examples/hotel examples/plugin-starter plugins/*; do (cd "$m" && GOWORK=off go mod tidy -diff); done
       - name: go vet
         run: go vet $MODULES
-      - name: each plugin builds on the oldest panel its go.mod names
-        # The workspace builds them on this commit's panel instead.
+      - name: each plugin passes on the oldest panel its go.mod names
+        # The workspace tests them on this commit's panel instead. The
+        # starter is what gonew copies, with nothing around it.
         run: |
-          for m in plugins/*; do (cd "$m" && GOWORK=off go build ./...); done
+          for m in examples/plugin-starter plugins/*; do (cd "$m" && GOWORK=off go vet ./... && GOWORK=off go test ./...); done
       - name: go test
         run: go test -race $MODULES
       - name: the site (its own go.work)

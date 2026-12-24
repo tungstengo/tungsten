@@ -22,7 +22,7 @@ No migration: backups are files on a disk. **Backups** is in the menu's **System
 - **PostgreSQL** uses `pg_dump --format=custom` and **MySQL** `mysqldump --single-transaction`. The database's client tools must be on the server's `PATH`; without them the backup fails and says which is missing.
 - The database's password reaches `pg_dump` or `mysqldump` in a temporary file only the app's user can read (`PGPASSFILE`, `--defaults-extra-file`), deleted when the backup is done: never on the command line or in the environment, which other users of the server may see.
 - Each backup is gzipped onto the disk, named by its time in UTC to the millisecond: `backups/2026-12-13-030000.000.sqlite.gz` (`.pgdump.gz` for PostgreSQL, `.sql.gz` for MySQL). Two backups of the same moment keep apart.
-- A backup runs every day at 03:00 UTC through the scheduler, from the page's **Back up now**, or from `go run . backup:run`. **Back up now** waits for the copy, so a large database takes a while. After each backup, those past the last 7 are deleted.
+- A backup runs every day at 03:00 UTC through the scheduler, from the page's **Back up now**, or from `go run . backup:run`. **Back up now** answers as soon as the copy is made, or after 20 seconds; the copy of a large database then goes on, and is listed on the page when it is done. One that fails is on the page and in the app's log. After each backup, those past the last 7 are deleted.
 
 ## Options
 

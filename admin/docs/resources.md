@@ -21,6 +21,7 @@ func (Companies) Table() []column.Column    { return []column.Column{column.Text
 | `Search` | `[]string{"email"}` | Columns the search box also matches, beyond `Searchable` ones |
 | `DefaultSort` | `"-created_at"` | The sort when the user picks none; `-` for descending |
 | `SoftDeletes` | `true` | Deleting moves records to a trash, where they can be restored |
+| `Deletable` | `true` | Offers Delete on a resource without a `Form`, which is read-only otherwise: a log, or the messages a site's visitors send |
 | `Import` | `true` | Adds CSV import to the list |
 
 `SoftDeletes` needs a nullable `deleted_at` column (`table.SoftDeletes()` in the migration) and a `DeletedAt *time.Time` field on the model. Records in the trash are left out of everything else: lists, pickers, counts and record pages. The trash opens for users who may do something in it: restore (`OpRestore`), delete for good (`OpForceDelete`) or run an action of yours with `.InTrash()`; for others the list has no Trash tab. A resource of your users keeps those in its trash [out of the panel](access.md#users-in-the-trash).
@@ -55,7 +56,7 @@ Any other name shows as a plain circle, and `go run . admin:doctor` names it. Mi
 | --- | --- | --- |
 | `Meta() admin.Meta` | yes | this page |
 | `Table() []column.Column` | yes | [Tables](tables.md) |
-| `Form() []field.Field` | no; without it the resource is read-only | [Forms](forms.md) |
+| `Form() []field.Field` | no; without it the resource is read-only, except for Delete with `Deletable` | [Forms](forms.md) |
 | `Filters() []filter.Filter` | no | [Filters and tabs](filters-and-tabs.md) |
 | `Tabs() []admin.Tab` | no | [Filters and tabs](filters-and-tabs.md) |
 | `Actions() []action.Action` | no; bulk delete is built in | [Actions](actions.md) |

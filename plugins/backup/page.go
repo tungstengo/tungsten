@@ -32,18 +32,78 @@ func (p *Plugin) page() page.Page {
 				widget.NewStat("Backups kept", p.countStat),
 			),
 			page.Form("run", "Back up now", p.runNow).Submit("Back up now").
-				Description("Copies the database now. A large one takes a while; the page waits for it."),
+				Description("Copies the database now. A large one takes a while: the copy goes on when you leave the page, and is listed here when it is done."),
 			page.MarkdownFunc(p.list),
 			page.Markdown("**Restoring** is left to you, on purpose. Download a backup and, with the app stopped: for SQLite, delete the database file with the `-wal` and `-shm` files beside it, then unzip the backup into its place; for PostgreSQL, `pg_restore --clean --if-exists --no-owner -d <url> backup.pgdump`; for MySQL, `mysql <db> < backup.sql`."),
 		)
 }
 
+// runNow makes a backup beside the request, which Laravel for Go ends after
+// 30 seconds: a small database is answered for at once, a large one goes on.
 func (p *Plugin) runNow(r *web.Request, _ action.Input) (action.Result, error) {
-	path, err := p.Run(r)
-	if err != nil {
-		return action.Result{}, err
+	if !p.begin(date.Now(r)) {
+		return action.Message("A backup is being made already. It is listed here when it is done."), nil
 	}
-	return action.Message("Backed up to %s.", path), nil
+	type made struct {
+		path string
+		err  error
+	}
+	done := make(chan made)
+	waiting, leave := context.WithTimeout(r, p.patience)
+	defer leave()
+	r.Background(func(ctx context.Context) error {
+		path, err := p.backUp(ctx)
+		p.end(date.Now(ctx), err)
+		select {
+		case done <- made{path, err}:
+			return nil // the request reports it
+		case <-waiting.Done():
+			return err
+		}
+	})
+	select {
+	case m := <-done:
+		if m.err != nil {
+			return action.Result{}, m.err
+		}
+		return action.Message("Backed up to %s.", m.path), nil
+	case <-waiting.Done():
+		return action.Message("The backup goes on. It is listed here when it is done."), nil
+	}
+}
+
+// begin notes that the button's backup is being made, unless one is.
+func (p *Plugin) begin(now time.Time) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.started.IsZero() {
+		return false
+	}
+	p.started = now
+	return true
+}
+
+func (p *Plugin) end(now time.Time, err error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.started, p.failed = time.Time{}, time.Time{}
+	if err != nil {
+		p.failed = now
+	}
+}
+
+// standing says how the button's backup stands, when there is something to
+// say: the page may have been left while it was made.
+func (p *Plugin) standing(now time.Time) string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	switch {
+	case !p.started.IsZero():
+		return fmt.Sprintf("**A backup is being made**, started %s.\n\n", ago(now, p.started))
+	case !p.failed.IsZero():
+		return fmt.Sprintf("**The last backup failed**, %s. The app's log says why.\n\n", ago(now, p.failed))
+	}
+	return ""
 }
 
 type backupInfo struct {
@@ -75,8 +135,9 @@ func (p *Plugin) list(r *web.Request) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	standing := p.standing(date.Now(r))
 	if len(infos) == 0 {
-		return "**Backups**\n\nNo backup yet.", nil
+		return standing + "**Backups**\n\nNo backup yet.", nil
 	}
 	// The page's data comes from {path}/api/pages/backups: the panel's own
 	// path is what comes before /api/.
@@ -87,7 +148,7 @@ func (p *Plugin) list(r *web.Request) (string, error) {
 	// download: they see the list without links.
 	demo := admin.IsDemoAccount(r)
 	var b strings.Builder
-	b.WriteString("**Backups**\n\n")
+	b.WriteString(standing + "**Backups**\n\n")
 	for _, info := range infos {
 		if demo {
 			fmt.Fprintf(&b, "- %s · %s · %s\n", info.name, size(info.size), ago(now, info.made))
