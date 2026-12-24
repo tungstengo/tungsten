@@ -228,6 +228,40 @@ func TestAListTheUserMayNotOpenIsNotNamed(t *testing.T) {
 	}
 }
 
+// formSecrets has a value only the manager's form shows, the notes, and one
+// the clerk may read but not change, the city.
+type formSecrets struct{ bothCompanies }
+
+func (formSecrets) Form() []field.Field {
+	return []field.Field{field.Text("name").Required(), field.Text("city").Required().VisibleTo(manages), field.Text("notes").VisibleTo(manages)}
+}
+
+func (formSecrets) Tabs() []admin.Tab {
+	return []admin.Tab{admin.NewTab("noted", "Noted").Where("notes", "late"), admin.NewTab("izmir", "In town").Where("city", "İzmir")}
+}
+
+func (formSecrets) Actions() []action.Action {
+	return []action.Action{action.Row("call", "Call").FromRecord().Form(field.Text("notes"), field.Text("city")).
+		Handle(func(*web.Request, action.Input) (action.Result, error) { return action.Message("done"), nil })}
+}
+
+// A tab's name and count, and the value an action's form opens with, tell a
+// value that only a hidden field would show; not one the list shows anyway.
+func TestAValueOnlyAHiddenFieldShowsIsNotTold(t *testing.T) {
+	manager, clerk := newBothApp(t, func(c *admin.Config) { c.Resources = []admin.Resource{formSecrets{}, Categories{}} })
+	manager.PatchJSON(recordURL("companies", 1), map[string]any{"notes": "late"}).AssertOK()
+	for _, s := range []bothSides{
+		{path: "/admin/api/schema", both: []string{`"label":"In town"`}, managers: []string{`"label":"Noted"`}},
+		{path: "/admin/api/r/companies/counts", both: []string{`"izmir":1`}, managers: []string{`"noted":1`}},
+		{path: "/admin/api/r/companies/actions/call/values/1", both: []string{`"city":"İzmir"`}, managers: []string{`"notes":"late"`}},
+	} {
+		s.check(t, manager, clerk)
+	}
+	// Asked for by hand, the tab is ignored, as an unknown one is: Ours is
+	// the only company of the clerk's, so the manager's answer is the proof.
+	manager.GetJSON("/admin/api/r/companies?tab=noted").AssertOK().AssertSee("Shop Ours").AssertDontSee("Shop Theirs")
+}
+
 func TestEveryAddressShowsEachUserTheirs(t *testing.T) {
 	manager, clerk := newBothApp(t)
 	for _, s := range []bothSides{

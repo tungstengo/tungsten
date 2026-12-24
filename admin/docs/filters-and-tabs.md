@@ -54,7 +54,7 @@ An "All" tab comes first on its own. Each tab shows how many rows it holds, coun
 | `.WhereNull(col)`, `.WhereNotNull(col)` | is empty, or is not |
 | `.WhereGe(col, v)`, `.WhereLe(col, v)`, `.WhereLt(col, v)` | is at least, at most, or below `v` |
 
-Several conditions on one tab must all hold. Tab conditions name model columns and are checked at startup. A tab on a column [hidden from the user](resources.md#hiding-a-column-or-field-from-some-users) is not shown to them.
+Several conditions on one tab must all hold. Tab conditions name model columns and are checked at startup. A tab on a column [hidden from the user](resources.md#hiding-a-column-or-field-from-some-users) is not shown to them. Nor is one on a value that only a field hidden from them would show.
 
 ## Search
 

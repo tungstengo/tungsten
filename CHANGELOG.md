@@ -18,6 +18,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 **Fixed**
 
 - The activity log showed the entries about a record in the trash to nobody where the resource has a `Query` or a `Can`. They show to whoever may see the record, and those about a record deleted for good to the super role.
+- A value that has no column and whose field is hidden from the user was still told by a tab on it, through its name and count, and by an action's form that starts from the record. Neither tells it now.
 - A record's page named the related lists of resources the user may not open in what the server sends. They are left out.
 - A `Date` field fills a `date.Date`, the framework's type for a DATE column: every save of such a model ended in an error. The log compares it as a day.
 

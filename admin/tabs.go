@@ -96,14 +96,14 @@ func tabsOf(res Resource) []Tab {
 	return nil
 }
 
-// tabsFor drops the tabs on a column hidden from this user: which records a
-// tab keeps tells as much as the column would.
+// tabsFor drops the tabs on a value hidden from this user: which records a
+// tab keeps tells as much as the value would.
 func tabsFor(r *web.Request, res Resource) []Tab {
 	tabs := tabsOf(res)
 	if len(tabs) == 0 {
 		return nil
 	}
-	hidden := hiddenColumns(r, res)
+	hidden := hiddenValues(r, res)
 	return slices.DeleteFunc(slices.Clone(tabs), func(t Tab) bool {
 		return slices.ContainsFunc(t.where, func(c condition) bool { return slices.Contains(hidden, c.Column) })
 	})

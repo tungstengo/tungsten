@@ -250,9 +250,9 @@ func (p *Panel) actionValues(r *web.Request) *web.Response {
 	if err := checkActionWhen(r, res, *found, []string{key}); err != nil {
 		return failRecord(err)
 	}
-	// The value of a column hidden from the user is not told here either: the
-	// field stays, and opens empty.
-	hidden := hiddenColumns(r, res)
+	// A value hidden from the user is not told here either: the field stays,
+	// and opens empty.
+	hidden := hiddenValues(r, res)
 	var cols []string
 	specs := map[string]def.Field{}
 	for _, f := range visibleFields(r, readAction(*found).Fields) {

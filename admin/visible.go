@@ -76,6 +76,23 @@ func hiddenColumns(r *web.Request, res Resource) []string {
 	return out
 }
 
+// hiddenValues lists the columns whose value this user may not know: the
+// hidden ones, and those only a field hidden from them would show. A hidden
+// field whose column they see hides nothing but the field.
+func hiddenValues(r *web.Request, res Resource) []string {
+	out := hiddenColumns(r, res)
+	shown := func(name string) bool {
+		is := func(c def.Column) bool { return c.Name == name }
+		return slices.ContainsFunc(specs(res.Table()), is) || slices.ContainsFunc(detailOf(res), is)
+	}
+	for _, f := range formOf(res) {
+		if name := fieldDef(f).Name; !fieldVisible(r, f) && !shown(name) {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
 // hiddenNames lists the columns and fields this user may not see.
 func hiddenNames(r *web.Request, res Resource) []string {
 	out := hiddenColumns(r, res)
