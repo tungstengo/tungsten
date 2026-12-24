@@ -38,6 +38,7 @@ func publish(r *web.Request, in action.Input) (action.Result, error) {
 | `.Form(fields...)` | Asks for input first; see below |
 | `.FromRecord()` | Opens the form on one record with its values; see [Starting from the record](#starting-from-the-record) |
 | `.When("status", "draft")` | Offers the action only on records whose column holds one of the values; see [Only where it applies](#only-where-it-applies) |
+| `.WhenNot("closed_at", "")` | The other way around: only on records whose column holds none of the values |
 | `.InTrash()` | Offers the action in the trash instead of the list |
 
 ## Only where it applies
@@ -47,6 +48,13 @@ func publish(r *web.Request, in action.Input) (action.Result, error) {
 ```go
 action.Row("check_in", "Check in").When("status", "confirmed").Handle(checkIn)
 action.Bulk("publish", "Publish").AlsoRow().When("published", false).Handle(publish)
+```
+
+`WhenNot` is the other way around, and `""` stands for an empty column, NULL included. So an action can go by whether there is a value at all:
+
+```go
+action.Row("close", "Close").When("closed_at", "").Handle(closeIt)
+action.Row("reopen", "Reopen").WhenNot("closed_at", "").Handle(reopen)
 ```
 
 A row's menu and the record's page leave the action out where it does not hold. The server checks the same and refuses it there, whatever the browser sends; for a bulk action, one selected record it does not hold for refuses the whole run, and nothing changes. Call `When` again to add a condition that must hold too. The column need not be in the table: the panel reads it itself and sends the browser only which actions apply, never the column. A `When` on a column the model lacks, or on a header action, stops the app at startup.

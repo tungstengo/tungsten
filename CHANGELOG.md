@@ -14,6 +14,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - `.VisibleTo(isManager)` on an action, as on a column or a field: others have no button for it, and the server answers a request made by hand with a 404.
 - A resource with `InMenu(r *web.Request) bool` stays out of the menu, the pages Ctrl+K offers and the dashboard for the users it answers false: the lines of an order, the rooms a teacher only picks. Pickers, related lists, columns, the search and its address work as before.
 - `Config.HideLatestRecords` leaves the dashboard to your widgets, without each resource's latest records below them.
+- `.WhenNot("closed_at", "")` on an action offers it on records whose column holds something, or none of the values you name: the opposite of `When`.
 
 **Changed**
 

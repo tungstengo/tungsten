@@ -2,8 +2,10 @@ package admin_test
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -87,5 +89,52 @@ func TestAnActionShownByTheRecord(t *testing.T) {
 	client.GetJSON("/admin/api/r/companies?sort=name").AssertOK().AssertJSONPath("data.0._unavailable", []any{"publish", "rename"})
 	if s := run("take_down", "Draft", "Live"); s != 200 {
 		t.Errorf("taking both down answers %d", s)
+	}
+}
+
+// Founders act on what a column holds at all: a day, a text, a number.
+type Founders struct{ Companies }
+
+func (Founders) Actions() []action.Action {
+	done := func(*web.Request, action.Input) (action.Result, error) { return action.Message("done"), nil }
+	return []action.Action{
+		action.Row("found", "Found").When("founded_on", "").Handle(done),
+		action.Row("celebrate", "Celebrate").WhenNot("founded_on", "").Handle(done),
+		action.Row("read", "Read").WhenNot("notes", "").Handle(done),
+		action.Row("sort_out", "Sort out").WhenNot("category_id", "").Handle(done),
+		action.Row("visit", "Visit").WhenNot("city", "Bursa", "Van").WhenNot("notes", "").Handle(done),
+	}
+}
+
+func TestAnActionShownByWhatAColumnDoesNotHold(t *testing.T) {
+	client := askApp(t, Founders{}, Categories{})
+	if err := model.Create(client.Context(), &Category{Name: "Bakers"}); err != nil {
+		t.Fatal(err)
+	}
+	day, note, none, bakers := time.Date(1999, 5, 1, 0, 0, 0, 0, time.UTC), "Call first", "", int64(1)
+	for _, c := range []struct {
+		Company
+		off []any
+	}{
+		{Company{Name: "A", City: "Bursa"}, []any{"celebrate", "read", "sort_out", "visit"}},
+		{Company{Name: "B", City: "Bursa", FoundedOn: &day, Notes: &note, CategoryID: &bakers}, []any{"found", "visit"}},
+		{Company{Name: "C", City: "İzmir", FoundedOn: &day, Notes: &none}, []any{"found", "read", "sort_out", "visit"}},
+		{Company{Name: "D", City: "İzmir", Notes: &note}, []any{"celebrate", "sort_out"}},
+	} {
+		if err := model.Create(client.Context(), &c.Company); err != nil {
+			t.Fatal(err)
+		}
+		client.GetJSON(recordURL("companies", c.ID)).AssertOK()
+		client.GetJSON(fmt.Sprintf("/admin/api/view/companies/%d", c.ID)).AssertOK().AssertJSONPath("data._unavailable", c.off)
+		// The server goes by the same rules.
+		for _, name := range []string{"found", "celebrate", "read", "sort_out", "visit"} {
+			want := 200
+			if slices.Contains(c.off, any(name)) {
+				want = 403
+			}
+			if got := client.PostJSON("/admin/api/r/companies/actions/"+name, map[string]any{"ids": []any{c.ID}}).Status; got != want {
+				t.Errorf("%s on %s answers %d, want %d", name, c.Name, got, want)
+			}
+		}
 	}
 }

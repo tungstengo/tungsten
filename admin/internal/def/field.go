@@ -100,6 +100,8 @@ type Rules struct {
 type Condition struct {
 	Field  string `json:"field"`
 	Values []any  `json:"values"`
+	// Not turns it around: it holds while the field has none of Values.
+	Not bool `json:"not,omitempty"`
 }
 
 // IsInput reports whether the field writes a column; layout markers

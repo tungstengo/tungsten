@@ -225,8 +225,20 @@ func (a Action) FromRecord() Action { a.spec.FromRecord = true; return a }
 // refuses the whole run. Called more than once, every condition must hold.
 // The column need not be in the table: the panel reads it on its own and
 // sends only which actions apply.
+//
+// "" stands for an empty column, NULL included: When("closed_at", "") offers
+// an action until the record is closed.
 func (a Action) When(column string, values ...any) Action {
 	a.when = append(slices.Clone(a.when), def.Condition{Field: column, Values: values})
+	return a
+}
+
+// WhenNot is When turned around: it offers the action while the column holds
+// none of values. With "" that is a column that holds something:
+//
+//	action.Row("reopen", "Reopen").WhenNot("closed_at", "")
+func (a Action) WhenNot(column string, values ...any) Action {
+	a.when = append(slices.Clone(a.when), def.Condition{Field: column, Values: values, Not: true})
 	return a
 }
 
