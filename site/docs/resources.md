@@ -116,7 +116,9 @@ The operations are `OpView`, `OpCreate`, `OpUpdate`, `OpDelete`, `OpRestore`, `O
 
 A save asks twice. `OpCreate` comes with nil first, which decides about the button, then with the new record as it would be saved; `OpUpdate` comes with the record as it is, then as it would be. So a rule such as "editors write drafts only" can look at the values, and [refuse one of them](../forms/#a-rule-of-your-own) under its field.
 
-Write `Can` as an allow list that ends in a refusal, as above: an operation added in a later version is then denied until you decide about it. The message of an `auth.Deny` is shown to the user.
+A resource without a `Can` refuses nothing: everyone `CanAccess` lets in may view, create, change and delete its records, unless [roles](../roles/) are on, which then decide. Write one for every resource that not all your users may change.
+
+Write it as an allow list that ends in a refusal, as above: an operation added in a later version is then denied until you decide about it. The message of an `auth.Deny` is shown to the user.
 
 A record that others still point to with a foreign key is not deleted: the panel says it is in use. To say why in your own words, or to ask before the database does, refuse `OpDelete` in `Can`.
 
