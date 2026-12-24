@@ -85,8 +85,9 @@ If you would rather wire it yourself:
 
 ```sh
 go get {{module}}/admin
-laravel admin:resource Company     # writes panel/companies.go from models.Company
 ```
+
+Then register the panel, which gives the app its `admin:` commands:
 
 ```go
 // bootstrap/app.go
@@ -96,9 +97,18 @@ Packages: []laravel.Package{
             u := auth.User[models.User](r)
             return auth.Allow(u != nil && u.IsAdmin)
         }
-        c.Resources = []admin.Resource{panel.Companies{}}
     }),
 },
+```
+
+Now write a resource, and add it to the panel:
+
+```sh
+laravel admin:resource Company     # writes panel/companies.go from models.Company
+```
+
+```go
+c.Resources = []admin.Resource{panel.Companies{}}
 ```
 
 The panel's sign-in uses your app's session guard, so `bootstrap/app.go` needs the `auth.Session` middleware that new apps have:

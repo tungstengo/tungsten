@@ -25,7 +25,7 @@ func (Companies) Table() []column.Column {
 | `column.Badge(name)` | A coloured label; `.Map` names values, `.Tones` colours them |
 | `column.Boolean(name)` | A check or a dash |
 | `column.Toggle(name)` | A switch that saves in the row; needs a `field.Toggle` of the same name |
-| `column.Date(name)` | A date or date and time; `.Since()` writes "3 days ago" |
+| `column.Date(name)` | A date; a timestamp's time is shown when the mouse rests on it. `.Since()` writes "3 days ago" |
 | `column.BelongsTo(name, resource)` | The related record's title, linked to it |
 | `column.BelongsToMany(name, resource)` | Chips for the records linked through a pivot table |
 | `column.Image(name)` | A thumbnail of a stored image path |
@@ -41,12 +41,12 @@ func (Companies) Table() []column.Column {
 | Option | What it does |
 | --- | --- |
 | `.Label("Company name")` | The header; by default the name, humanized |
-| `.Sortable()` | Lets the user sort by it. Nothing else sorts. Links, media and shared tags are kept outside the model's table, so they neither sort nor search; the app says so at startup. Text sorts ignoring case on every database ("Camry" before "CX-5"). |
-| `.Searchable()` | The search box matches it. On a `BelongsTo` column it matches the related record's shown name, among the records of that resource the user may see: a reservation is found by its guest's name |
+| `.Sortable()` | Lets the user sort by it, a `BelongsTo` by its id rather than the name it shows. Nothing else sorts. Links, media and shared tags are kept outside the model's table, so they neither sort nor search; the app says so at startup. Text sorts ignoring case on every database ("Camry" before "CX-5"). |
+| `.Searchable()` | The search box matches what the column stores: a Badge's value, not its label. On a `BelongsTo` column it matches the related record's shown name, among the records of that resource the user may see: a reservation is found by its guest's name |
 | `.HiddenByDefault()` | Off until the user turns it on in the column picker |
 | `.Editable()` | Edit the value in the row; see below |
 | `.Sum()`, `.Avg()` | Totals under the list, over every page of the filtered rows |
-| `.Map(map[any]string{...})` | Labels for values: `true: "Live"` |
+| `.Map(map[any]string{...})` | Labels for the values of a Badge or Tags column: `true: "Live"` |
 | `.Tones(map[any]string{...})` | Badge colours: `neutral`, `accent`, `positive`, `warning`, `danger` |
 | `.Currency("EUR")` | The currency of a Money column |
 | `.Since()` | Relative dates |
@@ -76,7 +76,7 @@ Totals cover every row the list's filters and search match, not just the page on
 
 ## Exports
 
-The list's download button offers CSV and Excel. Both follow the list's filters, search, sort and visible columns, and stream the file, so a large export does not hold the server's memory. In Excel, numbers, amounts and dates are real values and the header row is frozen; times are written in the viewer's time zone. Exporting needs `OpExport`.
+The list's download button offers CSV and Excel. Both follow the list's filters, search, sort and visible columns, pictures left out, and stream the file, so a large export does not hold the server's memory. A file ends at 1,000,000 rows, and its last line says so. In Excel, numbers, amounts and dates are real values and the header row is frozen; times are written in the viewer's time zone. Exporting needs `OpExport`.
 
 Text that a spreadsheet would run as a formula (`=`, `+`, `-`, `@` at the start) is escaped in CSV. In Excel, text cells are written as text, so the same text never runs as a formula there either.
 

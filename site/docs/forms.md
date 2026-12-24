@@ -57,7 +57,7 @@ Rules run on the server on every save; errors come back next to each field, in t
 | Rule | Checks |
 | --- | --- |
 | `.Required()` | A value is given |
-| `.Min(n)`, `.Max(n)` | Characters for text, the value for numbers, whole amounts for money |
+| `.Min(n)`, `.Max(n)` | Characters for text (a RichText field's as they are stored, tags included), the value for numbers, whole amounts for money |
 | `.Regex(pattern)` | The text matches |
 | `.Unique(table, column)` | No other row has the value |
 | none needed | A `Number` over an integer column takes whole numbers only |
@@ -150,6 +150,6 @@ field.File("photos").Image().Multiple(8)
 field.Media("gallery").Image().Multiple(12)
 ```
 
-Every upload's type is read from its bytes, not its name or the browser's claim: HTML, SVG, scripts and unknown binaries are refused. Files are stored under random names signed to the user and the field, and a save takes only the record's own files and uploads the same user made for that field: a request cannot point a record at another file on the disk. A file is 5 MB at most by default for `File`, 10 MB for `Media` (`MaxKB` changes it; `MaxKB(0)` means 64 MB), and a user may upload 60 files a minute and 500 MB a day (`ADMIN_UPLOAD_QUOTA_MB`). A file is uploaded when it is picked; one that no save puts in a record is deleted a day later, by the scheduler ([Production](../production/#the-scheduler)). `File` keeps paths in a column of the model; `Media` keeps files in the panel's own table, with alt text, order and thumbnails, so any resource can have one without a schema change. Run `go run . migrate` after adding the first field of either kind.
+Every upload's type is read from its bytes, not its name or the browser's claim: HTML, SVG, files that start as a script (`#!`, `<?php`) and unknown binaries are refused, and other source code is stored as `.txt`. Files are stored under random names signed to the user and the field, and a save takes only the record's own files and uploads the same user made for that field: a request cannot point a record at another file on the disk. A file is 5 MB at most by default for `File`, 10 MB for `Media` (`MaxKB` changes it; `MaxKB(0)` means 64 MB), and a user may upload 60 files a minute and 500 MB a day (`ADMIN_UPLOAD_QUOTA_MB`). A file is uploaded when it is picked; one that no save puts in a record is deleted a day later, by the scheduler ([Production](../production/#the-scheduler)). `File` keeps paths in a column of the model; `Media` keeps files in the panel's own table, with alt text, order and thumbnails, so any resource can have one without a schema change. Run `go run . migrate` after adding the first field of either kind.
 
 Both store on the `public` disk unless `.Disk(name)` says otherwise: a file there opens for everyone who has its address. For files only some may see, add [`.Private()`](../media/#private-files). A seeder may put a file on that disk and its path in the column; the panel shows it like an upload. Deleting a record deletes its `Media` files, but leaves a `File` field's on the disk, as your app may use the path elsewhere: delete it in your own code if nothing else needs it.

@@ -26,7 +26,7 @@ The full message names the fix: append `auth.Session[models.User]{}` to the web 
 
 ## The database refuses to connect after `laravel new --go`
 
-A new Laravel for Go app uses PostgreSQL by default (`DATABASE_URL=postgres://postgres@127.0.0.1/laravel` in `.env`). Start a PostgreSQL server and create the database, or point `DATABASE_URL` at the server you have; the panel works on PostgreSQL, MySQL and SQLite alike.
+A new Laravel for Go app uses PostgreSQL by default (`DATABASE_URL=postgres://postgres@127.0.0.1/laravel` in `.env`). Start a PostgreSQL server and create the database, or point `DATABASE_URL` at the PostgreSQL server you have. The panel works on MySQL and SQLite too, but a new app is built with the PostgreSQL driver alone: name the other one in `Drivers` in `bootstrap/app.go`. The installer's `--sqlite` does it for SQLite.
 
 ## `laravel new` does not know `--go`
 

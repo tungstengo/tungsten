@@ -40,7 +40,7 @@ Generated from the site's sources (`site/docs`) by `go run . module-docs` in `si
 
 ## Security
 
-- [Security](security.md): The panel aims to be safe without configuration: each protection below is on by default and covered by tests.
+- [Security](security.md): The panel aims to be safe without configuration: each protection below is covered by tests and on by default, but for two-factor sign-in and the password reset, which need a line each.
 - [Roles](roles.md): A resource's Can is code you write.
 - [Tenancy](tenancy.md): Tenancy splits the panel between teams, shops or branches.
 

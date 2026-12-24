@@ -44,7 +44,8 @@ Text, Textarea, Markdown and RichText fields can be translatable. The column kee
 | | Behaviour |
 | --- | --- |
 | Rules | `Required` asks for the default language only; the other rules apply to each |
-| Lists, record pages, pickers, search | The user's content language, falling back to the default |
+| Lists, record pages | The user's content language, falling back to the default |
+| Pickers, the names of related records, search results | The default language; a search finds a word of any language |
 | Existing data | A value stored as plain text before counts as the default language, so making a field translatable needs no data migration |
 | API and table edits | Plain text changes the default language and keeps the others; the table's box holds that language's text |
 | Export | The default language |

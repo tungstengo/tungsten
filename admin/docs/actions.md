@@ -92,7 +92,7 @@ action.Bulk("move", "Move to category").
     })
 ```
 
-`in.Values` holds them by name; a field left empty is missing:
+`in.Values` holds them by name. A field left empty is there as `nil`, a Toggle as `false`; the readers below take care of it:
 
 | Field | Read it with |
 | --- | --- |
@@ -101,7 +101,7 @@ action.Bulk("move", "Move to category").
 | Number | `n, ok := in.Values.Float(name)` |
 | Toggle | `.Bool(name)` |
 | Date, DateTime | `t, ok := in.Values.Time(name)`; a Date is midnight UTC of its day, so `date.Of(t)` is the day; a DateTime is the moment the user picked on their own clock, in UTC |
-| Money | `in.Values[name].(int64)`: minor units, such as cents |
+| Money | `n, ok := in.Values[name].(int64)`: minor units, such as cents; `ok` is false when it was left empty |
 
 File and Media fields belong in a resource's form: an action that asks for one stops the app at startup.
 

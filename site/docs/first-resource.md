@@ -2,6 +2,8 @@
 
 This page builds a resource for a `Company` model by hand, one method at a time, so you know what each part does. The installer and `laravel admin:resource` write the same shape for you.
 
+It assumes an app with a `Company` and a `Category` model, their tables, and a `Categories` resource beside this one. The code leaves out the `package` line and the imports; for files to paste, start from the [installation](../installation/).
+
 ## The model
 
 A resource works on a Laravel for Go model. Column names come from the fields in snake case (`CategoryID` is `category_id`) unless a `db:"..."` tag says otherwise, and a struct field tagged `db:",embed"` stands for its own columns (`Total Money` gives `total_amount` and `total_currency`), as Laravel for Go maps them; fields and columns name those.

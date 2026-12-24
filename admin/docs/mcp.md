@@ -24,7 +24,7 @@ Then run `migrate`, for the table of keys. Nothing is open by default: without `
 
 ## Connect an assistant
 
-Each user connects their own. On the panel's **AI access** page, **New key** asks for a name, how long the key works and the user's password, then shows the key this once, with the server's address below it.
+Each user connects their own. On the panel's **AI access** page, **New key** asks for a name, how long the key works and the user's password, if they have one, then shows the key this once, with the server's address below it.
 
 ### Claude Code and VS Code
 
@@ -86,7 +86,7 @@ mcp.New[models.User]().Resources("reservations").Can(func(r *web.Request) error 
 ```
 
 - In a panel with [tenancy](tenancy.md) a key reads the workspace it was made in, and only while its user may work there.
-- Each user sees their own keys. The super role sees everyone's, and can revoke them.
+- Each user sees their own keys. The super role sees everyone's, and can revoke them; under [tenancy](tenancy.md), in each workspace those made in it, so look in every one when a key is lost.
 
 ## Keys
 
@@ -94,7 +94,7 @@ mcp.New[models.User]().Resources("reservations").Can(func(r *web.Request) error 
 - It ends on the day its user picked, a year away at most, when it is revoked, and when its user's password changes. It stops working at once when they may no longer use the panel.
 - It stands in for the sign-in, the two-factor code included, for reading alone. The page that makes keys is behind both. Turning two-factor on leaves the keys made before it as they are: look through your list then, and revoke any you do not know.
 - An admin who is [signed in as someone else](impersonation.md) cannot make a key for them, and neither can the shared account of a public demo.
-- A user may make 120 requests a minute, with all their keys together, and a request holds one message: batches are refused. Requests with a cookie in place of a key, and those from other sites' pages, are refused.
+- A user may make 120 requests at once and two a second after that, with all their keys together, and a request holds one message: batches are refused. Requests with a cookie in place of a key, and those from other sites' pages, are refused.
 
 An app that keeps some accounts out itself, such as suspended ones, with a user finder of its own (`Options.Users` in `bootstrap/app.go`) gives the plugin the same one, because Laravel for Go does not ask it about a request that brings a key:
 
@@ -104,7 +104,7 @@ mcp.New[models.User]().Users(models.Users{}).Resources("reservations")
 
 ## The log
 
-Each call is a line in the app's log: the user, the key's last four letters, the tool, the resource and how many records, or groups of a total, it gave. What was looked for and what was in the records is not logged.
+Each call that reaches a tool is a line in the app's log: the user, the key's last four letters, the tool, the resource and how many records, or groups of a total, it gave. What was looked for and what was in the records is not logged.
 
 ```text
 msg="mcp: call" tool=list_records user=7 key=3 ending=u8nB resource=reservations records=25

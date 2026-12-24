@@ -1,6 +1,6 @@
 # Detail pages and relations
 
-Each record has a page of its own at `/admin/r/{resource}/{id}`: its values, the records related to it and its history. Every value that has a form field gets a pencil, so it can be changed where it stands.
+Each record has a page of its own at `/admin/r/{resource}/{id}`: its values, the records related to it and its history. A value that has a form field gets a pencil, so it can be changed where it stands; the title, files, passwords and the items of a Repeater are changed with Edit.
 
 ## Detail
 

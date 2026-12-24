@@ -1,6 +1,6 @@
 # Media library
 
-`field.Media` attaches files to any record without a column for them. The panel keeps them in its own `admin_media` table, in a collection named after the field, with each file's name, size, order and, for pictures, alt text, size in pixels and two smaller copies.
+`field.Media` attaches files to any record without a column for them. The panel keeps them in its own `admin_media` table, in a collection named after the field, with each file's name, size, order and, for a JPEG, PNG or GIF, alt text, size in pixels and one or two smaller copies.
 
 ```go
 func (Products) Form() []field.Field {
@@ -78,7 +78,7 @@ admin.AddMedia(ctx, admin.NewMedia{
 
 - **Only your own uploads.** A save may attach only files the same user uploaded for that field. The stored name carries a signature keyed with the app key over the user, resource and field, so nothing is kept in the session and uploads running side by side never clash.
 - **Each upload once.** An upload attached to one record cannot be attached to another, so deleting one never removes a file another record shows.
-- **Typed from bytes.** An upload's type is read from its content: HTML, SVG and scripts are refused whatever their name says.
+- **Typed from bytes.** An upload's type is read from its content: HTML, SVG and files that start as a script (`#!`, `<?php`) are refused whatever their name says; other source code is stored as `.txt`.
 - **Bounded work.** Thumbnails are made before the save's transaction, never while it holds the database. All pictures being decoded at once share a fixed 192 MB, about 50 megapixels of an ordinary photo, so several large ones wait their turn. One too large for it (25 megapixels for a 16-bit PNG or a progressive JPEG) is kept without thumbnails.
 - **Cleanup after commit.** Files left out of a save are removed once it commits; a record deleted for good takes its files along. A record in the trash keeps them.
 

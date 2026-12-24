@@ -70,14 +70,14 @@ A chart takes up to six series (`widget.MaxSeries`), and each has a value for ev
 
 | Option | What it does |
 | --- | --- |
-| `.Half()` | Half the width, so two sit side by side |
+| `.Half()` | Half the width for a chart, so two sit side by side. Numbers always share one row above the charts |
 | `.Currency("EUR")` | Formats the value as money; the value is in minor units |
 | `.Description("...")` | A line under the title |
 | `.DownIsGood()` | A falling number shows as good: refunds, open tickets |
 | `.CacheFor(time.Minute)` | Keeps the value per user and tenant for that long |
 | `.VisibleTo(fn)` | Only for users `fn` allows. With [roles](../roles/) on, a widget without it is the Super role's; `admin.CanView("orders")` shows it to roles that may view orders |
 
-A widget whose function fails is left out and logged; the others still show. A widget written in Go, the ready-made ones included, is computed on every load; give `CacheFor` to one that counts a large table or calls something slow. The widgets of dashboards built in the panel are cached for a few seconds.
+A widget whose function fails is left out and logged; the others still show. A widget written in Go, the ready-made ones included, is computed on every load; give `CacheFor` to one that counts a large table or calls something slow. The widgets of [dashboards built in the panel](../user-dashboards/) are cached for a minute.
 
 ## Under tenancy
 

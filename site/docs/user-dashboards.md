@@ -22,7 +22,7 @@ Each widget picks:
 | Only | One of the resource's tabs |
 | Width | Half or full |
 
-A number for the last days also shows the change against the period before it. Money columns keep their currency.
+A number for the last days also shows the change against the period before it, when that had any. Money columns keep their currency.
 
 ## Safe by construction
 

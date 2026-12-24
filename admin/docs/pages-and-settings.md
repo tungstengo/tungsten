@@ -28,7 +28,7 @@ Pages live at `/admin/p/{slug}`, in the menu after the resources.
 
 | Block | Shows |
 | --- | --- |
-| `page.Widgets(widgets...)` | Numbers and charts, as on the dashboard. Everyone the page's `Can` lets in sees them; a widget's own `VisibleTo` hides it further |
+| `page.Widgets(widgets...)` | Numbers and charts, as on the dashboard. Everyone the page's `Can` lets in sees them, but for a `Count` or `CountPerDay` of a resource they may not view; a widget's own `VisibleTo` hides it further |
 | `page.Markdown(text)` | Fixed text |
 | `page.MarkdownFunc(fn)` | Text your function writes for the request |
 | `page.Table(label, fn).With(columns...)` | Rows your function returns, as `[]map[string]any`, with the columns you name |

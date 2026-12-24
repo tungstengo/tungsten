@@ -48,12 +48,12 @@ c.User = func(r *web.Request) admin.UserInfo {
 
 ## What sign-in does for you
 
-- **Rate limits.** Repeated failed attempts for one email from one address are slowed down, then refused for a while; the page says how long.
+- **Rate limits.** After five failed tries for one email from one address, more are refused for a while; the page says how long.
 - **Remember me.** "Keep me signed in" uses your app's remember-me cookie (see [How long a session lasts](#how-long-a-session-lasts)).
 - **Session fixation.** The session is renewed on sign-in and sign-out.
 - **CSRF.** Every write needs the token the page carries.
 
-The account features each need one line and a migration:
+The account features each need one line, and two-factor sign-in a migration:
 
 ```go
 c.Profile = admin.Profile[models.User]()             // own name, email and password
