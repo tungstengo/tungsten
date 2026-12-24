@@ -23,6 +23,9 @@ type dashboardResource struct {
 // dashboard answers GET {path}/api/dashboard: each listed resource's record
 // count and its latest records in the resource's default order.
 func (p *Panel) dashboard(r *web.Request) *web.Response {
+	if p.cfg.HideLatestRecords {
+		return lg.JSON(map[string]any{"resources": []dashboardResource{}})
+	}
 	listed := p.listed(r)
 	out := make([]dashboardResource, 0, len(listed))
 	for _, res := range listed {

@@ -5,7 +5,6 @@ import { Centered, ErrorState } from './App';
 import { fetchDashboard, type ColumnSpec, type ResourceSchema, type Row } from './api';
 import { Cell } from './cells';
 import { locale, t } from './i18n';
-import { listed } from './listed';
 import { PageTitle } from './PageTitle';
 import { Widgets } from './Widgets';
 import { iconFor } from './icons';
@@ -38,16 +37,18 @@ export function Dashboard({ path, resources, go }: Props) {
                 <Widgets path={path} />
                 {resources.length === 0 && <Welcome />}
                 <div className="grid items-start gap-5 lg:grid-cols-2">
-                    {listed(resources).map((r) => {
+                    {resources.map((r) => {
+                        // The server leaves out what has no place here: all of
+                        // them, or one that is not in the menu.
                         const stats = bySlug.get(r.slug);
-                        return (
+                        return stats && (
                             <ResourceSection
                                 key={r.slug}
                                 path={path}
                                 resource={r}
-                                total={stats?.total ?? 0}
-                                rows={stats?.recent ?? []}
-                                labels={stats?.labels}
+                                total={stats.total}
+                                rows={stats.recent}
+                                labels={stats.labels}
                                 go={go}
                             />
                         );

@@ -2,7 +2,7 @@
 
 The panel's home page shows the numbers and charts you put in `Config.Widgets`, above the latest records. Each widget is a Go function the panel calls with the request, so it sees the signed-in user, their tenant and your own data.
 
-The latest records are each resource's last five added: by the `id` when it is an integer, which its primary key index finds at once on any table, else by `created_at`.
+The latest records are each resource's last five added: by the `id` when it is an integer, which its primary key index finds at once on any table, else by `created_at`. A resource that is not [in the menu](resources.md#inmenu-out-of-the-menu) is left out. `c.HideLatestRecords = true` leaves out all of them, for a home page of your widgets alone.
 
 ```go
 c.Widgets = []widget.Widget{

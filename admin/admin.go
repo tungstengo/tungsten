@@ -128,6 +128,9 @@ type Config struct {
 	Resources []Resource
 	// Widgets are the numbers and charts at the top of the dashboard.
 	Widgets []widget.Widget
+	// HideLatestRecords leaves the dashboard to the Widgets: without it,
+	// each resource's five latest records follow below them.
+	HideLatestRecords bool
 	// Plugins add parts other people wrote: resources, pages, widgets,
 	// settings, migrations, endpoints and scripts; see Plugin.
 	Plugins []Plugin

@@ -13,6 +13,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - `action.Invalid("ends_at", "The end comes after the start.")` also works when a record is saved, from the resource's `Can` or a model's hook: the message shows under that field, in the list where a value is edited, and beside the line of an imported file. So does the framework's `web.InputError`, for a model that knows nothing of the panel.
 - `.VisibleTo(isManager)` on an action, as on a column or a field: others have no button for it, and the server answers a request made by hand with a 404.
 - A resource with `InMenu(r *web.Request) bool` stays out of the menu, the pages Ctrl+K offers and the dashboard for the users it answers false: the lines of an order, the rooms a teacher only picks. Pickers, related lists, columns, the search and its address work as before.
+- `Config.HideLatestRecords` leaves the dashboard to your widgets, without each resource's latest records below them.
 
 **Changed**
 

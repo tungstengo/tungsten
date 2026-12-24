@@ -14,6 +14,18 @@ type quietCategories struct{ Categories }
 
 func (quietCategories) InMenu(r *web.Request) bool { return manages(r) }
 
+// The dashboard may be the app's own numbers alone. The menu keeps its counts.
+func TestTheDashboardCanBeTheWidgetsAlone(t *testing.T) {
+	manager, clerk := newBothApp(t, func(c *admin.Config) { c.HideLatestRecords = true })
+	manager.GetJSON("/admin/api/dashboard").AssertOK().AssertJSONPath("resources", []any{}).AssertDontSee("Shop")
+	for _, s := range []bothSides{
+		{path: "/admin/api/totals", both: []string{`"total":1`}, managers: []string{`"total":2`}},
+		{path: "/admin/api/widgets", both: []string{"Companies"}, managers: []string{"Books"}},
+	} {
+		s.check(t, manager, clerk)
+	}
+}
+
 // A resource kept out of someone's menu is off their dashboard and its
 // counts too, and as open to them as before everywhere else.
 func TestAResourceOutOfTheMenuStaysOpen(t *testing.T) {
