@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"go.laravel.com/date"
 )
 
 type setModel struct {
@@ -134,5 +136,29 @@ func TestParseKey(t *testing.T) {
 	}
 	if _, err := ParseKey(reflect.TypeFor[floatID](), "1"); err == nil {
 		t.Error("float id did not fail")
+	}
+}
+
+func TestSetADay(t *testing.T) {
+	var m struct {
+		On    date.Date
+		Until *date.Date
+		At    time.Time
+	}
+	day := time.Date(2026, 3, 29, 0, 0, 0, 0, time.UTC)
+	for _, column := range []string{"on", "until", "at"} {
+		if err := Set(&m, column, day); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := date.Date{Year: 2026, Month: 3, Day: 29}
+	if m.On != want || m.Until == nil || *m.Until != want || !m.At.Equal(day) {
+		t.Errorf("model = %+v", m)
+	}
+	if err := Set(&m, "until", nil); err != nil || m.Until != nil {
+		t.Errorf("until = %v, %v", m.Until, err)
+	}
+	if err := Set(&m, "on", "2026-03-29"); err == nil {
+		t.Error("text was stored in a date.Date")
 	}
 }

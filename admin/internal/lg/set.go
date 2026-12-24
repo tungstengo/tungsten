@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"strconv"
 	"time"
+
+	"go.laravel.com/date"
 )
 
 // Set writes value into the field of model (a pointer to a struct) that maps
@@ -41,6 +43,11 @@ func assign(dst reflect.Value, value any) error {
 	}
 
 	src := reflect.ValueOf(value)
+	// A form gives a day as midnight UTC; the framework's own type for one
+	// has no time and no zone.
+	if t, ok := value.(time.Time); ok && dst.Type() == reflect.TypeFor[date.Date]() {
+		src = reflect.ValueOf(date.Of(t))
+	}
 	if src.Type().AssignableTo(dst.Type()) {
 		dst.Set(src)
 		return nil

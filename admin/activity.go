@@ -209,6 +209,8 @@ func asTime(v any) (time.Time, bool) {
 	switch t := deref(v).(type) {
 	case time.Time:
 		return t, true
+	case date.Date:
+		return t.In(time.UTC), true
 	}
 	return time.Time{}, false
 }
@@ -228,6 +230,10 @@ func deref(v any) any {
 		if p != nil {
 			return *p
 		}
+	case *date.Date:
+		if p != nil {
+			return *p
+		}
 	case *bool:
 		if p != nil {
 			return *p
@@ -243,11 +249,10 @@ func deref(v any) any {
 }
 
 func loggable(v any) any {
-	v = deref(v)
-	if t, ok := v.(time.Time); ok {
+	if t, ok := asTime(v); ok {
 		return t.Format(time.RFC3339)
 	}
-	return v
+	return deref(v)
 }
 
 type activityRow struct {
