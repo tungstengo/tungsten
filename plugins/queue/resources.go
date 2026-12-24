@@ -36,7 +36,7 @@ type FailedJobs struct {
 }
 
 func (FailedJobs) Meta() admin.Meta {
-	return admin.Meta{Slug: "failed-jobs", Label: "Failed jobs", Singular: "failed job", Group: "Queue", Icon: "bug", DefaultSort: "-failed_at"}
+	return admin.Meta{Slug: "failed-jobs", Label: "Failed jobs", Singular: "failed job", Group: "Queue", Icon: "bug", DefaultSort: "-failed_at", Deletable: true}
 }
 
 func (FailedJobs) Table() []column.Column {

@@ -96,6 +96,30 @@ func TestRetryFailedJobsTogether(t *testing.T) {
 	client.AssertDatabaseCount("jobs", 2)
 }
 
+// Delete takes a failed job off the list for good, one or several, and puts
+// nothing back on the queue. The scheduler's runs are not deleted.
+func TestFailedJobsAreDeleted(t *testing.T) {
+	client := newApp(t)
+	for i := range 3 {
+		if err := db.Table("failed_jobs").Insert(client.Context(), db.Values{
+			"job_id": fmt.Sprintf("0190a1b2-0000-7000-8000-00000000000%d", i), "connection": "database", "queue": "default",
+			"payload": "{}", "error": "smtp: connection refused", "failed_at": time.Now().UTC(),
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ids, err := db.Table("failed_jobs").OrderBy("id").Pluck[int64](client.Context(), "id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.DeleteJSON(fmt.Sprintf("/admin/api/r/failed-jobs/%d", ids[0])).AssertSuccessful()
+	client.AssertDatabaseCount("failed_jobs", 2)
+	client.PostJSON("/admin/api/r/failed-jobs/actions/delete", map[string]any{"ids": ids[1:]}).AssertOK()
+	client.AssertDatabaseCount("failed_jobs", 0)
+	client.AssertDatabaseCount("jobs", 0)
+	client.DeleteJSON("/admin/api/r/task-runs/1").AssertStatus(http.StatusMethodNotAllowed)
+}
+
 // Scheduled tasks' runs and jobs' attempts are recorded from the
 // framework's own events; the heartbeat is not a run.
 func TestRunsAndJobsAreRecorded(t *testing.T) {

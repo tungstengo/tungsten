@@ -2,6 +2,7 @@ package logs_test
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -71,6 +72,13 @@ func TestReportedErrorsAreKept(t *testing.T) {
 
 	// Read and deleted, never written from the panel.
 	client.PostJSON("/admin/api/r/logs", map[string]any{"message": "x"}).AssertStatus(http.StatusMethodNotAllowed)
+	id, err := db.Table("log_entries").Value[int64](client.Context(), "id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.GetJSON("/admin/api/schema").AssertJSONPath("resources.0.can.delete", true)
+	client.DeleteJSON(fmt.Sprintf("/admin/api/r/logs/%d", id)).AssertSuccessful()
+	client.AssertDatabaseCount("log_entries", 0)
 }
 
 // A record an older release stored as it came, on SQLite, does not close the

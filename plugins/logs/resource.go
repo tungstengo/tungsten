@@ -33,7 +33,7 @@ type Entries struct {
 }
 
 func (Entries) Meta() admin.Meta {
-	return admin.Meta{Slug: "logs", Label: "Logs", Singular: "log entry", Group: "System", Icon: "file-text", DefaultSort: "-logged_at"}
+	return admin.Meta{Slug: "logs", Label: "Logs", Singular: "log entry", Group: "System", Icon: "file-text", DefaultSort: "-logged_at", Deletable: true}
 }
 
 var levelLabels = map[any]string{"ERROR": "Error", "WARN": "Warning", "INFO": "Info", "DEBUG": "Debug"}
