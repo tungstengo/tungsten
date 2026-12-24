@@ -72,12 +72,13 @@ func relationsOf(p *Panel, res Resource) []RelationSpec {
 	return out
 }
 
-// relationsFor drops the relations by a column that the related resource
-// hides from this user: the list of one record's rows tells its value.
+// relationsFor drops the relations to a resource this user may not view, whose
+// name alone says something, and those by a column that the related resource
+// hides from them: the list of one record's rows tells its value.
 func relationsFor(r *web.Request, p *Panel, res Resource) []RelationSpec {
 	return slices.DeleteFunc(relationsOf(p, res), func(rel RelationSpec) bool {
 		child, ok := p.bySlug[rel.Resource]
-		return ok && slices.Contains(hiddenColumns(r, child), rel.ForeignKey)
+		return ok && (child.permits(r, child, OpView) != nil || slices.Contains(hiddenColumns(r, child), rel.ForeignKey))
 	})
 }
 

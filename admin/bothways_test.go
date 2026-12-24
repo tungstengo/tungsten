@@ -206,6 +206,28 @@ func TestTheSuperRoleReadsOfRecordsThatAreGone(t *testing.T) {
 	bothSides{path: "/admin/api/activity", both: []string{"Shop Ours", "Shop OurBin"}, managers: []string{"Shop Theirs", "Shop TheirBin", "Shop Gone"}}.check(t, manager, clerk)
 }
 
+// bossCompanies are the manager's alone; the categories list them.
+type bossCompanies struct{ bothCompanies }
+
+func (bossCompanies) Can(r *web.Request, _ admin.Op, _ *Company) error {
+	return auth.Allow(manages(r))
+}
+
+// A record's page may list records of a resource the user may not open: they
+// do not learn that there is such a list.
+func TestAListTheUserMayNotOpenIsNotNamed(t *testing.T) {
+	manager, clerk := newBothApp(t, func(c *admin.Config) {
+		c.Resources = []admin.Resource{bossCompanies{}, Categories{}}
+	})
+	for _, s := range []bothSides{
+		{path: "/admin/api/schema", both: []string{`"slug":"categories"`}, managers: []string{"companies", `"foreign_key":"category_id"`}},
+		{path: "/admin/api/view/categories/1", both: []string{"Bakers"}},
+		{path: "/admin/api/r/companies?parent=categories&parent_id=1&relation=companies", managers: []string{"Shop Ours", "Shop Theirs"}, refused: 404},
+	} {
+		s.check(t, manager, clerk)
+	}
+}
+
 func TestEveryAddressShowsEachUserTheirs(t *testing.T) {
 	manager, clerk := newBothApp(t)
 	for _, s := range []bothSides{
