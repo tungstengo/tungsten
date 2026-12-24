@@ -464,7 +464,7 @@ func relatedMatches(r *web.Request, table []def.Column, term string) map[string]
 // resource, and none by a name column hidden from them.
 func (b Base[T]) namedLike(r *web.Request, self Resource, display, term string) (*db.Query, bool) {
 	display = displayColumn(b.modelType(), display)
-	if !lg.HasColumn(b.modelType(), display) || slices.Contains(hiddenNames(r, self), display) {
+	if !lg.HasColumn(b.modelType(), display) || slices.Contains(hiddenValues(r, self), display) {
 		return nil, false
 	}
 	ids, err := b.scopedIDs(r, self, listQuery{Where: []condition{{Column: display, Op: "like", Value: term}}})

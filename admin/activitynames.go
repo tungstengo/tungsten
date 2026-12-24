@@ -142,7 +142,7 @@ func (p *Panel) nameRelated(r *web.Request, items []activityItem) error {
 			return err
 		}
 		if related := p.bySlug[slug]; related != nil {
-			hidden[slug] = hiddenNames(r, related)
+			hidden[slug] = hiddenValues(r, related)
 		}
 	}
 	for i, item := range items {
@@ -230,5 +230,5 @@ func namedBefore(res Resource, name string) map[string]def.Field {
 func (p *Panel) namesOpen(r *web.Request, spec def.Field) bool {
 	related, ok := p.bySlug[spec.Resource]
 	return ok && related.permits(r, related, OpView) == nil && !related.rowScoped(related) &&
-		!slices.Contains(hiddenNames(r, related), displayColumn(related.modelType(), spec.Display))
+		!slices.Contains(hiddenValues(r, related), displayColumn(related.modelType(), spec.Display))
 }

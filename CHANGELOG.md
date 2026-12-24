@@ -40,7 +40,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A component of your own that fails is named in the browser console once, not once for each row, and one whose name nothing is registered under is named too.
 - `admin.TagsOf` outside the panel, on a public page or in a job, found no tags under tenancy.
 - A tag typed in full was not suggested when 50 busier ones contained it. It comes first now.
-- Hiding a form field from a user also took the filter, the search and the default sort of that column from them, though the list shows them the column.
+- Hiding a form field from a user also took what belongs to the column of that name, which the list still shows them: its filter, its search, the default sort by it, its changes in the activity log, and the record's name in pickers and labels, where it stood as `#1`.
 - The export's file says that it is UTF-8. `Config.Locale` takes `pt_BR` and `de-AT` as the browser's languages were taken. A sort that the list does not know leaves it in its `DefaultSort`.
 - A media item without a small copy, as a picture that is small already has none, gives the original's address as its `Preview` and `Thumb`.
 - `r.Record` in a plugin answered with an error of its own for a record the resource's `Can` refuses. It is `admin.ErrNoRecord` now, as for one that is not there.

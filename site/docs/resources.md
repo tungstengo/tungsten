@@ -141,7 +141,7 @@ column.Money("cost").Currency("EUR").VisibleTo(isManager)
 field.Money("cost").Currency("EUR")
 ```
 
-On a field, `VisibleTo` is about the form: others do not get the field, and a value they send for it is ignored. A column of the same name stays, for a value many may read and few may change, such as a price: an `Editable()` one is then plain text to them. To hide the value itself, put `VisibleTo` on the column; a value that has no column needs it on the field.
+On a field, `VisibleTo` is about the form: others do not get the field, and a value they send for it is ignored. A column of the same name stays, with its filter, its search and its changes in the activity log, for a value many may read and few may change, such as a price: an `Editable()` one is then plain text to them. To hide the value itself, put `VisibleTo` on the column; a value that has no column needs it on the field.
 
 ```go
 column.Money("price").Currency("EUR").Editable()

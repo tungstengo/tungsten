@@ -472,7 +472,7 @@ func (p *Panel) activity(r *web.Request) *web.Response {
 		if res, ok := p.bySlug[row.Resource]; ok {
 			names, asked := hidden[row.Resource]
 			if !asked {
-				names = hiddenNames(r, res)
+				names = hiddenValues(r, res)
 				hidden[row.Resource] = names
 			}
 			if f, ok := nameField(res); ok && slices.Contains(names, f.Name) {
@@ -574,7 +574,7 @@ func (p *Panel) titleFor(r *web.Request, res Resource, key string) string {
 // when there is none or it is hidden from them.
 func recordName(r *web.Request, res Resource, key string) string {
 	f, ok := nameField(res)
-	if !ok || slices.Contains(hiddenNames(r, res), f.Name) {
+	if !ok || slices.Contains(hiddenValues(r, res), f.Name) {
 		return ""
 	}
 	values, err := res.find(r, res, key, []string{f.Name})

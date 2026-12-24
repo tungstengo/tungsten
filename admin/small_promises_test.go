@@ -366,3 +366,23 @@ func TestRichTextIsCleanOnEveryPage(t *testing.T) {
 		client.GetJSON(address).AssertOK().AssertJSONPath(path, "<p>Hi</p>")
 	}
 }
+
+// plainCategories shows everyone the names that only the boss may change.
+type plainCategories struct{ Categories }
+
+func (plainCategories) Form() []field.Field {
+	return []field.Field{field.Text("name").VisibleTo(as("boss"))}
+}
+
+// A field hidden from the form hides no more than the field: a reader who
+// sees the column finds the record by its name, in pickers and in the log.
+func TestAHiddenFieldLeavesTheName(t *testing.T) {
+	client := newAuditApp(t, Companies{}, plainCategories{})
+	id := jsonID(t, client.PostJSON("/admin/api/r/categories?as=boss", map[string]any{"name": "Bakery"}).AssertCreated())
+	client.PatchJSON(recordURL("categories", id)+"?as=boss", map[string]any{"name": "Bakeries"}).AssertOK()
+	client.GetJSON("/admin/api/r/companies/options/category_id").AssertOK().AssertJSONPath("data.0.label", "Bakeries")
+	client.GetJSON("/admin/api/activity").AssertOK().
+		AssertJSONPath("data.0.title", "Bakeries").AssertJSONPath("data.0.changes.name.from", "Bakery")
+	client.PatchJSON(recordURL("categories", id), map[string]any{"name": "Mine"})
+	client.GetJSON("/admin/api/r/categories").AssertJSONPath("data.0.name", "Bakeries")
+}

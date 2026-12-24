@@ -415,7 +415,7 @@ func (b Base[T]) options(r *web.Request, self Resource, display, search string, 
 	query := b.scoped(r, self)
 	// A column hidden from this user is hidden as a label too: the rows can
 	// still be picked, by their number, and searched for by it.
-	hidden := slices.Contains(hiddenNames(r, self), display)
+	hidden := slices.Contains(hiddenValues(r, self), display)
 	if hidden {
 		display = "id"
 	}
@@ -482,7 +482,7 @@ func (b Base[T]) exists(r *web.Request, self Resource, rawKey string) (bool, err
 // view.
 func (b Base[T]) byLabel(r *web.Request, self Resource, display, label string) ([]field.Option, error) {
 	display = displayColumn(b.modelType(), display)
-	if !lg.HasColumn(b.modelType(), display) || b.permits(r, self, OpView) != nil || slices.Contains(hiddenNames(r, self), display) {
+	if !lg.HasColumn(b.modelType(), display) || b.permits(r, self, OpView) != nil || slices.Contains(hiddenValues(r, self), display) {
 		return []field.Option{}, nil
 	}
 	sql, args := lg.ILike(r, display, lg.EscapeLike(lg.CleanText(label)))

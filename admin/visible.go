@@ -103,17 +103,6 @@ func hiddenValues(r *web.Request, res Resource) []string {
 	return out
 }
 
-// hiddenNames lists the columns and fields this user may not see.
-func hiddenNames(r *web.Request, res Resource) []string {
-	out := hiddenColumns(r, res)
-	for _, f := range formOf(res) {
-		if !fieldVisible(r, f) {
-			out = append(out, fieldDef(f).Name)
-		}
-	}
-	return out
-}
-
 // metaFor is the resource's Meta without hidden columns in its search and
 // its default sort: the order of the rows tells of the values.
 func metaFor(r *web.Request, res Resource) Meta {
