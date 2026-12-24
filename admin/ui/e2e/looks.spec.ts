@@ -35,7 +35,7 @@ test('a click with Ctrl opens a record beside the list, which stays', async ({ p
 test("a column's help opens beside its header", async ({ page }) => {
     await page.goto('r/companies');
     const words = page.locator('[popover]', { hasText: 'Everyone on the payroll' });
-    const mark = page.getByRole('button', { name: 'Employees: Everyone on the payroll, the branches included.' });
+    const mark = page.getByRole('button', { name: 'Employees: Everyone on the payroll, part-time included.' });
     await expect(words).toBeHidden();
     await mark.focus();
     await page.keyboard.press('Enter');
@@ -78,7 +78,7 @@ test('themes reach the shadows, a part of the page and the inputs', async ({ pag
 
     // The dark menu of the docs: the panel's own colours turn in it too.
     await mode('classic', 'light');
-    const item = '.adm-sidebar a:not([aria-current])';
+    const item = '.adm-menu a:not([aria-current])';
     expect(await look(item, 'color')).toBe('rgb(98, 94, 86)');
     await page.locator('.adm-sidebar').evaluate((e) => (e.style.colorScheme = 'dark'));
     await expect.poll(() => look(item, 'color')).toBe('rgb(170, 165, 156)');

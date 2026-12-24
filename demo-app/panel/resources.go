@@ -222,7 +222,7 @@ func (Companies) Table() []column.Column {
 		column.Text("phone").Label("Phone").Editable(),
 		column.Toggle("published").Label("Published"),
 		column.Text("price_level").Label("Price").HiddenByDefault(),
-		column.Number("employees").Label("Employees").Help("Everyone on the payroll, the branches included.").Sortable().Sum().Avg().VisibleTo(isAdmin).Component("headcount"),
+		column.Number("employees").Label("Employees").Help("Everyone on the payroll, part-time included.").Sortable().Sum().Avg().VisibleTo(isAdmin).Component("headcount"),
 		column.Boolean("delivery").Label("Delivery").HiddenByDefault(),
 		column.Money("min_order").Label("Min. order").Currency("EUR").Sortable().Avg().Editable().HiddenByDefault(),
 		column.Tags("payments").Label("Payments").Map(paymentLabels).HiddenByDefault(),
