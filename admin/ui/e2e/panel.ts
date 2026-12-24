@@ -8,11 +8,10 @@ import { test as base, expect, type Page } from '@playwright/test';
 
 // The demo seeder's local test accounts, which are demo accounts of the
 // panel, and the owner's, which is not: what the demo accounts may not do,
-// and those they make, is tested with it. The seeder does not make it, as
-// the public demo would then have an admin with a password anyone can read;
-// whoever starts the demo for the tests does:
+// and those they make, is tested with it. The seeder makes it only when
+// DEMO_OWNER_PASSWORD holds its password:
 //
-//   go run . admin:make-user --name Olive --email owner@example.com --password password
+//   DEMO_OWNER_PASSWORD=password go run . migrate:fresh --seed
 export const accounts = {
     owner: 'owner@example.com',
     admin: 'admin@example.com',

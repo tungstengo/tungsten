@@ -2,8 +2,10 @@ package seeders
 
 import (
 	"context"
+	"os"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/hash"
 
 	"github.com/tungstengo/tungsten/admin"
 
@@ -45,7 +47,29 @@ func database(ctx context.Context) error {
 		user.Name = "Test User"
 		user.Email = "test@example.com"
 	})
+	if err != nil {
+		return err
+	}
+	return owner(ctx)
+}
 
+// owner makes owner@example.com, an admin that is not a demo account, for
+// the browser tests: a demo account may not change a password, nor may the
+// accounts it makes. Only DEMO_OWNER_PASSWORD makes it, because the public
+// demo's seed is this one and anyone can read it.
+func owner(ctx context.Context) error {
+	password := os.Getenv("DEMO_OWNER_PASSWORD")
+	if password == "" {
+		return nil
+	}
+	hashed, err := hash.Make(ctx, password)
+	if err != nil {
+		return err
+	}
+	role := models.RoleAdmin
+	_, err = factories.User.Create(ctx, func(user *models.User) {
+		user.Name, user.Email, user.Password, user.Role = "Olive Owner", "owner@example.com", hashed, &role
+	})
 	return err
 }
 

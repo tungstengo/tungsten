@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 // End-to-end tests of the panel in a real browser, against the demo app
 // (scripts/admin-demo.ps1 -Fresh, or the CI job that starts it) with the
-// owner's account made as e2e/panel.ts says. Locally
+// owner's account seeded as e2e/panel.ts says. Locally
 // E2E_CHANNEL=msedge uses the installed Edge, so no browser download is
 // needed; CI installs Chromium.
 //
