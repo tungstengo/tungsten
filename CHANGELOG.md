@@ -6,6 +6,18 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Fixed**
+
+- Log viewer plugin: records had lost what the framework adds, such as the request's id and the job they came from. A write that fails is reported to the app's own log, once until one goes well.
+- Queue plugin: a daily task fell off the schedule page when others had run often since.
+- Health plugin: `health.Run` takes a context, so a command or a scheduled task can call it as well as an endpoint, which passes its request.
+- Calendar plugin: an event near midnight was missing or on the wrong day for a user in another time zone, and the page said that there was more when there was not.
+- Backups plugin: **Back up now** was cut off after 30 seconds, so a large database got no backup from the button. The copy goes on beside the page now, which lists it when it is done and says so when it failed.
+
+## admin/v0.1.0-alpha.45 (2026-12-25)
+
+Before 0.1, every promise in the docs was tried against the panel, 958 of them. Where one did not hold, the panel now does what the page says, or the page says what the panel does. Some mistakes that used to pass in silence now [stop the app at startup](https://tungstengo.com/docs/upgrading/#mistakes-that-now-stop-the-app), and amount filters [may need a look](https://tungstengo.com/docs/upgrading/#things-only-you-can-check).
+
 **Security**
 
 - A resource whose filter was written under another name, such as `Scope` instead of `Query`, showed every user every record, and one with `Allows` instead of `Can` allowed everything, without a word. The app now stops at startup when a resource has a method that looks like `Query`, `Can` (a `CanEdit` too), `Form`, `Filters`, `Actions`, `Tabs` or `Relations` under another name and none under the right one. A helper of your own that looks like one starts with a small letter, or stands outside the resource.
@@ -48,10 +60,6 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - After the clocks had gone forward, a chart per day counted each day's records on the day before. The line under a ready-made count no longer says "last 30 days" where it is not so.
 - Sign-in at a panel without `CanAccess` spoke of `ADMIN_EMAILS`, which such an app does not have. It says that the panel is locked and what to set.
 - The installer, run again, wrote a resource a second time that you had moved to another file, and the app did not compile.
-- Log viewer plugin: records had lost what the framework adds, such as the request's id and the job they came from. A write that fails is reported to the app's own log, once until one goes well.
-- Queue plugin: a daily task fell off the schedule page when others had run often since.
-- Health plugin: `health.Run` takes a context, so a command or a scheduled task can call it as well as an endpoint, which passes its request.
-- Calendar plugin: an event near midnight was missing or on the wrong day for a user in another time zone, and the page said that there was more when there was not.
 - Saving a form wrote back every field it showed, so a value your app had changed while the form was open, such as a balance, went back to the old one when the app's write left `updated_at` alone or the model has none. A save now writes only the fields the user changed; the rules still look at the whole form. The settings and profile pages do the same, and the activity log names only the settings that changed.
 - When someone else had only added a photo, changed tags or changed links since a form was opened, saving it gave no warning, and could take the new photo off the disk. Such a change now moves the record's `updated_at` on, so the second person is told as for any other field.
 - A change of only a record's photos or shared tags was in neither the activity log nor `RecordChanged`, and one of only its links reached listeners just when the log was on. All three are told now, for new and imported records too.
@@ -62,7 +70,6 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - An action with `Confirm` and a `Form` never asked its question: the form's button ran it at once. The question now stands in the form, above that button; a `Destructive` action's form says that it cannot be undone.
 - An action of your own `InTrash` showed its button and then answered that the record was not there. It runs now, on trashed records alone, with `Query`, `Can`, `When` and `FromRecord` as in the list. `InTrash` on a resource without `SoftDeletes` stops the app.
 - No file over 16 MB could be uploaded, whatever `MaxKB` said, as Laravel for Go refuses a larger request. The panel's upload address now takes as much as its largest file field, 64 MB with `MaxKB(0)`, and gives a slow connection ten minutes rather than 30 seconds.
-- Backups plugin: **Back up now** was cut off after 30 seconds, so a large database got no backup from the button. The copy goes on beside the page now, which lists it when it is done and says so when it failed.
 - The [plugin starter](https://tungstengo.com/docs/plugins/#writing-one) copied with `gonew` did not compile its tests, as it named an older panel than they need.
 - Two `HasMany` lists of the same resource on one page, such as the invoices billed to a customer and those shipped to them, both showed the records of one. Each shows its own now.
 - New on a record's page made a record that belonged to nobody when the form had no field for the parent, or one the user cannot change. It belongs to that record now.

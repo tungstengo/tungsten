@@ -3,6 +3,22 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.45
+2026-12-25 security action
+
+Before 0.1, every promise in the docs was tried against the panel, 958 of them. Where one did not hold, the panel now does what the page says, or the page says what the panel does. Some mistakes that used to pass in silence now stop the app at startup and name the place: [What to look at](/docs/upgrading/#mistakes-that-now-stop-the-app).
+
+- **A filter under the wrong name stops the app.** A resource with `Scope` instead of `Query` showed every user every record, and one with `Allows` instead of `Can` allowed everything, without a word.
+- **A save writes only what the user changed.** A value your app had changed while the form was open went back to the old one. Someone else's new photo, tag or link counts as a change too, so the second person is told.
+- **Amounts in number filters.** `filter.NumberRange` over a `Money` column takes `12.50`, not the cents behind it. Views saved with such a filter need a [look](/docs/upgrading/#things-only-you-can-check).
+- **Files over 16 MB arrive,** as large as the field's `MaxKB` allows. The framework's own limit refused them.
+- **The name of a related record links to it,** in lists and on record pages. Long names are cut, and a column's `.Help` opens beside its header.
+- **An action with `Confirm` and a form asks its question,** above the form's button. The button ran it at once.
+- **`Deletable`** offers Delete on a resource without a form, such as the messages a site's visitors send. [Resources](/docs/resources/).
+- **`MinItems` and `MaxItems` hold on every list field,** and a tab's `WhereNot` keeps the records whose column is empty.
+- **Themes reach further:** shadows, one part of the page, the dark menu of the docs, and Contrast's thick ring on inputs. The panel needs Chrome or Edge 123, Safari 17.5 or Firefox 128. [Browsers](/docs/versions/#browsers).
+- **Rich text is cleaned on every page,** the profile, the settings and tables of your own included.
+
 ## admin/v0.1.0-alpha.44
 2026-12-24 security action
 
