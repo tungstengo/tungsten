@@ -178,13 +178,14 @@ PASS  Home page (scenarios/home.yaml)
   ok    1. GET /  [200]
 FAIL  Log in and publish a post (scenarios/posts.yaml)
   reset both apps (2.3s)
-  ok    1. POST /login  [302]
-  diff  2. POST /posts
+  ok    1. GET /login  [200]
+  ok    2. POST /login  [302]
+  diff  3. POST /posts
         location: old "/posts", new "/posts?created=1"
-  diff  3. GET /api/posts
+  diff  4. GET /api/posts
         json $.data[0].title: old "First post", new "Second post"
 
-2 scenarios, 1 failed; 4 steps, 2 with differences`
+2 scenarios, 1 failed; 5 steps, 2 with differences`
 
 func parityInstall() string {
 	return "go install " + parityModulePath() + "/cmd/parity@latest\nparity init                        # parity.yaml and scenarios/home.yaml\nparity discover --php ../old-app   # a GET step for every PHP route\nparity run --junit parity.xml"

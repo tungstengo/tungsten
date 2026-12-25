@@ -1,6 +1,6 @@
 # Parity
 
-`parity` proves that a port behaves like the original. It sends the same requests to your old Laravel PHP app and to its Laravel for Go (or Rust) rewrite, then reports every difference: status codes, redirects, JSON field by field, Inertia page props, and the rows each request adds, changes or removes in the database.
+`parity` proves that a port behaves like the original. It sends the same requests to your old Laravel PHP app and to its Laravel for Go (or Rust) rewrite, then reports every difference: status codes, redirects, JSON field by field, Inertia page props, texts line by line, and the rows each request adds, changes or removes in the database.
 
 It is one binary, it exits non-zero when the apps differ, and it writes JUnit XML, so it sits in CI next to your tests.
 
@@ -11,13 +11,14 @@ PASS  Home page (scenarios/home.yaml)
   ok    1. GET /  [200]
 FAIL  Log in and publish a post (scenarios/posts.yaml)
   reset both apps (2.3s)
-  ok    1. POST /login  [302]
-  diff  2. POST /posts
+  ok    1. GET /login  [200]
+  ok    2. POST /login  [302]
+  diff  3. POST /posts
         location: old "/posts", new "/posts?created=1"
-  diff  3. GET /api/posts
+  diff  4. GET /api/posts
         json $.data[0].title: old "First post", new "Second post"
 
-2 scenarios, 1 failed; 4 steps, 2 with differences
+2 scenarios, 1 failed; 5 steps, 2 with differences
 ```
 
 ## Install
@@ -70,6 +71,7 @@ ignore:
 | `compare_headers` | Response headers compared on every step; none by default |
 | `ignore.columns` | Columns left out of tracked rows |
 | `ignore.json` | Paths left out of JSON bodies and Inertia pages: `$.a.b`, `$..a`, `[*]`, `[n]` |
+| `ignore.text` | Regular expressions; what they match is left out of texts, such as the time in a CSV download |
 | `csrf` | The cookie and header the token travels in; `XSRF-TOKEN` and `X-XSRF-TOKEN` by default, as in both Laravel PHP and Laravel for Go |
 
 Resetting both apps before every scenario makes each one start from the same data, so a difference is the code's, not the database's.
