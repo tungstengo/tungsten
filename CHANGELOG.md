@@ -6,12 +6,27 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## plugins/calendar/v0.1.0-alpha.7 (2026-12-25)
+
+- A record whose `Until` column is still empty, such as a repair that is not done, is on the day it starts. It was left out without a word.
+- Needs the panel from `v0.1.0-alpha.44` on.
+
+## admin/v0.1.0-alpha.46 (2026-12-25)
+
+Three apps were set up from nothing by the pages of the docs, one of them by an AI agent that had only the text of the page. This release fixes what they ran into.
+
+**If your app keeps what it deletes** (a `DeletedAt` field on the model), run `go run . admin:doctor` after the upgrade: a resource the generator wrote for it before has no trash, so Delete in the panel removes the record for good ([Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check)).
+
+**Fixed**
+
+- The installer and `admin:resource` give a model with a `DeletedAt *time.Time` a trash (`SoftDeletes`). It was left out without a word, so Delete in the panel removed the row for good, and the rows the app had deleted stood in the list. A resource written before keeps what it says: add `SoftDeletes: true` to its `Meta` if the app keeps what it deletes. `admin:doctor` warns of each one without it.
+- They know a `date.Date`, Laravel for Go's calendar day: the field gets a date column, a date picker and a filter. It was left out with a comment.
 - A relation shown by a time column (`Display("starts_at")`) reads `2026-12-27 09:30 UTC`, and by a day column `2026-12-27`: it was Go's own long form.
 - The files the installer writes no longer ask you to list a resource it has listed, name the dollar as a guess, and say what to do with a plain-text `status`.
 - The text for an AI agent runs `admin:doctor` too, and the agent skill says how a test writes a range filter and the trash.
-- The calendar plugin shows a record whose `Until` column is still empty, such as a repair that is not done, on the day it starts. It was left out without a word.
-- The installer and `admin:resource` know a `date.Date`, Laravel for Go's calendar day: the field gets a date column, a date picker and a filter. It was left out with a comment.
-- They give a model with a `DeletedAt *time.Time` a trash (`SoftDeletes`). It was left out without a word, so Delete in the panel removed the row for good, and the rows the app had deleted stood in the list. A resource written before keeps what it says: add `SoftDeletes: true` to its `Meta` if the app keeps what it deletes. `admin:doctor` warns of each one without it.
+
+**Changed**
+
 - The dashboard's ready-made counts (`widget.Count`, `CountPerDay`, `TableCount`, `TableCountPerDay`) are counted by the database. The app read the date of every row of the last weeks into its memory for them: on a table of 500,000 companies the dashboard now takes 40 MB on top of the running app where it took 90 MB. The numbers are the same.
 - Docs: [Performance](https://tungstengo.com/docs/performance/) has the times of a table of a million rows on SQLite, PostgreSQL and MySQL, and says which index the `Sum` and `Avg` of a long list need. On MySQL it takes them from 1.3 s to 0.16 s.
 - `golang.org/x/net` is v0.65.0 and `golang.org/x/text` v0.45.0.
