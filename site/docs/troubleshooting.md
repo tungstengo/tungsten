@@ -36,6 +36,10 @@ An older `laravel` command earlier on your `PATH` is answering, such as the one 
 
 A save was refused because you are no longer signed in, or because the page's security token no longer matches the session: the session ran out, or the app's key changed (a new `APP_KEY`, say, after a deploy). The form keeps what you typed. Copy it, reload the page, sign in if asked, and save again. If it happens on every save, check that the app's key and session settings are the same on every server.
 
+## "400 Bad Request" on every page
+
+With `APP_ENV=production`, Laravel for Go answers only the host in `APP_URL` and its subdomains. Set `APP_URL` to the address people open, and open that one: the server's IP address or `127.0.0.1` gets a 400 even when all is well. An app that serves other hosts too lists them in [`TrustHosts`](https://laravel.com/go/docs/middleware#trusting-hosts).
+
 ## One person's wrong passwords lock out everyone
 
 Behind a load balancer every visitor seems to come from the balancer's address, so the sign-in limits, which count per address, are shared by all. Trust the load balancer as the [production guide](../production/#behind-a-load-balancer) shows.

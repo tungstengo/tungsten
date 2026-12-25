@@ -43,6 +43,7 @@ ADMIN_EMAILS=you@example.com
 | Variable | Why the panel needs it |
 | --- | --- |
 | `APP_KEY` | Encrypts two-factor secrets and keys the recovery codes and the signatures on uploaded file names. Keep it stable; to change it, list the old key in `APP_PREVIOUS_KEYS` so users keep their two-factor sign-in. |
+| `APP_URL` | The address people open. In production, Laravel for Go answers only this host and its subdomains; any other gets a [400](troubleshooting.md#400-bad-request-on-every-page). |
 | `APP_DEBUG=false` | With debug on, a server error's page shows its message to anyone. |
 | `ADMIN_EMAILS` | Who may open the panel, if you kept the installer's `CanAccess` rule ([Access](access.md)). |
 | `ADMIN_PATH` | Where the panel lives, `/admin` by default. |
@@ -75,7 +76,7 @@ Serve the app over HTTPS only, with HSTS (`Strict-Transport-Security`) at the pr
 
 ## Behind a load balancer
 
-Trust your load balancer as the deployment guide shows (`m.Proxies`). The panel's rate limits count per visitor address, and without that every visitor has the load balancer's address, so one person's wrong passwords would lock out everyone.
+Trust your load balancer as the deployment guide shows (`m.Proxies`). The panel's rate limits count per visitor address, and without that every visitor has the load balancer's address, so one person's wrong passwords would lock out everyone; links the panel writes out, such as the MCP plugin's address, would also start with `http://`.
 
 The panel sends its own security headers, including a Content-Security-Policy with a per-request nonce ([Security](security.md)). If your proxy or CDN adds headers, let the panel's `Content-Security-Policy` through unchanged.
 
