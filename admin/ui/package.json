@@ -6,26 +6,26 @@
     "dev": "vite build --watch",
     "build": "tsc --noEmit && vite build && node compress.mjs",
     "types": "tsc --noEmit",
-        "lint": "oxlint -c .oxlintrc.json src",
+    "lint": "oxlint -c .oxlintrc.json src",
     "test": "node --experimental-strip-types --import ./test/setup.mjs --test test/*.test.mjs"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-query": "^5.108.9",
     "lucide-react": "^1.94.0",
     "qrcode-generator": "^2.0.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-hook-form": "^7.93.0"
+    "react-hook-form": "^7.94.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.3.1",
     "oxlint": "^1.98.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4"
   }
 }
