@@ -202,7 +202,7 @@ Rules that matter:
 - **"The admin panel is locked: set admin.Config.CanAccess":** the panel is closed until `CanAccess` says who may use it.
 - **"This account cannot use the admin panel":** `CanAccess` refused the user; an installed app lets in only the emails in `ADMIN_EMAILS` (`.env`).
 - **"The panel needs a signed-in user":** add `auth.Session[models.User]{}` to the web middleware group in `bootstrap/app.go`, after `StartSession`.
-- **A table or column is missing:** a feature that keeps data (activity log, notifications, file uploads, media, tags, a plugin) adds a migration; run `go run . migrate`. `go run . admin:doctor` (`--json` for a machine) names every migration that has not run, every model field its table lacks, and every table or column a `Unique` rule, a pivot or a `TableCount` widget names that the database lacks; run it after a migration or a model change.
+- **A table or column is missing:** a feature that keeps data (activity log, notifications, file uploads, media, tags, a plugin) adds a migration; run `go run . migrate`. `go run . admin:doctor` (`--json` for a machine) names every migration that has not run, every model field its table lacks, and every table or column a `Unique` rule, a pivot or a `TableCount` widget names that the database lacks, and warns of a resource without `SoftDeletes` whose model has `deleted_at`; run it after a migration or a model change.
 - More: https://tungstengo.com/docs/troubleshooting/
 
 ## Installing into an app

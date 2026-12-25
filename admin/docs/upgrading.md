@@ -117,8 +117,9 @@ Each of these used to start and then fail, or do nothing, when someone opened th
 
 ### Things only you can check
 
-These do not stop the app, so nothing tells you about them:
+These do not stop the app, so look for them yourself:
 
+- **Records your app keeps when it deletes them** (alpha.45 or before). For a model with a `DeletedAt` field, the installer and `admin:resource` wrote a resource without a trash and did not say so: Delete in the panel removes such a record for good, and the records your app has deleted are in the list. Add `SoftDeletes: true` to the resource's `Meta` ([Resources](resources.md)). `admin:doctor` names each one, since alpha.46.
 - **`NumberRange` over a `Money` column** (alpha.44 or before) takes amounts, `12.50`, where it took the cents behind them. A saved view, a bookmark or a script of your own that filters such a column by `1250` now asks for 1,250.00: save the view again, and send amounts.
 - **`MinItems` and `MaxItems`** (alpha.44 or before) hold for Tags, CheckboxList, KeyValue and BelongsToMany now. Before, a field other than a Repeater left one or both out, so records may hold more or fewer than you wrote; such a record is refused at its next save until the list fits.
 - **A tab's `WhereNot`** (alpha.44 or before) keeps the rows whose column is empty, as its words say. If a tab should leave them out, add `.WhereNotNull` with the same column.

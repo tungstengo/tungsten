@@ -2,6 +2,7 @@ package admin_test
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 
 	laravel "go.laravel.com"
@@ -33,6 +34,43 @@ func TestDoctorPassesAMigratedApp(t *testing.T) {
 
 	client.Command("admin:doctor").AssertSuccessful().
 		AssertErrorOutputContains("migrations have run, and its 2 resources match their tables")
+}
+
+// A resource whose model keeps what it deletes, but which has no trash,
+// removes records for good: the doctor says so, and does not fail the deploy
+// of an app that means it.
+func TestDoctorWarnsOfAMissingTrash(t *testing.T) {
+	warnings := func(resource admin.Resource) []string {
+		client := laraveltest.New(t, laravel.Options{
+			Drivers:    testDrivers,
+			Migrations: testMigrations,
+			Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+				c.CanAccess = allow
+				c.Resources = []admin.Resource{resource, Categories{}}
+			})},
+		}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.FakeDisk("public"), resetIDs, laraveltest.RefreshDatabase)
+		var report struct {
+			Warnings []struct{ Check, Subject string }
+		}
+		if err := json.Unmarshal([]byte(client.Command("admin:doctor --json").AssertSuccessful().Stdout), &report); err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, w := range report.Warnings {
+			out = append(out, w.Check+" "+w.Subject)
+		}
+		return out
+	}
+	t.Run("without a trash", func(t *testing.T) {
+		if got := warnings(Companies{}); !slices.Equal(got, []string{"trash companies"}) {
+			t.Errorf("warnings = %v, want the trash of companies alone", got)
+		}
+	})
+	t.Run("with one", func(t *testing.T) {
+		if got := warnings(TrashCompanies{}); len(got) != 0 {
+			t.Errorf("warnings = %v, want none", got)
+		}
+	})
 }
 
 // A migration recorded as not run, and a column a model has but its table

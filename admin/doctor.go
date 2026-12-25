@@ -37,7 +37,7 @@ func (c *doctorCommand) Flags(flags *flag.FlagSet) {
 
 // doctorProblem is one thing admin:doctor found wrong.
 type doctorProblem struct {
-	Check   string `json:"check"`   // "migration", "table", "column", "tenant", "private", "unique", "widget", "pivot" or "icon"
+	Check   string `json:"check"`   // "migration", "table", "column", "tenant", "private", "trash", "unique", "widget", "pivot" or "icon"
 	Subject string `json:"subject"` // the migration, resource or column
 	Message string `json:"message"`
 	Fix     string `json:"fix"`
@@ -135,6 +135,13 @@ func (p *Panel) diagnose(ctx context.Context) (doctorReport, error) {
 				Check: "tenant", Subject: slug,
 				Message: fmt.Sprintf("The table %s has the tenant's column %s, but %s has no field for it: the resource %q shows every tenant's records to all.", table, t.Column, model.Name(), slug),
 				Fix:     fmt.Sprintf("Add a field for %s to %s, unless every tenant may see these records.", t.Column, model.Name()),
+			})
+		}
+		if columns[deletedAt] && lg.HasColumn(model, deletedAt) && !res.Meta().SoftDeletes {
+			report.Warnings = append(report.Warnings, doctorProblem{
+				Check: "trash", Subject: slug,
+				Message: fmt.Sprintf("%s keeps what it deletes (deleted_at), but the resource %q has no trash: Delete removes a record for good, and the records the app has deleted are in the list.", model.Name(), slug),
+				Fix:     "Set SoftDeletes: true in its Meta, unless you mean it so.",
 			})
 		}
 		for _, column := range lg.Columns(model) {

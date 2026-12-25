@@ -28,7 +28,7 @@ Then check the panel against the database it will run on:
 ./app admin:doctor
 ```
 
-It reports any of the panel's or its plugins' migrations that has not run, any resource whose table is missing or lacks a column its model has, and any `Unique` rule or `BelongsToMany` pivot that names a table or column the database lacks (which the startup checks cannot see: they read your Go code, not the database). Each problem comes with what to do, and the command exits with status 1, so a deploy script stops on it. `--json` prints the same as JSON.
+It reports any of the panel's or its plugins' migrations that has not run, any resource whose table is missing or lacks a column its model has, and any `Unique` rule or `BelongsToMany` pivot that names a table or column the database lacks (which the startup checks cannot see: they read your Go code, not the database). Each problem comes with what to do, and the command exits with status 1, so a deploy script stops on it. A resource without a trash whose model keeps what it deletes is a warning, which does not stop the script. `--json` prints the same as JSON.
 
 ## Environment
 
