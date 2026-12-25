@@ -63,33 +63,33 @@ test('a long name is cut in the list and whole on its page', async ({ page }) =>
 
 test('themes reach the shadows, a part of the page and the inputs', async ({ page }) => {
     await page.goto('r/companies');
+    // Asked until it holds: a colour takes a moment to turn.
     const look = (selector: string, property: string) =>
         page.locator(selector).first().evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), property);
     const mode = (theme: string, name: string) =>
         page.evaluate(([t, m]) => Object.assign(document.documentElement.dataset, { theme: t, mode: m }), [theme, name]);
 
     await mode('classic', 'light');
-    const light = await look('.adm-card', 'box-shadow');
-    expect(light).toContain('rgba(28, 27, 25, 0.04)');
+    await expect.poll(() => look('.adm-card', 'box-shadow')).toContain('rgba(28, 27, 25, 0.04)');
     await mode('classic', 'dark');
-    expect(await look('.adm-card', 'box-shadow')).toContain('rgba(0, 0, 0, 0.3)');
+    await expect.poll(() => look('.adm-card', 'box-shadow')).toContain('rgba(0, 0, 0, 0.3)');
     await mode('slate', 'light');
-    expect(await look('.adm-card', 'box-shadow')).not.toContain('rgba(28, 27, 25');
+    await expect.poll(() => look('.adm-card', 'box-shadow')).not.toContain('rgba(28, 27, 25');
 
     // The dark menu of the docs: the panel's own colours turn in it too.
     await mode('classic', 'light');
     const item = '.adm-menu a:not([aria-current])';
-    expect(await look(item, 'color')).toBe('rgb(98, 94, 86)');
+    await expect.poll(() => look(item, 'color')).toBe('rgb(98, 94, 86)');
     await page.locator('.adm-sidebar').evaluate((e) => (e.style.colorScheme = 'dark'));
     await expect.poll(() => look(item, 'color')).toBe('rgb(170, 165, 156)');
     // And a card takes a text colour of its own.
     await page.locator('.adm-card').first().evaluate((e) => e.style.setProperty('--color-ink', 'rgb(1, 2, 3)'));
-    expect(await look('main .adm-table td', 'color')).toBe('rgb(1, 2, 3)');
+    await expect.poll(() => look('main .adm-table td', 'color')).toBe('rgb(1, 2, 3)');
 
     await mode('contrast', 'light');
     const search = page.getByRole('searchbox').first();
     await search.focus();
-    expect(await search.evaluate((e) => getComputedStyle(e).boxShadow)).toContain('0px 0px 0px 3px');
+    await expect.poll(() => search.evaluate((e) => getComputedStyle(e).boxShadow)).toContain('0px 0px 0px 3px');
 });
 
 test('a phone number is typed left to right in Arabic, and a name as it is written', async ({ page }) => {
