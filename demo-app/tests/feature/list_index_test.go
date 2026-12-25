@@ -68,13 +68,27 @@ func TestTheListWalksAnIndex(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, order := range []string{"created_at desc, id desc", "name asc, id asc", "min_order desc, id desc"} {
+	orders := []string{"created_at desc, id desc", "name asc, id asc", "min_order desc, id desc"}
+	if dialect != db.Postgres {
+		orders = append(orders, "employees asc, id asc")
+	}
+	for _, order := range orders {
 		got := plan(t, ctx, explain+"select id from companies where deleted_at is null order by "+order+" limit 25")
 		for _, sorts := range []string{"temp b-tree", "filesort", "sort key"} {
 			if strings.Contains(strings.ToLower(got), sorts) {
 				t.Errorf("%s sorts the table for order by %s:\n%s", dialect, order, got)
 			}
 		}
+	}
+
+	// The list's Sum and Avg read every live company: SQLite and MySQL do it
+	// in an index that has the columns, not by looking up each row.
+	if dialect == db.Postgres {
+		return
+	}
+	got := plan(t, ctx, explain+"select sum(employees), avg(employees), avg(min_order) from companies where deleted_at is null")
+	if low := strings.ToLower(got); !strings.Contains(low, "covering index") && !strings.Contains(low, "using index") {
+		t.Errorf("%s looks up each company for the list's totals:\n%s", dialect, got)
 	}
 }
 

@@ -17,4 +17,5 @@ var All = []db.Migration{
 	{Name: "2026_12_06_000008_index_live_companies", Run: indexLiveCompanies},
 	{Name: "2026_12_06_000009_add_company_orders", Run: addCompanyOrders},
 	{Name: "2026_12_16_000010_index_companies_on_postgres", Run: indexCompaniesOnPostgres},
+	{Name: "2026_12_25_000011_index_company_totals", Run: indexCompanyTotals},
 }

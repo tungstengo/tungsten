@@ -20,19 +20,23 @@ The search figures include each panel's default debounce: 250 ms here, 500 ms in
 
 ## Large tables
 
-On the demo's data in SQLite, grown to a million companies, timed on the server with a warm cache:
+The demo's list of companies, grown to a million, each database on a GitHub Actions runner (Ubuntu, 4 CPUs, December 2026), timed at the server. The first number is right after the user saved something, when the list's count and totals are computed; the second has them from the cache:
 
-| Request | 100,000 rows | 1,000,000 rows |
-| --- | ---: | ---: |
-| Page 1 | 12 ms | 6.5 ms |
-| Page 10,000 | 28 ms | 48 ms |
-| Last page | 32 ms | 174 ms |
-| Search | 9.5 ms | 6.2 ms |
-| Three filters at once | 22 ms | 199 ms |
-| Tab counts (5 tabs) | 4.2 ms | 4.3 ms |
-| Export to CSV, streamed | 4.5 s | 107 s |
+| Request | SQLite | PostgreSQL 18 | MySQL 8.4 |
+| --- | ---: | ---: | ---: |
+| Page 1 | 130 / 3 ms | 204 / 5 ms | 327 / 8 ms |
+| Page 10,000 | 145 / 16 ms | 225 / 25 ms | 381 / 55 ms |
+| Last page | 182 / 50 ms | 285 / 87 ms | 513 / 193 ms |
+| Three filters at once | 354 / 33 ms | 93 / 15 ms | 474 / 40 ms |
+| A tab on a column without an index | 1.3 s / 19 ms | 285 / 12 ms | 3.2 s / 21 ms |
+| Search, 73,000 matches | 1.5 s / 10 ms | 1.4 s / 7 ms | 4.2 s / 113 ms |
+| Search, no match | 0.8 / 0.7 s | 1.4 / 0.7 s | 2 / 2 s |
+| A record's page | 2 ms | 3 ms | 6 ms |
+| Export to CSV, 168 MB, streamed | 19 s | 25 s | 28 s |
 
-A count the cache does not hold yet reads every matching row. On a million rows the first search takes 2 to 5 s in SQLite and about 1.5 s in PostgreSQL, where [an index for it](#search-on-postgresql) makes it faster; repeating a search with many matches takes milliseconds. Counts, totals and widgets are cached for 15 seconds. A user who saves something is given only counts computed after their save; other users see it within those 15 seconds, as they do a write made outside the panel. Requests that need the same count at once share one query.
+The app itself used about 100 MB after all of it, 125 MB with SQLite, which runs inside it.
+
+Counts, totals and widgets are cached for 15 seconds. A user who saves something is given only counts computed after their save; other users see it within those 15 seconds, as they do a write made outside the panel. Requests that need the same count at once share one query.
 
 ## Index for your lists
 
@@ -45,10 +49,17 @@ schema.Alter(ctx, "companies", func(table *schema.Blueprint) {
     table.Index("deleted_at", "created_at") // the default sort
     table.Index("deleted_at", "name")       // a sortable column
     table.Index("deleted_at", "city")       // a filter
+    table.Index("deleted_at", "employees", "id", "min_order") // the Sum and Avg columns
 })
 ```
 
 On a table with soft deletes, **start each of those indexes with `deleted_at`**, and never index `deleted_at` alone. Every list asks for `deleted_at is null`; an index on that column alone rules out almost nothing, yet SQLite may pick it and sort the whole table. On a million rows that one index made every request take 2 seconds; the pairs above took page 1 to 6.5 ms.
+
+**A list's `Sum` and `Avg` read every row that matches,** so put all of their columns in one index, as the last line does. The database then answers from the index and looks no row up: on a million MySQL rows the totals went from 1.3 s to 0.16 s. With `id` after the first of them, the same index sorts the list by that column, which took 1.7 s without one.
+
+**MySQL and memory.** MySQL keeps 128 MB of its data in memory unless you set `innodb_buffer_pool_size`, and a table larger than that is read from the disk again and again. The numbers above have 1 GB; with 128 MB, what reads the whole table took up to twice as long. A managed database usually sets it for you.
+
+**No index helps the panel's search on MySQL or SQLite,** as it looks for text anywhere in a column: it reads the table, about 2 s for a million rows on MySQL. If people search such a table all day, use PostgreSQL.
 
 ### PostgreSQL
 

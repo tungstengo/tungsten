@@ -122,6 +122,30 @@ Measured on 2026-12-16 on the same data in PostgreSQL 18 (1,000,440 companies, a
 
 On SQLite the same searches (median of 3) went from 7.5 s to 5.0 s for many matches, and for none from over 20 s, or a 503 at the 30-second limit, to 2.8 s. The runs vary by tens of percent from one to the next; the steps between the columns are larger than that.
 
+### The three databases on Linux
+
+The `Large tables` workflow (Actions tab), or `bench/linux/big.sh` on your own machine, grows the demo to a million companies in SQLite, PostgreSQL and MySQL, a runner for each with 1 GB for the database's memory, and times them with `bench/big.py`. "First" is after a save by the same user, "again" has the counts and totals cached; medians of 3 on 2026-12-25:
+
+| Request | SQLite: first / again | PostgreSQL 18 | MySQL 8.4 |
+| --- | ---: | ---: | ---: |
+| Page 1 | 130 / 3 ms | 204 / 5 ms | 327 / 8 ms |
+| Page 10,000 | 145 / 16 ms | 225 / 25 ms | 381 / 55 ms |
+| Last page | 182 / 50 ms | 285 / 87 ms | 513 / 193 ms |
+| Sort by name | 252 / 122 ms | 204 / 5 ms | 328 / 9 ms |
+| Sort by employees | 132 / 5 ms | 370 / 174 ms | 328 / 9 ms |
+| Search, 73,000 matches | 1526 / 10 ms | 1404 / 7 ms | 4154 / 113 ms |
+| Search, 3 matches | 755 / 737 ms | 2145 / 1066 ms | 2046 / 2018 ms |
+| Search, no match | 765 / 745 ms | 1393 / 697 ms | 1982 / 1998 ms |
+| One filter | 229 / 33 ms | 159 / 16 ms | 363 / 36 ms |
+| Three filters at once | 354 / 33 ms | 93 / 15 ms | 474 / 40 ms |
+| Tab: delivery (no index) | 1285 / 19 ms | 285 / 12 ms | 3204 / 21 ms |
+| Tab counts (5 tabs) | 747 / 3 ms | 364 / 4 ms | 1912 / 4 ms |
+| Export to CSV, 168 MB | 18.6 s | 25.3 s | 28.4 s |
+
+The runners differ by tens of percent from one to the next: an hour earlier PostgreSQL's page 1 took 138 ms on the same data.
+
+**What MySQL showed.** Page 1 took 1.8 s after a save. Its count takes 0.1 s; the rest was the list's `Sum` and `Avg`, for which MySQL found each company through an index on `deleted_at` and then looked it up in the table, a million times. With both columns in one index, `(deleted_at, employees, id, min_order)`, they take 0.16 s instead of 1.3 s, and the sort by employees 24 ms instead of 1.7 s. SQLite gained as much: page 1 went from 576 to 130 ms. A search has no such index: with `(deleted_at, name, city, phone)` MySQL took as long as before. With its default 128 MB of memory, MySQL took 2.5 s for totals it has to look up and 2.8 s for a search.
+
 ### The index that cost 2 seconds
 
 The first 1,000,000-row run took 2.4 s for page 1, and every request about 2 s. The query log (`LOG_LEVEL=debug`) showed one query: the page's ids, `where deleted_at is null order by created_at desc`. The table had an index on `created_at` and one on `deleted_at`; SQLite took the second, which rules out almost nothing when nearly every row is live, and sorted the whole table. Indexes that start with `deleted_at`, `(deleted_at, created_at)` and one for each sortable column and filter, took page 1 to 6.5 ms. Every table with a trash wants them on SQLite. PostgreSQL needs others: it cannot walk those pairs in order, and takes `(created_at, id, deleted_at)`. `demo-app/tests/feature/list_index_test.go` asks SQLite, PostgreSQL and MySQL for their plan in CI.
