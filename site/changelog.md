@@ -16,6 +16,7 @@ Three apps were set up from nothing by the pages of the docs, one of them by an 
 
 - **If your app keeps what it deletes, look at its resources.** For a model with a `DeletedAt` field, the installer wrote a resource without a trash: Delete in the panel removes the record for good, and the records your app has deleted are in the list. New resources get the trash. For one you have, `admin:doctor` names it and the fix is one line: [What to look at](/docs/upgrading/#things-only-you-can-check).
 - **Calendar days are guessed too.** The generator left a `date.Date` field, the framework's own type for a day, out of the list and the form.
+- **A date filter over such a day takes the right days on SQLite.** It lost the first day of the range and took in the day after its last.
 - **The dashboard's counts are done by the database.** The app no longer reads the dates of a large table into its memory for them.
 - **A million rows, measured** on SQLite, PostgreSQL and MySQL: [Performance](/docs/performance/).
 - A relation named by a time column reads `2026-12-27 09:30 UTC`, not Go's own long form.

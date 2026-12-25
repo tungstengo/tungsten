@@ -3,11 +3,13 @@ package admin
 import (
 	"fmt"
 	"net/url"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"go.laravel.com/date"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/filter"
@@ -87,8 +89,10 @@ func currencyOfColumn(res Resource, name string) string {
 //	filter[phone]=212
 //
 // A date filter's days are days in zone, as the list shows its times; in a
-// column that holds dates without a time (dateOnly) a day is that day.
-func conditions(params url.Values, specs []def.Filter, zone *time.Location, dateOnly map[string]bool) []condition {
+// column that holds dates without a time (dateOnly) a day is that day, asked
+// for as the model's field keeps it: SQLite compares the text it stored, and
+// that of a date.Date has no time.
+func conditions(params url.Values, specs []def.Filter, model reflect.Type, zone *time.Location, dateOnly map[string]bool) []condition {
 	var out []condition
 	for _, f := range specs {
 		key := "filter[" + f.Name + "]"
@@ -132,15 +136,18 @@ func conditions(params url.Values, specs []def.Filter, zone *time.Location, date
 				}
 			}
 		case "date_range":
-			in := zone
+			in, kept := zone, func(t time.Time) any { return t.UTC() }
 			if dateOnly[f.Name] {
 				in = time.UTC
 			}
+			if t, _ := lg.FieldType(model, f.Name); t == reflect.TypeFor[date.Date]() {
+				in, kept = time.UTC, func(t time.Time) any { return date.Of(t) }
+			}
 			if from, ok := day(params.Get(key+"[from]"), in); ok {
-				out = append(out, condition{f.Name, ">=", from.UTC()})
+				out = append(out, condition{f.Name, ">=", kept(from)})
 			}
 			if to, ok := day(params.Get(key+"[to]"), in); ok {
-				out = append(out, condition{f.Name, "<", to.AddDate(0, 0, 1).UTC()})
+				out = append(out, condition{f.Name, "<", kept(to.AddDate(0, 0, 1))})
 			}
 		}
 	}

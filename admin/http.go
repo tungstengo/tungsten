@@ -362,7 +362,7 @@ func (p *Panel) listQueryFrom(r *web.Request, res Resource, params url.Values) (
 		PerPage: min(max(atoi(params.Get("per_page"), defaultPerPage), 1), maxPerPage),
 		Sort:    params.Get("sort"),
 		Search:  params.Get("search"),
-		Where:   conditions(params, filters, viewerZone(r), dateOnly),
+		Where:   conditions(params, filters, res.modelType(), viewerZone(r), dateOnly),
 		Trashed: res.Meta().SoftDeletes && params.Get("trashed") == "1",
 	}
 	if q.Trashed && !trashOpen(r, res) {

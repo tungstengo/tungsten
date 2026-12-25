@@ -5,6 +5,7 @@ import (
 
 	"github.com/tungstengo/tungsten/admin"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/filter"
 )
 
 // plannedTrips have a form over a column of the framework's own day type.
@@ -38,6 +39,32 @@ func TestADateFieldFillsTheFrameworksDay(t *testing.T) {
 	client.PatchJSON(trip, map[string]any{"left_on": nil}).AssertUnprocessable()
 	client.PatchJSON(trip, map[string]any{"left_on": "31/12"}).AssertUnprocessable()
 	client.GetJSON("/admin/api/r/trips?filter[left_on]=2026-12-31").AssertOK().AssertSee("Roma")
+}
+
+type filteredTrips struct{ plannedTrips }
+
+func (filteredTrips) Filters() []filter.Filter { return []filter.Filter{filter.DateRange("left_on")} }
+
+// SQLite keeps a date.Date as the text of its day, which stands before that
+// day's midnight: a range compared with times lost its first day and took in
+// the day after its last.
+func TestADateRangeTakesTheFrameworksDays(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Resources = []admin.Resource{filteredTrips{}} })
+	signIn(t, client, "admin@example.com")
+	for _, day := range []string{"2026-03-28", "2026-03-29", "2026-03-30", "2026-03-31"} {
+		client.PostJSON("/admin/api/r/trips", map[string]any{"name": "Trip " + day, "fare": 1, "left_on": day}).AssertCreated()
+	}
+	for query, total := range map[string]int{
+		"filter[left_on][from]=2026-03-29&filter[left_on][to]=2026-03-30": 2,
+		"filter[left_on][from]=2026-03-29&filter[left_on][to]=2026-03-29": 1,
+		"filter[left_on][from]=2026-03-31":                                1,
+		"filter[left_on][to]=2026-03-28":                                  1,
+		"filter[left_on][to]=2026-03-27":                                  0,
+	} {
+		for _, zone := range []string{"Europe/Istanbul", "America/New_York"} {
+			client.GetJSON("/admin/api/r/trips?"+query+"&tz="+zone).AssertOK().AssertJSONPath("total", total)
+		}
+	}
 }
 
 type undatedTrips struct{ Trips }
