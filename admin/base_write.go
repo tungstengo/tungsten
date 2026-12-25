@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -453,9 +454,18 @@ func (b Base[T]) options(r *web.Request, self Resource, display, search string, 
 		return nil, err
 	}
 
+	var days map[string]bool // read once a label is a time
 	out := make([]field.Option, 0, len(rows))
 	for _, row := range rows {
 		v := lg.Values(&row, []string{"id", display})
+		if _, ok := deref(v[display]).(time.Time); ok {
+			if days == nil {
+				if days, err = lg.DateColumns(r, self.tableName(r)); err != nil {
+					return nil, err
+				}
+			}
+			v[display] = localTime(v[display], viewerZone(r), days[display])
+		}
 		label := displayText(r, v[display])
 		if hidden {
 			label = fmt.Sprintf("#%v", v["id"])

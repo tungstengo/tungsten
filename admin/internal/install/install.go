@@ -92,13 +92,15 @@ func Run(o Options) (Report, error) {
 	slugs := gen.Slugs(models)
 	linked := func(slug string) bool { return slices.Contains(slugs, slug) }
 	declared := typesIn(filepath.Join(o.Dir, "panel"))
+	panelFile := filepath.Join("panel", "panel.go")
+	listed := !exists(panelFile) // step 2 writes it, with every resource in it
 	for _, m := range models {
 		types = append(types, gen.Plural(m.Name))
 		rel := filepath.Join("panel", lg.SnakeCase(gen.Plural(m.Name))+".go")
 		if exists(rel) || slices.Contains(declared, gen.Plural(m.Name)) {
 			continue
 		}
-		src, err := gen.Resource(m, gen.Options{Package: "panel", ModelsImport: module + "/models", Linked: linked})
+		src, err := gen.Resource(m, gen.Options{Package: "panel", ModelsImport: module + "/models", Linked: linked, Listed: listed})
 		if err != nil {
 			rep.Warnings = append(rep.Warnings, fmt.Sprintf("models.%s: no resource written (%v)", m.Name, err))
 			types = types[:len(types)-1]
@@ -110,8 +112,7 @@ func Run(o Options) (Report, error) {
 	}
 
 	// 2. panel/panel.go: the resources and who may use the panel.
-	panelFile := filepath.Join("panel", "panel.go")
-	if !exists(panelFile) {
+	if listed {
 		src, err := panelSource(module, o.Admin, types, userOf(models))
 		if err != nil {
 			return rep, err

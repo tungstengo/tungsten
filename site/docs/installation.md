@@ -45,11 +45,11 @@ Install the Tungsten admin panel in this Laravel for Go app. The package is
 3. Read the files it wrote in panel/. Their columns, fields and filters are
    guesses from my models: correct the wrong ones, and ask me when you cannot
    tell.
-4. Run go run . migrate, go vet ./... and go test ./..., and fix what the
-   install broke. If .env names a database on another computer, ask me before
-   you migrate.
-5. Start the app with go run . serve, check that /admin/login answers, and
-   stop it.
+4. Run go run . migrate, go run . admin:doctor, go vet ./... and
+   go test ./..., and fix what the install broke. If .env names a database on
+   another computer, ask me before you migrate.
+5. Start the app with go run . serve --port 8765, check that /admin/login
+   answers, and stop it.
 6. Do not make up an account or a password: tell me to run
    go run . admin:make-user in my own terminal.
 

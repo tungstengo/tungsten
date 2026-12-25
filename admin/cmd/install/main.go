@@ -115,7 +115,7 @@ func run(dir string, dryRun, noGet, sqlite, migrate bool) error {
 	fmt.Println("Next:")
 	step := 1
 	if !migrated {
-		fmt.Printf("  %d. go run . migrate          the tables the panel needs\n", step)
+		fmt.Printf("  %d. go run . migrate          the tables your screens need, if any\n", step)
 		step++
 	}
 	if rep.MakeUser {

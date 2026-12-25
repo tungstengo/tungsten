@@ -209,7 +209,7 @@ Rules that matter:
 
 - After upgrading the panel, refresh this file with `laravel admin:skills --force`; the installer never overwrites an existing copy.
 
-- In an app without the panel, from its root: `go get github.com/tungstengo/tungsten/admin@latest`, then `go run github.com/tungstengo/tungsten/admin/cmd/install` (`--sqlite` when there is no PostgreSQL; other projects are also called Tungsten, so use this path), then `go run . migrate` and `go run . admin:make-user --name … --email … --password …` (it creates the user and adds the email to `ADMIN_EMAILS`; it only asks when options are missing). It writes `panel/` and edits `bootstrap/app.go`; rerunning changes nothing. A model added later gets its resource with `laravel admin:resource Name` and a line in `panel.Configure`.
+- In an app without the panel, from its root: `go get github.com/tungstengo/tungsten/admin@latest`, then `go run github.com/tungstengo/tungsten/admin/cmd/install` (`--sqlite` when there is no PostgreSQL; other projects are also called Tungsten, so use this path), then `go run . migrate` and `go run . admin:doctor`. The account is the developer's to make: ask them to run `go run . admin:make-user` in their own terminal (it asks for a name, an email and a password, and adds the email to `ADMIN_EMAILS`); never make up a password. It writes `panel/` and edits `bootstrap/app.go`; rerunning changes nothing. A model added later gets its resource with `laravel admin:resource Name` and a line in `panel.Configure`.
 
 ## Media
 
@@ -251,5 +251,7 @@ client.PostJSON("/admin/api/r/companies", map[string]any{"name": ""}).
     AssertUnprocessable().AssertJSONPath("errors.name.0.rule", "required")
 client.PostJSON("/admin/api/r/companies/actions/publish", map[string]any{"ids": []any{1, 2}}).AssertOK()
 ```
+
+A range filter takes two parameters: `filter[created_at][from]=2027-01-01&filter[created_at][to]=2027-01-31`, `filter[price][min]=10&filter[price][max]=50`. `trashed=1` lists the trash. A filter written another way is left out without an error, so assert on a `total` that the filter changes.
 
 Endpoints: `GET /api/r/{resource}/counts`, `POST /api/r/{resource}/import[?dry_run=1]` (multipart `file`), `GET /api/schema`, `GET /api/dashboard`, `GET|POST /api/r/{resource}`, `GET|PATCH|DELETE /api/r/{resource}/{id}`, `POST /api/r/{resource}/actions/{action}`, `GET /api/r/{resource}/options/{field}?q=`, `POST /api/upload?resource=&field=` (multipart `file`; answers `path`, the value to save in the field). Outside a test client, `POST /api/login` takes `email` and `password`, and every write needs the `X-CSRF-TOKEN` header: the `csrf-token` meta tag of any panel page.

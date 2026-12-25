@@ -12,6 +12,7 @@ import (
 
 	"github.com/tungstengo/tungsten/admin"
 	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
 )
 
 // FoundByCategory lists companies; its category column is searchable, so a
@@ -92,4 +93,42 @@ func TestASearchableRelationKeepsItsHiddenNames(t *testing.T) {
 	addCompanyIn(t, client, "Blue Door", category(t, client, "Café"))
 
 	client.GetJSON("/admin/api/r/companies?search=caf").AssertOK().AssertJSONPath("total", 0)
+}
+
+// SinceCategory names a category by the time it was made, and picks a
+// company by the day it was founded.
+type SinceCategory struct{ Companies }
+
+func (SinceCategory) Table() []column.Column {
+	return []column.Column{column.Text("name"), column.BelongsTo("category_id", "categories").Display("created_at")}
+}
+
+func (SinceCategory) Form() []field.Field {
+	return []field.Field{field.Text("name"), field.BelongsTo("category_id", "companies").Display("founded_on")}
+}
+
+// A relation shown by a time reads to the minute with its zone, and one
+// shown by a day is that day: not Go's own long form.
+func TestARelationShownByItsTime(t *testing.T) {
+	client := laraveltest.New(t, laravel.Options{
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.Resources = []admin.Resource{SinceCategory{}, Categories{}}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.FakeDisk("public"), resetIDs, laraveltest.RefreshDatabase)
+	category := Category{Name: "Hotels", CreatedAt: time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC)} // 19:00 the day before in New York
+	if err := model.Create(client.Context(), &category); err != nil {
+		t.Fatal(err)
+	}
+	founded := time.Date(1999, 3, 14, 0, 0, 0, 0, time.UTC)
+	company := Company{Name: "Acme", City: "Ankara", Secret: "tok", CategoryID: &category.ID, FoundedOn: &founded}
+	if err := model.Create(client.Context(), &company); err != nil {
+		t.Fatal(err)
+	}
+	client.GetJSON("/admin/api/r/companies?tz=America/New_York").AssertOK().
+		AssertSee(`"2026-12-27 19:00 EST"`).AssertDontSee("+0000")
+	client.GetJSON("/admin/api/r/companies/options/category_id?tz=America/New_York").AssertOK().
+		AssertSee(`"1999-03-14"`).AssertDontSee("00:00")
 }

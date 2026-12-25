@@ -7,6 +7,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	"go.laravel.com/web"
 
@@ -67,7 +68,8 @@ func contentLocalesOf(ctx context.Context) []string {
 }
 
 // displayText is a value as one line of text: a Translatable value in the
-// panel's languages in order (the default first), anything else as it is.
+// panel's languages in order (the default first), a time to the minute with
+// its zone, which the reader cannot know, anything else as it is.
 func displayText(ctx context.Context, v any) string {
 	v = deref(v)
 	if s, ok := v.(string); ok && strings.HasPrefix(strings.TrimSpace(s), "{") {
@@ -75,8 +77,13 @@ func displayText(ctx context.Context, v any) string {
 			return Translation(t, contentLocalesOf(ctx)...)
 		}
 	}
-	if v == nil {
+	switch t := v.(type) {
+	case nil:
 		return ""
+	case calendarDate:
+		return time.Time(t).Format(time.DateOnly)
+	case time.Time:
+		return t.Format("2006-01-02 15:04 MST")
 	}
 	return fmt.Sprint(v)
 }

@@ -60,6 +60,7 @@ type Repair struct {
 	Device    string
 	Arrived   date.Date
 	ReadyOn   *date.Date
+	Status    string
 	DeletedAt *time.Time
 }
 `
@@ -81,6 +82,8 @@ type Repair struct {
 		`field.Date("arrived").Required(),`,
 		`filter.DateRange("arrived"),`,
 		`column.Date("ready_on").Sortable(),`,
+		`// One of a few words? Say so with field.Select and .Options here, and column.Badge in the list. field.Text("status")`,
+		`then list Repairs{} in the panel's`,
 		`field.Date("ready_on"),`,
 	} {
 		if !strings.Contains(flat, want) {
@@ -91,6 +94,14 @@ type Repair struct {
 		if strings.Contains(flat, unwanted) {
 			t.Errorf("generated code should not mention %s\n%s", unwanted, out)
 		}
+	}
+
+	// The installer has listed it already.
+	if out, err = Resource(m, Options{Package: "panel", ModelsImport: "app/models", Listed: true}); err != nil {
+		t.Fatal(err)
+	}
+	if s := string(out); strings.Contains(s, "then list") || !strings.Contains(s, "// installer, which listed it in the panel's Resources: review the guesses.\ntype Repairs struct") {
+		t.Errorf("the installer's resource asks for what is done:\n%s", s)
 	}
 }
 
