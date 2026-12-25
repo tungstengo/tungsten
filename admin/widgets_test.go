@@ -2,6 +2,7 @@ package admin_test
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -52,6 +53,84 @@ func TestWidgets(t *testing.T) {
 		AssertJSONPath("widgets.1.data.values.6", 1).
 		AssertJSONPath("widgets.1.data.values.5", 2).
 		AssertJSONPath("widgets.2.failed", true)
+}
+
+// countingApp is a panel with the ready-made counts of its companies, at now,
+// with one company made at each of times.
+func countingApp(t *testing.T, now time.Time, days int, times []time.Time) *laraveltest.Client {
+	t.Helper()
+	client := laraveltest.New(t, laravel.Options{
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.Resources = []admin.Resource{Companies{}, Categories{}}
+			c.Widgets = []widget.Widget{
+				widget.Count("Companies", "companies"),
+				widget.TableCount("Companies", "companies"),
+				widget.CountPerDay("New companies", "companies", "created_at", days),
+				widget.TableCountPerDay("New companies", "companies", "created_at", days),
+			}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+	client.TravelTo(now)
+	for _, at := range times {
+		if err := model.Create(client.Context(), &Company{Name: "A", City: "Bursa", CreatedAt: at.UTC()}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return client
+}
+
+// A day on which the clocks change has 23 or 25 hours; it is one bar all the
+// same, and a time falls on its day where the app is, not in UTC.
+func TestCountsPerDayAreCalendarDays(t *testing.T) {
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Skip("no time zones here:", err)
+	}
+	for _, now := range []time.Time{time.Date(2026, 3, 31, 9, 0, 0, 0, berlin), time.Date(2026, 10, 27, 9, 0, 0, 0, berlin)} {
+		t.Run(now.Format(time.DateOnly), func(t *testing.T) {
+			y, m, d := now.Date()
+			times := []time.Time{time.Date(y, m, d-5, 23, 59, 0, 0, berlin)} // the day before the first
+			for i := range 5 {
+				times = append(times, time.Date(y, m, d-i, 0, 1, 0, 0, berlin), time.Date(y, m, d-i, 23, 30, 0, 0, berlin))
+			}
+			res := countingApp(t, now, 5, times).GetJSON("/admin/api/widgets").AssertOK()
+			for _, w := range []string{"widgets.2", "widgets.3"} {
+				res.AssertJSONCount(w+".data.values", 5)
+				for i := range 5 {
+					day := time.Date(y, m, d-4+i, 0, 0, 0, 0, berlin).Format(time.DateOnly)
+					res.AssertJSONPath(fmt.Sprintf("%s.data.labels.%d", w, i), day).AssertJSONPath(fmt.Sprintf("%s.data.values.%d", w, i), 2)
+				}
+			}
+		})
+	}
+}
+
+// The trend is twelve weeks back from this moment and the change compares
+// 30 days with the 30 before, which end inside a week.
+func TestACountsTrendAndChange(t *testing.T) {
+	now := time.Date(2026, 12, 20, 15, 0, 0, 0, time.UTC)
+	ago := func(days, minutes int) time.Time {
+		return now.Add(-time.Duration(days)*24*time.Hour - time.Duration(minutes)*time.Minute)
+	}
+	times := []time.Time{
+		ago(0, 1), ago(7, -1), // this week
+		ago(7, 1),              // the week before
+		ago(28, 1), ago(30, 1), // one week, on both sides of the 30 days
+		ago(56, 1), ago(60, 1), // and of the 60
+		ago(84, -1), ago(84, 1), // the last minute of the twelve weeks, and past it
+	}
+	res := countingApp(t, now, 5, times).GetJSON("/admin/api/widgets").AssertOK()
+	for _, w := range []string{"widgets.0.data", "widgets.1.data"} {
+		res.AssertJSONPath(w+".value", len(times)).AssertJSONCount(w+".trend", 12)
+		for i, n := range []int{1, 0, 0, 2, 0, 0, 0, 2, 0, 0, 1, 2} {
+			res.AssertJSONPath(fmt.Sprintf("%s.trend.%d", w, i), n)
+		}
+		// Four in the last 30 days, two in the 30 before.
+		res.AssertJSONPath(w+".delta", 100)
+	}
 }
 
 // A chart of several series sends each with its name; one the panel cannot

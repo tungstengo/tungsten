@@ -14,6 +14,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -180,12 +181,7 @@ func Count(label, resource string) Widget {
 		if err != nil {
 			return Stat{}, err
 		}
-		now := date.Now(r)
-		times, err := scopedTimes(r, from, args, "created_at", now.AddDate(0, 0, -84))
-		if err != nil {
-			return Stat{}, err
-		}
-		return countStat(now, total.N, times), nil
+		return countStat(r, date.Now(r), total.N, from, args)
 	})
 	w.spec.Resource, w.spec.Column, w.spec.Past30 = resource, "created_at", true
 	return w
@@ -200,13 +196,7 @@ func CountPerDay(label, resource, column string, days int) Widget {
 		if err != nil {
 			return Chart{}, err
 		}
-		today := startOfDay(date.Now(r))
-		first := today.AddDate(0, 0, -(days - 1))
-		times, err := scopedTimes(r, from, args, column, first)
-		if err != nil {
-			return Chart{}, err
-		}
-		return perDay(today, first, days, times), nil
+		return perDay(r, startOfDay(date.Now(r)), days, from, args, column)
 	})
 	w.spec.Resource, w.spec.Column = resource, column
 	return w
@@ -225,22 +215,43 @@ func scopedFrom(r *web.Request, resource string) (string, []any, error) {
 	return " FROM (" + sub + ") " + lg.Quote(r, "src"), args, nil
 }
 
-// scopedTimes are the column's times since since, of the rows from selects.
-// The time goes into the SQL as text the panel wrote, as the bindings are
-// already numbered for the subquery.
-func scopedTimes(r *web.Request, from string, args []any, column string, since time.Time) ([]time.Time, error) {
-	col := lg.Quote(r, "src."+column)
-	rows, err := db.Select[struct{ T time.Time }](r, "SELECT "+col+" AS "+lg.Quote(r, "t")+from+
-		" WHERE "+col+" >= '"+since.UTC().Format("2006-01-02 15:04:05")+"'", args...)
+// tableFrom is " FROM (the current tenant's rows) src" for a table.
+func tableFrom(ctx context.Context, table string) (string, []any, error) {
+	q, err := lg.InTenant(ctx, db.Table(table), table)
+	if err != nil {
+		return "", nil, err
+	}
+	sub, args, err := q.ToSQL(ctx)
+	if err != nil {
+		return "", nil, err
+	}
+	return " FROM (" + sub + ") " + lg.Quote(ctx, "src"), args, nil
+}
+
+// countsSince counts the rows of from whose column is at since or later, by
+// key, an SQL expression over src. The database counts: a busy table has
+// more rows in a few weeks than the app should read. The times go into the
+// SQL as text the panel wrote, as the bindings are already numbered for the
+// subquery.
+func countsSince(ctx context.Context, from string, args []any, column, key string, since time.Time) (map[string]float64, error) {
+	type group struct {
+		Bucket string
+		N      int64
+	}
+	rows, err := db.Select[group](ctx, "SELECT "+key+" AS "+lg.Quote(ctx, "bucket")+", count(*) AS "+lg.Quote(ctx, "n")+from+
+		" WHERE "+lg.Quote(ctx, "src."+column)+" >= "+sqlTime(since)+" GROUP BY 1", args...)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]time.Time, len(rows))
-	for i, row := range rows {
-		out[i] = row.T
+	out := make(map[string]float64, len(rows))
+	for _, row := range rows {
+		out[row.Bucket] = float64(row.N)
 	}
 	return out, nil
 }
+
+// sqlTime is t as a stored timestamp reads.
+func sqlTime(t time.Time) string { return "'" + t.UTC().Format(time.DateTime) + "'" }
 
 // TableCount counts every row of a table in the current tenant, trashed
 // ones included. It reads the table itself, not a resource: rows a
@@ -258,33 +269,43 @@ func TableCount(label, table string) Widget {
 		if err != nil {
 			return Stat{}, err
 		}
-		now := date.Now(r)
-		times, err := createdSince(r, table, "created_at", now.AddDate(0, 0, -84))
+		from, args, err := tableFrom(r, table)
 		if err != nil {
 			return Stat{}, err
 		}
-		return countStat(now, int64(total), times), nil
+		return countStat(r, date.Now(r), int64(total), from, args)
 	})
 	w.spec.Table, w.spec.Column, w.spec.Past30 = table, "created_at", true
 	return w
 }
 
 // countStat is a count with its delta (the last 30 days' new rows against
-// the 30 before) and trend (the last 12 weeks' new rows), from the creation
-// times of the last 12 weeks.
-func countStat(now time.Time, total int64, times []time.Time) Stat {
+// the 30 before) and trend (the last 12 weeks' new rows), from when the rows
+// of from were created.
+func countStat(ctx context.Context, now time.Time, total int64, from string, args []any) (Stat, error) {
+	// Each row falls in the first of these ages, in days, that it is
+	// younger than: the ends of the weeks and of the two months.
+	ages := []int{7, 14, 21, 28, 30, 35, 42, 49, 56, 60, 63, 70, 77, 84}
+	var key strings.Builder
+	key.WriteString("CASE")
+	for _, days := range ages {
+		fmt.Fprintf(&key, " WHEN %s > %s THEN '%d'", lg.Quote(ctx, "src.created_at"), sqlTime(now.Add(-time.Duration(days)*24*time.Hour)), days)
+	}
+	key.WriteString(" ELSE '' END")
+	counts, err := countsSince(ctx, from, args, "created_at", key.String(), now.Add(-84*24*time.Hour))
+	if err != nil {
+		return Stat{}, err
+	}
 	trend := make([]float64, 12)
 	var last30, prev30 float64
-	for _, t := range times {
-		age := now.Sub(t)
-		if week := 11 - int(age/(7*24*time.Hour)); week >= 0 && week < 12 {
-			trend[week]++
-		}
+	for _, days := range ages {
+		n := counts[strconv.Itoa(days)]
+		trend[11-(days-1)/7] += n
 		switch {
-		case age < 30*24*time.Hour:
-			last30++
-		case age < 60*24*time.Hour:
-			prev30++
+		case days <= 30:
+			last30 += n
+		case days <= 60:
+			prev30 += n
 		}
 	}
 	s := Stat{Value: float64(total), Trend: trend}
@@ -292,7 +313,7 @@ func countStat(now time.Time, total int64, times []time.Time) Stat {
 		d := (last30 - prev30) / prev30 * 100
 		s.Delta = &d
 	}
-	return s
+	return s, nil
 }
 
 // TableCountPerDay charts how many rows of table, in the current tenant,
@@ -301,44 +322,46 @@ func countStat(now time.Time, total int64, times []time.Time) Stat {
 // VisibleTo, or use CountPerDay.
 func TableCountPerDay(label, table, column string, days int) Widget {
 	w := Line(label, func(r *web.Request) (Chart, error) {
-		today := startOfDay(date.Now(r))
-		first := today.AddDate(0, 0, -(days - 1))
-		times, err := createdSince(r, table, column, first)
+		from, args, err := tableFrom(r, table)
 		if err != nil {
 			return Chart{}, err
 		}
-		return perDay(today, first, days, times), nil
+		return perDay(r, startOfDay(date.Now(r)), days, from, args, column)
 	})
 	w.spec.Table, w.spec.Column = table, column
 	return w
 }
 
-func perDay(today, first time.Time, days int, times []time.Time) Chart {
+// perDay counts the rows of from by the day their column falls on, in
+// today's time zone, for the days days up to today.
+func perDay(ctx context.Context, today time.Time, days int, from string, args []any, column string) (Chart, error) {
+	first := today.AddDate(0, 0, -(days - 1))
+	key := lg.ZonedBucket(ctx, "src."+column, "day", dayShifts(first, today.AddDate(0, 0, 1)))
+	counts, err := countsSince(ctx, from, args, column, key, first)
+	if err != nil {
+		return Chart{}, err
+	}
 	c := Chart{Labels: make([]string, days), Values: make([]float64, days)}
 	for i := range days {
-		c.Labels[i] = first.AddDate(0, 0, i).Format("2006-01-02")
+		c.Labels[i] = first.AddDate(0, 0, i).Format(time.DateOnly)
+		c.Values[i] = counts[c.Labels[i]]
 	}
-	for _, t := range times {
-		if i := dayNumber(t.In(today.Location())) - dayNumber(first); i >= 0 && i < days {
-			c.Values[i]++
+	return c, nil
+}
+
+// dayShifts are the zone's offsets from UTC between from and to: where the
+// clocks change, a day has 23 or 25 hours.
+func dayShifts(from, to time.Time) []lg.Shift {
+	var out []lg.Shift
+	for {
+		_, offset := from.Zone()
+		_, end := from.ZoneBounds()
+		if end.IsZero() || !end.Before(to) {
+			return append(out, lg.Shift{Minutes: offset / 60})
 		}
+		out = append(out, lg.Shift{Until: end, Minutes: offset / 60})
+		from = end
 	}
-	return c
-}
-
-// dayNumber counts days on the calendar: where clocks change, a day may
-// have 23 hours.
-func dayNumber(t time.Time) int {
-	y, m, d := t.Date()
-	return int(time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Unix() / (24 * 60 * 60))
-}
-
-func createdSince(ctx context.Context, table, column string, since time.Time) ([]time.Time, error) {
-	q, err := lg.InTenant(ctx, db.Table(table), table)
-	if err != nil {
-		return nil, err
-	}
-	return q.WhereGe(column, since).Pluck[time.Time](ctx, column)
 }
 
 func startOfDay(t time.Time) time.Time {
