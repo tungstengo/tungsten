@@ -1,0 +1,50 @@
+name: Large tables
+
+# The panel's heavy requests on a million companies in SQLite, PostgreSQL and
+# MySQL: bench/linux/big.sh, a runner for each. Started by hand from the
+# Actions tab; the tables land on the run's summary page.
+on:
+  workflow_dispatch:
+    inputs:
+      rows:
+        description: Companies in the table
+        default: "1000000"
+
+permissions:
+  contents: read
+
+jobs:
+  big:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { db: sqlite, name: SQLite }
+          - { db: postgres, name: PostgreSQL 18, url: "postgres://postgres:secret@127.0.0.1:5432/bench?sslmode=disable" }
+          - { db: mysql, name: MySQL 8.4, url: "mysql://root:secret@127.0.0.1:3306/bench" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27'
+          check-latest: true
+          cache-dependency-path: demo-app/go.sum
+      # Each with a gigabyte of memory for its data, where its default is an
+      # eighth of that.
+      - if: matrix.db == 'postgres'
+        run: docker run -d --name db -p 5432:5432 --shm-size=1g -e POSTGRES_PASSWORD=secret -e POSTGRES_DB=bench postgres:18 -c shared_buffers=1GB
+      - if: matrix.db == 'mysql'
+        run: docker run -d --name db -p 3306:3306 -e MYSQL_ROOT_PASSWORD=secret -e MYSQL_DATABASE=bench mysql:8.4 --innodb-buffer-pool-size=1G
+      - if: matrix.db != 'sqlite'
+        run: for i in $(seq 1 60); do (docker exec db pg_isready -h 127.0.0.1 || docker exec db mysqladmin ping -h 127.0.0.1 -psecret) > /dev/null 2>&1 && exit 0; sleep 2; done; docker logs db; exit 1
+      - name: Measure
+        env:
+          DB: ${{ matrix.db }}
+          URL: ${{ matrix.url }}
+          NAME: ${{ matrix.name }}
+          ROWS: ${{ inputs.rows || '1000000' }}
+          BENCH_OUT: /tmp/big
+        run: bash bench/linux/big.sh && cat /tmp/big/table.md >> "$GITHUB_STEP_SUMMARY"
