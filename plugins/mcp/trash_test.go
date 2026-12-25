@@ -20,6 +20,7 @@ import (
 
 	"github.com/tungstengo/tungsten/admin"
 	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
 
 	"github.com/tungstengo/tungsten/plugins/mcp"
 )
@@ -40,9 +41,10 @@ func (Member) AuthRememberToken() string { return "" }
 type Members struct{ admin.Base[Member] }
 
 func (Members) Meta() admin.Meta {
-	return admin.Meta{Slug: "members", SoftDeletes: true, Deletable: true}
+	return admin.Meta{Slug: "members", SoftDeletes: true}
 }
 func (Members) Table() []column.Column { return []column.Column{column.Text("name")} }
+func (Members) Form() []field.Field    { return []field.Field{field.Text("name")} }
 
 // A user in the trash has no key, and has it again once restored.
 func TestAKeyEndsInTheTrash(t *testing.T) {
