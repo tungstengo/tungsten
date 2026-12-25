@@ -3,6 +3,45 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## plugins/queue/v0.1.0-alpha.4
+2026-12-25
+
+- **Failed jobs can be deleted,** one or many at once.
+- The schedule page keeps the last run of every task. A daily one fell off it when others had run often since.
+- Needs the panel from alpha.45 on.
+
+## plugins/logs/v0.1.0-alpha.3
+2026-12-25
+
+- **Records can be deleted,** one or many at once.
+- A record's fields hold the request's id and the job, command or task it came from.
+- A database that is down is reported to the app's own log once, not every two seconds.
+- Needs the panel from alpha.45 on.
+
+## plugins/backup/v0.1.0-alpha.7
+2026-12-25
+
+- **Back up now works for a large database.** It was cut off after 30 seconds. The copy now goes on when you leave the page, which lists it when it is done and says so when it failed. Scheduled backups were not cut off.
+- Needs the panel from alpha.44 on.
+
+## plugins/calendar/v0.1.0-alpha.6
+2026-12-25
+
+- An event near midnight is on its day for users in another time zone than the server's. It was missing or on the wrong day.
+- Needs the panel from alpha.44 on.
+
+## plugins/health/v0.1.0-alpha.4
+2026-12-25
+
+- `health.Run` takes a context, so a command or a scheduled task can run the checks too. An endpoint that passes its request needs no change.
+- Needs the panel from alpha.44 on.
+
+## plugins/impersonate/v0.1.0-alpha.7
+2026-12-25
+
+- Works with a panel at the root of its site on alpha.45. If yours is there, update both together.
+- Needs the panel from alpha.44 on.
+
 ## admin/v0.1.0-alpha.45
 2026-12-25 security action
 

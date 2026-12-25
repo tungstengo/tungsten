@@ -6,13 +6,40 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
-**Fixed**
+## plugins/queue/v0.1.0-alpha.4 (2026-12-25)
 
-- Log viewer plugin: records had lost what the framework adds, such as the request's id and the job they came from. A write that fails is reported to the app's own log, once until one goes well.
-- Queue plugin: a daily task fell off the schedule page when others had run often since.
-- Health plugin: `health.Run` takes a context, so a command or a scheduled task can call it as well as an endpoint, which passes its request.
-- Calendar plugin: an event near midnight was missing or on the wrong day for a user in another time zone, and the page said that there was more when there was not.
-- Backups plugin: **Back up now** was cut off after 30 seconds, so a large database got no backup from the button. The copy goes on beside the page now, which lists it when it is done and says so when it failed.
+- Failed jobs can be deleted, one or many at once, as the docs said. The panel offers Delete on a resource without a form since `v0.1.0-alpha.45`.
+- The schedule page shows the last run of every task. A daily one fell off it when others had run often since.
+- Needs the panel from `v0.1.0-alpha.45` on.
+
+## plugins/logs/v0.1.0-alpha.3 (2026-12-25)
+
+- Records can be deleted, one or many at once, as the docs said. The panel offers Delete on a resource without a form since `v0.1.0-alpha.45`.
+- A record holds what the framework adds to it: the request's id, the command, job or task it came from, and your log context.
+- A write that fails is reported to the app's own log once, until one goes well. It was reported every two seconds.
+- Needs the panel from `v0.1.0-alpha.45` on.
+
+## plugins/backup/v0.1.0-alpha.7 (2026-12-25)
+
+- **Back up now** goes on beside the page. It was cut off after 30 seconds, so a large database got no backup from the button. The page lists the copy when it is done, and says so when it failed. Scheduled backups were not cut off.
+- Needs the panel from `v0.1.0-alpha.44` on.
+
+## plugins/calendar/v0.1.0-alpha.6 (2026-12-25)
+
+- An event near midnight is on its day for a user in another time zone than the server's. It was missing or on the wrong day.
+- The page no longer says that there is more when there is not.
+- Needs the panel from `v0.1.0-alpha.44` on.
+
+## plugins/health/v0.1.0-alpha.4 (2026-12-25)
+
+- `health.Run` takes a context, `Run(ctx)`, where it took a `*web.Request`: a command or a scheduled task can call it too. An endpoint passes its request, as before, and needs no change.
+- A quick query is "under a millisecond", not "0s".
+- Needs the panel from `v0.1.0-alpha.44` on.
+
+## plugins/impersonate/v0.1.0-alpha.7 (2026-12-25)
+
+- Works with a panel at the root of its site on `v0.1.0-alpha.45`, where `Registry.Path()` is empty and no longer `/`. Update both together if yours is there; nothing changes for a panel at `/admin`.
+- Needs the panel from `v0.1.0-alpha.44` on.
 
 ## admin/v0.1.0-alpha.45 (2026-12-25)
 

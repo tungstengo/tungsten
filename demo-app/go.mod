@@ -5,7 +5,7 @@ go 1.27
 ignore ./node_modules
 
 require (
-	github.com/tungstengo/tungsten/admin v0.1.0-alpha.44
+	github.com/tungstengo/tungsten/admin v0.1.0-alpha.45
 	github.com/tungstengo/tungsten/plugins/backup v0.0.0
 	github.com/tungstengo/tungsten/plugins/calendar v0.0.0
 	github.com/tungstengo/tungsten/plugins/health v0.0.0

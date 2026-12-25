@@ -47,12 +47,12 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 
 | Official plugin | Release | Needs the panel at least |
 | --- | --- | --- |
-| Queue monitor | `plugins/queue/v0.1.0-alpha.3` | `alpha.7` |
-| System health | `plugins/health/v0.1.0-alpha.3` | `alpha.7` |
-| Log viewer | `plugins/logs/v0.1.0-alpha.2` | `alpha.7` |
-| Backups | `plugins/backup/v0.1.0-alpha.6` | `alpha.13` |
-| Impersonation | `plugins/impersonate/v0.1.0-alpha.6` | `alpha.7` |
-| Calendar | `plugins/calendar/v0.1.0-alpha.5` | `alpha.41` |
+| Queue monitor | `plugins/queue/v0.1.0-alpha.4` | `alpha.45` |
+| System health | `plugins/health/v0.1.0-alpha.4` | `alpha.44` |
+| Log viewer | `plugins/logs/v0.1.0-alpha.3` | `alpha.45` |
+| Backups | `plugins/backup/v0.1.0-alpha.7` | `alpha.44` |
+| Impersonation | `plugins/impersonate/v0.1.0-alpha.7` | `alpha.44` |
+| Calendar | `plugins/calendar/v0.1.0-alpha.6` | `alpha.44` |
 | AI assistants | `plugins/mcp/v0.1.0-alpha.3` | `alpha.42` |
 
 Only the current alpha gets fixes until 0.1; from 0.1 on, the newest patch of the newest minor does. A newer Laravel for Go is supported once a panel release names it here: until then, keep the version above, as the panel's own `go.mod` does.

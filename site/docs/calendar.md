@@ -18,7 +18,7 @@ c.Plugins = []admin.Plugin{
 }
 ```
 
-A **Calendar** page joins the menu. It needs the panel at `v0.1.0-alpha.41` or later.
+A **Calendar** page joins the menu. It needs the panel at `v0.1.0-alpha.44` or later.
 
 ## What it shows
 
