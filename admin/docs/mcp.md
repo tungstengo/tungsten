@@ -52,7 +52,7 @@ claude mcp add --transport http panel https://app.example.com/admin/plugins/mcp/
 
 In **Customize → Connectors**, add a custom connector with the server's address, choose **API key** as its sign-in method, and send it as **Authorization: Bearer**. The panel must be reachable from the internet, over HTTPS on the usual port.
 
-On a Team or Enterprise plan an owner adds the connector, and everyone in the organization then uses that one key: they all read as the user who made it. Make it from an account that sees no more than all of them may.
+On a Team or Enterprise plan an owner adds the connector, in **Organization settings → Connectors**, and everyone in the organization then uses that one key: they all read as the user who made it. Make it from an account that sees no more than all of them may.
 
 ### Others
 
