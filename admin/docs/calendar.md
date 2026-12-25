@@ -23,7 +23,7 @@ A **Calendar** page joins the menu. It needs the panel at `v0.1.0-alpha.44` or l
 ## What it shows
 
 - **Show(resource, column)** adds a resource's records on the day of a date or date-time column. The column must be one of the resource's list columns: the calendar reads only what the list shows. Call it again for another resource; each keeps its own options.
-- **Until(column)** gives an end column: a record then covers every day from its start to its end, as a stay does. Without it a record takes one day.
+- **Until(column)** gives an end column: a record then covers every day from its start to its end, as a stay does. Without it a record takes one day, as does one whose end is still empty.
 - **Title(column)** is the text written on the calendar. A BelongsTo column writes what its list shows, the guest's name rather than an id. Without it, the resource's label and the record's id are written.
 - **Tone(column, map)** colours each record by a column's value, in the panel's tones: `accent`, `positive`, `warning`, `danger` or `neutral`. A value the map does not name is neutral. Tones follow the user's theme and dark mode.
 - **Label(text)** names the page, "Calendar" by default.

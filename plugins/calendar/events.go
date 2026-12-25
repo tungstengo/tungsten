@@ -127,23 +127,29 @@ func (s *source) read(r *web.Request, path, label string, from, to time.Time) ([
 			cols = append(cols, c)
 		}
 	}
-	// A record is on the calendar when it starts before "to" and ends on
-	// or after "from" (one without an end, on "from" or after).
-	last := s.start
+	// What starts on these days is on the calendar whatever its end says:
+	// one still empty, as a repair's until it is done, makes it a record of
+	// one day. What started before is on it while its end is not past.
+	first, after := from.Format(time.DateOnly), to.Format(time.DateOnly)
+	reads := [][]admin.Where{{{Column: s.start, Op: ">=", Value: first}, {Column: s.start, Op: "<", Value: after}}}
 	if s.end != "" {
-		last = s.end
+		goingOn := []admin.Where{{Column: s.start, Op: "<", Value: first}, {Column: s.end, Op: ">=", Value: first}}
+		reads = [][]admin.Where{goingOn, reads[0]}
 	}
-	set, err := admin.Rows(r, s.slug, admin.RowsQuery{
-		Columns: cols,
-		Where: []admin.Where{
-			{Column: s.start, Op: "<", Value: to.Format(time.DateOnly)},
-			{Column: last, Op: ">=", Value: from.Format(time.DateOnly)},
-		},
-		Sort: s.start,
-	})
-	if err != nil {
-		return nil, false, err
+	out, full := []event{}, false
+	for _, where := range reads {
+		set, err := admin.Rows(r, s.slug, admin.RowsQuery{Columns: cols, Where: where, Sort: s.start})
+		if err != nil {
+			return nil, false, err
+		}
+		out = append(out, s.write(set, path, label)...)
+		full = full || set.Total > len(set.Data)
 	}
+	return out, full, nil
+}
+
+// write turns the rows read into the calendar's events.
+func (s *source) write(set admin.RowSet, path, label string) []event {
 	out := make([]event, 0, len(set.Data))
 	for _, row := range set.Data {
 		start := dayOrTime(row[s.start])
@@ -171,7 +177,7 @@ func (s *source) read(r *web.Request, path, label string, from, to time.Time) ([
 		}
 		out = append(out, e)
 	}
-	return out, set.Total > len(set.Data), nil
+	return out
 }
 
 // dayOrTime writes a date column's value as a day, and a date-time's as

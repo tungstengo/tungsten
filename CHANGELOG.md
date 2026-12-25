@@ -6,6 +6,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+- The calendar plugin shows a record whose `Until` column is still empty, such as a repair that is not done, on the day it starts. It was left out without a word.
 - The dashboard's ready-made counts (`widget.Count`, `CountPerDay`, `TableCount`, `TableCountPerDay`) are counted by the database. The app read the date of every row of the last weeks into its memory for them: on a table of 500,000 companies the dashboard now takes 40 MB on top of the running app where it took 90 MB. The numbers are the same.
 - Docs: [Performance](https://tungstengo.com/docs/performance/) has the times of a table of a million rows on SQLite, PostgreSQL and MySQL, and says which index the `Sum` and `Avg` of a long list need. On MySQL it takes them from 1.3 s to 0.16 s.
 - `golang.org/x/net` is v0.65.0 and `golang.org/x/text` v0.45.0.

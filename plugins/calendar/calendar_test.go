@@ -9,6 +9,7 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/laraveltest"
@@ -126,6 +127,61 @@ func TestEventsAreTheListsRecordsOnTheirDays(t *testing.T) {
 	// A status no tone names is neutral.
 	if cem := events(t, client, "from=2027-02-01&to=2027-03-01").Events; len(cem) != 1 || cem[0].Tone != "neutral" {
 		t.Errorf("Cem = %+v", cem)
+	}
+}
+
+// Job is a repair: it has no last day until it is done.
+type Job struct {
+	ID      int64      `json:"id"`
+	Device  string     `json:"device"`
+	Arrived date.Date  `json:"arrived"`
+	Ready   *date.Date `json:"ready"`
+}
+
+type Jobs struct{ admin.Base[Job] }
+
+func (Jobs) Meta() admin.Meta { return admin.Meta{Slug: "jobs", Label: "Jobs"} }
+func (Jobs) Table() []column.Column {
+	return []column.Column{column.Text("device"), column.Date("arrived"), column.Date("ready")}
+}
+
+// A record whose end is still empty stands on the day it starts: with an
+// Until column it was left out without a word.
+func TestARecordWithoutItsEndIsOnTheDayItStarts(t *testing.T) {
+	client := newApp(t, calendar.New().Show("jobs", "arrived").Until("ready").Title("device"), Jobs{})
+	if err := schema.Create(client.Context(), "jobs", func(t *schema.Blueprint) {
+		t.ID()
+		t.String("device")
+		t.Date("arrived")
+		t.Date("ready").Nullable()
+	}); err != nil {
+		t.Fatal(err)
+	}
+	day := func(s string) date.Date {
+		d, err := date.Parse(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	done := day("2027-01-12")
+	for _, j := range []Job{
+		{Device: "Phone", Arrived: day("2027-01-10"), Ready: &done},
+		{Device: "Radio", Arrived: day("2027-01-11")},
+		{Device: "Laptop", Arrived: day("2026-11-02")}, // waits too, but its day is not on the screen
+		{Device: "Watch", Arrived: day("2027-03-02")},
+		{Device: "Tablet", Arrived: day("2026-12-20"), Ready: &done}, // began before, goes on
+	} {
+		if err := model.Create(client.Context(), &j); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := events(t, client, "from=2027-01-01&to=2027-02-01").Events
+	if len(got) != 3 || got[0].Title != "Tablet" || got[1].Title != "Phone" || got[1].End != "2027-01-12" {
+		t.Fatalf("events = %+v, want Tablet, Phone and Radio", got)
+	}
+	if radio := got[2]; radio.Title != "Radio" || radio.Start != "2027-01-11" || radio.End != "" {
+		t.Errorf("Radio = %+v, want its one day", radio)
 	}
 }
 
