@@ -43,6 +43,57 @@ func writeModels(t *testing.T) string {
 	return dir
 }
 
+// A calendar day of the framework's own type is guessed as a day, and a
+// model that keeps what it deletes gets a trash.
+func TestDaysAndTheTrash(t *testing.T) {
+	dir := t.TempDir()
+	src := `package models
+
+import (
+	"time"
+
+	"go.laravel.com/date"
+)
+
+type Repair struct {
+	ID        int64
+	Device    string
+	Arrived   date.Date
+	ReadyOn   *date.Date
+	DeletedAt *time.Time
+}
+`
+	if err := os.WriteFile(filepath.Join(dir, "repair.go"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m, err := FindModel(dir, "Repair")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := Resource(m, Options{Package: "panel", ModelsImport: "app/models"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	flat := strings.Join(strings.Fields(string(out)), " ")
+	for _, want := range []string{
+		`SoftDeletes: true,`,
+		`column.Date("arrived").Sortable(),`,
+		`field.Date("arrived").Required(),`,
+		`filter.DateRange("arrived"),`,
+		`column.Date("ready_on").Sortable(),`,
+		`field.Date("ready_on"),`,
+	} {
+		if !strings.Contains(flat, want) {
+			t.Errorf("generated code is missing %s\n%s", want, out)
+		}
+	}
+	for _, unwanted := range []string{"deleted_at", "no guess"} {
+		if strings.Contains(flat, unwanted) {
+			t.Errorf("generated code should not mention %s\n%s", unwanted, out)
+		}
+	}
+}
+
 func TestFindModel(t *testing.T) {
 	m, err := FindModel(writeModels(t), "Company")
 	if err != nil {
@@ -105,7 +156,7 @@ func TestResource(t *testing.T) {
 			t.Errorf("generated code is missing %s\n%s", want, out)
 		}
 	}
-	for _, unwanted := range []string{"internal", "updated_at", `"id"`, "Category\"", "column.Text(\"api_token\")"} {
+	for _, unwanted := range []string{"internal", "SoftDeletes", "updated_at", `"id"`, "Category\"", "column.Text(\"api_token\")"} {
 		if strings.Contains(out, unwanted) {
 			t.Errorf("generated code should not mention %s\n%s", unwanted, out)
 		}

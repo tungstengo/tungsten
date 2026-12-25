@@ -312,8 +312,13 @@ func Resource(m Model, opts Options) ([]byte, error) {
 			continue
 		}
 		col, input, filter := kind.column, kind.field, kind.filter
-		if f.Column == "created_at" {
+		switch {
+		case f.Column == "created_at":
 			data.DefaultSort = "-created_at"
+		case f.Column == "deleted_at" && f.GoType == "*time.Time":
+			// The app keeps what it deletes: so does the panel, which would
+			// otherwise list those rows and delete the others for good.
+			data.SoftDeletes = true
 		}
 		if kind.text && !searchable {
 			col += ".Sortable().Searchable()"
@@ -428,8 +433,8 @@ func classify(f Field) kindOf {
 		}
 	case typ == "bool":
 		return kindOf{column: `column.Boolean(%q)`, field: `field.Toggle(%q)`, filter: `filter.Boolean(%q)`}
-	case typ == "time.Time":
-		if strings.HasSuffix(name, "_on") || has("date", "birthday") {
+	case typ == "time.Time" || typ == "date.Date": // the second is Laravel's calendar day
+		if typ == "date.Date" || strings.HasSuffix(name, "_on") || has("date", "birthday") {
 			return kindOf{column: `column.Date(%q).Sortable()`, field: `field.Date(%q)`, filter: `filter.DateRange(%q)`, required: true}
 		}
 		return kindOf{column: `column.Date(%q).Sortable()`, field: `field.DateTime(%q)`, filter: `filter.DateRange(%q)`, required: true}
@@ -552,6 +557,7 @@ type view struct {
 	Package, ModelsImport, Model, Type, Slug, Label, Singular, Icon, DefaultSort string
 	Columns, Fields, Filters, Imports                                            []string
 	Choices                                                                      []choiceList
+	SoftDeletes                                                                  bool
 }
 
 // choiceList is the options of one named string type, which its badge,
@@ -638,6 +644,9 @@ func ({{.Type}}) Meta() admin.Meta {
 		Icon:     "{{.Icon}}",
 {{- if .DefaultSort}}
 		DefaultSort: "{{.DefaultSort}}",
+{{- end}}
+{{- if .SoftDeletes}}
+		SoftDeletes: true,
 {{- end}}
 	}
 }

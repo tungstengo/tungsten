@@ -75,7 +75,7 @@ Port 8000 taken by another app? `go run . serve --port 8001` listens on another,
 
 Open `/admin` and sign in. Until you write a rule of your own, only signed-in users listed in `ADMIN_EMAILS` get in; with the list empty, the panel stays locked. On your own machine (`APP_DEBUG=true`), a sign-in refused while the list is empty says so. See [Sign-in and access](../access/).
 
-Then read the generated files in `panel/`. The generator guesses: a `logo` string becomes an image upload, a `category_id` becomes a picker of categories, an `email` gets the email rule. An id that no model is named after, such as a comment's `parent_id` or an `author_id`, stays a number, with the line for a picker in a comment above it. Change what it got wrong; each guess is one line.
+Then read the generated files in `panel/`. The generator guesses: a `logo` string becomes an image upload, a `category_id` becomes a picker of categories, an `email` gets the email rule, and a model with a `DeletedAt *time.Time` gets a [trash](../resources/). An id that no model is named after, such as a comment's `parent_id` or an `author_id`, stays a number, with the line for a picker in a comment above it. Change what it got wrong; each guess is one line.
 
 When the app goes live, [Production](../production/) lists what the panel needs on the server.
 
