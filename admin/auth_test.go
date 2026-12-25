@@ -270,10 +270,12 @@ func TestLoginRedirectStaysInPanel(t *testing.T) {
 // something about emails, on a live server too.
 func TestAPanelWithoutARuleSaysSo(t *testing.T) {
 	for _, debug := range []string{"true", "false"} {
-		t.Setenv("APP_DEBUG", debug)
-		newAuthApp(t, func(cfg *admin.Config) { cfg.CanAccess, cfg.AdminEmails = nil, nil }).
-			PostJSON("/admin/api/login", map[string]any{"email": "user@example.com", "password": "password"}).AssertForbidden().
-			AssertJSONPath("hint", "The admin panel is locked: set admin.Config.CanAccess.")
+		t.Run("debug "+debug, func(t *testing.T) {
+			t.Setenv("APP_DEBUG", debug)
+			newAuthApp(t, func(cfg *admin.Config) { cfg.CanAccess, cfg.AdminEmails = nil, nil }).
+				PostJSON("/admin/api/login", map[string]any{"email": "user@example.com", "password": "password"}).AssertForbidden().
+				AssertJSONPath("hint", "The admin panel is locked: set admin.Config.CanAccess.")
+		})
 	}
 }
 
