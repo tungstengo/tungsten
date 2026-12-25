@@ -89,6 +89,11 @@ func TestCountsPerDayAreCalendarDays(t *testing.T) {
 	if err != nil {
 		t.Skip("no time zones here:", err)
 	}
+	// The app's day is the server's: date.Now gives the local zone, whatever
+	// zone the clock was set in.
+	local := time.Local
+	time.Local = berlin
+	t.Cleanup(func() { time.Local = local })
 	for _, now := range []time.Time{time.Date(2026, 3, 31, 9, 0, 0, 0, berlin), time.Date(2026, 10, 27, 9, 0, 0, 0, berlin)} {
 		t.Run(now.Format(time.DateOnly), func(t *testing.T) {
 			y, m, d := now.Date()
