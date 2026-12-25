@@ -27,7 +27,6 @@ or by hand:
 ```sh
 cd examples/gallery
 cp .env.example .env
-mkdir storage
 go run . key:generate
 go run . migrate:fresh --seed
 go run .                        # http://127.0.0.1:8020 and http://127.0.0.1:8020/admin
