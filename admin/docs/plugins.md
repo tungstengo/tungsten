@@ -124,6 +124,8 @@ set, err := admin.Totals(r, "reservations", admin.TotalsQuery{
 
 A plugin's page or endpoint that should be the super role's, as a page without `Can` is, uses `admin.Super` as its rule. It knows the user from the panel's own check, so on a route outside the panel (`Registry.App`) it refuses everyone: check the user there yourself. `admin.IsSuper(r)` tells whether roles are on and the user has the super one, for a page that shows such a user everyone's records and others their own.
 
+With roles off `admin.Super` lets in everyone who may use the panel. Where that is too many, such as for a file that holds the whole database, refuse while neither `admin.IsSuper(r)` nor a rule of the app's own says yes, and tell the developer what to set: the backups and impersonation plugins do.
+
 While an admin is signed in as someone else with the [impersonation plugin](impersonation.md), `admin.Behind(r)` names the admin; it is empty otherwise. Refuse there what only the user themselves should do: a key made in their name would outlive the visit.
 
 On a public demo, everyone shares the accounts on the sign-in page. A plugin that hands out something a shared account should not get, such as a file with other people's data, checks `admin.IsDemoAccount(r)` first: the backups plugin lists backups to a demo account without download links.

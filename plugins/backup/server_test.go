@@ -86,7 +86,7 @@ func serverApp(t *testing.T, databaseURL string) *laraveltest.Client {
 		Drivers: []db.Driver{sqlite.Driver, postgres.Driver, mysql.Driver},
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = func(*web.Request) error { return nil }
-			c.Plugins = []admin.Plugin{backup.New()}
+			c.Plugins = []admin.Plugin{backup.New().Can(admin.Super)}
 		})},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": databaseURL}), laraveltest.FakeDisk("local"))
 }

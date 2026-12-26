@@ -89,6 +89,8 @@ Each is a Go module of its own: `go get` it, add it to `c.Plugins`, run `migrate
 c.Plugins = []admin.Plugin{queuepanel.New(), health.New(), logs.New(), backup.New(), impersonate.New[models.User](), mcp.New[models.User]().Resources("orders")}
 ```
 
+Backups and "Sign in as" are for the super role. In a panel without roles nobody may use them until your app says who.
+
 Writing your own is a type with two methods; [Plugins](https://tungstengo.com/docs/plugins/) has the guide and what a plugin may count on.
 
 ## Run the examples locally

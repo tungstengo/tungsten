@@ -6,6 +6,11 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Changed**
+
+- The backups plugin: in a panel without roles nobody may make or download a backup until the app says who with `backup.New().Can(...)`. Everyone the panel let in could, and a backup is the whole database, password hashes included. The page says what is missing, and the daily backup goes on. To keep it as it was, write `backup.New().Can(admin.Super)`. With roles on, or with a `Can`, nothing changes.
+- The impersonation plugin: in a panel without roles nobody may sign in as another user until the app says who with `Allow`. To keep it as it was, write `.Allow(func(r *web.Request, _ *models.User) error { return admin.Super(r) })`. With roles on, or with an `Allow`, nothing changes.
+
 **Fixed**
 
 - The number on a list's tab and under the list is written as the one over it: `9,040`, or `9.040` in Turkish. They said `9040`.

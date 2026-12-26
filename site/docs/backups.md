@@ -14,7 +14,7 @@ go get github.com/tungstengo/tungsten/plugins/backup
 c.Plugins = []admin.Plugin{backup.New()}
 ```
 
-No migration: backups are files on a disk. **Backups** is in the menu's **System** group.
+No migration: backups are files on a disk. **Backups** is in the menu's **System** group. If your panel has no [roles](../roles/), say [who may](#who-may) make and download them: until then nobody does.
 
 ## How a backup is made
 
@@ -31,7 +31,7 @@ No migration: backups are files on a disk. **Backups** is in the menu's **System
 | `Disk(name)` | `"local"` | The disk backups go to; one off the server, such as `s3`, survives it |
 | `At("HH:MM")` | `"03:00"` | The daily backup's time, UTC; `""` turns the daily backup off and leaves the button and the command |
 | `Keep(n)` | 7 | How many backups are kept, at least 1 |
-| `Can(func(*web.Request) error)` | `admin.Super` | Who may make, list and download backups |
+| `Can(func(*web.Request) error)` | the super role | Who may make, list and download backups |
 
 ```go
 backup.New().
@@ -44,7 +44,19 @@ backup.New().
 
 ## Who may
 
-A backup is the whole database, password hashes included. By default (`admin.Super`) only the super role may make, list and download backups when [roles](../roles/) are on; without roles, everyone the panel lets in may. Downloads go through the panel's sign-in and answer only for a name the list gives.
+A backup is the whole database, password hashes included. With [roles](../roles/) on, only the super role may make, list and download them, unless `Can` says otherwise.
+
+Without roles the panel cannot tell its users apart, so nobody may until `Can` says who. The page then shows how the backups stand and what is missing; the daily backup and `backup:run` go on.
+
+```go
+backup.New().Can(func(r *web.Request) error {
+    return auth.Allow(models.CurrentUser(r).IsAdmin)
+})
+```
+
+`Can(admin.Super)` lets in everyone who may use the panel, for a panel whose users are all owners.
+
+Downloads go through the panel's sign-in and answer only for a name the list gives.
 
 On a public demo, a visitor signed in with one of `Config.DemoAccounts` sees the list without download links, and a download is refused ([A public demo](../access/#a-public-demo)).
 

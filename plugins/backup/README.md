@@ -25,7 +25,7 @@ backup.New().
     Can(func(r *web.Request) error { ... })
 ```
 
-A backup is the whole database, password hashes included. By default (`admin.Super`) only the super role may make, list and download backups when roles are on; without roles, everyone the panel lets in may. Downloads go through the panel's sign-in and answer only for a name the listing gives. On a public demo, a visitor signed in with one of `Config.DemoAccounts` sees the list without download links, and a download is refused.
+A backup is the whole database, password hashes included. With roles on, only the super role may make, list and download them, unless `Can` says otherwise. Without roles nobody may until `Can` says who: the page then shows how the backups stand, and the daily backup goes on. `Can(admin.Super)` lets in everyone who may use the panel. Downloads go through the panel's sign-in and answer only for a name the listing gives. On a public demo, a visitor signed in with one of `Config.DemoAccounts` sees the list without download links, and a download is refused.
 
 ## Restoring
 

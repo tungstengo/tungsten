@@ -25,7 +25,7 @@ import (
 func (p *Plugin) page() page.Page {
 	return page.New("backups", "Backups").Group("System").Icon("database").
 		Description(fmt.Sprintf("Copies of the database on the %s disk, the last %d kept.", p.disk, p.keep)).
-		Can(p.can).
+		Can(p.maySee).
 		Blocks(
 			page.Widgets(
 				widget.NewStat("Last backup", p.lastStat).DownIsGood(),
@@ -41,6 +41,9 @@ func (p *Plugin) page() page.Page {
 // runNow makes a backup beside the request, which Laravel for Go ends after
 // 30 seconds: a small database is answered for at once, a large one goes on.
 func (p *Plugin) runNow(r *web.Request, _ action.Input) (action.Result, error) {
+	if err := p.mayUse(r); err != nil {
+		return action.Result{}, err
+	}
 	if !p.begin(date.Now(r)) {
 		return action.Message("A backup is being made already. It is listed here when it is done."), nil
 	}
@@ -129,13 +132,19 @@ func (p *Plugin) infos(ctx context.Context) ([]backupInfo, error) {
 	return out, nil
 }
 
-// list is the backups as Markdown, each a link that downloads it.
+// list is the backups as Markdown, each a link that downloads it for those
+// who may.
 func (p *Plugin) list(r *web.Request) (string, error) {
 	infos, err := p.infos(r)
 	if err != nil {
 		return "", err
 	}
 	standing := p.standing(date.Now(r))
+	// Only what the app has yet to say refuses here: the page asked the rest.
+	open := p.mayUse(r) == nil
+	if !open {
+		standing = unset + "\n\n" + standing
+	}
 	if len(infos) == 0 {
 		return standing + "**Backups**\n\nNo backup yet.", nil
 	}
@@ -150,7 +159,7 @@ func (p *Plugin) list(r *web.Request) (string, error) {
 	var b strings.Builder
 	b.WriteString(standing + "**Backups**\n\n")
 	for _, info := range infos {
-		if demo {
+		if demo || !open {
 			fmt.Fprintf(&b, "- %s · %s · %s\n", info.name, size(info.size), ago(now, info.made))
 			continue
 		}
@@ -196,7 +205,7 @@ func (p *Plugin) countStat(r *web.Request) (widget.Stat, error) {
 // routes serves a backup as a download, to those who may see the page.
 func (p *Plugin) routes(route *routing.Router) {
 	route.Get("/download", func(r *web.Request) *web.Response {
-		if err := p.can(r); err != nil {
+		if err := p.mayUse(r); err != nil {
 			return web.Fail(err)
 		}
 		if admin.IsDemoAccount(r) {

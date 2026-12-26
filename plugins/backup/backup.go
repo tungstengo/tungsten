@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/schedule"
 	"go.laravel.com/web"
 
@@ -30,7 +31,7 @@ type Plugin struct {
 	dir  string
 	at   string
 	keep int
-	can  func(*web.Request) error
+	can  func(*web.Request) error // nil until Can
 
 	// The page's button: how long it waits for a backup, what makes one,
 	// and how the one it started stands.
@@ -44,7 +45,7 @@ type Plugin struct {
 // New returns daily backups at 03:00 UTC on the local disk, under
 // backups/, the last 7 kept.
 func New() *Plugin {
-	p := &Plugin{disk: "local", dir: "backups", at: "03:00", keep: 7, can: admin.Super, patience: 20 * time.Second}
+	p := &Plugin{disk: "local", dir: "backups", at: "03:00", keep: 7, patience: 20 * time.Second}
 	p.backUp = p.Run
 	return p
 }
@@ -69,13 +70,36 @@ func (p *Plugin) Keep(n int) *Plugin {
 	return p
 }
 
-// Can sets who may make, list and download backups. The default,
-// admin.Super, is the super role with roles on and everyone the panel
-// lets in without them: a backup is the whole database, password hashes
-// included.
+// Can sets who may make, list and download backups. Without it that is the
+// super role with roles on. With roles off it is nobody: a backup is the
+// whole database, password hashes included, and the panel cannot tell its
+// users apart then, so the page shows how the backups stand and says that
+// Can is missing. Can(admin.Super) lets in everyone who may use the panel.
 func (p *Plugin) Can(can func(*web.Request) error) *Plugin {
 	p.can = can
 	return p
+}
+
+// maySee is the page's rule.
+func (p *Plugin) maySee(r *web.Request) error {
+	if p.can != nil {
+		return p.can(r)
+	}
+	return admin.Super(r)
+}
+
+// unset is what the page says while mayUse refuses everyone.
+const unset = "Nobody may make or download backups in the panel yet. The app has to say who, with backup.New().Can(...)."
+
+// mayUse is the rule for making and downloading a backup.
+func (p *Plugin) mayUse(r *web.Request) error {
+	if err := p.maySee(r); err != nil {
+		return err
+	}
+	if p.can == nil && !admin.IsSuper(r) {
+		return auth.Deny(unset)
+	}
+	return nil
 }
 
 // Name is "backup".

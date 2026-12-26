@@ -33,7 +33,7 @@ func (Users) Actions() []action.Action { return []action.Action{Impersonate.Acti
 
 ## Who may
 
-By default (`admin.Super`) only the super role may start one when roles are on; without roles, everyone the panel lets in may. Narrow it with `Allow`, which also sees the target. Keep admins from being impersonated:
+With roles on, only the super role may start one. Without roles the panel cannot tell its users apart, so nobody may until `Allow` says who. It sees both users, so it can also keep admins from being impersonated:
 
 ```go
 impersonate.New[models.User]().Allow(func(r *web.Request, target *models.User) error {

@@ -28,7 +28,7 @@ func newApp(t *testing.T, plugin *backup.Plugin) *laraveltest.Client {
 		Drivers: []db.Driver{sqlite.Driver},
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = func(*web.Request) error { return nil }
-			c.Plugins = []admin.Plugin{plugin}
+			c.Plugins = []admin.Plugin{plugin.Can(admin.Super)}
 		})},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:"}), laraveltest.FakeDisk("local"))
 }
@@ -105,7 +105,7 @@ func TestDemoAccountsDoNotDownload(t *testing.T) {
 		Drivers: []db.Driver{sqlite.Driver},
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = func(*web.Request) error { return nil }
-			c.Plugins = []admin.Plugin{backup.New()}
+			c.Plugins = []admin.Plugin{backup.New().Can(admin.Super)}
 			c.DemoAccounts = []admin.DemoAccount{{Label: "Admin", Email: "demo@example.com", Password: "password"}}
 			c.User = func(*web.Request) admin.UserInfo { return admin.UserInfo{Name: "Demo", Email: "demo@example.com"} }
 		})},

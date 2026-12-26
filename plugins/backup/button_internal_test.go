@@ -18,7 +18,7 @@ import (
 
 func slowApp(t *testing.T, backUp func(context.Context) (string, error)) (*Plugin, *laraveltest.Client) {
 	t.Helper()
-	p := New()
+	p := New().Can(admin.Super)
 	p.patience, p.backUp = time.Millisecond, backUp
 	return p, laraveltest.New(t, laravel.Options{
 		Drivers: []db.Driver{sqlite.Driver},

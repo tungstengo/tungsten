@@ -42,7 +42,7 @@ func (u Member) AuthIdentifier() string    { return strconv.FormatInt(u.ID, 10) 
 func (u Member) AuthPassword() string      { return u.Password }
 func (u Member) AuthRememberToken() string { return "" }
 
-var memberImp = impersonate.New[Member]()
+var memberImp = impersonate.New[Member]().Allow(func(r *web.Request, _ *Member) error { return admin.Super(r) })
 
 type Members struct{ admin.Base[Member] }
 

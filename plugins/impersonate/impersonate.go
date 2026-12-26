@@ -66,20 +66,33 @@ type Plugin[U auth.Authenticatable] struct {
 }
 
 // New returns the impersonation for users of type U. By default only the
-// super role may start one (admin.Super: everyone the panel lets in when
-// roles are off), the impersonated user lands on the app's home page, and
-// is named by their Name or Email field.
+// super role may start one, and nobody when roles are off, until Allow says
+// who; the impersonated user lands on the app's home page, and is named by
+// their Name or Email field.
 func New[U auth.Authenticatable]() *Plugin[U] {
 	return &Plugin[U]{
-		allow: func(r *web.Request, _ *U) error { return admin.Super(r) },
+		allow: super[U],
 		then:  "/",
 		label: defaultLabel[U],
 		path:  "/admin",
 	}
 }
 
-// Allow decides who may sign in as whom, on top of the panel's rules. Use
-// it to keep your admins from being impersonated:
+// super is the rule without Allow. With roles off the panel cannot tell its
+// users apart, and whoever may act as anybody may do everything.
+func super[U auth.Authenticatable](r *web.Request, _ *U) error {
+	if err := admin.Super(r); err != nil {
+		return err
+	}
+	if !admin.IsSuper(r) {
+		return auth.Deny("Nobody may sign in as another user yet. The app has to say who, with impersonate.New().Allow(...).")
+	}
+	return nil
+}
+
+// Allow decides who may sign in as whom, on top of the panel's rules. An app
+// without roles needs it, for nobody may until then. Use it to keep your
+// admins from being impersonated:
 //
 //	imp.Allow(func(r *web.Request, target *models.User) error {
 //		return auth.Allow(models.CurrentUser(r).IsAdmin && !target.IsAdmin)

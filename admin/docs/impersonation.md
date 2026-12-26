@@ -20,7 +20,7 @@ c.Plugins = []admin.Plugin{Impersonate}
 func (Users) Actions() []action.Action { return []action.Action{Impersonate.Action()} }
 ```
 
-No migration: the plugin keeps who started it in the session.
+No migration: the plugin keeps who started it in the session. If your panel has no [roles](roles.md), say [who may](#who-may) with `Allow`: until then nobody does.
 
 ## How it works
 
@@ -45,14 +45,14 @@ Your own layout can offer the way back too, with a template function `impersonat
 
 | Option | Default | |
 | --- | --- | --- |
-| `Allow(func(r *web.Request, target *U) error)` | `admin.Super` | Who may sign in as whom; it sees the target |
+| `Allow(func(r *web.Request, target *U) error)` | the super role | Who may sign in as whom; it sees the target |
 | `While(func(r *web.Request, by *U) error)` | none | Whether one under way may go on; it sees who started it |
 | `Then(path)` | `"/"` | Where the impersonated user lands; `"/admin"` for users who may use the panel |
 | `Label(func(*U) string)` | the user's `Name`, else `Email` | How the banner and the activity log name a user |
 
 ## Who may
 
-By default only the super role may start one when [roles](roles.md) are on; without roles, everyone the panel lets in may. Keep admins from being impersonated:
+With [roles](roles.md) on, only the super role may start one. Without roles the panel cannot tell its users apart, so nobody may until `Allow` says who. It sees both users, so it can also keep admins from being impersonated:
 
 ```go
 impersonate.New[models.User]().Allow(func(r *web.Request, target *models.User) error {
