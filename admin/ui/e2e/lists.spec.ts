@@ -117,6 +117,23 @@ test('a list with nothing to choose between has no tab bar', async ({ page }) =>
     await expect(page.getByRole('navigation', { name: 'Views' })).toBeVisible();
 });
 
+test('a long list writes its numbers one way: over it, on its tab and under it', async ({ page }) => {
+    await page.route('**/api/r/companies?*', async (route) => {
+        const res = await route.fetch();
+        await route.fulfill({ response: res, json: { ...(await res.json()), total: 9040, last_page: 362 } });
+    });
+    await page.route('**/api/r/companies/counts*', async (route) => {
+        const res = await route.fetch();
+        await route.fulfill({ response: res, json: { ...(await res.json()), all: 9040 } });
+    });
+    // Opened from the menu: a list opened by its address comes with the page.
+    await page.goto('r/categories');
+    await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: /Companies/ }).click();
+    await expect(page.locator('main').getByText('9,040 records')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'All 9,040' })).toBeVisible();
+    await expect(page.getByText('1–25 of 9,040')).toBeVisible();
+});
+
 test('an empty list offers its first record', async ({ page }) => {
     await page.route('**/api/r/categories?**', (route) =>
         route.fulfill({ json: { data: [], current_page: 1, last_page: 1, per_page: 25, total: 0, sort: 'name' } }));

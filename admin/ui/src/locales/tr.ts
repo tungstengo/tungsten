@@ -5,7 +5,7 @@ export const tr: Dict = {
     searchPlaceholder: 'Ara…',
     noResults: 'Aramanıza uyan kayıt yok.',
     empty: 'Henüz kayıt yok.',
-    showing: (from, to, total) => `${from}–${to} / ${total}`,
+    showing: (from, to, total) => `${from.toLocaleString('tr')}–${to.toLocaleString('tr')} / ${total.toLocaleString('tr')}`,
     previous: 'Önceki',
     next: 'Sonraki',
     page: (n, last) => `Sayfa ${n} / ${last}`,

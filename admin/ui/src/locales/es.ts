@@ -5,7 +5,7 @@ export const es: Dict = {
     searchPlaceholder: 'Buscar…',
     noResults: 'Ningún registro coincide con la búsqueda.',
     empty: 'Todavía no hay registros.',
-    showing: (from, to, total) => `${from}–${to} de ${total}`,
+    showing: (from, to, total) => `${from.toLocaleString('es')}–${to.toLocaleString('es')} de ${total.toLocaleString('es')}`,
     previous: 'Anterior',
     next: 'Siguiente',
     page: (n, last) => `Página ${n} de ${last}`,

@@ -6,6 +6,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Fixed**
+
+- The number on a list's tab and under the list is written as the one over it: `9,040`, or `9.040` in Turkish. They said `9040`.
+
 ## plugins/calendar/v0.1.0-alpha.7 (2026-12-25)
 
 - A record whose `Until` column is still empty, such as a repair that is not done, is on the day it starts. It was left out without a word.

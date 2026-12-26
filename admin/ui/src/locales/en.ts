@@ -6,7 +6,7 @@ export const en = {
     searchPlaceholder: 'Search…',
     noResults: 'No records match your search.',
     empty: 'No records yet.',
-    showing: (from: number, to: number, total: number) => `${from}–${to} of ${total}`,
+    showing: (from: number, to: number, total: number) => `${from.toLocaleString('en')}–${to.toLocaleString('en')} of ${total.toLocaleString('en')}`,
     previous: 'Previous',
     next: 'Next',
     page: (n: number, last: number) => `Page ${n} of ${last}`,

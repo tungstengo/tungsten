@@ -265,7 +265,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                         >
                             {v.label}
                             {v.count !== undefined && (
-                                <span className={`rounded-full px-1.5 text-xs tabular-nums ${v.on ? 'bg-ink text-canvas' : 'bg-ink/[0.06] text-ink-muted'}`}>{v.count}</span>
+                                <span className={`rounded-full px-1.5 text-xs tabular-nums ${v.on ? 'bg-ink text-canvas' : 'bg-ink/[0.06] text-ink-muted'}`}>{summaryFormat.format(v.count)}</span>
                             )}
                         </button>
                         </Fragment>
