@@ -150,16 +150,31 @@ func (s *source) read(r *web.Request, path, label string, from, to time.Time) ([
 
 // write turns the rows read into the calendar's events.
 func (s *source) write(set admin.RowSet, path, label string) []event {
+	dates := map[string]bool{}
+	for _, c := range set.Columns {
+		dates[c.Name] = c.Type == "date"
+	}
+	// A day is read as midnight UTC, and so is an appointment at that very
+	// time, 16:00 in Los Angeles: only the list's text tells them apart.
+	when := func(i int, column string) string {
+		v := deref(set.Data[i][column])
+		if t, ok := v.(time.Time); ok && dates[column] && !t.IsZero() {
+			if _, err := time.Parse(time.DateOnly, set.Text[i][column]); err != nil {
+				return t.Format(time.RFC3339)
+			}
+		}
+		return dayOrTime(v)
+	}
 	out := make([]event, 0, len(set.Data))
 	for i, row := range set.Data {
-		start := dayOrTime(row[s.start])
+		start := when(i, s.start)
 		if start == "" {
 			continue
 		}
 		id := text(row["id"])
 		e := event{Source: s.slug, ID: id, Start: start, Tone: "accent", URL: path + "/r/" + s.slug + "/" + id}
 		if s.end != "" {
-			e.End = dayOrTime(row[s.end])
+			e.End = when(i, s.end)
 		}
 		if s.title == "" {
 			e.Title = label + " #" + id
@@ -177,7 +192,7 @@ func (s *source) write(set admin.RowSet, path, label string) []event {
 	return out
 }
 
-// dayOrTime writes a date column's value as a day, and a date-time's as
+// dayOrTime writes a value at midnight UTC as a day, and another time as
 // RFC 3339: what the script reads.
 func dayOrTime(v any) string {
 	v = deref(v)

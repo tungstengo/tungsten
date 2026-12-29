@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
@@ -399,5 +400,44 @@ func TestTheDaysBesideComeAlong(t *testing.T) {
 	// A day longer takes in one more.
 	if got := events(t, client, "from=2027-01-04&to=2027-01-12"); len(got.Events) != admin.MaxRows || !got.Truncated {
 		t.Errorf("%d events, more: %v", len(got.Events), got.Truncated)
+	}
+}
+
+// Call is an appointment: On is its day, At its time.
+type Call struct {
+	ID int64     `json:"id"`
+	On time.Time `json:"on"`
+	At time.Time `json:"at"`
+}
+
+type Calls struct{ admin.Base[Call] }
+
+func (Calls) Meta() admin.Meta       { return admin.Meta{Slug: "calls", Label: "Calls"} }
+func (Calls) Table() []column.Column { return []column.Column{column.Date("on"), column.Date("at")} }
+
+// An appointment at 16:00 in Los Angeles is midnight UTC of the next day. It
+// went to the browser as that day, and stood on the wrong one without its
+// time. A column of days still gives days.
+func TestATimeAtMidnightUTCIsNoDay(t *testing.T) {
+	client := newApp(t, calendar.New().Show("calls", "at").Until("at"), Calls{})
+	days := newApp(t, calendar.New().Show("calls", "on").Until("on"), Calls{})
+	for _, c := range []*laraveltest.Client{client, days} {
+		if err := schema.Create(c.Context(), "calls", func(t *schema.Blueprint) {
+			t.ID()
+			t.Date("on")
+			t.Timestamp("at")
+		}); err != nil {
+			t.Fatal(err)
+		}
+		midnight := time.Date(2027, 1, 6, 0, 0, 0, 0, time.UTC)
+		if err := model.Create(c.Context(), &Call{On: midnight, At: midnight}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for want, c := range map[string]*laraveltest.Client{"2027-01-06T00:00:00Z": client, "2027-01-06": days} {
+		got := events(t, c, "from=2027-01-01&to=2027-02-01").Events
+		if len(got) != 1 || got[0].Start != want || got[0].End != want {
+			t.Errorf("events = %+v, want one at %s", got, want)
+		}
 	}
 }
