@@ -13,6 +13,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A record that holds a whole number longer than a browser keeps (past 9,007,199,254,740,991, such as another system's id) is saved from its form again, with the number as it was. Since alpha.50 no change to such a record could be saved
 - A HEIC or a TIFF in a Media field is listed as a file. Since alpha.53 it stood there as a broken picture
 - What an app refuses with `action.Invalid` on a `Hidden` field is told to the user. Since alpha.52 the form stayed open without a word
+- The generator leaves out every column that the model keeps out of its JSON (`json:"-"`), as the docs say. Since alpha.50 one with "password" in its name that is not the password itself, such as `old_password_hash` or `password_changed_at`, came into the list and the form. If you generated a resource with alpha.50 to alpha.53, look for such a line ([Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check))
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 

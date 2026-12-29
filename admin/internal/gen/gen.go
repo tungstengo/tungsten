@@ -304,7 +304,7 @@ func Resource(m Model, opts Options) ([]byte, error) {
 	for _, f := range m.Fields {
 		kind := classify(f)
 		// A password is asked for and never shown, whatever its tag.
-		hidden := f.Hidden && !strings.Contains(f.Column, "password")
+		hidden := f.Hidden && !kind.password
 		switch {
 		case kind.related != "" && opts.Linked != nil && !opts.Linked(kind.related):
 			kind = plainLink(f.Column, data.Slug)
@@ -401,6 +401,7 @@ type kindOf struct {
 	column, field, filter string // format strings taking the column name
 	related               string // the resource a BelongsTo guess picks from
 	text, required        bool
+	password              bool // the user's own: asked for in the form
 	imports               string
 	unknown               bool
 }
@@ -476,7 +477,7 @@ func classify(f Field) kindOf {
 		switch {
 		case has("password"):
 			// Asked for on create; an edit left blank keeps the stored one.
-			return kindOf{field: `field.Password(%q).Min(8)`, required: true}
+			return kindOf{field: `field.Password(%q).Min(8)`, required: true, password: true}
 		case has("secret", "token"):
 			return kindOf{field: `field.Password(%q)`}
 		case has("email"):

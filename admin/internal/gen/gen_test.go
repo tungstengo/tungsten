@@ -185,6 +185,7 @@ func TestWhatTheModelHidesStaysHidden(t *testing.T) {
 	dir := t.TempDir()
 	src := "package models\n\nimport \"time\"\n\ntype Merchant struct {\n" +
 		"\tID int64\n\tName string\n\tIBAN string `json:\"-\"`\n\tFeeCents int64 `json:\"-\"`\n\tBlocked bool `json:\"-\"`\n" +
+		"\tOldPasswordHash string `json:\"-\"`\n\tPasswordChangedAt *time.Time `json:\"-\"`\n" +
 		"\tPassword string `json:\"-\"`\n\tDashed string `json:\"-,\"`\n\tDeletedAt *time.Time `json:\"-\"`\n}\n"
 	if err := os.WriteFile(filepath.Join(dir, "merchant.go"), []byte(src), 0o644); err != nil {
 		t.Fatal(err)
@@ -198,7 +199,7 @@ func TestWhatTheModelHidesStaysHidden(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, line := range strings.Split(string(out), "\n") {
-		for _, hidden := range []string{"iban", "fee_cents", "blocked"} {
+		for _, hidden := range []string{"iban", "fee_cents", "blocked", "old_password_hash", "password_changed_at"} {
 			if strings.Contains(line, hidden) && !strings.HasPrefix(strings.TrimSpace(line), "// "+hidden+" is json:") {
 				t.Errorf("%s is in the resource: %s", hidden, line)
 			}
