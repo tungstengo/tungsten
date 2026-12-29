@@ -247,10 +247,14 @@ func mysqlArgs(raw string) ([]string, string, error) {
 	if err != nil || u.Host == "" {
 		return nil, "", errors.New("backup: the MySQL URL cannot be read")
 	}
-	args := []string{"--host=" + u.Hostname()}
-	if port := u.Port(); port != "" {
-		args = append(args, "--port="+port)
+	port := u.Port()
+	if port == "" {
+		port = "3306"
 	}
+	// As the app connects: always over TCP. Told only "localhost", the
+	// client takes a Unix socket and ignores the port: that may be another
+	// server on the machine, with another database of this name.
+	args := []string{"--host=" + u.Hostname(), "--port=" + port, "--protocol=TCP"}
 	if user := u.User.Username(); user != "" {
 		args = append(args, "--user="+user)
 	}

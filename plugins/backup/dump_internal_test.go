@@ -66,8 +66,13 @@ func TestPasswordsStayOffTheCommandLine(t *testing.T) {
 	}
 
 	args, pass, err := mysqlArgs("mysql://root:s3cr%40t@db:3307/shop")
-	if err != nil || !slices.Equal(args, []string{"--host=db", "--port=3307", "--user=root", "shop"}) || pass != "s3cr@t" {
+	if err != nil || !slices.Equal(args, []string{"--host=db", "--port=3307", "--protocol=TCP", "--user=root", "shop"}) || pass != "s3cr@t" {
 		t.Errorf("mysqlArgs = %q, %q, %v", args, pass, err)
+	}
+	// "localhost" alone would be a Unix socket, another server's perhaps; the
+	// app itself always goes over TCP, to 3306 if the address names no port.
+	if args, _, err := mysqlArgs("mysql://root@localhost/shop"); err != nil || !slices.Equal(args, []string{"--host=localhost", "--port=3306", "--protocol=TCP", "--user=root", "shop"}) {
+		t.Errorf("mysqlArgs for localhost = %q, %v", args, err)
 	}
 	if _, _, err := mysqlArgs("nonsense"); err == nil {
 		t.Error("an address without a host was taken")
@@ -143,7 +148,7 @@ func TestTheAppsPasswordCallbackSignsTheBackupIn(t *testing.T) {
 	// Nothing tells mysqldump to send the password as it is: without TLS, which
 	// it does not insist on by itself, anybody on the way could read it.
 	args, got, err := mysqlLogin(t.Context(), conn("mysql://app@db/shop?tls=true&allowCleartextPasswords=true"), env, dir)
-	if err != nil || !slices.Equal(args, []string{"--defaults-extra-file=" + filepath.Join(dir, "my.cnf"), "--host=db", "--user=app", "shop"}) ||
+	if err != nil || !slices.Equal(args, []string{"--defaults-extra-file=" + filepath.Join(dir, "my.cnf"), "--host=db", "--port=3306", "--protocol=TCP", "--user=app", "shop"}) ||
 		!slices.Equal(got, []string{"HOME=/home/app"}) {
 		t.Errorf("mysqlLogin = %q, %q, %v", args, got, err)
 	}

@@ -38,6 +38,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - The log viewer keeps a struct that is logged as a field as its JSON, so without what it leaves out there, such as the password hash of a model (`json:"-"`). The table held every field of it, also where the app's own JSON log did not. Records that are there already stay as they are until they are deleted, after 14 days unless `Keep` says otherwise: if your app logs its users or other models, look through them
 - A log record with a value that JSON has no word for, such as an infinite number, keeps its other fields. It was kept without any
 - A file of a `Private()` or a `Media` field goes in one record, also when two are saved with it at the same moment. Both had it: who could no longer see the one still opened the file from the other, and deleting one took the file from both
+- A MySQL backup takes the database the app uses where the address says `localhost`. On Linux and macOS `mysqldump` went through a Unix socket then and ignored the port: with a second MySQL server on the machine, the backup could be that one's. If yours runs so, look into a backup
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 
