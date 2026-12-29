@@ -223,11 +223,10 @@ func mysqlLogin(ctx context.Context, conn config.Connection, env []string, dir s
 	if pass != "" {
 		if clear, _ := strconv.ParseBool(u.Query().Get("allowCleartextPasswords")); clear {
 			// Such a server gets the password, a short-lived token say, as it
-			// is. The client wants to be told that this is meant, and takes no
-			// connection without TLS then, as the app's own does. MariaDB's
-			// client has neither setting: "loose" has it pass over this one.
+			// is. The client wants to be told that this is meant. How it uses
+			// TLS stays with the server's option files: an --ssl-mode here
+			// would win over a stricter one there, such as VERIFY_IDENTITY.
 			env = append(env, "LIBMYSQL_ENABLE_CLEARTEXT_PLUGIN=1")
-			args = append([]string{"--loose-ssl-mode=REQUIRED"}, args...)
 		}
 		// mysqldump reads an option file only when it comes first.
 		file := filepath.Join(dir, "my.cnf")

@@ -136,7 +136,7 @@ func TestTheAppsPasswordCallbackSignsTheBackupIn(t *testing.T) {
 		t.Errorf("the password file is %q", file)
 	}
 	args, got, err := mysqlLogin(t.Context(), conn("mysql://app@db/shop?tls=true&allowCleartextPasswords=true"), env, dir)
-	if err != nil || !slices.Equal(args, []string{"--defaults-extra-file=" + filepath.Join(dir, "my.cnf"), "--loose-ssl-mode=REQUIRED", "--host=db", "--user=app", "shop"}) ||
+	if err != nil || !slices.Equal(args, []string{"--defaults-extra-file=" + filepath.Join(dir, "my.cnf"), "--host=db", "--user=app", "shop"}) ||
 		!slices.Equal(got, []string{"HOME=/home/app", "LIBMYSQL_ENABLE_CLEARTEXT_PLUGIN=1"}) {
 		t.Errorf("mysqlLogin = %q, %q, %v", args, got, err)
 	}
