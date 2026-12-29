@@ -29,6 +29,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - An exported CSV is read back where a list's cell holds a name with a comma. A BelongsToMany record or a CheckboxList option called "Tea, coffee" came back as two names that nothing is called, and the file was refused. An export now writes such a name in quotes, in CSV and Excel, and an import takes names in quotes
 - An import knows a column by its heading in the list too, where that is not what the form calls the field. Such a column of an exported file was ignored, and where the field is required every row was refused
 - An import that names its BelongsTo records by id reads the whole file. Each id counted as a name that matches no record: after a thousand rows the rest was left out, and the import said that it had succeeded. If you imported a file of more than 1,000 rows by id, compare the number of records with the file
+- A record is saved from its form again when it holds what nobody could choose for it now: a related record that is in the trash or hidden from the user, or an option that is no longer offered. A field the user did not change stays as it is; it was refused, and no other change to the record could be saved. An API client that does not send `_changed` is held to every field it sends, as before
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 

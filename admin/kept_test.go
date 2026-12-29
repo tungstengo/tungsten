@@ -5,11 +5,17 @@ import (
 	"fmt"
 	"math"
 	"net/url"
+	"strings"
 	"testing"
 
+	"go.laravel.com/auth"
+	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/schema"
+	"go.laravel.com/web"
+	"go.laravel.com/webtest"
 
 	"github.com/tungstengo/tungsten/admin"
 	"github.com/tungstengo/tungsten/admin/column"
@@ -173,4 +179,82 @@ func TestARangeTakesAnyNumber(t *testing.T) {
 	}
 	client.GetJSON("/admin/api/r/bills?filter[amount][min]=12.5").AssertOK().AssertJSONPath("total", 1)
 	client.GetJSON("/admin/api/r/bills?filter[amount][min]=1e308").AssertOK().AssertJSONPath("total", 0)
+}
+
+// keptGroups may be put in the trash, and are hidden from who sends
+// X-No-Groups.
+type keptGroups struct{ admin.Base[Company] }
+
+func (keptGroups) Meta() admin.Meta       { return admin.Meta{Slug: "groups", SoftDeletes: true} }
+func (keptGroups) Table() []column.Column { return []column.Column{column.Text("name")} }
+func (keptGroups) Can(r *web.Request, _ admin.Op, _ *Company) error {
+	return auth.Allow(r.Header.Get("X-No-Groups") == "")
+}
+
+type keptMembers struct{ admin.Base[Company] }
+
+func (keptMembers) Meta() admin.Meta { return admin.Meta{Slug: "members"} }
+func (keptMembers) Table() []column.Column {
+	return []column.Column{column.Text("name"), column.BelongsTo("category_id", "groups")}
+}
+func (keptMembers) Form() []field.Field {
+	return []field.Field{
+		field.Text("name").Required(), field.BelongsTo("category_id", "groups"), field.Select("city").Options([]string{"Ankara"}),
+		field.CheckboxList("tags").Options([]string{"new"}),
+		field.Repeater("notes").Schema(field.Select("kind").Options([]string{"new"}), field.Text("text").Max(3)),
+	}
+}
+
+// What a record holds already stays when another field is saved, though nobody
+// could choose it now: a group in the trash or hidden from this user, an
+// option no longer offered. The form sends it along, and the record could not
+// be saved any more.
+func TestAChoiceNoLongerOfferedStaysWhenAnotherFieldIsSaved(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Resources = []admin.Resource{keptMembers{}, keptGroups{}} })
+	signIn(t, client, "admin@example.com")
+	group := Company{Name: "Group", City: "x"}
+	if err := model.Create(client.Context(), &group); err != nil {
+		t.Fatal(err)
+	}
+	member := Company{Name: "Ada", City: "Ankara", CategoryID: &group.ID}
+	if err := model.Create(client.Context(), &member); err != nil {
+		t.Fatal(err)
+	}
+	url := recordURL("members", member.ID)
+	set := func(id int64, values db.Values) {
+		t.Helper()
+		if _, err := db.Table("companies").WhereEq("id", id).Update(client.Context(), values); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// save sends the whole form, and the fields it says are changed.
+	save := func(c *laraveltest.Client, name string, changed ...any) *webtest.Response {
+		t.Helper()
+		return c.PatchJSON(url, map[string]any{
+			"name": name, "category_id": group.ID, "city": "Old", "tags": []any{"old"},
+			"notes": []any{map[string]any{"kind": "old", "text": "x"}}, "_changed": changed,
+		})
+	}
+	kept := db.Values{"id": member.ID, "category_id": group.ID, "city": "Old", "tags": `["old"]`, "notes": `[{"kind":"old","text":"x"}]`}
+	set(member.ID, db.Values{"city": "Old", "tags": `["old"]`, "notes": `[{"kind":"old","text":"x"}]`})
+
+	save(client.WithHeader("X-No-Groups", "1"), "Bora", "name").AssertOK()
+	client.AssertDatabaseHas("companies", kept)
+	client.WithHeader("X-No-Groups", "")
+	set(group.ID, db.Values{"deleted_at": date.Now(client.Context())})
+	save(client, "Cem", "name").AssertOK()
+	client.AssertDatabaseHas("companies", kept)
+	client.AssertDatabaseHas("companies", db.Values{"id": member.ID, "name": "Cem"})
+
+	// Chosen now, each is refused, and so is it for a client that does not say
+	// what it changed. A change of its own stays refused beside them.
+	for field, rule := range map[string]string{"category_id": "exists", "city": "in", "tags": "in", "notes.0.kind": "in"} {
+		name, _, _ := strings.Cut(field, ".")
+		res := save(client, "Dora", "name", name).AssertUnprocessable()
+		if !strings.Contains(res.Body, `"`+field+`":[{"rule":"`+rule+`"`) {
+			t.Errorf("%s changed: %s", field, res.Body)
+		}
+	}
+	client.PatchJSON(url, map[string]any{"name": "Dora", "city": "Old"}).AssertUnprocessable().AssertJSONPath("errors.city.0.rule", "in")
+	save(client, "", "name").AssertUnprocessable().AssertJSONCount("errors", 1).AssertJSONPath("errors.name.0.rule", "required")
 }

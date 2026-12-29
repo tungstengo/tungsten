@@ -145,8 +145,34 @@ func (in *formTaker) refuse(spec def.Field, rule string, param any) (any, bool, 
 }
 
 // take checks a field's raw value and returns the one to write. ok is false
-// when the field is refused, which errs then says.
+// when there is none: the field is refused, which errs then says, or keeps
+// what it has.
+//
+// A record may hold what nobody could choose for it now: a record that is in
+// the trash or hidden from this user, an option that is no longer offered. A
+// save that does not change that field leaves it as it is.
 func (in *formTaker) take(f field.Field, raw any) (value any, ok bool, err error) {
+	if in.writes(fieldDef(f).Name) {
+		return in.check(f, raw)
+	}
+	errs := in.errs
+	in.errs = fieldErrors{}
+	defer func() { in.errs = errs }()
+	value, ok, err = in.check(f, raw)
+	for name, broken := range in.errs {
+		for _, e := range broken {
+			if e.Rule == "exists" || e.Rule == "in" {
+				ok = false
+				continue
+			}
+			errs[name] = append(errs[name], e)
+		}
+	}
+	return value, ok, err
+}
+
+// check holds a field's raw value to its type and its rules, for take.
+func (in *formTaker) check(f field.Field, raw any) (value any, ok bool, err error) {
 	spec := fieldDef(f)
 	switch {
 	case spec.Type == manyType:
