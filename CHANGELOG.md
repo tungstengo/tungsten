@@ -31,6 +31,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - An import that names its BelongsTo records by id reads the whole file. Each id counted as a name that matches no record: after a thousand rows the rest was left out, and the import said that it had succeeded. If you imported a file of more than 1,000 rows by id, compare the number of records with the file
 - A record is saved from its form again when it holds what nobody could choose for it now: a related record that is in the trash or hidden from the user, or an option that is no longer offered. A field the user did not change stays as it is; it was refused, and no other change to the record could be saved. An API client that does not send `_changed` is held to every field it sends, as before
 - An impersonation goes on after the user's own two-factor code is entered. The code ended it without a word: the log named the user alone, the banner and the way back were gone, and a new password of whoever started it no longer closed it
+- A picture that is millions of pixels wide and a few high keeps to the memory that pictures may take. A file of a few KB took about 1 GB; it is now stored without its small copies, as other pictures too large to decode are
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 

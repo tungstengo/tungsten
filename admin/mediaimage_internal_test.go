@@ -81,6 +81,11 @@ func TestDecodeBudget(t *testing.T) {
 		{"a size that overflows", 1_000_000_000, 900_000_000, color.NRGBA64Model, "png", png, false},
 		{"the largest size a PNG can claim", 1<<31 - 1, 1<<31 - 1, color.NRGBA64Model, "png", png, false},
 		{"no size", 0, 10, color.NRGBAModel, "png", png, false},
+		// A few KB of file, and four rows of it at once take as much as four
+		// pictures.
+		{"48 million pixels in one row", 48_000_000, 1, color.NRGBAModel, "png", png, false},
+		{"4 million pixels in one row", 4_000_000, 1, color.NRGBAModel, "png", png, true},
+		{"48 million pixels in one column", 1, 48_000_000, color.NRGBAModel, "png", png, true},
 	} {
 		n, ok := decodeBytes(image.Config{Width: c.w, Height: c.h, ColorModel: c.model}, c.format, c.raw)
 		if ok != c.ok || n < 0 || n > maxDecodeBytes {

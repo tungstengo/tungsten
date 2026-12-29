@@ -71,12 +71,31 @@ func decodeBytes(cfg image.Config, format string, raw []byte) (n int64, ok bool)
 		}
 	}
 	// In floating point: width times height times bytes can pass an int64.
-	size := float64(cfg.Width) * float64(cfg.Height) * perPixel
+	size := float64(cfg.Width)*float64(cfg.Height)*perPixel + rowBytes(cfg.Width, cfg.Height)
 	if size > maxDecodeBytes {
 		return 0, false
 	}
 	return int64(size), true
 }
+
+// rowBytes is about what the rows held beside a w×h picture take: the two
+// that Go's PNG decoder works with, of up to 8 bytes a pixel, and those
+// shrink converts at a time. Next to nothing in a photo, they are most of
+// what a picture takes that is millions of pixels wide and one high.
+func rowBytes(w, h int) float64 {
+	rows := 0
+	for _, c := range conversionSizes {
+		_, small := fit(w, h, c.max)
+		rows = max(rows, shrinkRows(h, small))
+		if small < h {
+			break // the next copy is made from this one
+		}
+	}
+	return float64(w) * float64(2*8+4*rows)
+}
+
+// shrinkRows is how many rows of a picture shrink holds at a time.
+func shrinkRows(from, to int) int { return from/to + 2 }
 
 // jpegBytesPerPixel reads a JPEG's frame header: a byte a sample, colour
 // channels often at a quarter of the size. A progressive one also keeps
@@ -292,7 +311,7 @@ func shrink(img image.Image, w, h int) *image.RGBA {
 	dst := image.NewRGBA(image.Rect(0, 0, w, h))
 	// The rows behind one target row are converted at a time: a whole RGBA
 	// copy of the picture would double what it takes.
-	src := image.NewRGBA(image.Rect(0, 0, sw, sh/h+2))
+	src := image.NewRGBA(image.Rect(0, 0, sw, shrinkRows(sh, h)))
 	for y := 0; y < h; y++ {
 		y0, y1 := y*sh/h, max((y+1)*sh/h, y*sh/h+1)
 		draw.Draw(src, image.Rect(0, 0, sw, y1-y0), img, image.Pt(b.Min.X, b.Min.Y+y0), draw.Src)
