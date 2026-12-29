@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { ApiError, uploadFile, type FieldSpec } from './api';
 import { t } from './i18n';
-import { useUploadKey } from './uploads';
+import { useUploadKey, useWaiting } from './uploads';
 
 interface Props {
     field: FieldSpec;
@@ -76,13 +76,22 @@ export function Gallery({ field, id, value, onChange, invalid, describedBy, path
         [next[i], next[i + by]] = [next[i + by], next[i]];
         onChange(next);
     };
-    const pick = (list: FileList | null) => {
-        // As in the media library's field: one upload at a time.
-        if (!list?.length || upload.isPending) return;
-        const chosen = [...list].slice(0, Math.max(0, room));
-        // Said until the next pick: the upload of those that fit must not take it away.
-        setError(chosen.length < list.length ? t.itemsFull(field.max_files!) : undefined);
+    const start = (list: File[]) => {
+        const chosen = list.slice(0, Math.max(0, room));
+        if (chosen.length < list.length) setError(t.itemsFull(field.max_files!));
         if (chosen.length) upload.mutate(chosen);
+    };
+    const setWaiting = useWaiting(upload.isPending, start);
+    const pick = (list: FileList | null) => {
+        if (!list?.length) return;
+        const chosen = [...list];
+        if (upload.isPending) {
+            setWaiting((w) => [...w, ...chosen]);
+            return;
+        }
+        // Said until the next pick: the upload of those that fit must not take it away.
+        setError(undefined);
+        start(chosen);
     };
 
     return (

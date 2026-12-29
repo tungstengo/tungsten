@@ -56,7 +56,7 @@ func (quietCompanies) Form() []field.Field {
 }
 
 func (quietCompanies) Actions() []action.Action {
-	return []action.Action{action.Header("move", "Move").Form(field.Text("name"), field.Hidden("city")).
+	return []action.Action{action.Header("move", "Move").Form(field.Text("name"), field.Hidden("city"), field.Repeater("lines").Schema(field.Text("note"), field.Hidden("code"))).
 		Handle(func(_ *web.Request, in action.Input) (action.Result, error) {
 			return action.Result{}, action.Invalid(in.Values["name"].(string), "We are not there.")
 		})}
@@ -73,7 +73,11 @@ func TestARefusalOfAHiddenFieldIsTold(t *testing.T) {
 		return client.PostJSON("/admin/api/r/companies/actions/move", map[string]any{"values": map[string]any{"name": field, "city": "Van"}})
 	}
 	move("city").AssertForbidden().AssertSee("We are not there.")
+	move("lines.0.code").AssertForbidden().AssertSee("We are not there.")
 	move("name").AssertUnprocessable().AssertJSONPath("errors.name.0.value", "We are not there.")
+	for _, path := range []string{"lines", "lines.0", "lines.0.note"} {
+		move(path).AssertUnprocessable().AssertSee(path)
+	}
 }
 
 type strictCompanies struct{ admin.Base[strictCompany] }

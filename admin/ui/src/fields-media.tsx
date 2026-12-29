@@ -9,7 +9,7 @@ import { useRef, useState } from 'react';
 
 import { ApiError, uploadFile, type FieldSpec } from './api';
 import { t } from './i18n';
-import { useUploadKey } from './uploads';
+import { useUploadKey, useWaiting } from './uploads';
 
 export interface MediaValue {
     id?: number;
@@ -67,15 +67,23 @@ export function MediaInput({ field, id, value, onChange, invalid, describedBy, p
         },
     });
 
-    const pick = (list: FileList | null) => {
-        // The next files wait for those on their way, dropped ones too: each
-        // upload adds to the list as it was.
-        if (!list?.length || upload.isPending) return;
-        const max = limit === 1 ? 1 : Math.max(0, room);
-        const chosen = [...list].slice(0, max);
-        // Said until the next pick: the upload of those that fit must not take it away.
-        setError(chosen.length < list.length ? t.itemsFull(limit) : undefined);
+    const start = (list: File[]) => {
+        const chosen = list.slice(0, limit === 1 ? 1 : Math.max(0, room));
+        if (chosen.length < list.length) setError(t.itemsFull(limit));
         if (chosen.length) upload.mutate(chosen);
+    };
+    const setWaiting = useWaiting(upload.isPending, start);
+    const pick = (list: FileList | null) => {
+        if (!list?.length) return;
+        const files = [...list];
+        if (upload.isPending) {
+            // Of a single-file field, the last ones count.
+            setWaiting((w) => (limit === 1 ? files : [...w, ...files]));
+            return;
+        }
+        // Said until the next pick: the upload of those that fit must not take it away.
+        setError(undefined);
+        start(files);
     };
     const move = (i: number, by: number) => {
         const next = [...items];
@@ -112,7 +120,7 @@ export function MediaInput({ field, id, value, onChange, invalid, describedBy, p
                                         <button type="button" aria-label={t.removeMedia(m.name)} onClick={() => onChange(items.filter((_, j) => j !== i))} className="grid size-6 place-items-center rounded bg-surface/90 text-danger shadow-sm"><X className="size-3.5" /></button>
                                     </div>
                                 </div>
-                                {picture ? (
+                                {picture || m.mime?.startsWith('image/') ? (
                                     <label className="border-t border-line">
                                         <span className="sr-only">{t.altFor(m.name)}</span>
                                         <input
@@ -139,7 +147,7 @@ export function MediaInput({ field, id, value, onChange, invalid, describedBy, p
                     onClick={() => picker.current?.click()}
                     onDragOver={(e) => {
                         e.preventDefault();
-                        setOver(!upload.isPending);
+                        setOver(true);
                     }}
                     onDragLeave={() => setOver(false)}
                     onDrop={(e) => {

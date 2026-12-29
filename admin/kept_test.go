@@ -3,6 +3,7 @@ package admin_test
 import (
 	"context"
 	"fmt"
+	"math"
 	"net/url"
 	"testing"
 
@@ -124,20 +125,22 @@ func TestAWholeNumberKeepsItsDigits(t *testing.T) {
 func TestALongNumberStaysWhenAnotherFieldIsSaved(t *testing.T) {
 	client := newAuthApp(t, func(c *admin.Config) { c.Resources = []admin.Resource{fixedTrips{}} })
 	signIn(t, client, "admin@example.com")
-	const long = int64(1234567890123456789)
 	id := jsonID(t, client.PostJSON("/admin/api/r/trips", map[string]any{"name": "A", "left_on": "2027-01-04", "fare": 1}).AssertCreated())
-	if _, err := db.Table("trips").WhereEq("id", id).Update(client.Context(), db.Values{"fare": long}); err != nil {
-		t.Fatal(err)
+	// The last two are the ends of the column: a browser rounds them past it.
+	for long, rule := range map[int64]string{1234567890123456789: "max", math.MaxInt64: "max", math.MinInt64: "min"} {
+		if _, err := db.Table("trips").WhereEq("id", id).Update(client.Context(), db.Values{"name": "A", "fare": long}); err != nil {
+			t.Fatal(err)
+		}
+		sent := func(changed ...any) map[string]any {
+			// The last digits as a browser reads them.
+			return map[string]any{"name": "B", "left_on": "2027-01-04", "fare": float64(long), "_changed": changed}
+		}
+		client.PatchJSON(recordURL("trips", id), sent("name")).AssertOK()
+		client.AssertDatabaseHas("trips", db.Values{"id": id, "name": "B", "fare": long})
+		client.PatchJSON(recordURL("trips", id), sent("name", "fare")).
+			AssertUnprocessable().AssertJSONCount("errors.fare", 1).AssertJSONPath("errors.fare.0.rule", rule)
+		client.AssertDatabaseHas("trips", db.Values{"id": id, "fare": long})
 	}
-	sent := func(changed ...any) map[string]any {
-		// The last digits as a browser reads them.
-		return map[string]any{"name": "B", "left_on": "2027-01-04", "fare": float64(long), "_changed": changed}
-	}
-	client.PatchJSON(recordURL("trips", id), sent("name")).AssertOK()
-	client.AssertDatabaseHas("trips", db.Values{"id": id, "name": "B", "fare": long})
-	client.PatchJSON(recordURL("trips", id), sent("name", "fare")).
-		AssertUnprocessable().AssertJSONCount("errors.fare", 1).AssertJSONPath("errors.fare.0.rule", "max")
-	client.AssertDatabaseHas("trips", db.Values{"id": id, "fare": long})
 }
 
 type countedBills struct{ Bills }

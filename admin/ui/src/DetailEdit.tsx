@@ -35,15 +35,17 @@ type Props = {
 
 export function InlineEdit({ children, ...props }: Props & { children: React.ReactNode }) {
     const [editing, setEditing] = useState(false);
-    const formId = useId();
+    // Of a save that fails after the pencil was closed too: it is told when
+    // the pencil is opened again.
+    const [error, setError] = useState<string>();
     const { field } = props;
 
     if (editing) {
-        return (
-            <UploadForm.Provider value={formId}>
-                <Editor {...props} close={() => setEditing(false)} />
-            </UploadForm.Provider>
-        );
+        const close = () => {
+            setEditing(false);
+            setError(undefined);
+        };
+        return <Opened {...props} close={close} error={error} setError={setError} />;
     }
     return (
         <div className="group/edit flex min-w-0 items-start gap-1">
@@ -61,12 +63,27 @@ export function InlineEdit({ children, ...props }: Props & { children: React.Rea
     );
 }
 
+type Open = Props & {
+    close: () => void;
+    error?: string;
+    setError: (error?: string) => void;
+};
+
+// Opened is a form of its own each time the pencil is opened: it does not
+// wait for an upload that was given up with the one before.
+function Opened(props: Open) {
+    return (
+        <UploadForm.Provider value={useId()}>
+            <Editor {...props} />
+        </UploadForm.Provider>
+    );
+}
+
 // Editor is the open pencil. What was typed in it, and an upload still on its
 // way, goes with it when it closes.
-function Editor({ path, resource, id, field, close }: Props & { close: () => void }) {
+function Editor({ path, resource, id, field, close, error, setError }: Open) {
     const queries = useQueryClient();
     const [value, setValue] = useState<unknown>();
-    const [error, setError] = useState<string>();
     const [saving, setSaving] = useState(false);
     const record = useQuery({
         queryKey: ['record', resource.slug, id],

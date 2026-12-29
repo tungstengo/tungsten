@@ -98,7 +98,7 @@ function PageEditor({ path, notify, queryKey, title, intro, page, onTyped, save,
     const held = useForm<Values>({
         defaultValues: { ...initialValues(page.form, page.data), current_password: '' },
     });
-    const { control, setError, reset, setValue, getValues, formState } = held;
+    const { control, setError, reset, getValues, formState } = held;
     const typed = formState.isDirty;
     useUnsavedGuard(typed);
     useEffect(() => onTyped(typed), [typed, onTyped]);
@@ -118,7 +118,9 @@ function PageEditor({ path, notify, queryKey, title, intro, page, onTyped, save,
             const now = getValues();
             const since = changedFields(values, now);
             reset({ ...values, ...Object.fromEntries(secrets.map((name) => [name, ''])) });
-            for (const name of since) setValue(name, now[name], { shouldDirty: true });
+            // By a reset too: setValue would leave a Repeater's rows as they
+            // were sent, and one added since out of sight in the form.
+            if (since.length > 0) reset({ ...getValues(), ...Object.fromEntries(since.map((name) => [name, now[name]])) }, { keepDefaultValues: true });
             notify(t.saved);
         },
         onError: (error) => {

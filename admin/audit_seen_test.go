@@ -528,6 +528,7 @@ func TestTagSuggestionsAreForWhoSeesTheTags(t *testing.T) {
 	}{
 		{"in the form", auditCompanies{form: form, table: []column.Column{name}}, 0},
 		{"in a column", auditCompanies{form: form, table: []column.Column{name, column.Tags("topics").Shared()}}, 1},
+		{"in a column of another name", auditCompanies{form: form, table: []column.Column{name, column.Tags("labels").Shared("topics")}}, 1},
 		{"in a filter", auditCompanies{form: form, table: []column.Column{name}, filters: []filter.Filter{filter.Tags("topics")}}, 1},
 	} {
 		t.Run(c.what, func(t *testing.T) {

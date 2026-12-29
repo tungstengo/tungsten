@@ -20,7 +20,7 @@ Run `go run . migrate` after adding the first one.
 - "Vegan" and " vegan " are one tag; the first spelling names it. Signs count: C, C++ and C# are three. A tag is at most 100 characters.
 - The pool is named after the field. `Shared("product")` on fields of several resources makes them share one pool. Name it in the column and the filter as well, `column.Tags("topics").Shared("product")` and `filter.Tags("topics", "product")`: without it they look in the pool of the field's name, and the column stays empty.
 - Under tenancy each tenant has its own pool.
-- Suggestions come only from records the user may see: a pool shared with a resource they may not open, or rows a `Query` hides, never shows its tag names.
+- Suggestions come only from records the user may see: a pool shared with a resource they may not open, or rows a `Query` hides, never shows its tag names. Tags that only a resource's form shows, in no column or filter, are suggested to those who may create or edit its records.
 
 In your code: `admin.TagsOf(ctx, "products", id, "topics")`. The last argument is the pool: the field's name, or the name given to `Shared`, as in `admin.TagsOf(ctx, "products", id, "product")`. It works outside the panel too, on a public page or in a job, also under tenancy.
 

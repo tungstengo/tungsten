@@ -477,7 +477,9 @@ func classify(f Field) kindOf {
 		switch {
 		case has("password"):
 			// Asked for on create; an edit left blank keeps the stored one.
-			return kindOf{field: `field.Password(%q).Min(8)`, required: true, password: true}
+			// The one a user signs in with goes by these names.
+			own := name == "password" || name == "password_hash" || name == "hashed_password"
+			return kindOf{field: `field.Password(%q).Min(8)`, required: true, password: own}
 		case has("secret", "token"):
 			return kindOf{field: `field.Password(%q)`}
 		case has("email"):

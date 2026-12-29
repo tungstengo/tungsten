@@ -260,7 +260,7 @@ func (in *formTaker) takeValue(f field.Field, raw any) (any, bool, error) {
 		return stored, false, err
 	}
 	if limit, ok := lg.TypeBounds(in.res.modelType(), spec.Name); in.record && ok {
-		if rule, bound := beyond(limit, spec, stored); rule != "" {
+		if rule, bound := beyond(limit, spec, stored); rule != "" && in.writes(spec.Name) {
 			return in.refuse(spec, rule, bound)
 		}
 	}

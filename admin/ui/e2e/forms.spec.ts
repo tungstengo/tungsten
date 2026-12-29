@@ -1,5 +1,7 @@
 import { deflateSync } from 'node:zlib';
 
+import { type Route } from '@playwright/test';
+
 import { accounts, expect, newCompany, pick, rows, signIn, test, toast, unique, type Page } from './panel';
 
 test.beforeEach(({ page }) => signIn(page, accounts.admin));
@@ -41,6 +43,19 @@ function png(size: number): Buffer {
     ]);
 }
 const picture = (name: string, size = 32) => ({ name, mimeType: 'image/png', buffer: png(size) });
+
+// held has the page's requests to url wait until the returned function is
+// called.
+async function held(page: Page, url: RegExp, method = 'POST', answer: (route: Route) => Promise<void> = (route) => route.continue()) {
+    let go = () => {};
+    const gate = new Promise<void>((resolve) => (go = resolve));
+    await page.route(url, async (route) => {
+        if (route.request().method() !== method) return route.fallback();
+        await gate;
+        await answer(route);
+    });
+    return go;
+}
 
 test('every kind of field keeps what was entered', async ({ page }) => {
     test.slow();
@@ -555,6 +570,80 @@ test('of two uploads the last one picked counts', async ({ page }) => {
     await expect(held).toHaveCount(0);
 });
 
+// Files dropped during an upload wait for it: they were left out.
+test('files dropped during an upload follow it', async ({ page }) => {
+    await page.goto('r/categories/create');
+    const pictures = field(page, 'pictures');
+    const go = await held(page, /\/api\/upload/);
+    const drop = async (...names: string[]) => {
+        const data = await page.evaluateHandle((files) => {
+            const t = new DataTransfer();
+            for (const f of files) t.items.add(new File([Uint8Array.from(atob(f.body), (c) => c.charCodeAt(0))], f.name, { type: 'image/png' }));
+            return t;
+        }, names.map((name) => ({ name, body: picture(name).buffer.toString('base64') })));
+        await pictures.locator('button.border-dashed').dispatchEvent('drop', { dataTransfer: data });
+    };
+    await drop('one.png');
+    await expect(pictures.locator('button.border-dashed')).toHaveText('Uploading…');
+    await drop('two.png', 'three.png');
+    await drop('four.png');
+    go();
+    await expect(pictures.getByRole('listitem')).toHaveCount(4);
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
+
+    await page.goto('r/companies/create');
+    await tab(page, 'Contact and media').click();
+    const photos = field(page, 'photos');
+    const release = await held(page, /\/api\/upload/);
+    const input = photos.locator('input[type=file]');
+    await input.setInputFiles(picture('one.png'));
+    await input.setInputFiles([picture('two.png'), picture('three.png')]);
+    release();
+    await expect(page.getByText('3 of 8 images')).toBeVisible();
+});
+
+// An upload given up with the pencil held up the save of the next one.
+test('a pencil opened again starts anew', async ({ page }) => {
+    await page.goto('r/categories/create');
+    await field(page, 'name').fill(unique('Again'));
+    await save(page);
+    const pictures = shown(page, 'Pictures');
+    const edit = page.getByRole('button', { name: 'Edit Pictures' });
+    const saves = pictures.getByRole('button', { name: 'Save', exact: true });
+    let uploads = 0;
+    let go = () => {};
+    const gate = new Promise<void>((resolve) => (go = resolve));
+    await page.route(/\/api\/upload/, async (route) => {
+        if (uploads++ === 0) await gate;
+        await route.continue().catch(() => {});
+    });
+    await pictures.hover();
+    await edit.click();
+    await pictures.locator('input[type=file]').setInputFiles(picture('wrong.png'));
+    await expect(saves).toHaveCount(0);
+    await pictures.getByRole('button', { name: 'Cancel' }).click();
+    await edit.click();
+    await pictures.locator('input[type=file]').setInputFiles(picture('right.png'));
+    await expect(saves).toBeEnabled();
+    go();
+    await expect(pictures.getByRole('listitem')).toHaveCount(1);
+    await pictures.getByRole('button', { name: 'Cancel' }).click();
+
+    // A save that fails once the pencil is closed is told at the next opening.
+    const fail = await held(page, /\/api\/r\/categories\/\d+$/, 'PATCH', (route) => route.fulfill({ status: 422, json: { message: 'Invalid.', errors: { color: [{ rule: 'message', value: 'Not that one.' }] } } }));
+    const color = shown(page, 'Color');
+    await color.hover();
+    await page.getByRole('button', { name: 'Edit Color' }).click();
+    await color.getByRole('textbox').fill('#123456');
+    await color.getByRole('button', { name: 'Save', exact: true }).click();
+    await color.getByRole('button', { name: 'Cancel' }).click();
+    const answered = page.waitForResponse((r) => r.request().method() === 'PATCH');
+    fail();
+    await answered;
+    await page.getByRole('button', { name: 'Edit Color' }).click();
+    await expect(color.getByText('Not that one.')).toBeVisible();
+});
+
 test('a picture no browser draws is listed as a file', async ({ page }) => {
     await page.route(/\/api\/r\/categories\/1$/, async (route) => {
         const res = await route.fetch();
@@ -569,6 +658,8 @@ test('a picture no browser draws is listed as a file', async ({ page }) => {
     await expect(items).toHaveCount(2);
     await expect(items.nth(0).locator('img')).toHaveCount(0);
     await expect(items.nth(0)).toContainText('phone.heic');
+    // It is an image all the same: it keeps its words for who cannot see it.
+    await expect(items.nth(0).getByRole('textbox')).toBeVisible();
     await expect(items.nth(1).locator('img')).toHaveCount(1);
 });
 
@@ -771,6 +862,51 @@ test('the settings hold a list of small forms', async ({ page }) => {
     await page.reload();
     await expect(page.getByRole('button', { name: 'Add link' })).toBeVisible();
     await expect(field(page, 'footer_links.0.text')).toHaveCount(0);
+});
+
+// A row added or taken out while a save is on its way: it left the screen but
+// not the form, where it stopped every save after it.
+test('a link added while the settings are saved stays', async ({ page }) => {
+    await page.goto('settings');
+    const saves = page.getByRole('button', { name: 'Save', exact: true });
+    const add = page.getByRole('button', { name: 'Add link' });
+    const text = (n: number) => field(page, `footer_links.${n}.text`);
+    const link = async (n: number, name: string) => {
+        await add.click();
+        await text(n).fill(name);
+        await field(page, `footer_links.${n}.url`).fill('https://example.com/');
+    };
+    // during does something while a save waits for its answer.
+    const during = async (change: () => Promise<void>) => {
+        const go = await held(page, /\/api\/settings$/, 'PATCH');
+        await saves.click();
+        await expect(saves).toBeDisabled();
+        await change();
+        go();
+        await toast(page, 'Saved.');
+        await expect(saves).toBeEnabled();
+    };
+    await link(0, 'Terms');
+    await during(async () => { await add.click(); });
+    await expect(text(1)).toBeVisible();
+    await text(1).fill('Privacy');
+    await field(page, 'footer_links.1.url').fill('https://example.com/');
+    await during(async () => { await page.getByRole('button', { name: 'Remove item' }).first().click(); });
+    await expect(text(0)).toHaveValue('Privacy');
+    await expect(text(1)).toHaveCount(0);
+    await saves.click();
+    await expect(saves).toBeEnabled();
+    await page.goto('r/companies');
+    await expect(rows(page).first()).toBeVisible();
+    await page.goto('settings');
+    await expect(text(0)).toHaveValue('Privacy');
+    await expect(text(1)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Remove item' }).click();
+    await saves.click();
+    await expect(saves).toBeEnabled();
+    await page.reload();
+    await expect(add).toBeVisible();
+    await expect(text(0)).toHaveCount(0);
 });
 
 const orderFields = [

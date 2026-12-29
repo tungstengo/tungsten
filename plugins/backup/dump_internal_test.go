@@ -136,7 +136,7 @@ func TestTheAppsPasswordCallbackSignsTheBackupIn(t *testing.T) {
 		t.Errorf("the password file is %q", file)
 	}
 	args, got, err := mysqlLogin(t.Context(), conn("mysql://app@db/shop?tls=true&allowCleartextPasswords=true"), env, dir)
-	if err != nil || !slices.Equal(args, []string{"--defaults-extra-file=" + filepath.Join(dir, "my.cnf"), "--host=db", "--user=app", "shop"}) ||
+	if err != nil || !slices.Equal(args, []string{"--defaults-extra-file=" + filepath.Join(dir, "my.cnf"), "--loose-ssl-mode=REQUIRED", "--host=db", "--user=app", "shop"}) ||
 		!slices.Equal(got, []string{"HOME=/home/app", "LIBMYSQL_ENABLE_CLEARTEXT_PLUGIN=1"}) {
 		t.Errorf("mysqlLogin = %q, %q, %v", args, got, err)
 	}
@@ -164,6 +164,11 @@ func TestTheKeysPasswordStaysOffTheCommandLine(t *testing.T) {
 	}
 	if file, err := os.ReadFile(filepath.Join(dir, "pgservice")); err != nil || string(file) != "[tungsten_backup]\nsslpassword=k3y\n" {
 		t.Errorf("the service file is %q, %v", file, err)
+	}
+	// To pg_dump a "+" is a plus: a space has to stay "%20".
+	spaced := "postgres://app@db/shop?options=-c%20search_path%3Dshop&sslkey=my%20keys%2Fa%2Bb.key&sslpassword=k3y"
+	if source, _, err := postgresLogin(t.Context(), config.Connection{URL: spaced}, env, dir); err != nil || source != "postgres://app@db/shop?options=-c%20search_path%3Dshop&service=tungsten_backup&sslkey=my%20keys%2Fa%2Bb.key" {
+		t.Errorf("with spaces in the address: %q, %v", source, err)
 	}
 	if _, _, err := postgresLogin(t.Context(), config.Connection{URL: "postgres://app@db/shop?service=own&sslpassword=k3y"}, env, dir); err == nil || strings.Contains(err.Error(), "k3y") {
 		t.Errorf("beside a service of the app's own: %v", err)

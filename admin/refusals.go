@@ -12,6 +12,7 @@ import (
 
 	"github.com/tungstengo/tungsten/admin/action"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
 // messageRule is the rule of an error the app words itself.
@@ -34,7 +35,7 @@ func refusals(err error) validation.Errors {
 // refusal as an error of the field it names, as a rule's is, and any other as
 // web.Fail does. A field that is not on the user's screen, as it is not among
 // fields or is a Hidden one, would keep the message to itself: all is then
-// refused as a whole.
+// refused as a whole. So it is for a Hidden field in a Repeater's items.
 func failRecord(err error, fields ...field.Field) *web.Response {
 	if errors.Is(err, errNotFound) {
 		return web.Abort(http.StatusNotFound)
@@ -46,9 +47,7 @@ func failRecord(err error, fields ...field.Field) *web.Response {
 	shown, all := fieldErrors{}, []string{}
 	for path, messages := range refused.All() {
 		all = append(all, messages...)
-		// A repeater's item is named by its path: lines.0.quantity.
-		name, _, _ := strings.Cut(path, ".")
-		if slices.ContainsFunc(fields, func(f field.Field) bool { return fieldDef(f).Name == name && fieldDef(f).Type != "hidden" }) {
+		if slices.ContainsFunc(fields, func(f field.Field) bool { return onScreen(fieldDef(f), path) }) {
 			for _, message := range messages {
 				shown.add(path, messageRule, message)
 			}
@@ -58,6 +57,17 @@ func failRecord(err error, fields ...field.Field) *web.Response {
 		return invalid(shown)
 	}
 	return web.Fail(auth.Deny(strings.Join(all, " ")))
+}
+
+// onScreen reports whether an error's path is of this field, and the form
+// draws it there. A repeater's item is named by its path: lines.0.quantity.
+func onScreen(f def.Field, path string) bool {
+	name, item, _ := strings.Cut(path, ".")
+	if f.Name != name || f.Type == "hidden" {
+		return false
+	}
+	_, sub, _ := strings.Cut(item, ".")
+	return !slices.ContainsFunc(f.Fields, func(s def.Field) bool { return s.Name == sub && s.Type == "hidden" })
 }
 
 // sentOf keeps the fields a request gave a value for. An edit in the list

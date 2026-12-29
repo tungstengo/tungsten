@@ -400,15 +400,17 @@ func (p *Panel) tagSuggestions(r *web.Request) *web.Response {
 
 // tellsPool reports whether the resource shows this user the pool's tags on
 // its records: in a column or a filter, or in its form alone, which is for
-// those who may use it.
+// those who may use it. A column may show the pool under another name than
+// the field's.
 func tellsPool(r *web.Request, res Resource, pool string) bool {
 	hidden, formOnly := hiddenValues(r, res), onlyInForm(res)
+	inColumn := slices.ContainsFunc(slices.Concat(tableFor(r, res), detailFor(r, res)), func(c def.Column) bool { return c.Type == "tags" && c.Shared == pool })
 	for _, f := range formOf(res) {
 		s := fieldDef(f)
 		if !isSharedTags(s) || s.Shared != pool || slices.Contains(hidden, s.Name) {
 			continue
 		}
-		if !slices.Contains(formOnly, s.Name) || res.permits(r, res, OpUpdate) == nil || res.permits(r, res, OpCreate) == nil {
+		if inColumn || !slices.Contains(formOnly, s.Name) || res.permits(r, res, OpUpdate) == nil || res.permits(r, res, OpCreate) == nil {
 			return true
 		}
 	}

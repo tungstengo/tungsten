@@ -151,7 +151,7 @@ func postgresURL(raw string) (source, pass, keyPass string, err error) {
 	if q.Has("password") || q.Has("sslpassword") {
 		q.Del("password")
 		q.Del("sslpassword")
-		u.RawQuery = q.Encode()
+		u.RawQuery = libpqQuery(q)
 	}
 	return u.String(), pass, keyPass, nil
 }
@@ -170,9 +170,13 @@ func withService(source string) (string, error) {
 		return "", errors.New("backup: the PostgreSQL URL names a service and an sslpassword: put the sslpassword in the service's file")
 	}
 	q.Set("service", service)
-	u.RawQuery = q.Encode()
+	u.RawQuery = libpqQuery(q)
 	return u.String(), nil
 }
+
+// libpqQuery writes an address's parameters as the PostgreSQL tools read
+// them: to them a "+" is a plus, not a space.
+func libpqQuery(q url.Values) string { return strings.ReplaceAll(q.Encode(), "+", "%20") }
 
 // postgresServer is whom the address signs in where, as Laravel for Go tells
 // a Password callback.
@@ -216,12 +220,15 @@ func mysqlLogin(ctx context.Context, conn config.Connection, env []string, dir s
 		return nil, nil, err
 	}
 	env = withoutPassword(env, pass)
-	if clear, _ := strconv.ParseBool(u.Query().Get("allowCleartextPasswords")); clear {
-		// Such a server gets the password, a short-lived token say, as it is.
-		// The clients want to be told that this is meant.
-		env = append(env, "LIBMYSQL_ENABLE_CLEARTEXT_PLUGIN=1")
-	}
 	if pass != "" {
+		if clear, _ := strconv.ParseBool(u.Query().Get("allowCleartextPasswords")); clear {
+			// Such a server gets the password, a short-lived token say, as it
+			// is. The client wants to be told that this is meant, and takes no
+			// connection without TLS then, as the app's own does. MariaDB's
+			// client has neither setting: "loose" has it pass over this one.
+			env = append(env, "LIBMYSQL_ENABLE_CLEARTEXT_PLUGIN=1")
+			args = append([]string{"--loose-ssl-mode=REQUIRED"}, args...)
+		}
 		// mysqldump reads an option file only when it comes first.
 		file := filepath.Join(dir, "my.cnf")
 		if err := os.WriteFile(file, []byte(mysqlOptions(pass)), 0o600); err != nil {
@@ -278,8 +285,8 @@ func (p *Plugin) freeName(ctx context.Context, at, ext string) (string, error) {
 // database: a tool has no use for them.
 var appAddresses = []string{"DATABASE_URL", "DB_WRITE_URL", "DB_READ_HOSTS"}
 
-// toolPasswords are what the tools read a password from before they look in
-// a file: with another one in it, the file's would never be tried.
+// toolPasswords are where the tools look for a password by themselves. With
+// another one in PGPASSWORD, pg_dump would never try the file's.
 var toolPasswords = []string{"PGPASSWORD", "MYSQL_PWD"}
 
 // withoutPassword leaves out of env the app's addresses and what holds the

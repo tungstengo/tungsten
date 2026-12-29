@@ -239,7 +239,7 @@ function BuiltinCell({ column, value, label, names, full, sub, linked, wrap }: C
 // The rows of a page's table have no page of their own: there it wraps.
 function Line({ text, full, wrap }: { text: string; full?: boolean; wrap?: boolean }) {
     if (full) return <bdi>{text}</bdi>;
-    if (wrap) return <bdi className="line-clamp-6 w-max max-w-96 wrap-anywhere whitespace-normal" title={text.length > 300 ? text : undefined}>{text}</bdi>;
+    if (wrap) return <bdi className="line-clamp-6 w-max max-w-96 wrap-anywhere whitespace-normal" title={text.length > 150 ? text : undefined}>{text}</bdi>;
     return <bdi className="block max-w-96 truncate" title={text.length > 40 ? text : undefined}>{text}</bdi>;
 }
 
