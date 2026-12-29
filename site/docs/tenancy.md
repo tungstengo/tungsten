@@ -29,6 +29,8 @@ For every model with the `Column`:
 - the activity log shows only the tenant's entries; those from before `Config.Tenancy` was switched on have no tenant and show in none;
 - [user dashboards](../user-dashboards/) and [shared tag](../tags-and-translations/) pools are per tenant.
 
+The [profile](../pages-and-settings/) is the user's own row, whichever tenant they work in, also when the users have the column.
+
 A resource whose model lacks the column, such as a shared list of countries or the users, is not narrowed. When the table has the column and only the model leaves it out, `go run . admin:doctor` warns you: such a resource shows every tenant's records. `Unique` rules still look across every tenant: two tenants cannot both have a company named "Acme" if the name is unique.
 
 ## Roles and tenants

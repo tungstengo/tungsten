@@ -162,8 +162,11 @@ func (b Base[T]) trashed(r *web.Request, self Resource) *model.Builder[T] {
 func (b Base[T]) queried(r *web.Request, self Resource) *model.Builder[T] {
 	q := model.Query[T]()
 	// A model split by tenant shows only the current tenant's rows, before
-	// the resource's own Query narrows further.
-	if s := tenantOf(r); s != nil && lg.HasColumn(b.modelType(), s.column) {
+	// the resource's own Query narrows further. The panel's own forms are not
+	// split: a user of several tenants has one row, in one of them, and their
+	// profile is that row in each.
+	_, own := self.(panelForm)
+	if s := tenantOf(r); s != nil && !own && lg.HasColumn(b.modelType(), s.column) {
 		q = q.WhereEq(s.column, s.current.ID)
 	}
 	// Scope puts what Query adds in parentheses and keeps what stood before

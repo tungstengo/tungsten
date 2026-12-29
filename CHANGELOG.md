@@ -39,6 +39,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A log record with a value that JSON has no word for, such as an infinite number, keeps its other fields. It was kept without any
 - A file of a `Private()` or a `Media` field goes in one record, also when two are saved with it at the same moment. Both had it: who could no longer see the one still opened the file from the other, and deleting one took the file from both
 - A MySQL backup takes the database the app uses where the address says `localhost`. On Linux and macOS `mysqldump` went through a Unix socket then and ignored the port: with a second MySQL server on the machine, the backup could be that one's. If yours runs so, look into a backup
+- The profile page opens for a user of several tenants whichever one they work in, where the users have the tenant's column. It was "Not Found" in every tenant but the one of the user's own row
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 

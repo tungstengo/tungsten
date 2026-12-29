@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
+	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin"
 )
@@ -64,6 +65,26 @@ func TestProfileWritesOnlyWhatChanged(t *testing.T) {
 	// A password it does not name is not written.
 	client.PatchJSON("/admin/api/profile", map[string]any{"password": "new-password", "_changed": []string{}}).AssertOK()
 	client.PostJSON("/admin/api/login", map[string]any{"email": "ayse@example.com", "password": "password"}).AssertOK()
+}
+
+// A user of several tenants has one row, in one of them: their profile is
+// that row, whichever tenant they work in, and saving it does not move it.
+// The users are split by name here, as every database has that column.
+func TestProfileOpensInEveryTenantOfTheUser(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.Profile = admin.Profile[User]()
+		c.Tenancy = &admin.Tenancy{Column: "name", Of: func(*web.Request) []admin.Tenant {
+			return []admin.Tenant{{ID: "Ayşe Admin", Name: "Head office"}, {ID: "Branch", Name: "Branch"}}
+		}}
+	})
+	client.PostJSON("/admin/api/login", map[string]any{"email": "admin@example.com", "password": "password"}).AssertOK()
+	client.GetJSON("/admin/api/profile").AssertOK() // in the tenant of their row
+
+	client.PostJSON("/admin/api/tenant", map[string]any{"id": "Branch"}).AssertOK()
+	client.GetJSON("/admin/api/profile").AssertOK().AssertJSONPath("data.email", "admin@example.com")
+	client.PatchJSON("/admin/api/profile", map[string]any{"name": "Branch", "email": "new@example.com", "current_password": "password"}).AssertOK()
+	client.AssertDatabaseHas("users", db.Values{"id": 1, "name": "Ayşe Admin", "email": "new@example.com"})
+	client.AssertDatabaseHas("users", db.Values{"id": 2, "name": "Can Customer", "email": "user@example.com"})
 }
 
 func TestNoProfileWithoutConfig(t *testing.T) {
