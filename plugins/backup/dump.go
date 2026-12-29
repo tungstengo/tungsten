@@ -214,7 +214,7 @@ func pgpass(pass string) string {
 // mysqlLogin is mysqldump's options and environment, with the password in a
 // file of dir. TLS, and with it the leave to send a password as it is
 // (allowCleartextPasswords), stays with the server's option files: by itself
-// mysqldump goes on without TLS where the server offers none, and an
+// MySQL's client goes on without TLS where the server offers none, and an
 // --ssl-mode here would win over a stricter one there.
 func mysqlLogin(ctx context.Context, conn config.Connection, env []string, dir string) ([]string, []string, error) {
 	args, pass, err := mysqlArgs(conn.URL)
