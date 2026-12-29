@@ -24,6 +24,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A `PGPASSWORD` of something else on the server no longer gets in a backup's way. Since the plugin's alpha.6 `pg_dump` tried it instead of the app's password, and the backup failed
 - A backup never asks for a password in the terminal: one that `pg_dump` could not sign in for waited there without end
 - Two more ways a database password could still reach the dump tool are closed: in an address among others, or written another way, in the environment, and as an `sslpassword` on the command line. An `sslpassword` beside a PostgreSQL service of your own is now refused: it belongs in the service's file
+- Rows chosen in a list are let go when the number of rows per page changes, as they are on another page. They stayed chosen out of sight, so a Delete from the bar took records that were no longer on the screen
+- A list whose last page was emptied, by deleting what was on it or by an old link, shows the last page it still has. It said that there was nothing, with no way back but the address
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 

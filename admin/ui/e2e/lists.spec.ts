@@ -294,6 +294,52 @@ test('bulk actions run on the selected rows only', async ({ page }) => {
     await expect(page.getByRole('toolbar')).toHaveCount(0);
 });
 
+// companies makes n companies whose names start alike, without their form.
+async function companies(page: Page, name: string, n: number) {
+    await page.goto('r/companies');
+    await page.evaluate(async ([name, n]) => {
+        const admin = (window as unknown as { Admin: { path: string; request: (method: string, url: string, body?: unknown) => Promise<{ data: { id: number }[] }> } }).Admin;
+        const category = (await admin.request('GET', `${admin.path}/api/r/categories?per_page=1`)).data[0].id;
+        for (let i = 1; i <= n; i++) {
+            await admin.request('POST', `${admin.path}/api/r/companies`, { name: `${name} no${i}`, slug: `${name} no${i}`.toLowerCase().replaceAll(' ', '-'), category_id: category, city: 'London', phone: '+44 20 555 0199' });
+        }
+    }, [name, n] as const);
+}
+
+test('a shorter page drops the selection, so no action runs on rows out of sight', async ({ page }) => {
+    const name = unique('Short');
+    await companies(page, name, 11);
+    await page.goto(`r/companies?search=${encodeURIComponent(name)}`);
+    await expect(rows(page)).toHaveCount(11);
+    await page.getByLabel('Select all on this page').check();
+    await expect(page.getByRole('toolbar', { name: '11 selected' })).toBeVisible();
+
+    await page.getByLabel('Rows per page').selectOption('10');
+    await expect(rows(page)).toHaveCount(10);
+    await expect(page.getByRole('toolbar')).toHaveCount(0);
+});
+
+test('a last page that was emptied gives way to the one before it', async ({ page }) => {
+    const name = unique('Last');
+    await companies(page, name, 11);
+    await page.goto(`r/companies?search=${encodeURIComponent(name)}`);
+    await page.getByLabel('Rows per page').selectOption('10');
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(page.getByText('11–11 of 11', { exact: true })).toBeVisible();
+
+    await page.getByLabel('Select all on this page').check();
+    await page.getByRole('toolbar').getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByText('1–10 of 10', { exact: true })).toBeVisible();
+    await expect(rows(page)).toHaveCount(10);
+    await expect(page).not.toHaveURL(/page=/);
+
+    // So does an old link to a page the list no longer has.
+    await page.goto(`r/companies?search=${encodeURIComponent(name)}&page=99`);
+    await expect(rows(page)).toHaveCount(10);
+    await expect(page.getByText('1–10 of 10', { exact: true })).toBeVisible();
+});
+
 test('an action with a form checks it, then runs', async ({ page }) => {
     const name = unique('Mover');
     await newCompany(page, name);

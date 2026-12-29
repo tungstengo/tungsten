@@ -151,6 +151,15 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
     };
 
     const data = list.data;
+    // The page may be gone: its last records were deleted, or the link is an
+    // old one. The list then shows the last page it has. One page back at
+    // least, as the count may be a few seconds old.
+    const pastEnd = !!data && !list.isPlaceholderData && data.data.length === 0 && data.total > 0 && page > 1;
+    const lastPage = data?.last_page ?? 1;
+    useEffect(() => {
+        if (pastEnd) setParams({ page: Math.min(lastPage, page - 1) }, true);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pastEnd, lastPage, page]);
     // From a parent's detail page, "New" starts with the parent picked and
     // returns there after saving.
     const newURL = parent
@@ -161,7 +170,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
 
     // Selection covers rows on the current page and clears when the list changes.
     const [selected, setSelected] = useState<Set<Row['id']>>(new Set());
-    useEffect(() => setSelected(new Set()), [resource.slug, page, sort, search, filterKey, trashed, tab]);
+    useEffect(() => setSelected(new Set()), [resource.slug, page, perPage, sort, search, filterKey, trashed, tab]);
     const pageIds = data?.data.map((r) => r.id) ?? [];
     const toggle = (id: Row['id'], on: boolean) => {
         const next = new Set(selected);
@@ -404,10 +413,10 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                             </table>
                         </div>
 
-                        {list.isPending && (
+                        {(list.isPending || pastEnd) && (
                             <div className="grid h-40 place-items-center"><LoaderCircle className="size-5 animate-spin text-ink-faint" /></div>
                         )}
-                        {data && data.data.length === 0 && (
+                        {data && data.data.length === 0 && !pastEnd && (
                             <div className="px-4 py-12 text-center text-sm text-ink-muted">
                                 <p>{search ? t.noResults : filtered ? t.noFilterResults : trashed ? t.trashEmpty : t.empty}</p>
                                 {/* An empty list offers its first record where the eye already is. */}
@@ -424,7 +433,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                             </div>
                         )}
 
-                        {data && data.total > 0 && (
+                        {data && data.total > 0 && !pastEnd && (
                             <footer className="flex items-center justify-between gap-4 border-t border-line px-4 py-2.5 text-sm text-ink-muted">
                                 <span className="tabular-nums">{t.showing(from, to, data.total)}</span>
                                 <div className="flex items-center gap-1">
