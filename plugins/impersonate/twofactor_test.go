@@ -7,11 +7,14 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"testing"
 	"time"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/db"
+	"go.laravel.com/hash"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -71,4 +74,55 @@ func TestImpersonationPassesOnTwoFactorOnlyWhenShown(t *testing.T) {
 	client.GetJSON("/admin/api/schema").AssertOK()
 	client.WithHeader("Accept", "application/json").Post(impersonate.StopPath, nil).AssertOK()
 	client.GetJSON("/admin/api/schema").AssertOK()
+}
+
+// Asked for the user's code, whoever started the impersonation may have it
+// from them. The code signed them in anew, which ended the impersonation in
+// all but the user: the log named the user alone, the banner and the way back
+// were gone, and the starter's new password ended nothing.
+func TestAnImpersonationOutlivesTheUsersCode(t *testing.T) {
+	enter := func(t *testing.T) (*laraveltest.Client, map[string]int64) {
+		t.Helper()
+		client, ids := newAppOf(t, func(c *admin.Config) {
+			c.TwoFactor = admin.TwoFactor[User]()
+			c.CanAccess = func(r *web.Request) error { return auth.Allow(auth.User[User](r) != nil) }
+			c.User = func(r *web.Request) admin.UserInfo { return admin.UserInfo{Name: auth.User[User](r).Name} }
+			c.Profile = admin.Profile[User]()
+			c.ActivityLog = true
+		}, nil)
+		cem := client.NewBrowser()
+		signIn(t, cem, "cem@example.com")
+		var setup struct{ Secret string }
+		if err := json.Unmarshal([]byte(cem.PostJSON("/admin/api/two-factor/enable", map[string]any{"password": "password"}).AssertOK().Body), &setup); err != nil {
+			t.Fatal(err)
+		}
+		cem.PostJSON("/admin/api/two-factor/confirm", map[string]any{"code": code(t, setup.Secret)}).AssertOK()
+		// As if a minute had passed: a code works once.
+		if _, err := db.Table("admin_two_factor").WhereEq("user_id", fmt.Sprint(ids["cem@example.com"])).Update(client.Context(), db.Values{"last_step": 0}); err != nil {
+			t.Fatal(err)
+		}
+		signIn(t, client, "ada@example.com")
+		client.PostJSON("/admin/api/r/users/actions/impersonate", map[string]any{"ids": []any{ids["cem@example.com"]}}).AssertOK()
+		client.GetJSON("/admin/api/schema").AssertStatus(401).AssertJSONPath("two_factor", true)
+		client.PostJSON("/admin/api/login/two-factor", map[string]any{"code": code(t, setup.Secret)}).AssertOK()
+		return client, ids
+	}
+
+	t.Run("the log, the banner and the way back", func(t *testing.T) {
+		client, ids := enter(t)
+		client.PatchJSON("/admin/api/profile", map[string]any{"name": "Cem Changed"}).AssertOK()
+		client.GetJSON("/admin/api/activity").AssertJSONPath("data.0.action", "profile").AssertJSONPath("data.0.user_name", "Ada Admin → Cem Customer")
+		client.GetJSON("/admin/api/schema").AssertOK().AssertSee(impersonate.StopPath)
+		client.PostJSON(impersonate.StopPath, nil).AssertOK()
+		client.GetJSON("/").AssertJSONPath("id", strconv.FormatInt(ids["ada@example.com"], 10))
+	})
+	t.Run("a new password of who started it", func(t *testing.T) {
+		client, ids := enter(t)
+		hashed, err := hash.Make(client.Context(), "another")
+		if err != nil {
+			t.Fatal(err)
+		}
+		update(t, client, ids["ada@example.com"], db.Values{"password": hashed})
+		client.GetJSON("/").AssertOK().AssertJSONPath("id", "")
+	})
 }

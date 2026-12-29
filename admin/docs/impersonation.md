@@ -31,7 +31,7 @@ No migration: the plugin keeps who started it in the session. If your panel has 
 - You cannot sign in as yourself, or as someone else while you already are someone else.
 - Each start and return is logged at warning level with both users' IDs (`impersonation started by=1 as=7`), so the [log viewer](log-viewer.md) keeps them.
 - With the [activity log](pages-and-settings.md#activity-log) on, what you change as someone else is logged under both names: `Ada Admin → Cem Customer`.
-- If you showed a two-factor code to reach the panel, the impersonated session counts as having shown one, and so does your return. If you did not (you have no two-factor sign-in), a user who has one is asked for their own code before the panel opens as them. This is the panel's two-factor, `Config.TwoFactor`; for a user who has only Laravel's own, no code is asked.
+- If you showed a two-factor code to reach the panel, the impersonated session counts as having shown one, and so does your return. If you did not (you have no two-factor sign-in), a user who has one is asked for their own code before the panel opens as them. Entered, it opens the panel and nothing more: the banner, both names in the log and your way back stay. This is the panel's two-factor, `Config.TwoFactor`; for a user who has only Laravel's own, no code is asked.
 
 Your own layout can offer the way back too, with a template function `impersonating` that calls `impersonate.Active(r)`:
 
