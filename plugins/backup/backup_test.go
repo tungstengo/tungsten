@@ -164,3 +164,41 @@ func TestDemoAccountsDoNotDownload(t *testing.T) {
 	}
 	demo.Get("/admin/plugins/backup/download?file=" + name).AssertStatus(http.StatusForbidden)
 }
+
+// What else is kept in the directory is not the plugin's to delete, nor does
+// it take a backup's place: a name that sorts after the backups' did, and the
+// one just made was deleted.
+func TestOtherFilesBesideTheBackupsStay(t *testing.T) {
+	client := newApp(t, backup.New().Keep(2)).Freeze()
+	disk, ctx := client.Disk("local"), client.Context()
+	theirs := []string{"backups/2025-uploads.tar.gz", "backups/before-upgrade.sql.gz", "backups/uploads-manual.tar.gz"}
+	// The first releases wrote no milliseconds: this one is the oldest.
+	const old = "backups/2026-01-01-030000.sqlite.gz"
+	for _, f := range append([]string{old}, theirs...) {
+		if err := disk.Put(ctx, f, []byte("x")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range 3 {
+		client.Command("backup:run").AssertSuccessful()
+		client.Travel(time.Minute)
+	}
+	var files []string
+	for f, err := range disk.Files(ctx, "backups") {
+		if err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, f)
+	}
+	for _, f := range theirs {
+		if !slices.Contains(files, f) {
+			t.Errorf("%s was deleted", f)
+		}
+	}
+	if len(files) != len(theirs)+2 || slices.Contains(files, old) {
+		t.Errorf("want the two newest backups beside the others: %v", files)
+	}
+	if body := client.GetJSON("/admin/api/pages/backups").AssertOK().Body; strings.Contains(body, "before-upgrade") {
+		t.Errorf("the page offers a file that is no backup of its own: %s", body)
+	}
+}

@@ -33,6 +33,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - An impersonation goes on after the user's own two-factor code is entered. The code ended it without a word: the log named the user alone, the banner and the way back were gone, and a new password of whoever started it no longer closed it
 - A picture that is millions of pixels wide and a few high keeps to the memory that pictures may take. A file of a few KB took about 1 GB; it is now stored without its small copies, as other pictures too large to decode are
 - Rich text of a megabyte or more with many links in it is checked in a moment. An import with such a cell kept the server busy for up to a quarter of a minute
+- The backups plugin deletes, counts and lists only its own files. Another `.gz` file in `backups/` was deleted as if it were an old backup, or took the place of one, and the backup just made was deleted. If you keep other files there, look whether they are still there
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 

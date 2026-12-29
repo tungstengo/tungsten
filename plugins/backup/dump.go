@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -362,14 +363,19 @@ func gzipOnto(ctx context.Context, disk, from, to string) error {
 	return storage.Use(disk).WriteStream(ctx, to, r)
 }
 
-// backups are the files in the directory, newest first.
+// ours is the name of a backup, as dump and freeName make it. The first
+// releases wrote the time without its milliseconds.
+var ours = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}-\d{6}(\.\d{3})?(` + byHand + `)?(_\d+)?\.(sqlite|pgdump|sql)\.gz$`)
+
+// backups are the plugin's own files in the directory, newest first. What
+// else is kept there is not the plugin's to count, offer or delete.
 func (p *Plugin) backups(ctx context.Context) ([]string, error) {
 	var out []string
 	for f, err := range storage.Use(p.disk).Files(ctx, p.dir) {
 		if err != nil {
 			return nil, err
 		}
-		if strings.HasSuffix(f, ".gz") {
+		if ours.MatchString(path.Base(f)) {
 			out = append(out, f)
 		}
 	}
