@@ -11,7 +11,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - The activity log keeps the values that only a form shows from those who may not edit the record when it is in the trash too: there it asked the resource as a whole, not the record, so a `Can` that decides by the record did not hold
 - The suggestions of a shared pool of tags are for who sees the tags. Where only the form shows them, someone who may view the records but not use the form could ask for their names by hand
 - A record that holds a whole number longer than a browser keeps (past 9,007,199,254,740,991, such as another system's id) is saved from its form again, with the number as it was. Since alpha.50 no change to such a record could be saved
-- A new record is saved without a picture. A Media field left empty in the form was refused with "This file path is not allowed", unless something else had filled it
+- A new record is saved without a picture. A Media field left empty in the form was refused with "This file path is not allowed"
 - The pencil of a Media field on a record's page waits for its upload: Save was open meanwhile, and the picture was left out without a word
 - When a second file is picked while the first is still being uploaded, the second one counts, whichever arrives first
 - What is typed in the settings while a save is on its way stays, and still has to be saved. A changed password, and the current one, leave their boxes on the profile page
@@ -19,6 +19,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A HEIC or a TIFF in a Media field is listed as a file. It stood in the form as a broken picture, and since alpha.53 on the record's page too
 - What an app refuses with `action.Invalid` on a `Hidden` field is told to the user. An action's form stayed open without a word since alpha.52, and a record's form never said why
 - The generator leaves out every column that the model keeps out of its JSON (`json:"-"`), as the docs say. Alpha.50 left out the others, but not one with "password" in its name that is not the password itself, such as `old_password_hash` or `password_changed_at`: it still came into the list and the form. If you generated a resource with alpha.53 or before, look for such a line ([Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check))
+- The backups plugin signs in with the password the app itself uses. Where `cfg.Database.Password` gives each connection its own, such as a short-lived token, every backup failed: the plugin knew only the one in the address
+- A `PGPASSWORD` or `MYSQL_PWD` of something else on the server no longer gets in a backup's way. Since the plugin's alpha.6 the tool tried it instead of the app's password, and the backup failed
+- A backup never asks for a password in the terminal: one that `pg_dump` could not sign in for waited there without end
+- Two more ways a database password could still reach the dump tool are closed: in an address among others, or written another way, in the environment, and as an `sslpassword` on the command line
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 

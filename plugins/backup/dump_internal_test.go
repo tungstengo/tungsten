@@ -1,6 +1,8 @@
 package backup
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -10,6 +12,8 @@ import (
 	"time"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/config"
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/storage"
 	"go.laravel.com/web"
@@ -49,15 +53,15 @@ func TestPasswordsStayOffTheCommandLine(t *testing.T) {
 		"postgres://app:s3cr%40t@db:5432/shop?sslmode=require":     "postgres://app@db:5432/shop?sslmode=require",
 		"postgres://app@db/shop?password=s3cr%40t&sslmode=disable": "postgres://app@db/shop?sslmode=disable",
 	} {
-		got, pass, err := postgresURL(raw)
+		got, pass, _, err := postgresURL(raw)
 		if err != nil || got != want || pass != "s3cr@t" {
 			t.Errorf("postgresURL(%q) = %q, %q, %v", raw, got, pass, err)
 		}
 	}
-	if got, pass, err := postgresURL("postgres://postgres@127.0.0.1/laravel"); err != nil || got != "postgres://postgres@127.0.0.1/laravel" || pass != "" {
+	if got, pass, _, err := postgresURL("postgres://postgres@127.0.0.1/laravel"); err != nil || got != "postgres://postgres@127.0.0.1/laravel" || pass != "" {
 		t.Errorf("without a password: %q, %q, %v", got, pass, err)
 	}
-	if _, _, err := postgresURL("postgres://app:s3cret@db:port/shop"); err == nil || strings.Contains(err.Error(), "s3cret") {
+	if _, _, _, err := postgresURL("postgres://app:s3cret@db:port/shop"); err == nil || strings.Contains(err.Error(), "s3cret") {
 		t.Errorf("a broken address: %v", err)
 	}
 
@@ -78,11 +82,16 @@ func TestPasswordsStayOutOfTheEnvironment(t *testing.T) {
 		"DATABASE_URL=postgres://app:s3cr%40t@db:5432/shop?sslmode=require",
 		"OLD_URL=postgres://app@db/shop?password=s3cr%40t",
 		"DB_PASSWORD=s3cr@t", "DSN=app:s3cr@t@tcp(db:3306)/shop", "PGCONN=host=db user=app password=s3cr@t",
+		// Several addresses in one, another way to escape, and a password of
+		// the tool's own, which it would try instead of the file's.
+		"DB_READ_HOSTS=replica-1,postgres://reader:other@replica-2/shop", "REPLICAS=replica-1,postgres://app:s3cr%40t@replica-2/shop",
+		"LOWER=postgres://app:%733cr%40t@db/shop", "PGPASSWORD=another", "MYSQL_PWD=another",
 	}
 	if got := withoutPassword(slices.Concat(drop, keep), "s3cr@t"); !slices.Equal(got, keep) {
 		t.Errorf("the tool's environment is %q, want %q", got, keep)
 	}
-	if got := withoutPassword([]string{"DATABASE_URL=postgres://app@db/shop", "EMPTY="}, ""); len(got) != 2 {
+	// A server that signs the tools in by itself goes on doing so.
+	if got := withoutPassword([]string{"DATABASE_URL=postgres://app@db/shop", "PGPASSWORD=own", "EMPTY="}, ""); !slices.Equal(got, []string{"PGPASSWORD=own", "EMPTY="}) {
 		t.Errorf("without a password, the environment is %q", got)
 	}
 
@@ -95,6 +104,89 @@ func TestPasswordsStayOutOfTheEnvironment(t *testing.T) {
 	err = run(t.Context(), withoutPassword(os.Environ(), "s3cr@t"), self, "-test.run=^TestPrintsItsEnvironment$")
 	if err == nil || !strings.Contains(err.Error(), "BACKUP_TEST_PRINTS=1") || strings.Contains(err.Error(), "s3cr") {
 		t.Errorf("the tool ran with %v", err)
+	}
+}
+
+// A password the app asks for at each connection, as a short-lived token is,
+// is asked for the backup too, for the same server and user.
+func TestTheAppsPasswordCallbackSignsTheBackupIn(t *testing.T) {
+	var asked []config.PasswordRequest
+	conn := func(url string) config.Connection {
+		return config.Connection{URL: url, Password: func(_ context.Context, req config.PasswordRequest) (string, error) {
+			asked = append(asked, req)
+			return "t0ken", nil
+		}}
+	}
+	env := []string{"HOME=/home/app", "DATABASE_URL=postgres://app:old@db/shop", "PGPASSWORD=old"}
+	read := func(name string) string {
+		t.Helper()
+		data, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+
+	dir := t.TempDir()
+	source, got, err := postgresLogin(t.Context(), conn("postgres://app:old@db:5433/shop?sslmode=require"), env, dir)
+	if err != nil || source != "postgres://app@db:5433/shop?sslmode=require" || !slices.Equal(got, []string{"HOME=/home/app", "PGPASSFILE=" + filepath.Join(dir, "pgpass")}) {
+		t.Errorf("postgresLogin = %q, %q, %v", source, got, err)
+	}
+	if file := read(filepath.Join(dir, "pgpass")); file != "*:*:*:*:t0ken\n" {
+		t.Errorf("the password file is %q", file)
+	}
+	args, got, err := mysqlLogin(t.Context(), conn("mysql://app@db/shop?tls=true&allowCleartextPasswords=true"), env, dir)
+	if err != nil || !slices.Equal(args, []string{"--defaults-extra-file=" + filepath.Join(dir, "my.cnf"), "--host=db", "--user=app", "shop"}) ||
+		!slices.Equal(got, []string{"HOME=/home/app", "LIBMYSQL_ENABLE_CLEARTEXT_PLUGIN=1"}) {
+		t.Errorf("mysqlLogin = %q, %q, %v", args, got, err)
+	}
+	if file := read(filepath.Join(dir, "my.cnf")); !strings.Contains(file, `password="t0ken"`) {
+		t.Errorf("the option file is %q", file)
+	}
+	if want := []config.PasswordRequest{{Host: "db", Port: 5433, Username: "app"}, {Host: "db", Port: 3306, Username: "app"}}; !slices.Equal(asked, want) {
+		t.Errorf("the app was asked %+v, want %+v", asked, want)
+	}
+
+	failing := config.Connection{URL: "postgres://app@db/shop", Password: func(context.Context, config.PasswordRequest) (string, error) { return "", errors.New("no token") }}
+	if _, _, err := postgresLogin(t.Context(), failing, env, dir); !errors.Is(err, db.ErrPassword) || !strings.Contains(err.Error(), "no token") {
+		t.Errorf("a callback that fails: %v", err)
+	}
+}
+
+// The password of the client's key goes in a file as the user's does.
+func TestTheKeysPasswordStaysOffTheCommandLine(t *testing.T) {
+	dir := t.TempDir()
+	// PGPASSWORD is the user's here: the address has none.
+	env := []string{"HOME=/home/app", "KEY_PASS=k3y", "PGPASSWORD=own"}
+	source, got, err := postgresLogin(t.Context(), config.Connection{URL: "postgres://app@db/shop?sslkey=app.key&sslpassword=k3y"}, env, dir)
+	if err != nil || source != "postgres://app@db/shop?service=tungsten_backup&sslkey=app.key" || !slices.Equal(got, []string{"HOME=/home/app", "PGPASSWORD=own", "PGSERVICEFILE=" + filepath.Join(dir, "pgservice")}) {
+		t.Errorf("postgresLogin = %q, %q, %v", source, got, err)
+	}
+	if file, err := os.ReadFile(filepath.Join(dir, "pgservice")); err != nil || string(file) != "[tungsten_backup]\nsslpassword=k3y\n" {
+		t.Errorf("the service file is %q, %v", file, err)
+	}
+	if _, _, err := postgresLogin(t.Context(), config.Connection{URL: "postgres://app@db/shop?service=own&sslpassword=k3y"}, env, dir); err == nil || strings.Contains(err.Error(), "k3y") {
+		t.Errorf("beside a service of the app's own: %v", err)
+	}
+}
+
+// The connection named as the default one brings its own password callback.
+func TestTheBackupIsOfTheDefaultConnection(t *testing.T) {
+	token := func(context.Context, config.PasswordRequest) (string, error) { return "t0ken", nil }
+	ctx := laraveltest.New(t, laravel.Options{}).Context()
+	for _, c := range []struct {
+		database config.Database
+		want     string
+		callback bool
+	}{
+		{config.Database{Connection: config.Connection{URL: "postgres://db/shop", Password: token}}, "postgres://db/shop", true},
+		{config.Database{Default: "main", Connection: config.Connection{URL: "postgres://db/shop"}, Connections: map[string]config.Connection{"main": {URL: "postgres://main/shop", Password: token}}}, "postgres://main/shop", true},
+		{config.Database{Default: "main", Connection: config.Connection{URL: "postgres://db/shop"}, Connections: map[string]config.Connection{"main": {}}}, "postgres://db/shop", false},
+	} {
+		config.From(ctx).Database = c.database
+		if got := connection(ctx); got.URL != c.want || (got.Password != nil) != c.callback {
+			t.Errorf("connection = %q with a callback %v, want %q and %v", got.URL, got.Password != nil, c.want, c.callback)
+		}
 	}
 }
 

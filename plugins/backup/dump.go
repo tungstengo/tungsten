@@ -1,6 +1,7 @@
 package backup
 
 import (
+	"cmp"
 	"compress/gzip"
 	"context"
 	"errors"
@@ -12,6 +13,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"go.laravel.com/config"
@@ -42,36 +44,22 @@ func (p *Plugin) dump(ctx context.Context, manual bool) (string, error) {
 		}
 	case db.Postgres:
 		ext = "pgdump"
-		source, pass, err := postgresURL(databaseURL(ctx))
+		source, env, err := postgresLogin(ctx, connection(ctx), os.Environ(), tmp)
 		if err != nil {
 			return "", err
 		}
-		var env []string
-		if pass != "" {
-			file := filepath.Join(tmp, "pgpass")
-			if err := os.WriteFile(file, []byte(pgpass(pass)), 0o600); err != nil {
-				return "", err
-			}
-			env = []string{"PGPASSFILE=" + file}
-		}
-		if err := run(ctx, append(withoutPassword(os.Environ(), pass), env...), "pg_dump", "--format=custom", "--no-owner", "--file="+raw, source); err != nil {
+		// Without --no-password a wrong one is asked for in the terminal, and
+		// the backup waits there for as long as nobody types.
+		if err := run(ctx, env, "pg_dump", "--no-password", "--format=custom", "--no-owner", "--file="+raw, source); err != nil {
 			return "", err
 		}
 	case db.MySQL, db.MariaDB:
 		ext = "sql"
-		args, pass, err := mysqlArgs(databaseURL(ctx))
+		args, env, err := mysqlLogin(ctx, connection(ctx), os.Environ(), tmp)
 		if err != nil {
 			return "", err
 		}
-		if pass != "" {
-			// mysqldump reads an option file only when it comes first.
-			file := filepath.Join(tmp, "my.cnf")
-			if err := os.WriteFile(file, []byte(mysqlOptions(pass)), 0o600); err != nil {
-				return "", err
-			}
-			args = append([]string{"--defaults-extra-file=" + file}, args...)
-		}
-		if err := run(ctx, withoutPassword(os.Environ(), pass), "mysqldump", append(args, "--single-transaction", "--routines", "--result-file="+raw)...); err != nil {
+		if err := run(ctx, env, "mysqldump", append(args, "--single-transaction", "--routines", "--result-file="+raw)...); err != nil {
 			return "", err
 		}
 	default:
@@ -92,40 +80,156 @@ func (p *Plugin) dump(ctx context.Context, manual bool) (string, error) {
 	return path, nil
 }
 
-func databaseURL(ctx context.Context) string {
+// connection is how the app reaches its database: the connection it names as
+// the default one, or its own.
+func connection(ctx context.Context) config.Connection {
 	cfg := config.From(ctx).Database
 	if c, ok := cfg.Connections[cfg.Default]; ok && c.URL != "" {
-		return c.URL
+		return c
 	}
-	return cfg.URL
+	return cfg.Connection
 }
 
-// postgresURL is the address for pg_dump without its password, which the
-// dump hands over in a password file: every user of the server can read a
-// command line, and on some systems another process's environment.
-func postgresURL(raw string) (string, string, error) {
+// passwordFor is what a new connection of the app's would sign in with: the
+// answer of the app's own Password callback, else the address's password.
+func passwordFor(ctx context.Context, conn config.Connection, inURL string, req config.PasswordRequest) (string, error) {
+	if conn.Password == nil {
+		return inURL, nil
+	}
+	return db.Config{Password: conn.Password}.ResolvePassword(ctx, req)
+}
+
+// postgresLogin is the address and the environment for pg_dump. What signs in
+// goes in files of dir: every user of the server can read a command line, and
+// on some systems another process's environment.
+func postgresLogin(ctx context.Context, conn config.Connection, env []string, dir string) (string, []string, error) {
+	source, pass, keyPass, err := postgresURL(conn.URL)
+	if err != nil {
+		return "", nil, err
+	}
+	pass, err = passwordFor(ctx, conn, pass, postgresServer(source))
+	if err != nil {
+		return "", nil, err
+	}
+	env = withoutPassword(env, pass, keyPass)
+	if pass != "" {
+		file := filepath.Join(dir, "pgpass")
+		if err := os.WriteFile(file, []byte(pgpass(pass)), 0o600); err != nil {
+			return "", nil, err
+		}
+		env = append(env, "PGPASSFILE="+file)
+	}
+	if keyPass != "" {
+		// The password of the client's key has no file of its own: only a
+		// service file holds it.
+		if source, err = withService(source); err != nil {
+			return "", nil, err
+		}
+		file := filepath.Join(dir, "pgservice")
+		if err := os.WriteFile(file, []byte("["+service+"]\nsslpassword="+keyPass+"\n"), 0o600); err != nil {
+			return "", nil, err
+		}
+		env = append(env, "PGSERVICEFILE="+file)
+	}
+	return source, env, nil
+}
+
+// postgresURL is the address for pg_dump without its passwords, and those:
+// the user's, and the one of the client's key.
+func postgresURL(raw string) (source, pass, keyPass string, err error) {
 	u, err := url.Parse(raw)
 	if err != nil {
 		// The error would quote the address, password included.
-		return "", "", errors.New("backup: the PostgreSQL URL cannot be read")
+		return "", "", "", errors.New("backup: the PostgreSQL URL cannot be read")
 	}
-	pass, _ := u.User.Password()
+	pass, _ = u.User.Password()
 	if pass != "" {
 		u.User = url.User(u.User.Username())
 	}
 	q := u.Query()
-	if p := q.Get("password"); p != "" {
-		pass = p
+	pass, keyPass = cmp.Or(q.Get("password"), pass), q.Get("sslpassword")
+	if q.Has("password") || q.Has("sslpassword") {
 		q.Del("password")
+		q.Del("sslpassword")
 		u.RawQuery = q.Encode()
 	}
-	return u.String(), pass, nil
+	return u.String(), pass, keyPass, nil
+}
+
+// service names the entry of the service file a dump writes.
+const service = "tungsten_backup"
+
+// withService has the address take what the service file holds.
+func withService(source string) (string, error) {
+	u, err := url.Parse(source)
+	if err != nil {
+		return "", errors.New("backup: the PostgreSQL URL cannot be read")
+	}
+	q := u.Query()
+	if q.Has("service") {
+		return "", errors.New("backup: the PostgreSQL URL names a service and an sslpassword: put the sslpassword in the service's file")
+	}
+	q.Set("service", service)
+	u.RawQuery = q.Encode()
+	return u.String(), nil
+}
+
+// postgresServer is whom the address signs in where, as Laravel for Go tells
+// a Password callback.
+func postgresServer(source string) config.PasswordRequest {
+	u, err := url.Parse(source)
+	if err != nil {
+		return config.PasswordRequest{}
+	}
+	q := u.Query()
+	return config.PasswordRequest{
+		Host:     cmp.Or(u.Hostname(), q.Get("host"), "localhost"),
+		Port:     portOf(cmp.Or(u.Port(), q.Get("port")), 5432),
+		Username: cmp.Or(u.User.Username(), q.Get("user")),
+	}
+}
+
+func portOf(raw string, fallback int) int {
+	if port, err := strconv.Atoi(raw); err == nil && port > 0 {
+		return port
+	}
+	return fallback
 }
 
 // pgpass is a password file (PGPASSFILE) that gives pass to any server,
 // database and user: the address on the command line names them.
 func pgpass(pass string) string {
 	return "*:*:*:*:" + strings.NewReplacer(`\`, `\\`, ":", `\:`).Replace(pass) + "\n"
+}
+
+// mysqlLogin is mysqldump's options and environment, with the password in a
+// file of dir.
+func mysqlLogin(ctx context.Context, conn config.Connection, env []string, dir string) ([]string, []string, error) {
+	args, pass, err := mysqlArgs(conn.URL)
+	if err != nil {
+		return nil, nil, err
+	}
+	// mysqlArgs has read the address: it is one.
+	u, _ := url.Parse(conn.URL)
+	pass, err = passwordFor(ctx, conn, pass, config.PasswordRequest{Host: u.Hostname(), Port: portOf(u.Port(), 3306), Username: u.User.Username()})
+	if err != nil {
+		return nil, nil, err
+	}
+	env = withoutPassword(env, pass)
+	if clear, _ := strconv.ParseBool(u.Query().Get("allowCleartextPasswords")); clear {
+		// Such a server gets the password, a short-lived token say, as it is.
+		// The clients want to be told that this is meant.
+		env = append(env, "LIBMYSQL_ENABLE_CLEARTEXT_PLUGIN=1")
+	}
+	if pass != "" {
+		// mysqldump reads an option file only when it comes first.
+		file := filepath.Join(dir, "my.cnf")
+		if err := os.WriteFile(file, []byte(mysqlOptions(pass)), 0o600); err != nil {
+			return nil, nil, err
+		}
+		args = append([]string{"--defaults-extra-file=" + file}, args...)
+	}
+	return args, env, nil
 }
 
 // mysqlArgs turns mysql://user:pass@host:port/db into mysqldump's options
@@ -170,22 +274,50 @@ func (p *Plugin) freeName(ctx context.Context, at, ext string) (string, error) {
 	}
 }
 
-// withoutPassword leaves out of env what holds the database's password, by
-// itself or in an address: the app's own DATABASE_URL, for one. The tool gets
-// it in a file.
-func withoutPassword(env []string, pass string) []string {
-	if pass == "" {
-		return env
+// appAddresses are the app's own settings that hold an address of its
+// database: a tool has no use for them.
+var appAddresses = []string{"DATABASE_URL", "DB_WRITE_URL", "DB_READ_HOSTS"}
+
+// toolPasswords are what the tools read a password from before they look in
+// a file: with another one in it, the file's would never be tried.
+var toolPasswords = []string{"PGPASSWORD", "MYSQL_PWD"}
+
+// withoutPassword leaves out of env the app's addresses and what holds the
+// database's password, by itself or in another address. The tool gets it in a
+// file. With no password known, those of the tools' own stay: the server may
+// be set up with one. others are more that a value may not hold.
+func withoutPassword(env []string, pass string, others ...string) []string {
+	secrets := append([]string{pass}, others...)
+	return slices.DeleteFunc(slices.Clone(env), func(entry string) bool {
+		name, value, _ := strings.Cut(entry, "=")
+		if slices.Contains(appAddresses, name) {
+			return true
+		}
+		if pass != "" && slices.Contains(toolPasswords, name) {
+			return true
+		}
+		return slices.ContainsFunc(secrets, func(secret string) bool { return secret != "" && holds(value, secret) })
+	})
+}
+
+// holds reports whether a value is the password, or one or more addresses
+// with it, written as it is or escaped.
+func holds(value, pass string) bool {
+	if value == pass {
+		return true
 	}
-	return slices.DeleteFunc(env, func(entry string) bool {
-		_, value, _ := strings.Cut(entry, "=")
-		if u, err := url.Parse(value); err == nil {
-			if p, _ := u.User.Password(); p == pass || u.Query().Get("password") == pass {
+	for _, unescape := range []func(string) (string, error){url.PathUnescape, url.QueryUnescape} {
+		for _, part := range append(strings.Split(value, ","), value) {
+			plain, err := unescape(part)
+			if err != nil {
+				plain = part
+			}
+			if strings.Contains(plain, ":"+pass+"@") || strings.Contains(plain, "password="+pass) {
 				return true
 			}
 		}
-		return value == pass || strings.Contains(value, ":"+pass+"@") || strings.Contains(value, "password="+pass)
-	})
+	}
+	return false
 }
 
 // run runs a database's tool with env as its whole environment.
