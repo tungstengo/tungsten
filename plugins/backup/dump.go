@@ -121,7 +121,10 @@ func postgresLogin(ctx context.Context, conn config.Connection, env []string, di
 	}
 	if keyPass != "" {
 		// The password of the client's key has no file of its own: only a
-		// service file holds it.
+		// service file holds it, and that takes the place of the app's own.
+		if slices.ContainsFunc(env, func(entry string) bool { return strings.HasPrefix(entry, "PGSERVICE=") && entry != "PGSERVICE=" }) {
+			return "", nil, errTwoServices
+		}
 		if source, err = withService(source); err != nil {
 			return "", nil, err
 		}
@@ -159,6 +162,8 @@ func postgresURL(raw string) (source, pass, keyPass string, err error) {
 // service names the entry of the service file a dump writes.
 const service = "tungsten_backup"
 
+var errTwoServices = errors.New("backup: a PostgreSQL service (service= in the address, or PGSERVICE) and an sslpassword in the address do not go together: put the sslpassword in the service's file")
+
 // withService has the address take what the service file holds.
 func withService(source string) (string, error) {
 	u, err := url.Parse(source)
@@ -167,7 +172,7 @@ func withService(source string) (string, error) {
 	}
 	q := u.Query()
 	if q.Has("service") {
-		return "", errors.New("backup: the PostgreSQL URL names a service and an sslpassword: put the sslpassword in the service's file")
+		return "", errTwoServices
 	}
 	q.Set("service", service)
 	u.RawQuery = libpqQuery(q)
@@ -207,7 +212,10 @@ func pgpass(pass string) string {
 }
 
 // mysqlLogin is mysqldump's options and environment, with the password in a
-// file of dir.
+// file of dir. TLS, and with it the leave to send a password as it is
+// (allowCleartextPasswords), stays with the server's option files: by itself
+// mysqldump goes on without TLS where the server offers none, and an
+// --ssl-mode here would win over a stricter one there.
 func mysqlLogin(ctx context.Context, conn config.Connection, env []string, dir string) ([]string, []string, error) {
 	args, pass, err := mysqlArgs(conn.URL)
 	if err != nil {
@@ -221,13 +229,6 @@ func mysqlLogin(ctx context.Context, conn config.Connection, env []string, dir s
 	}
 	env = withoutPassword(env, pass)
 	if pass != "" {
-		if clear, _ := strconv.ParseBool(u.Query().Get("allowCleartextPasswords")); clear {
-			// Such a server gets the password, a short-lived token say, as it
-			// is. The client wants to be told that this is meant. How it uses
-			// TLS stays with the server's option files: an --ssl-mode here
-			// would win over a stricter one there, such as VERIFY_IDENTITY.
-			env = append(env, "LIBMYSQL_ENABLE_CLEARTEXT_PLUGIN=1")
-		}
 		// mysqldump reads an option file only when it comes first.
 		file := filepath.Join(dir, "my.cnf")
 		if err := os.WriteFile(file, []byte(mysqlOptions(pass)), 0o600); err != nil {
@@ -309,7 +310,7 @@ func withoutPassword(env []string, pass string, others ...string) []string {
 // holds reports whether a value is the password, or one or more addresses
 // with it, written as it is or escaped.
 func holds(value, pass string) bool {
-	if value == pass {
+	if value == pass || strings.Contains(value, ":"+pass+"@") || strings.Contains(value, "password="+pass) {
 		return true
 	}
 	for _, unescape := range []func(string) (string, error){url.PathUnescape, url.QueryUnescape} {

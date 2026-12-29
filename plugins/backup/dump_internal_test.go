@@ -90,6 +90,11 @@ func TestPasswordsStayOutOfTheEnvironment(t *testing.T) {
 	if got := withoutPassword(slices.Concat(drop, keep), "s3cr@t"); !slices.Equal(got, keep) {
 		t.Errorf("the tool's environment is %q, want %q", got, keep)
 	}
+	// A password that looks escaped itself, written as it is and escaped.
+	drop = []string{"DSN=app:50%25off@tcp(db:3306)/shop", "PGCONN=host=db user=app password=50%25off", "OLD_URL=postgres://app:50%2525off@db/shop"}
+	if got := withoutPassword(slices.Concat(drop, keep), "50%25off"); !slices.Equal(got, keep) {
+		t.Errorf("with a password like an escaped one, the tool's environment is %q, want %q", got, keep)
+	}
 	// A server that signs the tools in by itself goes on doing so.
 	if got := withoutPassword([]string{"DATABASE_URL=postgres://app@db/shop", "PGPASSWORD=own", "EMPTY="}, ""); !slices.Equal(got, []string{"PGPASSWORD=own", "EMPTY="}) {
 		t.Errorf("without a password, the environment is %q", got)
@@ -135,9 +140,11 @@ func TestTheAppsPasswordCallbackSignsTheBackupIn(t *testing.T) {
 	if file := read(filepath.Join(dir, "pgpass")); file != "*:*:*:*:t0ken\n" {
 		t.Errorf("the password file is %q", file)
 	}
+	// Nothing tells mysqldump to send the password as it is: without TLS, which
+	// it does not insist on by itself, anybody on the way could read it.
 	args, got, err := mysqlLogin(t.Context(), conn("mysql://app@db/shop?tls=true&allowCleartextPasswords=true"), env, dir)
 	if err != nil || !slices.Equal(args, []string{"--defaults-extra-file=" + filepath.Join(dir, "my.cnf"), "--host=db", "--user=app", "shop"}) ||
-		!slices.Equal(got, []string{"HOME=/home/app", "LIBMYSQL_ENABLE_CLEARTEXT_PLUGIN=1"}) {
+		!slices.Equal(got, []string{"HOME=/home/app"}) {
 		t.Errorf("mysqlLogin = %q, %q, %v", args, got, err)
 	}
 	if file := read(filepath.Join(dir, "my.cnf")); !strings.Contains(file, `password="t0ken"`) {
@@ -172,6 +179,9 @@ func TestTheKeysPasswordStaysOffTheCommandLine(t *testing.T) {
 	}
 	if _, _, err := postgresLogin(t.Context(), config.Connection{URL: "postgres://app@db/shop?service=own&sslpassword=k3y"}, env, dir); err == nil || strings.Contains(err.Error(), "k3y") {
 		t.Errorf("beside a service of the app's own: %v", err)
+	}
+	if _, _, err := postgresLogin(t.Context(), config.Connection{URL: "postgres:///shop?sslpassword=k3y"}, append(env, "PGSERVICE=own"), dir); err == nil || strings.Contains(err.Error(), "k3y") {
+		t.Errorf("beside a service the environment names: %v", err)
 	}
 }
 
