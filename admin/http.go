@@ -570,6 +570,9 @@ func (p *Panel) saveForm(r *web.Request, res Resource, fields []field.Field, key
 		return nil, err
 	}
 	err := p.inTransaction(r, force || len(names) > 0 || hasUploads(res), func(tr *web.Request) error {
+		if err := claimOnce(tr, res, fields, key, values, media); err != nil {
+			return err
+		}
 		var before map[string]attachedValue
 		var version string
 		if key != "" && len(names) > 0 {

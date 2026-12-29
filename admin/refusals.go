@@ -40,6 +40,11 @@ func failRecord(err error, fields ...field.Field) *web.Response {
 	if errors.Is(err, errNotFound) {
 		return web.Abort(http.StatusNotFound)
 	}
+	if taken, ok := errors.AsType[*fileTaken](err); ok {
+		errs := fieldErrors{}
+		errs.add(taken.field, "file_path", nil)
+		return invalid(errs)
+	}
 	refused := refusals(err)
 	if len(refused) == 0 {
 		return web.Fail(err)

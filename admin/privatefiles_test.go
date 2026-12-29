@@ -5,10 +5,13 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -247,4 +250,96 @@ func TestAPrivateFileGoesInOneRecord(t *testing.T) {
 	fresh, _ := sendTo(t, clerk, "brochure", webtest.File{Field: "file", Name: "b.pdf", Content: []byte("%PDF-1.4 b")})
 	clerk.PatchJSON(recordURL("companies", other), map[string]any{"brochure": fresh, "logo": "../x"}).AssertUnprocessable()
 	clerk.PatchJSON(recordURL("companies", other), map[string]any{"brochure": fresh}).AssertOK()
+}
+
+// slowPapers and slowCategories hold a save between the check of its file and
+// its transaction: the category is looked up after the file.
+type slowPapers struct{ ownPapers }
+
+func (slowPapers) Form() []field.Field {
+	return append(ownPapers{}.Form(), field.BelongsTo("category_id", "categories"))
+}
+
+type slowCategories struct {
+	Categories
+	hold             *atomic.Bool
+	arrived, release chan struct{}
+}
+
+func (s slowCategories) Query(r *web.Request, q *model.Builder[Category]) *model.Builder[Category] {
+	if r.Method == "POST" && s.hold.CompareAndSwap(true, false) {
+		close(s.arrived)
+		<-s.release
+	}
+	return q
+}
+
+// Two saves at once both find the file free when their forms are checked: one
+// of them has it, and the other hears so. Its thumbnails are the first one's.
+func TestAnUploadGoesInOneRecordWhenTwoAreSavedAtOnce(t *testing.T) {
+	const list = "/admin/api/r/companies"
+	for _, name := range []string{"brochure", "photos"} {
+		t.Run(name, func(t *testing.T) {
+			slow := slowCategories{hold: &atomic.Bool{}, arrived: make(chan struct{}), release: make(chan struct{})}
+			client := newAuthApp(t, func(c *admin.Config) {
+				c.CanAccess = func(r *web.Request) error { return auth.Allow(auth.User[User](r) != nil) }
+				c.Resources = []admin.Resource{slowPapers{}, slow}
+			})
+			cafe := category(t, client, "Cafe")
+			users, err := model.Query[User]().OrderBy("id").Get(client.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			clerk, mine := client.ActingAs(&users[1]), "of "+strconv.FormatInt(users[1].ID, 10)
+
+			file, _ := sendTo(t, clerk, name, webtest.FakeImage("file", "a.png", 1600, 900))
+			body := map[string]any{"name": "A", "city": mine, "category_id": cafe, name: file}
+			table, column := "companies", "brochure"
+			if name == "photos" {
+				body[name] = []any{map[string]any{"path": file}}
+				table, column = "admin_media", "path"
+			}
+			slow.hold.Store(true)
+			var held *webtest.Response
+			var wg sync.WaitGroup
+			wg.Go(func() { held = clerk.PostJSON(list, body) })
+			<-slow.arrived
+			id := jsonID(t, clerk.PostJSON(list, body).AssertCreated())
+			close(slow.release)
+			wg.Wait()
+
+			held.AssertUnprocessable().AssertJSONPath("errors."+name+".0.rule", "file_path")
+			if n, err := db.Table(table).WhereEq(column, file).Count(client.Context()); err != nil || n != 1 {
+				t.Errorf("%d records hold the file, want 1 (%v)", n, err)
+			}
+			client.AssertDatabaseCount("companies", 1)
+			if name == "photos" {
+				items, err := admin.MediaOf(client.Context(), "companies", id, "photos")
+				if err != nil || len(items) != 1 {
+					t.Fatalf("media = %v, %v", items, err)
+				}
+				conversions, err := db.Table("admin_media").Value[string](client.Context(), "conversions")
+				if err != nil {
+					t.Fatal(err)
+				}
+				var copies map[string]string
+				if err := json.Unmarshal([]byte(conversions), &copies); err != nil || len(copies) == 0 {
+					t.Fatalf("thumbnails = %s, %v", conversions, err)
+				}
+				for _, path := range copies {
+					client.Disk("local").AssertExists(path)
+				}
+			}
+			// The one that has it goes on being saved with it.
+			kept := map[string]any{"name": "B", name: file}
+			if name == "photos" {
+				rows, err := db.Table("admin_media").Pluck[int64](client.Context(), "id")
+				if err != nil {
+					t.Fatal(err)
+				}
+				kept[name] = []any{map[string]any{"id": rows[0]}}
+			}
+			clerk.PatchJSON(recordURL("companies", id), kept).AssertOK()
+		})
+	}
 }

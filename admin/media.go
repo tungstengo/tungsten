@@ -582,13 +582,18 @@ func prepareMedia(ctx context.Context, fields []field.Field, taken map[string]me
 }
 
 // discardPrepared deletes the thumbnails prepareMedia made for a save that
-// did not happen; the uploads stay, for the user to save again.
+// did not happen; the uploads stay, for the user to save again. Those of a
+// file that another save has put in a record meanwhile are that record's:
+// the thumbnails are named after the file.
 func discardPrepared(ctx context.Context, fields []field.Field, taken map[string]mediaList) {
 	for _, f := range fields {
 		spec := fieldDef(f)
 		for _, in := range taken[spec.Name] {
 			text, _ := in.described["conversions"].(string)
 			if text == "" {
+				continue
+			}
+			if claimed, err := uploadClaimed(ctx, in.Path); err != nil || claimed {
 				continue
 			}
 			for _, path := range conversionsOf(ctx, mediaRow{Conversions: &text}) {

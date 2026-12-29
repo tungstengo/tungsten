@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"slices"
 	"time"
@@ -147,6 +148,85 @@ func uploader(r *web.Request) string {
 	return r.IPNetwork()
 }
 
+// fileTaken refuses a save whose file another save has put in a record since
+// the form was checked.
+type fileTaken struct{ field string }
+
+func (e *fileTaken) Error() string {
+	return fmt.Sprintf("admin: a file sent for %s is in another record already", e.field)
+}
+
+// claimOnce claims the files that go in one record alone: a Private field's
+// and a Media field's new ones. The form's check has looked whether they are
+// free, but two saves at once both pass it. Here, in the save's transaction,
+// the note's row is locked by whoever claims it first; the other save waits
+// for that one, finds it claimed and is refused. key is the record an update
+// writes, "" for a create.
+func claimOnce(r *web.Request, res Resource, fields []field.Field, key string, values map[string]any, media map[string]mediaList) error {
+	for _, f := range fields {
+		s := fieldDef(f)
+		var paths []string
+		switch {
+		case s.Type == "file" && s.Private:
+			paths = sentFiles(values[s.Name])
+			if len(paths) == 0 || key == "" {
+				break
+			}
+			// What the record holds already is its own. It is read with the
+			// row locked: another save of this record may just have put the
+			// file there.
+			if _, err := res.lockedVersion(r, res, key); err != nil {
+				return err
+			}
+			current, err := res.find(r, res, key, []string{s.Name})
+			if err != nil {
+				return err
+			}
+			kept := storedFiles(current[s.Name])
+			paths = slices.DeleteFunc(paths, func(path string) bool { return slices.Contains(kept, path) })
+		case s.Type == mediaType:
+			for _, m := range media[s.Name] {
+				if m.ID == 0 {
+					paths = append(paths, m.Path)
+				}
+			}
+		}
+		if len(paths) == 0 {
+			continue
+		}
+		// Sorted, two saves of the same files wait for each other in turn.
+		slices.Sort(paths)
+		paths = slices.Compact(paths)
+		claimed, err := db.Table(uploadsTable).WhereIn("path", paths).WhereNull("claimed_at").
+			Update(r, db.Values{"claimed_at": date.Now(r).UTC()})
+		if err != nil {
+			return err
+		}
+		if claimed == int64(len(paths)) {
+			continue
+		}
+		// An upload sent before the panel kept its note has none to claim.
+		noted, err := db.Table(uploadsTable).WhereIn("path", paths).Count(r)
+		if err != nil {
+			return err
+		}
+		if int64(noted) > claimed {
+			return &fileTaken{field: s.Name}
+		}
+	}
+	return nil
+}
+
+// sentFiles are the paths a save gives a File field: one, or a gallery's
+// list, as a list or as the JSON the column will hold.
+func sentFiles(value any) []string {
+	paths := storedFiles(value)
+	if list, ok := value.(fileList); ok {
+		paths = slices.Clone(list)
+	}
+	return slices.DeleteFunc(paths, func(path string) bool { return path == "" })
+}
+
 // claimUploads marks the files a save has put in a record as claimed, so
 // the prune leaves them be. It runs in the save's transaction: a save that
 // rolls back claims nothing.
@@ -156,13 +236,7 @@ func claimUploads(r *web.Request, fields []field.Field, values map[string]any, m
 		s := fieldDef(f)
 		switch s.Type {
 		case "file":
-			// One path, or a gallery's list, as a list or as the JSON the
-			// column will hold.
-			if list, ok := values[s.Name].(fileList); ok {
-				paths = append(paths, list...)
-			} else {
-				paths = append(paths, storedFiles(values[s.Name])...)
-			}
+			paths = append(paths, sentFiles(values[s.Name])...)
 		case mediaType:
 			for _, m := range media[s.Name] {
 				paths = append(paths, m.Path)
