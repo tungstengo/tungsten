@@ -250,13 +250,13 @@ func exportRow(table []def.Column, row map[string]any, labels map[string]map[str
 			for _, id := range v.([]string) {
 				names = append(names, labels[c.Name][id])
 			}
-			s = strings.Join(names, ", ")
+			s = namesText(names)
 		case c.Type == mediaType:
 			s = mediaNames(v)
 		case c.Type == "money":
 			s = amountText(v, def.MinorDigits(c.Currency))
 		case c.Type == "tags":
-			s = strings.Join(tagValues(v, c.Map), ", ")
+			s = namesText(tagValues(v, c.Map))
 		case c.Type == "key_value":
 			s = keyValueText(v)
 		case c.Type == repeaterType:
@@ -369,6 +369,20 @@ func startsFormula(s string) bool {
 
 // bom marks the CSV as UTF-8 for spreadsheet apps.
 const bom = "\xEF\xBB\xBF"
+
+// namesText writes a list's names as "Wi-Fi, Parking". One with a comma in
+// it, or a quote before it, stands in quotes, as a CSV writes a cell:
+// "Tea, coffee", Parking. An import parts them again (names).
+func namesText(names []string) string {
+	parts := make([]string, len(names))
+	for i, name := range names {
+		if strings.Contains(name, ",") || strings.HasPrefix(name, `"`) {
+			name = `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
+		}
+		parts[i] = name
+	}
+	return strings.Join(parts, ", ")
+}
 
 // keyValueText writes a KeyValue column as "Monday: 09–18; Tuesday: 09–18",
 // or, where a pair holds one of the marks between them, as the JSON it is

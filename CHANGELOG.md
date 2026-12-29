@@ -26,6 +26,9 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - Two more ways a database password could still reach the dump tool are closed: in an address among others, or written another way, in the environment, and as an `sslpassword` on the command line. An `sslpassword` beside a PostgreSQL service of your own is now refused: it belongs in the service's file
 - Rows chosen in a list are let go when the number of rows per page changes, as they are on another page. They stayed chosen out of sight, so a Delete from the bar took records that were no longer on the screen
 - A list whose last page was emptied, by deleting what was on it or by an old link, shows the last page it still has. It said that there was nothing, with no way back but the address
+- An exported CSV is read back where a list's cell holds a name with a comma. A BelongsToMany record or a CheckboxList option called "Tea, coffee" came back as two names that nothing is called, and the file was refused. An export now writes such a name in quotes, in CSV and Excel, and an import takes names in quotes
+- An import knows a column by its heading in the list too, where that is not what the form calls the field. Such a column of an exported file was ignored, and where the field is required every row was refused
+- An import that names its BelongsTo records by id reads the whole file. Each id counted as a name that matches no record: after a thousand rows the rest was left out, and the import said that it had succeeded. If you imported a file of more than 1,000 rows by id, compare the number of records with the file
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 

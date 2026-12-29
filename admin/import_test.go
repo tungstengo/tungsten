@@ -2,14 +2,19 @@ package admin_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/url"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/auth"
+	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
+	"go.laravel.com/web"
 	"go.laravel.com/webtest"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -298,6 +303,114 @@ func TestAnExportReadsBackAsItWas(t *testing.T) {
 	}
 }
 
+// listedCompanies call their columns otherwise than their fields: a list has
+// less room than a form.
+type listedCompanies struct{ admin.Base[Company] }
+
+func (listedCompanies) Meta() admin.Meta {
+	return admin.Meta{Slug: "companies", Import: true, DefaultSort: "id"}
+}
+
+func (listedCompanies) Table() []column.Column {
+	return []column.Column{
+		column.Text("name").Label("Company"),
+		column.Text("city").Label("Place"),
+		column.BelongsToMany("features", "features").Through("company_feature", "company_id", "feature_id").Label("Has"),
+		column.Tags("tags").Label("Extras").Map(map[any]string{"wifi": "Wifi, free", "bar": `"Bar"`, "spa": "Spa"}),
+		column.Text("contact_email").Label("Mail").VisibleTo(func(*web.Request) bool { return false }),
+	}
+}
+
+func (listedCompanies) Form() []field.Field {
+	return []field.Field{
+		field.Text("name").Label("Trade name").Required(),
+		field.Text("city").Label("Town"),
+		field.BelongsToMany("features", "features").Through("company_feature", "company_id", "feature_id").Label("What it offers"),
+		field.CheckboxList("tags").Label("On the house").Options(map[string]string{"wifi": "Wifi, free", "bar": `"Bar"`, "spa": "Spa"}),
+		field.Email("contact_email").Label("Address"),
+	}
+}
+
+func newListedApp(t *testing.T, features ...string) *laraveltest.Client {
+	t.Helper()
+	client := laraveltest.New(t, laravel.Options{
+		Drivers:      testDrivers,
+		Migrations:   testMigrations,
+		Translations: fstest.MapFS{"tr.json": {Data: []byte(`{"Company": "Şirket", "Has": "Olanaklar", "Extras": "İkramlar"}`)}},
+		Middleware:   func(m *laravel.Middleware, _ *config.Config) { m.Web.Append(auth.Session[User]{}) },
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.Resources = []admin.Resource{listedCompanies{}, Features{}}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+	for _, name := range features {
+		if err := model.Create(client.Context(), &Feature{Name: name}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return client
+}
+
+// A list's cell is parted at its commas, so a name with one in it came back
+// as two names that no record has; and a column whose label is not the
+// field's was left out of the import, a required one with an error on every
+// row.
+func TestAnExportOfAListReadsBackAsItWas(t *testing.T) {
+	client := newListedApp(t, "Tea, coffee", "Parking", `"Best" view`, `5" screens, "large"`, `"Quoted"`, "a; =b, c")
+	client.PostJSON("/admin/api/r/companies", map[string]any{
+		"name": "Ada", "city": "Ankara", "features": []any{1, 2, 3, 4, 5, 6}, "tags": []any{"wifi", "bar", "spa"},
+	}).AssertCreated()
+	was := jsonAt(t, client.GetJSON(recordURL("companies", 1)).Body, "features")
+
+	turkish := picking(client, "tr")
+	for i, c := range []*laraveltest.Client{client, turkish} {
+		file := c.Get("/admin/api/r/companies/export").AssertOK().Body
+		c.Upload("/admin/api/r/companies/import", nil, csvFile(file)).AssertOK().AssertJSONPath("imported", i+1).
+			AssertJSONPath("columns", []any{"name", "city", "features", "tags"}).AssertJSONPath("ignored", []any{})
+		id := int64(i + 2)
+		client.AssertDatabaseHas("companies", db.Values{"id": id, "name": "Ada", "city": "Ankara", "tags": `["wifi","bar","spa"]`})
+		if is := jsonAt(t, client.GetJSON(recordURL("companies", id)).Body, "features"); is != was || is == "null" {
+			t.Errorf("features: %s came back as %s", was, is)
+		}
+	}
+	if file := client.Get("/admin/api/r/companies/export").AssertOK().Body; !strings.Contains(file, `"""Tea, coffee"", Parking, `) {
+		t.Errorf("only a name that needs quotes gets them: %q", file)
+	}
+}
+
+// What people type themselves still reads as before, quotes and all.
+func TestImportReadsNamesInQuotes(t *testing.T) {
+	client := newListedApp(t, "Tea, coffee", "Parking", `"Best" view`, `5" screens`, `"Open`)
+	id, links := 0, 0
+	for cell, want := range map[string][]int{
+		`Parking,parking , ,`:            {2},
+		`"tea, COFFEE" ,Parking`:         {1, 2},
+		`"Parking"`:                      {2},
+		`"Best" view, 5" screens`:        {3, 4},
+		`"Open, Parking`:                 {5, 2},
+		`Parking, "", "Tea, coffee",, 3`: {2, 1, 3},
+	} {
+		file := csvFile("name,features\nAda,\"" + strings.ReplaceAll(cell, `"`, `""`) + "\"\n")
+		client.Upload("/admin/api/r/companies/import", nil, file).AssertOK().AssertJSONPath("imported", 1)
+		id, links = id+1, links+len(want)
+		client.AssertDatabaseCount("company_feature", links)
+		for _, feature := range want {
+			client.AssertDatabaseHas("company_feature", db.Values{"company_id": id, "feature_id": feature})
+		}
+	}
+	// A comma outside quotes still parts two names.
+	client.Upload("/admin/api/r/companies/import", nil, csvFile("name,features\nAda,\"Tea, coffee\"\n")).AssertUnprocessable().AssertJSONPath("errors.0.field", "features")
+}
+
+// A column's label names its field only where no field of the form is called
+// so, and a column that the user may not see names none.
+func TestImportHeaderIsTheFormsFirst(t *testing.T) {
+	client := newListedApp(t)
+	client.Upload("/admin/api/r/companies/import", nil, csvFile("Company,Trade name,Mail,Place\nNo,Ada,a@example.com,Ankara\n")).AssertOK().
+		AssertJSONPath("columns", []any{"name", "city"}).AssertJSONPath("ignored", []any{"Company", "Mail"})
+	client.AssertDatabaseHas("companies", db.Values{"name": "Ada", "city": "Ankara"})
+}
+
 // jsonAt is the value of data.name in a JSON body, as JSON.
 func jsonAt(t *testing.T, body, name string) string {
 	t.Helper()
@@ -308,4 +421,117 @@ func jsonAt(t *testing.T, body, name string) string {
 		t.Fatal(err)
 	}
 	return string(record.Data[name])
+}
+
+// importedList is a resource called companies with these columns and fields.
+type importedList struct {
+	admin.Base[Company]
+	columns []column.Column
+	form    []field.Field
+}
+
+func (importedList) Meta() admin.Meta {
+	return admin.Meta{Slug: "companies", Import: true, DefaultSort: "id"}
+}
+func (l importedList) Table() []column.Column { return l.columns }
+func (l importedList) Form() []field.Field    { return l.form }
+
+func newReadBackApp(t *testing.T, columns []column.Column, form []field.Field) *laraveltest.Client {
+	t.Helper()
+	return laraveltest.New(t, laravel.Options{
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.Resources = []admin.Resource{importedList{columns: columns, form: form}, Categories{}}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+}
+
+// The docs say to write the id where names repeat. Each one counted as a name
+// that matched nothing: after a thousand the file was read no further, and
+// what stood before was imported as if it were all.
+func TestImportByIDImportsEveryRow(t *testing.T) {
+	client := newImportApp(t)
+	const url, rows = "/admin/api/r/companies/import", 1200
+	var file strings.Builder
+	file.WriteString("name,city,category\n")
+	for i := range rows {
+		fmt.Fprintf(&file, "Company %d,Ankara,1\n", i)
+	}
+	client.Upload(url, nil, csvFile(file.String()+"Last,Ankara,99\n")).AssertUnprocessable().
+		AssertJSONCount("errors", 1).AssertJSONPath("errors.0.line", rows+2).AssertJSONPath("errors.0.rule", "exists")
+	client.AssertDatabaseCount("companies", 0)
+	client.Upload(url, nil, csvFile(file.String())).AssertOK().AssertJSONPath("imported", rows)
+	client.AssertDatabaseCount("companies", rows)
+}
+
+// A name that matches nothing is no error in a field its condition hides, so
+// however many there are, no row is left out without a word.
+func TestImportLeavesNoRowOutWithoutAWord(t *testing.T) {
+	client := newReadBackApp(t, []column.Column{column.Text("name")}, []field.Field{
+		field.Text("name"), field.Toggle("published"), field.BelongsTo("category_id", "categories").VisibleWhen("published", true),
+	})
+	const rows = 1200
+	var file strings.Builder
+	file.WriteString("name,published,category_id\n")
+	for i := range rows {
+		fmt.Fprintf(&file, "Company %d,0,Nothing %d\n", i, i)
+	}
+	client.Upload("/admin/api/r/companies/import", nil, csvFile(file.String())).AssertOK().AssertJSONPath("imported", rows).
+		AssertJSONPath("columns", []any{"name", "published", "category_id"})
+	client.AssertDatabaseCount("companies", rows)
+}
+
+// A cell of tags holds as many as its field takes, no more and no less.
+// They are kept in a long text: 700 do not fit in a string column.
+func TestImportHoldsTagsToTheirFieldsNumber(t *testing.T) {
+	tags := func(n int) (list []any, cell string) {
+		for i := range n {
+			list = append(list, fmt.Sprint(i))
+			cell += fmt.Sprint(i, ",")
+		}
+		return list, `"` + cell + `"`
+	}
+	columns := []column.Column{column.Text("name"), column.Tags("notes")}
+	const url = "/admin/api/r/companies"
+
+	client := newReadBackApp(t, columns, []field.Field{field.Text("name"), field.Tags("notes")})
+	list, cell := tags(510)
+	client.PostJSON(url, map[string]any{"name": "Ada", "notes": list}).AssertUnprocessable().AssertJSONPath("errors.notes.0.rule", "max_items")
+	client.Upload(url+"/import", nil, csvFile("name,notes\nAda,"+cell+"\n")).AssertUnprocessable().AssertJSONPath("errors.0.rule", "max_items")
+
+	client = newReadBackApp(t, columns, []field.Field{field.Text("name"), field.Tags("notes").MaxItems(900)})
+	list, _ = tags(700)
+	client.PostJSON(url, map[string]any{"name": "Ada", "notes": list}).AssertCreated()
+	client.Upload(url+"/import", nil, csvFile(client.Get(url+"/export").AssertOK().Body)).AssertOK().AssertJSONPath("imported", 1)
+	was, is := jsonAt(t, client.GetJSON(recordURL("companies", 1)).Body, "notes"), jsonAt(t, client.GetJSON(recordURL("companies", 2)).Body, "notes")
+	if was != is {
+		t.Errorf("%s came back as %s", was, is)
+	}
+}
+
+// A heading that stands over two columns names neither: the field of that
+// name took the first of them, whatever was in it.
+func TestImportTakesNoHeadingOfTwoColumns(t *testing.T) {
+	client := newReadBackApp(t,
+		[]column.Column{column.Text("city").Label("Name"), column.Text("name").Label("name"), column.Text("contact_email").Label("Mail")},
+		[]field.Field{field.Text("name").Label("Trade name"), field.Text("city").Label("Town"), field.Email("contact_email").Label("Address")})
+	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada", "city": "Ankara", "contact_email": "a@example.com"}).AssertCreated()
+	file := client.Get("/admin/api/r/companies/export").AssertOK().Body
+	client.Upload("/admin/api/r/companies/import?dry_run=1", nil, csvFile(file)).AssertOK().
+		AssertJSONPath("columns", []any{"contact_email"}).AssertJSONPath("ignored", []any{"Name", "name"})
+}
+
+// A Badge's own words stand for the options they show, unless one stands for
+// two.
+func TestImportReadsTheWordsOfABadge(t *testing.T) {
+	client := newReadBackApp(t,
+		[]column.Column{column.Text("name"), column.Badge("tier").Label("Plan").Map(map[any]string{"free": "Free plan", "pro": "Pro plan", "team": "Large", "max": "LARGE"})},
+		[]field.Field{field.Text("name"), field.Radio("tier").Options([]string{"free", "pro", "team", "max"})})
+	const url = "/admin/api/r/companies"
+	client.PostJSON(url, map[string]any{"name": "Ada", "tier": "pro"}).AssertCreated()
+	client.Upload(url+"/import", nil, csvFile(client.Get(url+"/export").AssertOK().Body)).AssertOK().AssertJSONPath("imported", 1)
+	client.AssertDatabaseHas("companies", db.Values{"id": 2, "tier": "pro"})
+	client.Upload(url+"/import", nil, csvFile("name,Plan\nBora,Large\n")).AssertUnprocessable().AssertJSONPath("errors.0.rule", "in")
 }

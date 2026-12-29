@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"go.laravel.com/db"
@@ -71,16 +72,18 @@ func (o *importResult) add(e importError) {
 
 // importCSV answers POST {path}/api/r/{resource}/import with a multipart
 // "file": a CSV whose header names form fields by name or label, as written
-// or in the user's language. Each row
-// goes through the form's rules, as if typed into the create form, and is
-// created through the resource (so Can and Query apply). It is all or
-// nothing: one broken row and nothing is written. ?dry_run=1 checks the
-// file the same way and writes nothing. ?tz= names the zone of its times.
+// or in the user's language, or by the label of the list's column, as an
+// export does. Each row goes through the form's rules, as if typed into the
+// create form, and is created through the resource (so Can and Query apply).
+// It is all or nothing: one broken row and nothing is written. ?dry_run=1
+// checks the file the same way and writes nothing. ?tz= names the zone of its
+// times.
 //
 // Cells are read as a person types them: a BelongsTo column may hold the
 // related row's label ("Cafe") instead of its id, and a Select or a
 // CheckboxList its options' labels; BelongsToMany labels are joined by
-// commas, a KeyValue cell is "Monday: 09–18; Tuesday: 09–18",
+// commas, one with a comma of its own in quotes, a KeyValue cell is
+// "Monday: 09–18; Tuesday: 09–18",
 // and a toggle takes yes/no, true/false, 1/0 or evet/hayır.
 func (p *Panel) importCSV(r *web.Request) *web.Response {
 	res, fields, resp := p.formTarget(r)
@@ -116,7 +119,8 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 	if len(errs) > 0 {
 		return invalid(errs)
 	}
-	header, rows, err := readCSV(r, form.File, fields)
+	headings := columnHeadings(r, res)
+	header, rows, err := readCSV(r, form.File, fields, headings)
 	if err != nil {
 		errs.add("file", "csv", nil)
 		return invalid(errs)
@@ -126,8 +130,8 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 		return invalid(errs)
 	}
 
-	columns := matchHeader(r, fields, header)
-	labelValues(r, columns)
+	columns := matchHeader(r, fields, headings, header)
+	labelValues(r, columns, columnWords(r, res))
 	out := importResult{Rows: len(rows), Columns: []string{}, Ignored: []string{}, Errors: []importError{}}
 	for i, cell := range header {
 		if columns[i] == nil {
@@ -160,8 +164,10 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 		tr := r.WithContext(ctx)
 		found := &foundNames{ids: map[string]any{}}
 		for i, row := range rows {
-			if found.missed > importMaxMisses {
-				break // nothing is created: these are errors already
+			// Nothing is created: there are errors already. A miss alone is
+			// none, as in a field its own condition hides: the file is read on.
+			if found.missed > importMaxMisses && len(out.Errors) > 0 {
+				break
 			}
 			line := i + 2
 			body, err := p.importBody(tr, res, columns, row, found)
@@ -273,7 +279,7 @@ func errorOrder(fields []field.Field, errs fieldErrors) []string {
 // readCSV reads an uploaded CSV: UTF-8 with or without a BOM, comma or
 // semicolon separated (Excel in many locales writes semicolons). Blank
 // lines are skipped.
-func readCSV(ctx context.Context, file *web.Upload, fields []field.Field) ([]string, [][]string, error) {
+func readCSV(ctx context.Context, file *web.Upload, fields []field.Field, headings listHeadings) ([]string, [][]string, error) {
 	f, err := file.Open()
 	if err != nil {
 		return nil, nil, err
@@ -289,7 +295,7 @@ func readCSV(ctx context.Context, file *web.Upload, fields []field.Field) ([]str
 	}
 
 	reader := csv.NewReader(bytes.NewReader(data))
-	reader.Comma = csvSeparator(ctx, data, fields)
+	reader.Comma = csvSeparator(ctx, data, fields, headings)
 	reader.FieldsPerRecord = -1
 	all, err := reader.ReadAll()
 	if err != nil {
@@ -311,7 +317,7 @@ func readCSV(ctx context.Context, file *web.Upload, fields []field.Field) ([]str
 // the file's header names fields of the form: counting them would take
 // "Name, full";Email for commas. When both name as many, it is the one that
 // splits the header into more cells.
-func csvSeparator(ctx context.Context, data []byte, fields []field.Field) rune {
+func csvSeparator(ctx context.Context, data []byte, fields []field.Field, headings listHeadings) rune {
 	best, most, cells := ',', -1, 0
 	for _, separator := range []rune{',', ';'} {
 		reader := csv.NewReader(bytes.NewReader(data))
@@ -321,7 +327,7 @@ func csvSeparator(ctx context.Context, data []byte, fields []field.Field) rune {
 			continue
 		}
 		named := 0
-		for _, f := range matchHeader(ctx, fields, header) {
+		for _, f := range matchHeader(ctx, fields, headings, header) {
 			if f != nil {
 				named++
 			}
@@ -343,7 +349,7 @@ func importable(f def.Field) bool {
 type importColumn struct {
 	def.Field
 	// labelled are a field's Options, their labels as written and then in
-	// the user's language.
+	// the user's language, and then the words its column shows for them.
 	labelled []def.Option
 }
 
@@ -368,25 +374,111 @@ func (c importColumn) value(cell string) string {
 // AKTİF for Aktif); it is tried only when the first finds nothing.
 var sameness = []func(typed, name string) bool{strings.EqualFold, lg.SameText}
 
+// listHeadings are what an export writes over the columns that the user sees
+// in the list.
+type listHeadings struct {
+	// of are a column's, by its name: its label, as written and in the
+	// user's language. It need not be what the form calls the field.
+	of map[string][]string
+	// shared are those that stand over two columns, which are not in of: they
+	// do not say which is meant.
+	shared []string
+}
+
+// sameWords reports whether an import could take one for the other (sameness).
+func sameWords(a, b string) bool { return strings.EqualFold(a, b) || lg.SameText(a, b) }
+
+// unclear reports whether the header's cell i is one of two that a list
+// calls the same: an export of it, where the first need not be the field of
+// that name.
+func (l listHeadings) unclear(header []string, i int) bool {
+	heading := headingText(header[i])
+	if !slices.ContainsFunc(l.shared, func(s string) bool { return sameWords(s, heading) }) {
+		return false
+	}
+	for j, cell := range header[:min(len(header), importMaxCells)] {
+		if j != i && len(cell) <= importMaxHeader && sameWords(headingText(cell), heading) {
+			return true
+		}
+	}
+	return false
+}
+
+// columnHeadings are the headings of the resource's list.
+func columnHeadings(r *web.Request, res Resource) listHeadings {
+	all := map[string][]string{}
+	for _, c := range exportColumns(tableFor(r, res), "") {
+		written := c.Label
+		sayColumn(r, &c)
+		all[c.Name] = append(all[c.Name], headingText(written), headingText(c.Label))
+	}
+	shared := func(name, heading string) bool {
+		for other, headings := range all {
+			if other != name && slices.ContainsFunc(headings, func(h string) bool { return sameWords(h, heading) }) {
+				return true
+			}
+		}
+		return false
+	}
+	out := listHeadings{of: map[string][]string{}}
+	for name, headings := range all {
+		for _, heading := range headings {
+			if shared(name, heading) {
+				out.shared = append(out.shared, heading)
+			} else {
+				out.of[name] = append(out.of[name], heading)
+			}
+		}
+	}
+	return out
+}
+
+// headingText is a heading without what does not tell it from another.
+func headingText(s string) string { return strings.Join(strings.Fields(s), " ") }
+
+// columnWords are the words an export writes for the values of each column
+// with a Map, by the column's name, as written and in the user's language. A
+// word for two values is left out, as it does not say which is meant.
+func columnWords(r *web.Request, res Resource) map[string][]def.Option {
+	out := map[string][]def.Option{}
+	for _, c := range tableFor(r, res) {
+		written := c.Map
+		sayColumn(r, &c)
+		for _, words := range []map[string]string{written, c.Map} {
+			for value, word := range words {
+				shared := false
+				for other, w := range words {
+					shared = shared || other != value && sameWords(w, word)
+				}
+				if !shared {
+					out[c.Name] = append(out[c.Name], def.Option{Value: value, Label: word})
+				}
+			}
+		}
+	}
+	return out
+}
+
 // matchHeader maps each header cell to the form field it names, by column
-// name or label, as written or in ctx's language, ignoring case and spaces;
+// name or label, as written or in ctx's language, or else by the heading of
+// the field's column in the list (listHeadings), ignoring case and spaces;
 // nil for no match or for a field that is not importable.
-func matchHeader(ctx context.Context, fields []field.Field, header []string) []*importColumn {
-	norm := func(s string) string { return strings.Join(strings.Fields(s), " ") }
-	written, said := make([][]string, len(fields)), make([][]string, len(fields))
+func matchHeader(ctx context.Context, fields []field.Field, headings listHeadings, header []string) []*importColumn {
+	written, said, listed := make([][]string, len(fields)), make([][]string, len(fields)), make([][]string, len(fields))
 	for i, f := range fields {
 		if s := fieldDef(f); importable(s) {
-			written[i] = []string{norm(s.Name), norm(s.Label)}
+			written[i] = []string{headingText(s.Name), headingText(s.Label)}
 			say(ctx, &s.Label)
-			said[i] = []string{norm(s.Label)}
+			said[i] = []string{headingText(s.Label)}
+			listed[i] = headings.of[s.Name]
 		}
 	}
 	out := make([]*importColumn, len(header))
 	taken := map[string]bool{}
-	// The names as written go first: a translation may be what another field
-	// is called.
+	// The names as written go first: a translation, or a column's heading,
+	// may be what another field is called.
 	for _, same := range sameness {
-		for _, names := range [][][]string{written, said} {
+		for _, names := range [][][]string{written, said, listed} {
 			for i, cell := range header {
 				if i == importMaxCells {
 					break
@@ -394,8 +486,8 @@ func matchHeader(ctx context.Context, fields []field.Field, header []string) []*
 				if out[i] != nil || len(cell) > importMaxHeader {
 					continue
 				}
-				want := norm(cell)
-				if want == "" {
+				want := headingText(cell)
+				if want == "" || headings.unclear(header, i) {
 					continue
 				}
 				for at, f := range fields {
@@ -410,11 +502,18 @@ func matchHeader(ctx context.Context, fields []field.Field, header []string) []*
 	return out
 }
 
-// labelValues fills in what the columns' options are called.
-func labelValues(ctx context.Context, columns []*importColumn) {
+// labelValues fills in what the columns' options are called, in the form and
+// in the list (words, by the field's name).
+func labelValues(ctx context.Context, columns []*importColumn, words map[string][]def.Option) {
 	for _, c := range columns {
-		if c != nil {
-			c.labelled = slices.Concat(c.Options, sayOptions(ctx, c.Options, false))
+		if c == nil {
+			continue
+		}
+		c.labelled = slices.Concat(c.Options, sayOptions(ctx, c.Options, false))
+		for _, word := range words[c.Name] {
+			if slices.ContainsFunc(c.Options, func(o def.Option) bool { return fmt.Sprint(o.Value) == word.Value }) {
+				c.labelled = append(c.labelled, word)
+			}
 		}
 	}
 }
@@ -462,7 +561,7 @@ func (p *Panel) importBody(r *web.Request, res Resource, columns []*importColumn
 				break
 			}
 			picked := []any{}
-			for _, part := range names(cell) {
+			for _, part := range names(cell, max(importMaxNames, mostItems(spec.Field)+1)) {
 				picked = append(picked, spec.value(part))
 			}
 			body[spec.Name] = picked
@@ -472,9 +571,16 @@ func (p *Panel) importBody(r *web.Request, res Resource, columns []*importColumn
 				return nil, err
 			}
 			body[spec.Name] = id
+		case "tags":
+			tags := []any{}
+			// All of them, for the field's own limit to count.
+			for _, part := range names(cell, len(cell)+1) {
+				tags = append(tags, part)
+			}
+			body[spec.Name] = tags
 		case manyType:
 			ids := []any{}
-			for _, part := range names(cell) {
+			for _, part := range names(cell, importMaxNames) {
 				id, err := p.idByLabel(r, spec.Field, part, found)
 				if err != nil {
 					return nil, err
@@ -520,20 +626,52 @@ func ungrouped(cell string) string {
 	return cell
 }
 
-// names are the names in a list's cell. Past importMaxNames the last is the
-// rest of the cell as it is, which names nothing: the row gets an error.
-func names(cell string) []string {
+// names are the names in a list's cell, as namesText writes them or a person
+// does, most of them at the most: the last is then the rest of the cell as it
+// is, which names nothing, and the row gets an error.
+func names(cell string, most int) []string {
 	var out []string
-	for _, part := range strings.SplitN(cell, ",", importMaxNames) {
-		if part = strings.TrimSpace(part); part != "" {
-			out = append(out, part)
+	for n, more := 1, true; more; n++ {
+		name := cell
+		if n < most {
+			name, cell, more = cutName(cell)
+		} else {
+			more = false
+		}
+		if name = strings.TrimSpace(name); name != "" {
+			out = append(out, name)
 		}
 	}
 	return out
 }
 
-// foundNames keeps the records a file's cells named, so that each is looked
-// up once. A name not found is not kept: a row above may have just made it.
+// cutName is the first name of a list's cell and what follows its comma. A
+// name in quotes may hold commas, and a quote in it is written twice. Quotes
+// that do not go around the whole name are its own: "Best" view.
+func cutName(cell string) (name, rest string, more bool) {
+	if quoted, ok := strings.CutPrefix(strings.TrimLeftFunc(cell, unicode.IsSpace), `"`); ok {
+		for i := 0; i < len(quoted); i++ {
+			if quoted[i] != '"' {
+				continue
+			}
+			if strings.HasPrefix(quoted[i+1:], `"`) {
+				i++ // a quote of the name's own
+				continue
+			}
+			after := strings.TrimLeftFunc(quoted[i+1:], unicode.IsSpace)
+			if after == "" || after[0] == ',' {
+				rest, more = strings.CutPrefix(after, ",")
+				return strings.ReplaceAll(quoted[:i], `""`, `"`), rest, more
+			}
+			break
+		}
+	}
+	return strings.Cut(cell, ",")
+}
+
+// foundNames keeps the records a file's cells named, by name or by id, so
+// that each is looked up once. A name not found is not kept: a row above may
+// have just made it.
 type foundNames struct {
 	ids    map[string]any
 	missed int
@@ -544,16 +682,19 @@ const maxLabel = 10_000
 
 // idByLabel finds the related row whose display value is label (any case,
 // the first by id if several share it);
-// a cell that matches none is passed on as written, so an id still works
-// and anything else fails the field's "exists" rule.
+// a cell that matches none is passed on as written, an id for the field to
+// take, and anything else for its "exists" rule to refuse.
 func (p *Panel) idByLabel(r *web.Request, spec def.Field, label string, found *foundNames) (any, error) {
 	related, ok := p.bySlug[spec.Resource]
-	if !ok || label == "" || len(label) > maxLabel || found.missed > importMaxMisses {
+	if !ok || label == "" || len(label) > maxLabel {
 		return label, nil
 	}
 	key := spec.Name + "\x00" + label
 	if id, ok := found.ids[key]; ok {
 		return id, nil
+	}
+	if found.missed > importMaxMisses {
+		return label, nil
 	}
 	opts, err := related.byLabel(r, related, spec.Display, label)
 	if err != nil {
@@ -567,7 +708,17 @@ func (p *Panel) idByLabel(r *web.Request, spec def.Field, label string, found *f
 			}
 		}
 	}
-	found.missed++
+	// An id is no miss, however many rows give one: past importMaxMisses the
+	// file is not read on.
+	isID, err := related.exists(r, related, lg.CleanText(label))
+	if err != nil {
+		return nil, err
+	}
+	if isID {
+		found.ids[key] = label
+	} else {
+		found.missed++
+	}
 	return label, nil
 }
 
