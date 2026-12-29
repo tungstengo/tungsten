@@ -306,8 +306,9 @@ func csvSafe(s string) string {
 
 // startsTabbed tells whether the first of s that is no space is a tab or a
 // carriage return, which some spreadsheets pass over to a formula behind it.
+// It looks past quotes, as startsFormula does.
 func startsTabbed(s string) bool {
-	t := strings.TrimLeft(s, " ")
+	t := strings.TrimLeft(s, " '")
 	return t != "" && (t[0] == '\t' || t[0] == '\r')
 }
 
@@ -355,10 +356,12 @@ func cellSafe(s string) string {
 }
 
 // startsFormula tells whether a spreadsheet may read s as a formula: the
-// first of it that shows is one of the signs that start one.
+// first of it that shows is one of the signs that start one. It looks past
+// quotes: a text such as '-5 is no formula, but gets a mark as well, so that
+// csvPlain takes the mark off and leaves the quote somebody typed.
 func startsFormula(s string) bool {
 	t := strings.TrimLeftFunc(s, func(c rune) bool {
-		return unicode.IsSpace(c) || unicode.IsControl(c) || unicode.Is(unicode.Cf, c)
+		return c == '\'' || unicode.IsSpace(c) || unicode.IsControl(c) || unicode.Is(unicode.Cf, c)
 	})
 	// Some spreadsheets read the wide signs as the plain ones.
 	return t != "" && strings.ContainsRune("=+-@＝＋－＠", []rune(t)[0])

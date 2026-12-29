@@ -12,6 +12,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - The suggestions of a shared pool of tags are for who sees the tags. Where only the form shows them, someone who may view the records but not use the form could ask for their names by hand
 - A record that holds a whole number longer than a browser keeps (past 9,007,199,254,740,991, such as another system's id) is saved from its form again, with the number as it was. Since alpha.50 no change to such a record could be saved
 - A new record is saved without a picture. A Media field left empty in the form was refused with "This file path is not allowed"
+- A text that starts with a quote and then a sign, such as `'-5` or `'@ada`, is read back from an exported CSV as it was. Since alpha.50 an import took somebody's own quote for the mark an export puts before a formula, and the text was saved without it
 - The pencil of a Media field on a record's page waits for its upload: Save was open meanwhile, and the picture was left out without a word
 - When a second file is picked while the first is still being uploaded, the second one counts, whichever arrives first
 - What is typed in the settings while a save is on its way stays, and still has to be saved. A changed password, and the current one, leave their boxes on the profile page

@@ -1,6 +1,8 @@
 package admin
 
 import (
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,12 +18,49 @@ func TestCSVSafeKeepsNumbers(t *testing.T) {
 		// Where semicolons part the cells, each of these starts one.
 		"Ada;=cmd|' /C calc'!A0;Ltd": "Ada;'=cmd|' /C calc'!A0;Ltd", "Ada; @a": "Ada;' @a", "a\n+b\r-c": "a\n'+b\r'-c",
 		"a;-5;+3.2; -1": "a;-5;+3.2; -1", "Mon: 9; Tue: 10": "Mon: 9; Tue: 10", ";;=": ";;'=",
+		// A quote somebody typed there gets a mark of its own, so it stays.
+		"'-5": "''-5", "'@Ada": "''@Ada", "Ada;'=1": "Ada;''=1", "'\t=1": "''\t'=1",
+		"'tis": "'tis", "O'Neil": "O'Neil", "'": "'", "'90s; '5": "'90s; '5",
 	} {
 		if got := csvSafe(in); got != want {
 			t.Errorf("csvSafe(%q) = %q, want %q", in, got, want)
 		}
 		if got := csvPlain(want); got != in {
 			t.Errorf("csvPlain(%q) = %q, want %q", want, got, in)
+		}
+	}
+}
+
+// Whatever is typed is read back as it was, and no cell a spreadsheet makes
+// of it is a formula: every text of up to five of these characters.
+func TestCSVSafeReadsBack(t *testing.T) {
+	signs := []string{"'", "-", "=", "5", "a", " ", ";", "\t", "\r", "\n"}
+	texts, longest := []string{""}, 0
+	for range 5 {
+		from := longest
+		longest = len(texts)
+		for _, text := range texts[from:longest] {
+			for _, sign := range signs {
+				texts = append(texts, text+sign)
+			}
+		}
+	}
+	wrong := 0
+	for _, in := range texts {
+		out := csvSafe(in)
+		if got := csvPlain(out); got != in {
+			wrong++
+			t.Errorf("csvPlain(csvSafe(%q)) = %q, by way of %q", in, got, out)
+		}
+		for _, cell := range strings.FieldsFunc(out, func(c rune) bool { return strings.ContainsRune(";\t\r\n", c) }) {
+			_, err := strconv.ParseFloat(strings.TrimSpace(cell), 64)
+			if first := strings.TrimSpace(cell); err != nil && first != "" && strings.ContainsAny(first[:1], "-=") {
+				wrong++
+				t.Errorf("csvSafe(%q) = %q, where %q is a formula", in, out, cell)
+			}
+		}
+		if wrong > 9 {
+			t.Fatal("and more")
 		}
 	}
 }

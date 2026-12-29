@@ -275,7 +275,7 @@ func TestAnExportReadsBackAsItWas(t *testing.T) {
 	sent := map[string]any{
 		"name": "-Ada", "city": "+90 555 123 45 67", "category_id": category,
 		"notes": []any{map[string]any{"key": "Monday", "value": "09:00-12:00; 13:00-18:00"}, map[string]any{"key": "12:30", "value": "lunch"}},
-		"color": "- tea\n- coffee; =1+1",
+		"color": "- tea\n- coffee; =1+1; '-5",
 	}
 	first := jsonID(t, client.PostJSON("/admin/api/r/companies", sent).AssertCreated())
 	file := client.Get("/admin/api/r/companies/export?tz=Europe/Istanbul").AssertOK().Body
