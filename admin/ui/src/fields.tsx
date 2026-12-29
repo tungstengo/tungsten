@@ -529,15 +529,20 @@ function FileInput({ field, id, value, onChange, invalid, describedBy, path, slu
     const picker = useRef<HTMLInputElement>(null);
     useEffect(() => setPreview(fileURL), [fileURL]);
 
+    // Only the last file picked counts: an upload that a later one follows, or
+    // whose field is emptied meanwhile, is given up. It could end last.
+    const running = useRef<AbortController>(null);
     const upload = useMutation({
         mutationKey: useUploadKey(),
-        mutationFn: (file: File) => uploadFile(path, slug, field.name, file),
-        onSuccess: (res) => {
+        mutationFn: ({ file, signal }: { file: File; signal: AbortSignal }) => uploadFile(path, slug, field.name, file, signal),
+        onSuccess: (res, { signal }) => {
+            if (signal.aborted) return;
             setError(undefined);
             setPreview(res.url);
             onChange(res.path);
         },
-        onError: (err) => {
+        onError: (err, { signal }) => {
+            if (signal.aborted) return;
             const first = err instanceof ApiError ? err.errors.file?.[0] : undefined;
             setError(first ? t.rule(first.rule, first.value) : err.message);
         },
@@ -545,7 +550,15 @@ function FileInput({ field, id, value, onChange, invalid, describedBy, path, slu
 
     const pick = (files: FileList | null) => {
         const file = files?.[0];
-        if (file) upload.mutate(file);
+        if (!file) return;
+        running.current?.abort();
+        running.current = new AbortController();
+        upload.mutate({ file, signal: running.current.signal });
+    };
+    const remove = () => {
+        running.current?.abort();
+        onChange(null);
+        setPreview(undefined);
     };
 
     const current = typeof value === 'string' && value !== '' ? value : undefined;
@@ -582,7 +595,7 @@ function FileInput({ field, id, value, onChange, invalid, describedBy, path, slu
                     <button type="button" onClick={() => picker.current?.click()} className="h-8 rounded-md px-2.5 text-sm font-medium hover:bg-surface-sunken">
                         {t.change}
                     </button>
-                    <button type="button" onClick={() => { onChange(null); setPreview(undefined); }} className="h-8 rounded-md px-2.5 text-sm font-medium text-danger hover:bg-danger-soft">
+                    <button type="button" onClick={remove} className="h-8 rounded-md px-2.5 text-sm font-medium text-danger hover:bg-danger-soft">
                         {t.removeFile}
                     </button>
                 </div>

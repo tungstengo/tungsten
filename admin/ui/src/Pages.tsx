@@ -98,11 +98,12 @@ function PageEditor({ path, notify, queryKey, title, intro, page, onTyped, save,
     const held = useForm<Values>({
         defaultValues: { ...initialValues(page.form, page.data), current_password: '' },
     });
-    const { control, setError, reset, formState } = held;
+    const { control, setError, reset, setValue, getValues, formState } = held;
     const typed = formState.isDirty;
     useUnsavedGuard(typed);
     useEffect(() => onTyped(typed), [typed, onTyped]);
     const password = page.form.find((f) => f.type === 'password');
+    const secrets = ['current_password', ...page.form.filter((f) => f.type === 'password').map((f) => f.name)];
     const email = page.form.find((f) => f.type === 'email');
 
     const mutation = useMutation({
@@ -111,9 +112,13 @@ function PageEditor({ path, notify, queryKey, title, intro, page, onTyped, save,
             await queries.invalidateQueries({ queryKey: [queryKey] });
             await queries.invalidateQueries({ queryKey: ['me'] });
             await queries.invalidateQueries({ queryKey: ['schema'] });
-            // What was typed is stored, so there is nothing left to lose, and the
-            // form takes the stored values.
-            reset(values);
+            // What was sent is stored, so the form takes the stored values, but
+            // for what was typed since: that is still to be saved. A password
+            // has done its work and leaves its box.
+            const now = getValues();
+            const since = changedFields(values, now);
+            reset({ ...values, ...Object.fromEntries(secrets.map((name) => [name, ''])) });
+            for (const name of since) setValue(name, now[name], { shouldDirty: true });
             notify(t.saved);
         },
         onError: (error) => {
@@ -156,7 +161,7 @@ function PageEditor({ path, notify, queryKey, title, intro, page, onTyped, save,
                                     />
                                 ))}
                                 {withCurrentPassword && password && i === sectionsOf(page.form).length - 1 && (
-                                    <CurrentPassword control={control} passwordField={password.name} emailField={email?.name} email={email ? String(page.data[email.name] ?? '') : ''} />
+                                    <CurrentPassword control={control} passwordField={password.name} emailField={email?.name} email={email ? String(formState.defaultValues?.[email.name] ?? '') : ''} />
                                 )}
                             </div>
                         </section>

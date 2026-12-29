@@ -137,14 +137,14 @@ function StatTile({ widget, data }: { widget: WidgetData; data: StatData }) {
                 {data.trend && data.trend.length > 1 && <Sparkline values={data.trend} />}
             </div>
             {(delta !== undefined || beside) && (
-                <p className="mt-3 flex items-center gap-1.5 text-[13px] text-ink-muted">
+                <p className="mt-3 flex items-start gap-1.5 text-[13px] text-ink-muted">
                     {delta !== undefined && (
                         <span className={`inline-flex items-center gap-0.5 font-medium tabular-nums ${good ? 'text-positive' : 'text-danger'}`}>
                             {delta >= 0 ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}
                             <bdi>{`${delta >= 0 ? '+' : '−'}${full.format(Math.round(Math.abs(delta)))}%`}</bdi>
                         </span>
                     )}
-                    <span className="truncate">{beside}</span>
+                    <span className="min-w-0 wrap-anywhere">{beside}</span>
                 </p>
             )}
             {data.hint && widget.description && <p className="mt-1 text-[13px] text-ink-muted">{widget.description}</p>}

@@ -26,7 +26,9 @@ export function mediaOf(value: unknown): MediaValue[] {
     return Array.isArray(value) ? (value as MediaValue[]) : [];
 }
 
-const isPicture = (m: MediaValue) => !!m.thumb || (m.mime ?? '').startsWith('image/') || /\.(png|jpe?g|gif|webp|avif)$/i.test(m.path ?? m.name);
+// A picture browsers draw: a HEIC or a TIFF is an image too, and would show
+// as a broken one.
+const isPicture = (m: MediaValue) => !!m.thumb || /^image\/(png|jpeg|gif|webp|avif|bmp|svg\+xml|x-icon|vnd\.(microsoft\.icon|mozilla\.apng))$/.test(m.mime ?? '') || /\.(png|jpe?g|gif|webp|avif|bmp)$/i.test(m.path ?? m.name);
 
 export function MediaInput({ field, id, value, onChange, invalid, describedBy, path, slug }: {
     field: FieldSpec;
@@ -66,7 +68,9 @@ export function MediaInput({ field, id, value, onChange, invalid, describedBy, p
     });
 
     const pick = (list: FileList | null) => {
-        if (!list?.length) return;
+        // The next files wait for those on their way, dropped ones too: each
+        // upload adds to the list as it was.
+        if (!list?.length || upload.isPending) return;
         const max = limit === 1 ? 1 : Math.max(0, room);
         const chosen = [...list].slice(0, max);
         // Said until the next pick: the upload of those that fit must not take it away.
@@ -135,7 +139,7 @@ export function MediaInput({ field, id, value, onChange, invalid, describedBy, p
                     onClick={() => picker.current?.click()}
                     onDragOver={(e) => {
                         e.preventDefault();
-                        setOver(true);
+                        setOver(!upload.isPending);
                     }}
                     onDragLeave={() => setOver(false)}
                     onDrop={(e) => {

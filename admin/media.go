@@ -315,12 +315,15 @@ type mediaList []mediaInput
 
 // mediaInputOf reads a Media field's value: a list of {id, alt} for files
 // kept and {path, name, alt} for new ones. A single file may come as one
-// object. Nothing (null or []) empties the collection.
+// object. Nothing (null, [] or the empty text of an untouched form) empties
+// the collection.
 func mediaInputOf(raw any) (mediaList, bool) {
 	var items []any
 	switch v := raw.(type) {
 	case nil:
 		return mediaList{}, true
+	case string:
+		return mediaList{}, v == ""
 	case []any:
 		items = v
 	case map[string]any:

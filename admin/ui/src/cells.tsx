@@ -33,7 +33,7 @@ const isDateOnly = (v: string) => /^\d{4}-\d{2}-\d{2}(?:T00:00:00(?:\.0+)?(?:Z|\
 // sub is a Repeater column's sub-fields, from the form, for the detail page.
 // linked turns a BelongsTo's name into a link to its record; a cell that is
 // itself in a link or a button leaves it out.
-type CellProps = { column: ColumnSpec; value: unknown; label?: string; names?: Record<string, string>; full?: boolean; sub?: FieldSpec[]; linked?: boolean };
+type CellProps = { column: ColumnSpec; value: unknown; label?: string; names?: Record<string, string>; full?: boolean; sub?: FieldSpec[]; linked?: boolean; wrap?: boolean };
 
 // RecordLinks says where a record of a resource is: nowhere for one this
 // user may not open. The app provides it.
@@ -55,7 +55,7 @@ export function Cell(props: CellProps) {
     );
 }
 
-function BuiltinCell({ column, value, label, names, full, sub, linked }: CellProps) {
+function BuiltinCell({ column, value, label, names, full, sub, linked, wrap }: CellProps) {
     // A gallery column holds a JSON list of paths: the first, then a count.
     if (column.type === 'image' && typeof value === 'string' && value.startsWith('[')) {
         const files = filesOf(value).filter((p) => names?.[p]);
@@ -230,14 +230,16 @@ function BuiltinCell({ column, value, label, names, full, sub, linked }: CellPro
             // Isolated, a value keeps its own direction among the page's:
             // a phone number (+43 1 555) or a time range reads left to right
             // in an Arabic panel, an Arabic name right to left in an English one.
-            return <Line text={String(value)} full={full} />;
+            return <Line text={String(value)} full={full} wrap={wrap} />;
     }
 }
 
 // Line is a text on one line of a list, cut where it would push the other
 // columns out; the whole of it is in the tooltip and on the record's page.
-function Line({ text, full }: { text: string; full?: boolean }) {
+// The rows of a page's table have no page of their own: there it wraps.
+function Line({ text, full, wrap }: { text: string; full?: boolean; wrap?: boolean }) {
     if (full) return <bdi>{text}</bdi>;
+    if (wrap) return <bdi className="line-clamp-6 w-max max-w-96 wrap-anywhere whitespace-normal" title={text.length > 300 ? text : undefined}>{text}</bdi>;
     return <bdi className="block max-w-96 truncate" title={text.length > 40 ? text : undefined}>{text}</bdi>;
 }
 

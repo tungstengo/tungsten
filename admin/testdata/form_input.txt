@@ -232,9 +232,9 @@ name refused [{"rule":"string"}]
 create, left out: photos = admin.mediaList []
 edit, left out: nothing
 photos = admin.mediaList []
-    null   []
+    null   ""   []
 photos refused [{"rule":"file_path"}]
-    ""   "  "   "a"   " abc "   "abcdef"   "ABC"   "taken"   "free"   true   false   "on"   "off"   0   1   2   3   99   2.5   "2,5"   "2.50"   "1.234,50"   "1e999"   "NaN"   "-4"   "ada@example.com"   "ada@example"   "Ada <ada@example.com>"   "#0e7c66"   "<b>x</b><script>y</script>"   "2026-12-17"   "2026-12-17T09:30"   "17.12.2026"   "2026-13-01"   "9:30"   "25:00"   "a, b,,a"   "Letter A, 3"   "../secret"   "others/1.png"   "[]"   "{"   {}   ["a"]   ["a","b","3"]   ["a","z"]   [1,2]   [1,99]   [true]   [null]   [{}]   [{"key":"k","value":"v"}]   [{"key":"k","value":1},{"key":"k","value":"2"}]   [{"key":"","value":"v"}]   [{"key":"a"},{"key":"b"},{"key":"c"}]   [{"a":"x"}]   [{"a":""},{"a":"y","n":"z"}]   [{"on":true}]   [{"on":false},{"on":true,"why":"so"}]   [{"on":1},{},{}]   {"en":"Tea","tr":"Çay"}   {"tr":"Çay"}   {"en":"T"}   {"en":5}   {"en":"Coffee"}   {"en":["x"]}   [{"path":"others/1.png"}]   [{"id":9}]
+    "  "   "a"   " abc "   "abcdef"   "ABC"   "taken"   "free"   true   false   "on"   "off"   0   1   2   3   99   2.5   "2,5"   "2.50"   "1.234,50"   "1e999"   "NaN"   "-4"   "ada@example.com"   "ada@example"   "Ada <ada@example.com>"   "#0e7c66"   "<b>x</b><script>y</script>"   "2026-12-17"   "2026-12-17T09:30"   "17.12.2026"   "2026-13-01"   "9:30"   "25:00"   "a, b,,a"   "Letter A, 3"   "../secret"   "others/1.png"   "[]"   "{"   {}   ["a"]   ["a","b","3"]   ["a","z"]   [1,2]   [1,99]   [true]   [null]   [{}]   [{"key":"k","value":"v"}]   [{"key":"k","value":1},{"key":"k","value":"2"}]   [{"key":"","value":"v"}]   [{"key":"a"},{"key":"b"},{"key":"c"}]   [{"a":"x"}]   [{"a":""},{"a":"y","n":"z"}]   [{"on":true}]   [{"on":false},{"on":true,"why":"so"}]   [{"on":1},{},{}]   {"en":"Tea","tr":"Çay"}   {"tr":"Çay"}   {"en":"T"}   {"en":5}   {"en":"Coffee"}   {"en":["x"]}   [{"path":"others/1.png"}]   [{"id":9}]
 == money
 create, left out: price = <nil> null
 edit, left out: nothing

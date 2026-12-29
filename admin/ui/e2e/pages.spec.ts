@@ -192,6 +192,27 @@ test('settings: a field that shows only when needed, kept after a reload', async
     await expect(maintenance).toHaveAttribute('aria-checked', 'false');
 });
 
+// What a check says is the point of the page: it was cut after some fifty
+// letters, and so was the line under a number.
+test('a long text on a page is read whole', async ({ page }) => {
+    const reason = 'APP_DEBUG is on: errors show the code and its settings to visitors; APP_URL is http: links in emails and the cookie are not secure; the queue keeps its jobs in memory';
+    await page.route(/\/api\/pages\/health$/, async (route) => {
+        const res = await route.fetch();
+        const body = await res.json();
+        for (const block of body.blocks ?? body.data?.blocks ?? []) {
+            if (block.rows?.[0]?.detail !== undefined) block.rows[0].detail = reason;
+            for (const w of block.widgets ?? []) if (w.data?.hint) w.data.hint = 'of 6, 1 failing, 2 with a warning and one that has not answered yet';
+        }
+        await route.fulfill({ response: res, json: body });
+    });
+    await page.goto('p/health');
+    for (const text of [reason, 'of 6, 1 failing, 2 with a warning and one that has not answered yet']) {
+        const line = page.getByText(text).first();
+        await expect(line).toBeVisible();
+        expect(await line.evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1 || getComputedStyle(e).display === 'inline')).toBe(true);
+    }
+});
+
 test("a page's form asks before it runs", async ({ page }) => {
     await page.goto('p/reports');
     await expect(page.getByRole('heading', { name: 'By city' })).toBeVisible();

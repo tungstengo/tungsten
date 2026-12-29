@@ -508,10 +508,11 @@ export function fetchTotals(path: string): Promise<{ resources: { slug: string; 
     return get(`${path}/api/totals`);
 }
 
-export async function uploadFile(path: string, slug: string, field: string, file: File): Promise<{ path: string; url: string }> {
+// uploadFile stores a file for a field; signal gives the upload up.
+export async function uploadFile(path: string, slug: string, field: string, file: File, signal?: AbortSignal): Promise<{ path: string; url: string }> {
     const body = new FormData();
     body.append('file', file);
-    return request('POST', `${path}/api/upload?resource=${encodeURIComponent(slug)}&field=${encodeURIComponent(field)}`, body);
+    return send('POST', `${path}/api/upload?resource=${encodeURIComponent(slug)}&field=${encodeURIComponent(field)}`, body, false, signal);
 }
 
 export interface ImportResult {

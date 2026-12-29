@@ -117,6 +117,63 @@ test('asks before unsaved settings are lost', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Activity', level: 1 })).toBeVisible();
 });
 
+// late holds the page's saves until go is called.
+async function lateSave(page: Page, url: RegExp) {
+    let go = () => {};
+    const gate = new Promise<void>((resolve) => (go = resolve));
+    await page.route(url, async (route) => {
+        if (route.request().method() === 'PATCH') await gate;
+        await route.continue();
+    });
+    return go;
+}
+
+test('what is typed while the settings are saved is still there, and still to be saved', async ({ page }) => {
+    await signIn(page, accounts.admin);
+    await page.goto('settings');
+    const name = page.locator('#field-site_name');
+    const email = page.locator('#field-contact_email');
+    const save = page.getByRole('button', { name: 'Save', exact: true });
+    const [title, address] = [unique('Site'), `${unique('typed').replace(' ', '.')}@example.com`];
+    const go = await lateSave(page, /\/api\/settings$/);
+    await name.fill(title);
+    await save.click();
+    await expect(save).toBeDisabled();
+    await email.fill(address);
+    go();
+    await toast(page, 'Saved.');
+    await expect(save).toBeEnabled();
+    await expect(email).toHaveValue(address);
+    // It counts as not saved, and the next save writes it.
+    page.once('dialog', (d) => d.dismiss());
+    await menu(page).getByRole('link', { name: 'Activity' }).click();
+    await expect(email).toHaveValue(address);
+    await save.click();
+    await expect(save).toBeEnabled();
+    await menu(page).getByRole('link', { name: 'Activity' }).click();
+    await expect(page.getByRole('heading', { name: 'Activity', level: 1 })).toBeVisible();
+    await page.goto('settings');
+    await expect(name).toHaveValue(title);
+    await expect(email).toHaveValue(address);
+});
+
+test('a changed password leaves its boxes', async ({ page }) => {
+    const person = await newUser(page);
+    await signIn(page, person);
+    await page.goto('profile');
+    const fresh = page.locator('#field-password');
+    const current = page.locator('#field-current_password');
+    await fresh.fill('another-password');
+    await current.fill('password');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await toast(page, 'Saved.');
+    await expect(fresh).toHaveValue('');
+    await expect(current).toHaveCount(0);
+    // The next change asks for it anew.
+    await fresh.fill('a-third-password');
+    await expect(current).toHaveValue('');
+});
+
 test('two-factor sign-in: turn on, use a code and a recovery code, turn off', async ({ page }) => {
     test.slow();
     const email = await newUser(page);

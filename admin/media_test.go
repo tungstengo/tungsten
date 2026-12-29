@@ -215,6 +215,25 @@ func TestMediaWithAnImpossibleSize(t *testing.T) {
 	client.AssertDatabaseHas("admin_media", db.Values{"name": "x.png", "conversions": nil})
 }
 
+// A new record's form sends an empty text for what was not filled in: a
+// record without a picture was refused for a file path nobody had given.
+func TestANewRecordNeedsNoPicture(t *testing.T) {
+	client := newGiftApp(t)
+	for _, none := range []any{"", nil, []any{}} {
+		client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Mug", "photos": none}).AssertCreated()
+	}
+	client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Mug", "photos": "x.png"}).AssertUnprocessable().AssertJSONPath("errors.photos.0.rule", "file_path")
+
+	needed := newAuditApp(t, picturedGifts{})
+	needed.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Mug", "photos": ""}).AssertUnprocessable().AssertJSONPath("errors.photos.0.rule", "required")
+}
+
+type picturedGifts struct{ Gifts }
+
+func (picturedGifts) Form() []field.Field {
+	return []field.Field{field.Text("name").Required(), field.Media("photos").Image().Required().Disk("public")}
+}
+
 // photoFiles is Gifts with a field that takes any file, a phone's HEIC too.
 type photoFiles struct{ Gifts }
 

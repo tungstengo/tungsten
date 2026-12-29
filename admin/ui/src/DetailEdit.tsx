@@ -5,7 +5,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LoaderCircle, Pencil } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { ApiError, fetchRecord, updateRecord, type FieldSpec, type ResourceSchema } from './api';
 import { FieldInput } from './fields';
@@ -13,6 +13,7 @@ import { useHeld } from './held';
 import { t } from './i18n';
 import { initialValues } from './RecordForm';
 import { afterWrite } from './refresh';
+import { UploadForm, useUploading } from './uploads';
 
 // Fields whose input needs the whole form (a Repeater's items) or a flow of
 // its own (uploads, passwords) are edited on the form page instead.
@@ -25,22 +26,51 @@ export function inlineField(resource: ResourceSchema, name: string): FieldSpec |
     return f;
 }
 
-export function InlineEdit({ path, resource, id, field, children }: {
+type Props = {
     path: string;
     resource: ResourceSchema;
     id: string;
     field: FieldSpec;
-    children: React.ReactNode;
-}) {
-    const queries = useQueryClient();
+};
+
+export function InlineEdit({ children, ...props }: Props & { children: React.ReactNode }) {
     const [editing, setEditing] = useState(false);
+    const formId = useId();
+    const { field } = props;
+
+    if (editing) {
+        return (
+            <UploadForm.Provider value={formId}>
+                <Editor {...props} close={() => setEditing(false)} />
+            </UploadForm.Provider>
+        );
+    }
+    return (
+        <div className="group/edit flex min-w-0 items-start gap-1">
+            <div className="min-w-0 flex-1">{children}</div>
+            <button
+                type="button"
+                onClick={() => setEditing(true)}
+                aria-label={t.editField(field.label)}
+                title={t.editField(field.label)}
+                className="-my-1 grid size-7 shrink-0 place-items-center rounded-md text-ink-faint opacity-0 transition-opacity group-hover/edit:opacity-100 hover:bg-surface-sunken hover:text-ink focus-visible:opacity-100 max-md:opacity-100"
+            >
+                <Pencil className="size-3.5" />
+            </button>
+        </div>
+    );
+}
+
+// Editor is the open pencil. What was typed in it, and an upload still on its
+// way, goes with it when it closes.
+function Editor({ path, resource, id, field, close }: Props & { close: () => void }) {
+    const queries = useQueryClient();
     const [value, setValue] = useState<unknown>();
     const [error, setError] = useState<string>();
     const [saving, setSaving] = useState(false);
     const record = useQuery({
         queryKey: ['record', resource.slug, id],
         queryFn: () => fetchRecord(path, resource.slug, id),
-        enabled: editing,
     });
     const { data: held, setTyped } = useHeld(record.data);
     const current = held ? initialValues([field], held.data)[field.name] : undefined;
@@ -49,12 +79,8 @@ export function InlineEdit({ path, resource, id, field, children }: {
     // taken as read; one in which it changed is told on saving.
     const newest = record.data && JSON.stringify(initialValues([field], record.data.data)[field.name]) === JSON.stringify(current) ? record.data : held;
 
-    const close = () => {
-        setEditing(false);
-        setValue(undefined);
-        setTyped(false);
-        setError(undefined);
-    };
+    // As the record's form does, the pencil waits for a file on its way.
+    const uploading = useUploading();
 
     const save = async () => {
         setSaving(true);
@@ -79,23 +105,6 @@ export function InlineEdit({ path, resource, id, field, children }: {
             setSaving(false);
         }
     };
-
-    if (!editing) {
-        return (
-            <div className="group/edit flex min-w-0 items-start gap-1">
-                <div className="min-w-0 flex-1">{children}</div>
-                <button
-                    type="button"
-                    onClick={() => setEditing(true)}
-                    aria-label={t.editField(field.label)}
-                    title={t.editField(field.label)}
-                    className="-my-1 grid size-7 shrink-0 place-items-center rounded-md text-ink-faint opacity-0 transition-opacity group-hover/edit:opacity-100 hover:bg-surface-sunken hover:text-ink focus-visible:opacity-100 max-md:opacity-100"
-                >
-                    <Pencil className="size-3.5" />
-                </button>
-            </div>
-        );
-    }
 
     const inputId = `inline-${field.name}`;
     return (
@@ -134,11 +143,11 @@ export function InlineEdit({ path, resource, id, field, children }: {
             <div className="flex gap-2">
                 <button
                     type="submit"
-                    disabled={saving || record.isPending}
+                    disabled={saving || record.isPending || uploading}
                     className="inline-flex h-8 items-center gap-1.5 rounded-md bg-ink px-3 text-sm font-medium text-canvas shadow-lift transition-opacity hover:opacity-90 disabled:opacity-60"
                 >
-                    {saving && <LoaderCircle className="size-3.5 animate-spin" />}
-                    {t.save}
+                    {(saving || uploading) && <LoaderCircle className="size-3.5 animate-spin" />}
+                    {uploading ? t.uploading : t.save}
                 </button>
                 <button type="button" onClick={close} className="h-8 rounded-md px-3 text-sm text-ink-muted hover:bg-surface-sunken hover:text-ink">
                     {t.cancel}

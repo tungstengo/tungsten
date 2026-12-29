@@ -128,8 +128,8 @@ function TableBlock({ block }: { block: BlockData }) {
                             {rows.map((row, i) => (
                                 <tr key={i} className="border-b border-line last:border-0">
                                     {columns.map((c) => (
-                                        <td key={c.name} className={`h-11 px-5 whitespace-nowrap ${c.type === 'number' ? 'text-end tabular-nums' : ''}`}>
-                                            <Cell column={c} value={row[c.name]} />
+                                        <td key={c.name} className={`h-11 px-5 py-2 whitespace-nowrap ${c.type === 'number' ? 'text-end tabular-nums' : ''}`}>
+                                            <Cell column={c} value={row[c.name]} wrap />
                                         </td>
                                     ))}
                                 </tr>

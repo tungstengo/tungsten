@@ -492,6 +492,86 @@ test('a form waits for its upload before it saves', async ({ page }) => {
     await expect(page.locator('main form img')).toHaveCount(2);
 });
 
+// The pencil on a record's page saves one value, and a picture is one only
+// when its upload is over: saved before, it was lost without a word.
+test('the pencil waits for its upload before it saves', async ({ page }) => {
+    const name = unique('Pencilled');
+    await page.goto('r/categories/create');
+    await field(page, 'name').fill(name);
+    // Without a picture, which the field does not ask for.
+    await save(page);
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+
+    let go = () => {};
+    const gate = new Promise<void>((resolve) => (go = resolve));
+    await page.route(/\/api\/upload/, async (route) => {
+        await gate;
+        await route.continue();
+    });
+    const pictures = shown(page, 'Pictures');
+    await pictures.hover();
+    await page.getByRole('button', { name: 'Edit Pictures' }).click();
+    await pictures.locator('input[type=file]').setInputFiles(picture('one.png'));
+    await expect(pictures.getByRole('button', { name: 'Uploading…' }).last()).toBeDisabled();
+    await expect(pictures.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
+    go();
+    await pictures.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(pictures.getByRole('button', { name: 'Edit Pictures' })).toBeVisible();
+    await expect(pictures.locator('img')).toHaveCount(1);
+    await page.reload();
+    await expect(pictures.locator('img')).toHaveCount(1);
+});
+
+// Two files picked one after the other end in any order: the last one picked
+// is the field's, and one whose field was emptied meanwhile stays out.
+test('of two uploads the last one picked counts', async ({ page }) => {
+    await page.goto('r/companies/create');
+    await tab(page, 'Contact and media').click();
+    const gates: (() => void)[] = [];
+    await page.route(/\/api\/upload/, async (route) => {
+        const n = gates.length;
+        await new Promise<void>((resolve) => gates.push(resolve));
+        // Given up by the page, an upload can no longer be answered.
+        await route.fulfill({ json: { path: `admin/companies/file-${n}.png`, url: `/file-${n}.png` } }).catch(() => {});
+    });
+    await page.route(/\/file-\d\.png$/, (route) => route.fulfill({ contentType: 'image/png', body: picture('x.png').buffer }));
+    const logo = page.locator('input[type=file]').first();
+    const held = page.getByText(/^file-\d\.png$/);
+    await logo.setInputFiles(picture('wrong.png'));
+    await expect.poll(() => gates.length).toBe(1);
+    await logo.setInputFiles(picture('right.png', 48));
+    await expect.poll(() => gates.length).toBe(2);
+    gates[1]();
+    await expect(held).toHaveText('file-1.png');
+    gates[0]();
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
+    await expect(held).toHaveText('file-1.png');
+
+    await logo.setInputFiles(picture('late.png', 64));
+    await expect.poll(() => gates.length).toBe(3);
+    await page.getByRole('button', { name: 'Remove', exact: true }).click();
+    gates[2]();
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
+    await expect(held).toHaveCount(0);
+});
+
+test('a picture no browser draws is listed as a file', async ({ page }) => {
+    await page.route(/\/api\/r\/categories\/1$/, async (route) => {
+        const res = await route.fetch();
+        const body = await res.json();
+        const file = (name: string, mime: string) => ({ id: name, path: `x/${name}`, name, mime, size: 2048, url: `/x/${name}` });
+        body.data.pictures = [file('phone.heic', 'image/heic'), file('drawn.png', 'image/png')];
+        await route.fulfill({ response: res, json: body });
+    });
+    await page.route(/\/x\/drawn\.png$/, (route) => route.fulfill({ contentType: 'image/png', body: picture('x.png').buffer }));
+    await page.goto('r/categories/1/edit');
+    const items = field(page, 'pictures').getByRole('listitem');
+    await expect(items).toHaveCount(2);
+    await expect(items.nth(0).locator('img')).toHaveCount(0);
+    await expect(items.nth(0)).toContainText('phone.heic');
+    await expect(items.nth(1).locator('img')).toHaveCount(1);
+});
+
 test('pictures of the media library keep their order and what they show', async ({ page }) => {
     const name = unique('Pictured');
     await page.goto('r/categories/create');
