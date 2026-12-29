@@ -58,7 +58,7 @@ for _, it := range items {
 }
 ```
 
-`Thumb` is up to 320 px wide or high and `Preview` up to 1280 px. Where there is no copy, the address of the original stands there: a picture within 1280 px has no `Preview` of its own, and a WebP, an AVIF, a BMP or a picture too large to be read has neither copy, so a page that shows its `Thumb` sends the whole file. A file that is no picture leaves both empty.
+`Thumb` is up to 320 px wide or high and `Preview` up to 1280 px. Where there is no copy, the address of the original stands there: a picture within 1280 px has no `Preview` of its own, and a WebP, an AVIF, a BMP or a picture too large to be read has neither copy, so a page that shows its `Thumb` sends the whole file. A file that is no picture leaves both empty, and so does one that browsers do not draw, such as a HEIC or a TIFF: the panel lists it as a file.
 
 For a page of records, such as the cover photos of a product list, `MediaOfMany` reads them all in one query, keyed by each record's id as text:
 

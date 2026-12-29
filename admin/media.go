@@ -207,7 +207,7 @@ func itemAt(ctx context.Context, row mediaRow, url func(file string) string) Med
 			item.Preview = url(p)
 		}
 	}
-	if strings.HasPrefix(item.Mime, "image/") {
+	if drawnImage(item.Mime) {
 		item.Preview = cmpOr(item.Preview, item.URL)
 		item.Thumb = cmpOr(item.Thumb, item.Preview)
 	}

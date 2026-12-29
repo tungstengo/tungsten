@@ -57,6 +57,21 @@ func (p *Panel) checkRules(ctx *web.Request, res Resource, f field.Field, value 
 // digits than were typed; it belongs in a text column.
 const maxExact int64 = 1<<53 - 1
 
+// beyondExact is the rule a longer one breaks, and its bound.
+func beyondExact(res Resource, spec def.Field, value any) (rule string, bound any) {
+	v, ok := value.(float64)
+	if !ok || !lg.IsInteger(res.modelType(), spec.Name) {
+		return "", nil
+	}
+	switch {
+	case v > float64(maxExact):
+		return "max", maxExact
+	case v < float64(-maxExact):
+		return "min", -maxExact
+	}
+	return "", nil
+}
+
 // checkValue checks the rules a value is held to for what it is: a text's
 // length and pattern, a number's bounds, a list's length.
 func checkValue(res Resource, f field.Field, value any, errs fieldErrors) {
@@ -68,15 +83,8 @@ func checkValue(res Resource, f field.Field, value any, errs fieldErrors) {
 			checkCount(spec, len(strings.Split(v, ",")), errs)
 		}
 	case float64:
-		if lg.IsInteger(res.modelType(), spec.Name) {
-			switch {
-			case v != math.Trunc(v):
-				errs.add(spec.Name, "integer", nil)
-			case v > float64(maxExact):
-				errs.add(spec.Name, "max", maxExact)
-			case v < float64(-maxExact):
-				errs.add(spec.Name, "min", -maxExact)
-			}
+		if lg.IsInteger(res.modelType(), spec.Name) && v != math.Trunc(v) {
+			errs.add(spec.Name, "integer", nil)
 		}
 		checkBounds(spec, v, "min", "max", errs)
 	case numeric.Decimal:

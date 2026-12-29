@@ -6,6 +6,14 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Fixed**
+
+- The activity log keeps the values that only a form shows from those who may not edit the record when it is in the trash too: there it asked the resource as a whole, not the record, so a `Can` that decides by the record did not hold
+- The suggestions of a shared pool of tags are for who sees the tags. Where only the form shows them, someone who may view the records but not use the form could ask for their names by hand
+- A record that holds a whole number longer than a browser keeps (past 9,007,199,254,740,991, such as another system's id) is saved from its form again, with the number as it was. Since alpha.50 no change to such a record could be saved
+- A HEIC or a TIFF in a Media field is listed as a file. Since alpha.53 it stood there as a broken picture
+- What an app refuses with `action.Invalid` on a `Hidden` field is told to the user. Since alpha.52 the form stayed open without a word
+
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 
 Before 0.1 every page of the docs was read against the code. Where the code did not do what a page says, it does now; where the page was wrong, or left out what a reader has to know, the page is put right.

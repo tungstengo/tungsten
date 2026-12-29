@@ -32,8 +32,9 @@ func refusals(err error) validation.Errors {
 
 // failRecord answers an error: 404 for a missing record, the app's own
 // refusal as an error of the field it names, as a rule's is, and any other as
-// web.Fail does. A field that is not among fields, the ones on the user's
-// screen, would keep the message to itself: all is then refused as a whole.
+// web.Fail does. A field that is not on the user's screen, as it is not among
+// fields or is a Hidden one, would keep the message to itself: all is then
+// refused as a whole.
 func failRecord(err error, fields ...field.Field) *web.Response {
 	if errors.Is(err, errNotFound) {
 		return web.Abort(http.StatusNotFound)
@@ -47,7 +48,7 @@ func failRecord(err error, fields ...field.Field) *web.Response {
 		all = append(all, messages...)
 		// A repeater's item is named by its path: lines.0.quantity.
 		name, _, _ := strings.Cut(path, ".")
-		if slices.ContainsFunc(fields, func(f field.Field) bool { return fieldDef(f).Name == name }) {
+		if slices.ContainsFunc(fields, func(f field.Field) bool { return fieldDef(f).Name == name && fieldDef(f).Type != "hidden" }) {
 			for _, message := range messages {
 				shown.add(path, messageRule, message)
 			}

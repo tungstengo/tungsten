@@ -118,6 +118,28 @@ func TestAWholeNumberKeepsItsDigits(t *testing.T) {
 	}
 }
 
+// A record that holds a longer one already is still saved from its form,
+// which sends every value and says which were changed: the number was refused
+// with the name, and nothing on the record could be saved any more.
+func TestALongNumberStaysWhenAnotherFieldIsSaved(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Resources = []admin.Resource{fixedTrips{}} })
+	signIn(t, client, "admin@example.com")
+	const long = int64(1234567890123456789)
+	id := jsonID(t, client.PostJSON("/admin/api/r/trips", map[string]any{"name": "A", "left_on": "2027-01-04", "fare": 1}).AssertCreated())
+	if _, err := db.Table("trips").WhereEq("id", id).Update(client.Context(), db.Values{"fare": long}); err != nil {
+		t.Fatal(err)
+	}
+	sent := func(changed ...any) map[string]any {
+		// The last digits as a browser reads them.
+		return map[string]any{"name": "B", "left_on": "2027-01-04", "fare": float64(long), "_changed": changed}
+	}
+	client.PatchJSON(recordURL("trips", id), sent("name")).AssertOK()
+	client.AssertDatabaseHas("trips", db.Values{"id": id, "name": "B", "fare": long})
+	client.PatchJSON(recordURL("trips", id), sent("name", "fare")).
+		AssertUnprocessable().AssertJSONCount("errors.fare", 1).AssertJSONPath("errors.fare.0.rule", "max")
+	client.AssertDatabaseHas("trips", db.Values{"id": id, "fare": long})
+}
+
 type countedBills struct{ Bills }
 
 func (countedBills) Filters() []filter.Filter {

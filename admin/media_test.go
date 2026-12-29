@@ -215,6 +215,41 @@ func TestMediaWithAnImpossibleSize(t *testing.T) {
 	client.AssertDatabaseHas("admin_media", db.Values{"name": "x.png", "conversions": nil})
 }
 
+// photoFiles is Gifts with a field that takes any file, a phone's HEIC too.
+type photoFiles struct{ Gifts }
+
+func (photoFiles) Form() []field.Field {
+	return []field.Field{field.Text("name").Required(), field.Media("photos").Multiple(3).Disk("public")}
+}
+
+// A picture browsers do not draw is listed as a file: its own address as the
+// thumbnail showed a broken picture.
+func TestAPictureNoBrowserDrawsHasNoThumb(t *testing.T) {
+	client := newAuditApp(t, photoFiles{})
+	upload := func(name, head string) admin.MediaItem {
+		t.Helper()
+		file := slices.Concat([]byte(head), make([]byte, 600))
+		up := client.Upload("/admin/api/upload?resource=gifts&field=photos", nil, webtest.File{Field: "file", Name: name, Content: file}).AssertCreated()
+		id := jsonID(t, client.PostJSON("/admin/api/r/gifts", map[string]any{"name": "Mug", "photos": []any{map[string]any{"path": jsonField(t, up, "path"), "name": name}}}).AssertCreated())
+		items, err := admin.MediaOf(client.Context(), "gifts", id, "photos")
+		if err != nil || len(items) != 1 {
+			t.Fatalf("the items are %+v, %v", items, err)
+		}
+		return items[0]
+	}
+	for name, c := range map[string]struct{ head, mime string }{
+		"mug.heic": {"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic", "image/heic"},
+		"mug.tiff": {"II*\x00\x08\x00\x00\x00", "image/tiff"},
+	} {
+		if item := upload(name, c.head); item.Mime != c.mime || item.URL == "" || item.Thumb != "" || item.Preview != "" {
+			t.Errorf("%s is %+v", name, item)
+		}
+	}
+	if item := upload("mug.avif", "\x00\x00\x00\x20ftypavif\x00\x00\x00\x00avifmif1miafMA1B"); item.Thumb != item.URL || item.URL == "" {
+		t.Errorf("the AVIF is %+v", item)
+	}
+}
+
 // An AVIF picture is a picture to the library too, not only to the upload:
 // the panel makes no smaller copy of it, so its own address stands for both.
 func TestMediaKnowsAnAVIF(t *testing.T) {

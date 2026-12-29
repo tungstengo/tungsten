@@ -21,6 +21,7 @@ import (
 	"github.com/tungstengo/tungsten/admin/action"
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/filter"
 	"github.com/tungstengo/tungsten/admin/page"
 	"github.com/tungstengo/tungsten/admin/widget"
 )
@@ -482,6 +483,60 @@ func TestTheLogKeepsWhatOnlyTheFormShows(t *testing.T) {
 			AssertDontSee(`"notes"`).AssertSee(`"name":{"from":"Ada Ltd","to":"Ada"}`)
 	}
 	client.GetJSON(fmt.Sprintf("/admin/api/activity?as=viewer&resource=companies&record=%d", id)).AssertJSONCount("data", 3)
+}
+
+// cityCompanies are everyone's to view, and to change for those of their city.
+type cityCompanies struct{ auditCompanies }
+
+func (cityCompanies) Can(r *web.Request, op admin.Op, c *Company) error {
+	return auth.Allow(op == admin.OpView || as("boss")(r) || op == admin.OpUpdate && (c == nil || c.City == r.URL.Query().Get("as")))
+}
+
+// A record in the trash is asked too who may change it. The log asked its
+// resource as a whole, so the values only the form shows came out with the
+// deletion.
+func TestTheLogKeepsWhatOnlyTheFormShowsOfATrashedRecord(t *testing.T) {
+	client := newAuditApp(t, cityCompanies{auditCompanies{
+		meta:  admin.Meta{SoftDeletes: true},
+		table: []column.Column{column.Text("name"), column.Text("city")},
+		form:  []field.Field{field.Text("name"), field.Text("city"), field.Textarea("notes")},
+	}})
+	id := jsonID(t, client.PostJSON("/admin/api/r/companies?as=boss", map[string]any{"name": "Ada", "city": "Bursa", "notes": "owes 40000"}).AssertCreated())
+	told := func(when string) {
+		t.Helper()
+		for _, of := range []string{"", fmt.Sprintf("&resource=companies&record=%d", id)} {
+			t.Log(when, of)
+			client.GetJSON("/admin/api/activity?as=boss" + of).AssertOK().AssertSee("owes 40000")
+			client.GetJSON("/admin/api/activity?as=Bursa" + of).AssertOK().AssertSee("owes 40000")
+			client.GetJSON("/admin/api/activity?as=Izmir" + of).AssertOK().AssertSee("Ada").AssertDontSee("owes 40000")
+		}
+	}
+	told("in the list")
+	client.DeleteJSON(recordURL("companies", id) + "?as=boss").AssertNoContent()
+	told("in the trash")
+}
+
+// Tags that only a form shows are for those who may use it; in a column or a
+// filter they are for whoever may view the records.
+func TestTagSuggestionsAreForWhoSeesTheTags(t *testing.T) {
+	form := []field.Field{field.Text("name"), field.Tags("topics").Shared()}
+	name := column.Text("name")
+	for _, c := range []struct {
+		what   string
+		res    auditCompanies
+		viewer int
+	}{
+		{"in the form", auditCompanies{form: form, table: []column.Column{name}}, 0},
+		{"in a column", auditCompanies{form: form, table: []column.Column{name, column.Tags("topics").Shared()}}, 1},
+		{"in a filter", auditCompanies{form: form, table: []column.Column{name}, filters: []filter.Filter{filter.Tags("topics")}}, 1},
+	} {
+		t.Run(c.what, func(t *testing.T) {
+			client := newAuditApp(t, viewedCompanies{c.res})
+			client.PostJSON("/admin/api/r/companies?as=boss", map[string]any{"name": "Ada", "topics": "under-review"}).AssertCreated()
+			client.GetJSON("/admin/api/tags/companies/topics?as=boss").AssertOK().AssertJSONCount("data", 1)
+			client.GetJSON("/admin/api/tags/companies/topics?as=viewer").AssertOK().AssertJSONCount("data", c.viewer)
+		})
+	}
 }
 
 // watchedCategories hide their topics on the field, as they have no column.

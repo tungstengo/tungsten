@@ -46,6 +46,36 @@ func (c *strictCompany) Deleting(context.Context) error {
 	return action.Invalid("name", "A company with a name stays.")
 }
 
+// quietCompanies keep the city in a field nobody sees.
+type quietCompanies struct{ strictCompanies }
+
+func (quietCompanies) Table() []column.Column { return []column.Column{column.Text("name")} }
+
+func (quietCompanies) Form() []field.Field {
+	return []field.Field{field.Text("name").Required(), field.Hidden("city")}
+}
+
+func (quietCompanies) Actions() []action.Action {
+	return []action.Action{action.Header("move", "Move").Form(field.Text("name"), field.Hidden("city")).
+		Handle(func(_ *web.Request, in action.Input) (action.Result, error) {
+			return action.Result{}, action.Invalid(in.Values["name"].(string), "We are not there.")
+		})}
+}
+
+// A Hidden field has no place for a message, so its refusal is told as a
+// whole, in the form and in an action alike.
+func TestARefusalOfAHiddenFieldIsTold(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Resources = []admin.Resource{quietCompanies{}} })
+	signIn(t, client, "admin@example.com")
+	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Bora", "city": "Closedville"}).
+		AssertForbidden().AssertSee("We are not in Closedville.")
+	move := func(field string) *webtest.Response {
+		return client.PostJSON("/admin/api/r/companies/actions/move", map[string]any{"values": map[string]any{"name": field, "city": "Van"}})
+	}
+	move("city").AssertForbidden().AssertSee("We are not there.")
+	move("name").AssertUnprocessable().AssertJSONPath("errors.name.0.value", "We are not there.")
+}
+
 type strictCompanies struct{ admin.Base[strictCompany] }
 
 func (strictCompanies) Meta() admin.Meta { return admin.Meta{Slug: "companies", Import: true} }

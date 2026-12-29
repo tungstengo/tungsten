@@ -133,10 +133,14 @@ func onlyInForm(res Resource) []string {
 	return out
 }
 
-// mayUpdate tells whether the user may open the record's edit form. One that
-// is gone cannot be asked, so its resource is.
+// mayUpdate tells whether the user may open the record's edit form, or could
+// if it were not in the trash. One that is gone cannot be asked, so its
+// resource is.
 func mayUpdate(r *web.Request, res Resource, key string) bool {
 	err := res.authorize(r, res, OpUpdate, key)
+	if errors.Is(err, errNotFound) && res.Meta().SoftDeletes {
+		err = res.authorize(inTrash(r, res), res, OpUpdate, key)
+	}
 	if errors.Is(err, errNotFound) {
 		err = res.permits(r, res, OpUpdate)
 	}

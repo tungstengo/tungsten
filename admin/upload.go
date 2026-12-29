@@ -261,6 +261,20 @@ func rasterImage(contentType string) bool {
 	return false
 }
 
+// drawnImage reports whether browsers draw a picture of this type, so that
+// its own file can stand where it has no smaller copy. A HEIC or a TIFF would
+// show as a broken picture: it is listed as a file is.
+func drawnImage(contentType string) bool {
+	if rasterImage(contentType) {
+		return true
+	}
+	switch contentType {
+	case "image/svg+xml", "image/x-icon", "image/vnd.microsoft.icon", "image/vnd.mozilla.apng":
+		return true
+	}
+	return false
+}
+
 // maxUploadKB caps an upload whose field sets no MaxKB of its own (or
 // MaxKB(0)): 64 MB. File fields default to 5 MB and Media to 10 MB.
 const maxUploadKB = 64 << 10

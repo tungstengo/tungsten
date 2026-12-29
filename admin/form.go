@@ -134,6 +134,9 @@ func (in *formTaker) checkCurrentPassword(spec def.Field, raw any) error {
 
 func (in *formTaker) creating() bool { return in.key == "" }
 
+// writes reports whether this save writes the field if it is sent.
+func (in *formTaker) writes(name string) bool { return in.changed == nil || in.changed[name] }
+
 // refuse notes a broken rule; it returns take's results for a field that
 // has no value to write.
 func (in *formTaker) refuse(spec def.Field, rule string, param any) (any, bool, error) {
@@ -221,6 +224,11 @@ func (in *formTaker) takeValue(f field.Field, raw any) (any, bool, error) {
 		return nil, true, nil
 	}
 
+	// A number the record holds already may be longer than a browser keeps:
+	// not changed, it is not written, and stays as it is.
+	if rule, bound := beyondExact(in.res, spec, value); rule != "" && in.writes(spec.Name) {
+		return in.refuse(spec, rule, bound)
+	}
 	if ok, err := in.p.checkRules(in.r, in.res, f, value, in.key, in.errs); err != nil || !ok {
 		return nil, false, err
 	}
@@ -301,7 +309,7 @@ func (in *formTaker) visibility(fields []field.Field, body map[string]any) (func
 	}
 	from := func(name string) bool {
 		_, sent := body[name]
-		return sent && takes(name) && (in.changed == nil || in.changed[name])
+		return sent && takes(name) && in.writes(name)
 	}
 
 	var stored []string

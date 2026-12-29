@@ -342,21 +342,16 @@ func (p *Panel) tagSuggestions(r *web.Request) *web.Response {
 	q := db.Table(tagsTable).Join(taggingsTable, taggingsTable+".tag_id", "=", tagsTable+".id").
 		Select(tagsTable+".name as name").SelectRaw("count(*) as uses").
 		WhereEq(tagsTable+".type", tagType(r, spec.Shared)).GroupBy(tagsTable + ".name")
-	// Only tags on records this user may see are suggested: of each
-	// resource sharing the pool that they may open, the rows its scope
-	// shows. A resource they may not open, one that hides the tags
-	// from them, or rows a scope hides, never show their tag names.
+	// Only tags this user may see are suggested: of each resource sharing
+	// the pool that they may open and that shows them its tags, those on the
+	// rows its scope shows.
 	type source struct {
 		slug string
 		ids  *db.Query
 	}
 	var sources []source
 	for _, other := range p.cfg.Resources {
-		hidden := hiddenValues(r, other)
-		if !slices.ContainsFunc(formOf(other), func(f field.Field) bool {
-			s := fieldDef(f)
-			return isSharedTags(s) && s.Shared == spec.Shared && !slices.Contains(hidden, s.Name)
-		}) && other.Meta().Slug != res.Meta().Slug {
+		if !tellsPool(r, other, spec.Shared) {
 			continue
 		}
 		ids, err := other.scopedIDs(r, other, listQuery{})
@@ -401,6 +396,23 @@ func (p *Panel) tagSuggestions(r *web.Request) *web.Response {
 		rows = []suggestion{}
 	}
 	return lg.JSON(map[string]any{"data": rows})
+}
+
+// tellsPool reports whether the resource shows this user the pool's tags on
+// its records: in a column or a filter, or in its form alone, which is for
+// those who may use it.
+func tellsPool(r *web.Request, res Resource, pool string) bool {
+	hidden, formOnly := hiddenValues(r, res), onlyInForm(res)
+	for _, f := range formOf(res) {
+		s := fieldDef(f)
+		if !isSharedTags(s) || s.Shared != pool || slices.Contains(hidden, s.Name) {
+			continue
+		}
+		if !slices.Contains(formOnly, s.Name) || res.permits(r, res, OpUpdate) == nil || res.permits(r, res, OpCreate) == nil {
+			return true
+		}
+	}
+	return slices.ContainsFunc(filtersFor(r, res), func(f def.Filter) bool { return f.Type == "tags" && f.Shared == pool })
 }
 
 // tagFilterValue is what a Tags filter's condition carries: the pool and

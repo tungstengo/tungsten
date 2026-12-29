@@ -25,6 +25,7 @@ import (
 	"github.com/tungstengo/tungsten/admin/action"
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
+	"github.com/tungstengo/tungsten/admin/filter"
 )
 
 // The tests of what the review before 0.1 found, each named for what must
@@ -38,6 +39,7 @@ type auditCompanies struct {
 	shared  bool // Form hands out form itself, as an app with a package variable does
 	table   []column.Column
 	actions []action.Action
+	filters []filter.Filter
 }
 
 func (a auditCompanies) Meta() admin.Meta { a.meta.Slug = "companies"; return a.meta }
@@ -49,6 +51,7 @@ func (a auditCompanies) Form() []field.Field {
 }
 func (a auditCompanies) Table() []column.Column   { return a.table }
 func (a auditCompanies) Actions() []action.Action { return a.actions }
+func (a auditCompanies) Filters() []filter.Filter { return a.filters }
 
 // as is who asks: the ?as= of the request stands in for a user.
 func as(who string) func(*web.Request) bool {
