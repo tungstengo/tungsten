@@ -1,9 +1,11 @@
 package logs
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
+	"math"
 	"reflect"
 	"strings"
 	"testing"
@@ -46,6 +48,51 @@ func TestValuesAreStorable(t *testing.T) {
 	small := entry{context: map[string]any{"ms": 2300}}.values()
 	if small["context"] != `{"ms":2300}` {
 		t.Errorf("a small context = %v", small["context"])
+	}
+}
+
+type loggedUser struct {
+	Email    string
+	Password string `json:"-"`
+	Tags     []string
+}
+
+type panics struct{}
+
+func (panics) MarshalJSON() ([]byte, error) { panic("no plan") }
+
+// What a model keeps out of its JSON stays out of the table, as it does out of
+// the app's own JSON log.
+func TestAFieldKeptOutOfJSONIsNotKept(t *testing.T) {
+	var own bytes.Buffer
+	b := newBuffer(10)
+	logger := slog.New(slog.NewMultiHandler(slog.NewJSONHandler(&own, nil), &capture{level: slog.LevelWarn, buffer: b}))
+	ada := loggedUser{"ada@example.com", "$2a$12$hash", []string{"vip"}}
+	logger.With("by", ada).Error("The card was declined.", "user", &ada, "users", []loggedUser{ada}, slog.Group("order", "buyer", ada))
+	ada.Tags[0] = "changed"
+
+	got, _ := b.take()
+	kept, _ := got[0].values()["context"].(string)
+	const user = `{"Email":"ada@example.com","Tags":["vip"]}`
+	if want := `{"by":` + user + `,"order.buyer":` + user + `,"user":` + user + `,"users":[` + user + `]}`; kept != want {
+		t.Errorf("context = %s, want %s", kept, want)
+	}
+	if strings.Contains(own.String(), "$2a$12$hash") {
+		t.Error("the app's own log has the password too")
+	}
+}
+
+// A value that cannot be written as JSON says so, and leaves the other fields.
+func TestAValueThatIsNotJSONKeepsTheRest(t *testing.T) {
+	b := newBuffer(10)
+	slog.New(&capture{level: slog.LevelWarn, buffer: b}).Error("The ratio is off.",
+		"ratio", math.Inf(1), "half", 0.5, "done", func() {}, "plan", panics{}, "none", nil, "order", 42, "err", errors.New("division"))
+	got, _ := b.take()
+	kept, _ := got[0].values()["context"].(string)
+	for _, want := range []string{`"ratio":"!ERROR: `, `"half":0.5`, `"done":"!ERROR: `, `"plan":"!PANIC: no plan"`, `"none":null`, `"order":42`, `"err":"division"`} {
+		if !strings.Contains(kept, want) {
+			t.Errorf("context = %s, want %s in it", kept, want)
+		}
 	}
 }
 

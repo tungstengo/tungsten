@@ -35,6 +35,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - Rich text of a megabyte or more with many links in it is checked in a moment. An import with such a cell kept the server busy for up to a quarter of a minute
 - The backups plugin deletes, counts and lists only its own files. Another `.gz` file in `backups/` was deleted as if it were an old backup, or took the place of one, and the backup just made was deleted. If you keep other files there, look whether they are still there
 - The calendar shows an appointment that falls at midnight UTC, such as 16:00 in Los Angeles, at its time and on its day. It stood there as a whole day, on the wrong one west of Greenwich
+- The log viewer keeps a struct that is logged as a field as its JSON, so without what it leaves out there, such as the password hash of a model (`json:"-"`). The table held every field of it, also where the app's own JSON log did not. Records that are there already stay as they are until they are deleted, after 14 days unless `Keep` says otherwise: if your app logs its users or other models, look through them
+- A log record with a value that JSON has no word for, such as an infinite number, keeps its other fields. It was kept without any
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 

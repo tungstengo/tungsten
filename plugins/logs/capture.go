@@ -3,6 +3,7 @@ package logs
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -146,15 +147,33 @@ func addAttr(into map[string]any, prefix string, a slog.Attr) {
 		return
 	}
 	switch v.Kind() {
-	case slog.KindAny:
-		if err, ok := v.Any().(error); ok {
-			into[key] = err.Error()
-			return
-		}
-		into[key] = v.String()
+	case slog.KindAny, slog.KindFloat64, slog.KindTime:
+		into[key] = asJSON(v.Any())
 	default:
 		into[key] = v.Any()
 	}
+}
+
+// asJSON is a field's value as the app's own JSON log has it: what a type
+// leaves out of its JSON, such as a password tagged json:"-", is left out of
+// the table too. It is written here and not at the flush, as the app may
+// change the value once it is logged. A value that JSON has no word for says
+// so by itself, and takes no other field along.
+func asJSON(v any) (out any) {
+	// A method of the app's that panics must not take down what it logs.
+	defer func() {
+		if p := recover(); p != nil {
+			out = fmt.Sprintf("!PANIC: %v", p)
+		}
+	}()
+	if err, ok := v.(error); ok {
+		return err.Error()
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return "!ERROR: " + err.Error()
+	}
+	return json.RawMessage(b)
 }
 
 func join(prefix, key string) string {
