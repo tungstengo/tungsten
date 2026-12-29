@@ -128,6 +128,10 @@ func tangled(s string) bool { return reopenedBy(s) > maxReopened }
 func reopenedBy(s string) int {
 	z := html.NewTokenizer(strings.NewReader(s))
 	var open []atom.Atom
+	// links are the open tags that do not hold another of their kind. They
+	// are counted, as looking through all that is open for each link would
+	// take the square of the text's length.
+	links := map[atom.Atom]int{atom.A: 0, atom.Nobr: 0}
 	reopened := 0
 	for {
 		kind := z.Next()
@@ -148,18 +152,27 @@ func reopenedBy(s string) int {
 			}
 		case kind != html.EndTagToken:
 			// A link in a link ends the first one.
-			if (tag == atom.A || tag == atom.Nobr) && slices.Contains(open, tag) {
-				reopened += len(open)
+			if n, ok := links[tag]; ok {
+				if n > 0 {
+					reopened += len(open)
+				}
+				links[tag] = n + 1
 			}
 			open = append(open, tag)
 		case last >= 0 && open[last] == tag:
 			open = open[:last]
+			if n, ok := links[tag]; ok {
+				links[tag] = n - 1
+			}
 		default:
 			// Closed out of turn: those opened after it come back.
 			reopened += len(open)
 			for i := last; i >= 0; i-- {
 				if open[i] == tag {
 					open = slices.Delete(open, i, i+1)
+					if n, ok := links[tag]; ok {
+						links[tag] = n - 1
+					}
 					break
 				}
 			}

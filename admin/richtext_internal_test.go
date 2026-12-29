@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
@@ -41,6 +42,30 @@ func TestTangledRichTextKeepsItsTextOnly(t *testing.T) {
 	}
 	if out := sanitizeHTML(strings.Repeat("<div>", 600)); out != "" {
 		t.Errorf("no text at all: %q", out)
+	}
+}
+
+// Counting costs no more than reading: for each link it looked through all
+// that was open, and a cell of an import, 2 MB here, took a quarter of a
+// minute.
+func TestTangledReadsALongTextOnce(t *testing.T) {
+	in := strings.Repeat("<b>", 200_000) + strings.Repeat("<a></a>", 200_000)
+	start := time.Now()
+	reopenedBy(in)
+	if took := time.Since(start); took > 5*time.Second {
+		t.Errorf("%d KB took %s", len(in)>>10, took)
+	}
+	// A link closed out of turn is no longer open, and the next is no link in
+	// a link.
+	for text, want := range map[string]int{
+		"<b><a><a>":           2,
+		"<b><a></a><a>":       0,
+		"<a><b></a><a>":       2,
+		"<nobr><a><nobr></b>": 5,
+	} {
+		if got := reopenedBy(text); got != want {
+			t.Errorf("%s: %d, want %d", text, got, want)
+		}
 	}
 }
 
