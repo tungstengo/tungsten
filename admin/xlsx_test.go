@@ -3,6 +3,8 @@ package admin_test
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/xml"
+	"errors"
 	"io"
 	"strings"
 	"testing"
@@ -55,5 +57,34 @@ func TestExportExcel(t *testing.T) {
 	}
 	if strings.Contains(sheet, "<f>") {
 		t.Error("the sheet holds a formula")
+	}
+
+	// Read as a program that did not write it does: every part to its end,
+	// then the cells.
+	for name, text := range files {
+		dec := xml.NewDecoder(strings.NewReader(text))
+		for {
+			if _, err := dec.Token(); errors.Is(err, io.EOF) {
+				break
+			} else if err != nil {
+				t.Fatalf("%s is not XML: %v", name, err)
+			}
+		}
+	}
+	var read struct {
+		Rows []struct {
+			Number int `xml:"r,attr"`
+			Cells  []struct {
+				Ref    string `xml:"r,attr"`
+				Number string `xml:"v"`
+				Text   string `xml:"is>t"`
+			} `xml:"c"`
+		} `xml:"sheetData>row"`
+	}
+	if err := xml.Unmarshal([]byte(sheet), &read); err != nil {
+		t.Fatal(err)
+	}
+	if len(read.Rows) != 3 || read.Rows[2].Number != 3 || read.Rows[2].Cells[0].Ref != "A3" || read.Rows[2].Cells[0].Text != "Tea & <milk>" || read.Rows[2].Cells[1].Number != "3.5" {
+		t.Errorf("the sheet reads as %+v", read.Rows)
 	}
 }

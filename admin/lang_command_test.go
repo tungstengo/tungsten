@@ -35,6 +35,7 @@ func TestLangCommandFindsEveryLabel(t *testing.T) {
 	client := spokenAppIn(t, base)
 	client.Command("admin:lang tr").AssertSuccessful().
 		AssertErrorOutputContains("labels to lang/tr.json").
+		AssertOutputContains("Still to translate: ").
 		AssertOutputContains("Translations: lang.Files")
 
 	_, lines := readLang(t, base, "tr.json")

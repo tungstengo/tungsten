@@ -61,6 +61,7 @@ func newHolderApp(t *testing.T, extra ...func(*admin.Config)) (*laraveltest.Clie
 		// Laravel wants the app's own page for the code; the panel has one too.
 		Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
 			route.Get("/two-factor-challenge", func(*web.Request) *web.Response { return web.Text("code") }).Name("two-factor.challenge")
+			route.Post("/switch/{id}", switchTo[Holder])
 		}},
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = func(r *web.Request) error {

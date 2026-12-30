@@ -77,6 +77,7 @@ func newAuthApp(t *testing.T, extra ...func(*admin.Config)) *laraveltest.Client 
 				}
 				return web.JSON(map[string]bool{"ok": true})
 			})
+			route.Post("/switch/{id}", switchTo[User])
 		}},
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = func(r *web.Request) error {
