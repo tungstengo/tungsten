@@ -363,6 +363,13 @@ func (p *Panel) loginTwoFactor(r *web.Request) *web.Response {
 		}
 		ok = proof != "" && proof == pending.Proof
 	}
+	// Without an email they were signed in already and only held for the code
+	// (holdForCode): the code takes them on from there, and signs in nobody
+	// whose sign-in is over by now.
+	held := pending.Email == ""
+	if ok && held {
+		ok = auth.ID(r) == pending.ID && !p.idleOut(r)
+	}
 	if !ok {
 		r.Session().Forget(pendingKey)
 		return signInAgain(r)
@@ -419,11 +426,10 @@ func (p *Panel) loginTwoFactor(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	r.Session().Forget(pendingKey)
-	if pending.Email == "" && auth.ID(r) == pending.ID {
-		// Signed in already, and only held for the code (holdForCode). To
-		// sign them in again would look like someone new to the app and its
-		// plugins: an impersonation would end, and with it the log's second
-		// name and the way back.
+	if held {
+		// To sign them in again would look like someone new to the app and
+		// its plugins: an impersonation would end, and with it the log's
+		// second name and the way back.
 		r.Session().Regenerate()
 	} else if err := p.cfg.TwoFactor.login(r, pending.ID, pending.Remember, true); err != nil {
 		return web.Fail(err)

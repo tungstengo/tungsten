@@ -198,6 +198,11 @@ func (p *Panel) loginPage(r *web.Request) *web.Response {
 	if !lg.HasAuth(r) {
 		return web.Fail(lg.ErrNoAuth)
 	}
+	// As in guard: whom the idle timeout turns away from the panel is not
+	// asked for a code here either, which would sign them back in.
+	if p.idleOut(r) {
+		return web.Redirect(p.prefix() + "/login?idle=1&next=" + url.QueryEscape(safeNext(r.URL.Query().Get("next"), p.cfg.Path)))
+	}
 	if need, err := p.needsCode(r); err == nil && need {
 		p.holdForCode(r)
 		return p.page(r, false)

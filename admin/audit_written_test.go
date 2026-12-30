@@ -18,6 +18,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
+	"go.laravel.com/webtest"
 
 	"github.com/tungstengo/tungsten/admin"
 	"github.com/tungstengo/tungsten/admin/action"
@@ -308,4 +309,39 @@ func TestAListOfValuesHasAnEnd(t *testing.T) {
 	if took := time.Since(start); took > 2*time.Second {
 		t.Errorf("a refusal took %s", took)
 	}
+}
+
+// The code step lets in no one whom the timeout keeps out: opened by the
+// cookie alone, the sign-in page asks for the password again.
+func TestARememberedSessionDoesNotOpenAnIdlePanelWithACode(t *testing.T) {
+	client := remembering(t, func(c *admin.Config) { withIdleTimeout(c); withTwoFactor(c) })
+	client.Freeze()
+	owner := client.NewBrowser()
+	signIn(t, owner, "admin@example.com")
+	var setup struct{ Secret string }
+	decode(t, owner.PostJSON("/admin/api/two-factor/enable", map[string]any{"password": "password"}).AssertOK().Body, &setup)
+	owner.PostJSON("/admin/api/two-factor/confirm", map[string]any{"code": admin.TOTPCode(setup.Secret, time.Now())}).AssertOK()
+	enter := func(b *laraveltest.Client, after time.Duration) *webtest.Response {
+		return b.PostJSON("/admin/api/login/two-factor", map[string]any{"code": admin.TOTPCode(setup.Secret, time.Now().Add(after))})
+	}
+
+	// While the sign-in lasts, its code opens the panel.
+	client.PostJSON("/app-login", nil).AssertOK()
+	client.Get("/admin/login").AssertOK()
+	// Held for the code, and gone for longer than the timeout.
+	client.Travel(16 * time.Minute)
+	enter(client, 16*time.Minute).AssertJSONPath("restart", "1")
+	client.GetJSON("/admin/api/me").AssertUnauthorized()
+
+	client.PostJSON("/app-login", nil).AssertOK().AssertCookiePresent("remember_web")
+	client.Travel(3 * time.Hour) // the session is over, the cookie is not
+	client.Get("/admin/login?next=/admin/r/companies").AssertRedirect("/admin/login?idle=1&next=%2Fadmin%2Fr%2Fcompanies")
+	enter(client, 3*time.Hour+16*time.Minute).AssertJSONPath("restart", "1")
+	client.GetJSON("/admin/api/me").AssertUnauthorized()
+
+	// In time, it does open it.
+	client.PostJSON("/app-login", nil).AssertOK()
+	client.Get("/admin/login").AssertOK()
+	enter(client, 3*time.Hour+16*time.Minute).AssertOK()
+	client.GetJSON("/admin/api/me").AssertOK()
 }

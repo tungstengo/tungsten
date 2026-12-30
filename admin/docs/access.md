@@ -89,7 +89,7 @@ c.IdleTimeout = 15 * time.Minute
 - **What counts as use.** A click, a key or a request the user makes. The requests the panel sends by itself, such as the bell's poll, do not, so a tab left open still times out. While someone types a long form without saving, the page tells the server that they are at work.
 - **When it runs out,** the page reloads to the sign-in page, which says why and brings the user back to where they were after they sign in. A page with unsaved changes stays as it is; its save then asks to sign in again.
 - **The whole browser is signed out.** The panel and your app share one session, so the user is signed out of the app in that browser too; their other devices stay signed in. Using your app does not count as using the panel: someone who worked there for longer than the timeout and then opens the panel is signed out of both.
-- **No "Keep me signed in".** The sign-in page hides it and the panel gives no remember-me cookie, and a remember-me cookie from your app's own sign-in does not open the panel, also after it signed the user in on another page of your app: it would bring back whoever just timed out.
+- **No "Keep me signed in".** The sign-in page hides it and the panel gives no remember-me cookie, and a remember-me cookie from your app's own sign-in does not open the panel, also after it signed the user in on another page of your app: it would bring back whoever just timed out. A two-factor code does not make up for it: the password is asked for first.
 - **Two-factor sign-in and impersonation** start over: signing in again asks for the code again, and an impersonation ends with the session.
 
 Without it, `SESSION_LIFETIME` decides for the whole app.
