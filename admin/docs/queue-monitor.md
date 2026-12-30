@@ -22,7 +22,7 @@ Then `go run . migrate`. The plugin adds three tables, `queue_panel_runs`, `queu
 
 ## What it shows
 
-- **Queue**, a page: the default queue's jobs pending, delayed and running; failed jobs; when the scheduler last ran; jobs and failures per hour over the last 24 hours; each job's runs, failures and average time; each scheduled task's last run.
+- **Queue**, a page: the default queue's jobs pending, delayed and running; failed jobs; when the scheduler last ran; jobs and failures per hour over the last 24 hours; each job's runs, failures and average time; each scheduled task's last run. A task shows as skipped there only if it has never run: with several servers, `OnOneRunner` skips it on all but one, each time.
 - **Failed jobs**, a list of every job that failed for good, newest first (Laravel Cloud's managed queues keep theirs in the Cloud dashboard, not here). Search covers the error and the payload, which holds the job's name and data. **Retry** puts a job back onto its queue with a fresh attempt count, one row or many at once; the queue then removes it from the list. Delete removes it for good. Failed jobs cannot be created or edited from the panel.
 - **Scheduled tasks**, a read-only list of each run of each task: its status (OK, failed or skipped), duration, schedule and error, filtered by status and day.
 

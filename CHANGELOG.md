@@ -50,6 +50,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A number on a user's dashboard that was below zero before shows its change the right way round. From -1,000 to +40 stood there as a fall
 - A time in the hour that comes twice, when the clock is set back in autumn, is the same time after an export and an import. One of the two came back an hour off
 - The check of a plugin that is no longer registered does not run when the app is started again in the same process, as in tests
+- **Scheduled tasks, last run** on the Queue page shows the run. With `OnOneRunner` and several servers, the server that passed the task over hid that it had failed on the other
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 

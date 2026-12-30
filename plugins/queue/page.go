@@ -158,9 +158,12 @@ func jobRows(r *web.Request) ([]map[string]any, error) {
 	return out, nil
 }
 
-// taskRows is each task's latest run.
+// taskRows is each task's latest run, or for one that never ran that it was
+// skipped. A later skip does not stand in for the run: of two servers that
+// share a task (OnOneRunner), one skips it every time, and would hide that it
+// failed on the other.
 func taskRows(r *web.Request) ([]map[string]any, error) {
-	latest := db.Table(runsTable).SelectRaw("max(id) as id").GroupBy("task")
+	latest := db.Table(runsTable).SelectRaw("coalesce(max(case when status <> 'skipped' then id end), max(id)) as id").GroupBy("task")
 	rows, err := db.Table(runsTable).WhereIn("id", latest).OrderByDesc("ran_at").OrderByDesc("id").Get[TaskRun](r)
 	if err != nil {
 		return nil, err

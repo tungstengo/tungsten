@@ -181,3 +181,27 @@ func TestADailyTaskStaysOnThePage(t *testing.T) {
 	client.GetJSON("/admin/api/pages/queue").AssertOK().AssertJSONCount("blocks.3.rows", 2).
 		AssertJSONPath("blocks.3.rows.0.task", "each-minute").AssertJSONPath("blocks.3.rows.1.task", "daily")
 }
+
+// Two servers share a task: one runs it, the other passes it over. The page
+// has the run, also when it failed; a task that never ran says so.
+func TestASkipDoesNotHideARun(t *testing.T) {
+	client := newApp(t).Freeze()
+	dispatch := func(e any) {
+		t.Helper()
+		if err := event.Dispatch(client.Context(), e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	invoices := schedule.TaskInfo{Name: "sync-invoices", Expression: "0 * * * *"}
+	dispatch(schedule.TaskFinished{Result: schedule.Result{Task: invoices, Err: errors.New("billing: timeout")}})
+	client.Travel(time.Second)
+	dispatch(schedule.TaskSkipped{Task: invoices})
+	client.GetJSON("/admin/api/pages/queue").AssertOK().AssertJSONCount("blocks.3.rows", 1).
+		AssertJSONPath("blocks.3.rows.0.status", "failed").AssertJSONPath("blocks.3.rows.0.error", "billing: timeout")
+	client.GetJSON("/admin/api/r/task-runs").AssertOK().AssertJSONCount("data", 2)
+
+	client.Travel(time.Second)
+	dispatch(schedule.TaskSkipped{Task: schedule.TaskInfo{Name: "holidays"}})
+	client.GetJSON("/admin/api/pages/queue").AssertOK().AssertJSONCount("blocks.3.rows", 2).
+		AssertJSONPath("blocks.3.rows.0.task", "holidays").AssertJSONPath("blocks.3.rows.0.status", "skipped")
+}
