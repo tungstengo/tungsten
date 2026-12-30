@@ -51,6 +51,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A time in the hour that comes twice, when the clock is set back in autumn, is the same time after an export and an import. One of the two came back an hour off
 - The check of a plugin that is no longer registered does not run when the app is started again in the same process, as in tests
 - **Scheduled tasks, last run** on the Queue page shows the run. With `OnOneRunner` and several servers, the server that passed the task over hid that it had failed on the other
+- The log viewer keeps a record of a level above or between the four, such as `slog.LevelError + 4`, under the one it counts as. Neither the Errors tab nor the filter found it
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 

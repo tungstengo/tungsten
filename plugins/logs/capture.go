@@ -110,8 +110,23 @@ func (c *capture) Handle(_ context.Context, r slog.Record) error {
 	if at.IsZero() {
 		at = time.Now()
 	}
-	c.buffer.add(entry{level: r.Level.String(), message: r.Message, context: fields, host: c.host, at: at.UTC()})
+	c.buffer.add(entry{level: levelName(r.Level), message: r.Message, context: fields, host: c.host, at: at.UTC()})
 	return nil
+}
+
+// levelName is the level's name as the app's own JSON log and the list's
+// filter have it: slog writes one between or above the four as "WARN+1" or
+// "ERROR+4", which no filter and no tab would find.
+func levelName(l slog.Level) string {
+	switch {
+	case l >= slog.LevelError:
+		return "ERROR"
+	case l >= slog.LevelWarn:
+		return "WARN"
+	case l >= slog.LevelInfo:
+		return "INFO"
+	}
+	return "DEBUG"
 }
 
 func (c *capture) WithAttrs(attrs []slog.Attr) slog.Handler {

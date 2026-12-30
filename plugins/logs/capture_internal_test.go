@@ -107,3 +107,20 @@ func TestBufferDropsTheOldest(t *testing.T) {
 		t.Fatalf("got %v, dropped %d", got, dropped)
 	}
 }
+
+// slog lets an app log between the four levels and above them. Each record is
+// kept under the one its JSON log names, which the filter and the Errors tab
+// ask for.
+func TestALevelOfTheAppsOwnIsFound(t *testing.T) {
+	b := newBuffer(10)
+	h := &capture{level: slog.LevelDebug - 4, buffer: b}
+	for level, want := range map[slog.Level]string{
+		slog.LevelDebug - 4: "DEBUG", slog.LevelDebug + 1: "DEBUG", slog.LevelInfo + 2: "INFO", slog.LevelWarn + 1: "WARN", slog.LevelError: "ERROR", slog.LevelError + 4: "ERROR",
+	} {
+		slog.New(h).Log(context.Background(), level, "The ledger is corrupt.")
+		got, _ := b.take()
+		if len(got) != 1 || got[0].level != want {
+			t.Errorf("%v is kept as %+v, want %s", level, got, want)
+		}
+	}
+}
