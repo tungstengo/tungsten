@@ -45,6 +45,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - The page that asks for a two-factor code has the banner with **Back to my account**. An admin who signed in as a user with two-factor on, and has no code of theirs, had no way back there but to sign out
 - Taking the email off one's own profile asks for the current password, as changing it does. Only a profile whose email field is not `Required` is concerned; the one the panel makes by itself requires it
 - Two-factor sign-in that is turned on twice at the same moment, as by a double click, shows recovery codes once. Each answer showed its own, and those of all but one never worked
+- A CheckboxList stores the option that was ticked where another option is called what this one's value is, such as floors with the values 1, 2, 3 and the names 2, 3, 4. It stored the other one
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 

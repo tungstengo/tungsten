@@ -134,12 +134,14 @@ func checkText(f field.Field, s string, errs fieldErrors) {
 }
 
 // checkTicked holds a CheckboxList to its options. A CSV cell may name one
-// by its label; list is changed to hold it by its value, as it is stored.
+// by its label; list is changed to hold it by its value, as it is stored. A
+// value comes first: one option may be called what another one's value is.
 func checkTicked(spec def.Field, list checkedList, errs fieldErrors) {
 	for i, item := range list {
-		at := slices.IndexFunc(spec.Options, func(o field.Option) bool {
-			return fmt.Sprint(o.Value) == item || strings.EqualFold(o.Label, item)
-		})
+		at := slices.IndexFunc(spec.Options, func(o field.Option) bool { return fmt.Sprint(o.Value) == item })
+		if at < 0 {
+			at = slices.IndexFunc(spec.Options, func(o field.Option) bool { return strings.EqualFold(o.Label, item) })
+		}
 		if at < 0 {
 			errs.add(spec.Name, "in", nil)
 			break
