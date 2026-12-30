@@ -69,6 +69,9 @@ func TestACodeIsClaimedOnce(t *testing.T) {
 		if ok, err := admin.ClaimRecovery(client.Context(), "7", `["a","b"]`, `["b"]`); err != nil || ok != want {
 			t.Errorf("claim %d of a recovery code: %v (%v), want %v", i+1, ok, err, want)
 		}
+		if ok, err := admin.ClaimSetup(client.Context(), "7", "x", db.Values{"confirmed_at": time.Now()}); err != nil || ok != want {
+			t.Errorf("claim %d of turning it on: %v (%v), want %v", i+1, ok, err, want)
+		}
 	}
 }
 

@@ -44,6 +44,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - Signing out while signed in as someone else ends that browser's session only. The user was signed out of their own devices too, where a remember-me cookie kept them signed in
 - The page that asks for a two-factor code has the banner with **Back to my account**. An admin who signed in as a user with two-factor on, and has no code of theirs, had no way back there but to sign out
 - Taking the email off one's own profile asks for the current password, as changing it does. Only a profile whose email field is not `Required` is concerned; the one the panel makes by itself requires it
+- Two-factor sign-in that is turned on twice at the same moment, as by a double click, shows recovery codes once. Each answer showed its own, and those of all but one never worked
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 

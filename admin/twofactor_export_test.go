@@ -20,6 +20,7 @@ func TOTPCode(secret string, at time.Time) string {
 var (
 	ClaimStep     = claimStep
 	ClaimRecovery = claimRecovery
+	ClaimSetup    = claimSetup
 )
 
 // SetExportLimit lowers the most rows an export holds, and returns what puts

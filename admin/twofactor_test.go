@@ -2,8 +2,11 @@ package admin_test
 
 import (
 	"encoding/json"
+	"net/http"
 	"testing"
 	"time"
+
+	"go.laravel.com/webtest"
 
 	"github.com/tungstengo/tungsten/admin"
 )
@@ -131,4 +134,42 @@ func TestTwoFactorHoldsForOtherSignIns(t *testing.T) {
 	// The code opens it, for this session.
 	client.PostJSON("/admin/api/login/two-factor", map[string]any{"code": admin.TOTPCode(setup.Secret, now.Add(30*time.Second))}).AssertOK()
 	client.GetJSON("/admin/api/schema").AssertOK()
+}
+
+// Turned on twice at once, as by a double click, it is on once: the recovery
+// codes of every answer that shows some are codes that work.
+func TestTheRecoveryCodesShownAreTheOnesThatWork(t *testing.T) {
+	client := newAuthApp(t, withTwoFactor)
+	client.Freeze()
+	signIn(t, client, "admin@example.com")
+	var setup struct{ Secret string }
+	decode(t, client.PostJSON("/admin/api/two-factor/enable", map[string]any{"password": "password"}).AssertOK().Body, &setup)
+	answers := make(chan *webtest.Response, 5)
+	together(cap(answers), func(int) *webtest.Response {
+		res := client.PostJSON("/admin/api/two-factor/confirm", map[string]any{"code": admin.TOTPCode(setup.Secret, time.Now())})
+		answers <- res
+		return res
+	})
+	close(answers)
+	shown := 0
+	for res := range answers {
+		if res.Status != http.StatusOK {
+			// Too late, or so late that the code is owed already.
+			if res.Status != http.StatusConflict && res.Status != http.StatusUnauthorized {
+				t.Errorf("%d %s", res.Status, res.Body)
+			}
+			continue
+		}
+		shown++
+		var got struct {
+			Codes []string `json:"recovery_codes"`
+		}
+		decode(t, res.Body, &got)
+		b := client.NewBrowser()
+		b.PostJSON("/admin/api/login", map[string]any{"email": "admin@example.com", "password": "password"}).AssertJSONPath("two_factor", true)
+		b.PostJSON("/admin/api/login/two-factor", map[string]any{"recovery_code": got.Codes[0]}).AssertOK()
+	}
+	if shown != 1 {
+		t.Errorf("%d answers showed recovery codes, want 1", shown)
+	}
 }

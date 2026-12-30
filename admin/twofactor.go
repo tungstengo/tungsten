@@ -490,6 +490,14 @@ func claimStep(ctx context.Context, userID string, step int64) (bool, error) {
 	return n == 1, err
 }
 
+// claimSetup turns two-factor on with v, for the secret the code was made
+// with, and reports whether this request was the one that did. Sent twice at
+// once, the second would replace the recovery codes that the first has shown.
+func claimSetup(ctx context.Context, userID, secret string, v db.Values) (bool, error) {
+	n, err := db.Table(twoFactorTable).WhereEq("user_id", userID).WhereNull("confirmed_at").WhereEq("secret", secret).Update(ctx, v)
+	return n == 1, err
+}
+
 // claimRecovery is claimStep for a recovery code: was are the stored codes
 // as the request read them, rest those left without the one it was given.
 func claimRecovery(ctx context.Context, userID, was, rest string) (bool, error) {
@@ -640,8 +648,10 @@ func (p *Panel) confirmTwoFactor(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	stored, _ := json.Marshal(hashed)
-	if _, err := db.Table(twoFactorTable).WhereEq("user_id", auth.ID(r)).Update(r, db.Values{"confirmed_at": date.Now(r), "last_step": step, "recovery": string(stored)}); err != nil {
+	if first, err := claimSetup(r, auth.ID(r), row.Secret, db.Values{"confirmed_at": date.Now(r), "last_step": step, "recovery": string(stored)}); err != nil {
 		return web.Fail(err)
+	} else if !first {
+		return lg.JSON(map[string]string{"message": tell(r, "Start again.")}).WithStatus(http.StatusConflict)
 	}
 	// This session just showed a code from the app.
 	r.Session().Put(passedKey, auth.ID(r))
