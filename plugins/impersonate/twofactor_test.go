@@ -126,3 +126,29 @@ func TestAnImpersonationOutlivesTheUsersCode(t *testing.T) {
 		client.GetJSON("/").AssertOK().AssertJSONPath("id", "")
 	})
 }
+
+// Whoever started the impersonation and has no code of the user's finds the
+// way back where they are asked for it.
+func TestTheCodeStepHasTheWayBack(t *testing.T) {
+	client, ids := newAppOf(t, func(c *admin.Config) {
+		c.TwoFactor = admin.TwoFactor[User]()
+		c.CanAccess = func(r *web.Request) error { return auth.Allow(auth.User[User](r) != nil) }
+	}, nil)
+	if err := db.Table("admin_two_factor").Insert(client.Context(), map[string]any{
+		"user_id": fmt.Sprint(ids["cem@example.com"]), "secret": "unused", "last_step": 0, "confirmed_at": time.Now(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	signIn(t, client, "ada@example.com")
+	client.Get("/admin/login").AssertRedirect("/admin")
+	client.PostJSON("/admin/api/r/users/actions/impersonate", map[string]any{"ids": []any{ids["cem@example.com"]}}).AssertOK()
+	client.GetJSON("/admin/api/schema").AssertStatus(401).AssertJSONPath("two_factor", true).AssertJSONPath("banners.0.post", impersonate.StopPath)
+	client.Get("/admin/login?two_factor=1").AssertOK().AssertSee("data-banners=").AssertSee("You are signed in as Cem Customer.").AssertDontSee("data-boot")
+	client.PostJSON(impersonate.StopPath, nil).AssertOK()
+	client.GetJSON("/admin/api/schema").AssertOK()
+
+	// Someone who signed in with their own password goes nowhere back.
+	cem := client.NewBrowser()
+	cem.PostJSON("/admin/api/login", map[string]any{"email": "cem@example.com", "password": "password"}).AssertJSONPath("two_factor", true)
+	cem.Get("/admin/login?two_factor=1").AssertOK().AssertDontSee("data-banners")
+}

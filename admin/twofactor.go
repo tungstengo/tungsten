@@ -193,7 +193,12 @@ func (p *Panel) holdForCode(r *web.Request) {
 func (p *Panel) askForCode(r *web.Request) *web.Response {
 	p.holdForCode(r)
 	if strings.HasPrefix(r.URL.Path, p.apiPrefix()) || r.Header.Get("Accept") == "application/json" {
-		return lg.JSON(map[string]any{"message": "Enter your two-factor code.", "two_factor": true}).WithStatus(http.StatusUnauthorized)
+		body := map[string]any{"message": "Enter your two-factor code.", "two_factor": true}
+		// As in denied: who has no code to enter needs the banner's way back.
+		if banners := p.bannersFor(r); len(banners) > 0 && !fromClient(r) {
+			body["banners"] = banners
+		}
+		return lg.JSON(body).WithStatus(http.StatusUnauthorized)
 	}
 	return web.Redirect(p.prefix() + "/login?two_factor=1&next=" + url.QueryEscape(r.URL.RequestURI()))
 }

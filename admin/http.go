@@ -122,6 +122,14 @@ func (p *Panel) page(r *web.Request, withData bool) *web.Response {
 	if withData {
 		boot = `{"schema":` + string(lg.JSON(p.schemaFor(r)).Body) + `,"me":` + string(lg.JSON(p.meFor(r)).Body) + p.bootList(r) + `}`
 	}
+	// Signed in, and kept out for want of a code: the code step shows the
+	// banner, whose button is the way back for who has no code to enter.
+	banners := ""
+	if need, err := p.needsCode(r); !withData && err == nil && need {
+		if shown := p.bannersFor(r); len(shown) > 0 {
+			banners = string(lg.JSON(shown).Body)
+		}
+	}
 	return web.View("admin::shell", map[string]any{
 		"Nonce":    nonce,
 		"Boot":     boot,
@@ -143,6 +151,7 @@ func (p *Panel) page(r *web.Request, withData bool) *web.Response {
 		"Density":  p.defaultDensity(),
 		"Themes":   p.themeStylesheets(),
 		"Demo":     p.demoJSON(r),
+		"Banners":  banners,
 		"Version":  p.shownVersion(),
 	}).WithHeader("Content-Security-Policy", p.contentSecurityPolicy(nonce)).
 		// The page carries the menu, the user and a list's first rows: no

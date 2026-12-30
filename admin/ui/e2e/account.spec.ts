@@ -440,6 +440,34 @@ test('signs in as a user and comes back', async ({ page }) => {
     await expect(banner).toHaveCount(0);
 });
 
+// Whoever has no code of the user's goes back from the page that asks for it.
+test('comes back from the code step of a user with two-factor on', async ({ page, browser, baseURL }) => {
+    test.slow();
+    const email = await newUser(page);
+    const phone = await browser.newContext({ baseURL, locale: 'en-US' });
+    const theirs = await phone.newPage();
+    await signIn(theirs, email);
+    await account(theirs, 'Security');
+    await theirs.getByRole('button', { name: 'Turn on' }).click();
+    await theirs.getByLabel('Confirm with your password').fill('password');
+    await theirs.getByRole('button', { name: 'Continue' }).click();
+    const secret = await theirs.locator('code').innerText();
+    await theirs.getByLabel('Enter the six-digit code the app shows').fill(totp(secret));
+    await theirs.getByRole('button', { name: 'Turn on' }).click();
+    await expect(theirs.getByText('Save your recovery codes')).toBeVisible();
+    await phone.close();
+
+    await page.goto(`r/users?search=${encodeURIComponent(email)}`);
+    await rows(page).getByRole('button', { name: 'Row actions' }).click();
+    await page.getByRole('menuitem', { name: 'Sign in as' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Sign in as' }).click();
+    await expect(page.getByRole('heading', { name: 'Enter your code' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('status').filter({ hasText: 'You are signed in as' })).toBeVisible();
+    await page.getByRole('button', { name: 'Back to my account' }).click();
+    await expect(menu(page).getByText('Users')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Back to my account' })).toHaveCount(0);
+});
+
 // Every answer writes the session cookie. One that was under way when the
 // session got its new ID must not write the old one back.
 test('becomes a user and comes back while the page is still loading', async ({ page }) => {

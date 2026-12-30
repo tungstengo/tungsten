@@ -2,7 +2,8 @@ import { useMutation } from '@tanstack/react-query';
 import { Clock, Eye, EyeOff, LoaderCircle, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 
-import { ApiError, login, loginTwoFactor } from './api';
+import { ApiError, type Banner, login, loginTwoFactor } from './api';
+import { BannerBar } from './BannerBar';
 import { BrandMark } from './Brand';
 import { t } from './i18n';
 import { PageTitle, titleStyle } from './PageTitle';
@@ -22,6 +23,27 @@ const demoAccounts: { label: string; email: string; password: string }[] = (() =
     }
 })();
 
+// banners are the plugins' lines for who is signed in and owes a code: an
+// admin who impersonates someone and has no code of theirs goes back by one.
+const banners: Banner[] = (() => {
+    try {
+        return JSON.parse(document.getElementById('admin')?.dataset.banners ?? '[]');
+    } catch {
+        return [];
+    }
+})();
+
+function Banners() {
+    const [error, setError] = useState('');
+    if (banners.length === 0) return null;
+    return (
+        <div className="absolute inset-x-0 top-0">
+            {banners.map((b, i) => <BannerBar key={i} banner={b} notify={setError} />)}
+            {error && <p role="alert" className="bg-danger-soft px-4 py-2 text-sm text-danger sm:px-6">{error}</p>}
+        </div>
+    );
+}
+
 // LoginPage signs a user in with the app's own accounts (auth.Attempt on the
 // server), then returns them to the page they asked for.
 export function LoginPage({ path, brand }: { path: string; brand: string }) {
@@ -32,7 +54,7 @@ export function LoginPage({ path, brand }: { path: string; brand: string }) {
     const next = new URLSearchParams(window.location.search).get('next') ?? path;
 
     // Signed in some other way but never showed a code: start on the code step.
-    const [twoStep, setTwoStep] = useState(new URLSearchParams(window.location.search).has('two_factor'));
+    const [twoStep, setTwoStep] = useState(new URLSearchParams(window.location.search).has('two_factor') || banners.length > 0);
     const submit = useMutation({
         mutationFn: () => login(path, { email, password, remember, next }),
         // A full load, so the panel starts with the new session's CSRF token.
@@ -50,7 +72,14 @@ export function LoginPage({ path, brand }: { path: string; brand: string }) {
     const emailError = fieldError('email');
     const passwordError = fieldError('password');
 
-    if (twoStep) return <CodeStep path={path} brand={brand} next={next} onRestart={() => { setTwoStep(false); setPassword(''); submit.reset(); }} />;
+    if (twoStep) {
+        return (
+            <>
+                <Banners />
+                <CodeStep path={path} brand={brand} next={next} onRestart={() => { setTwoStep(false); setPassword(''); submit.reset(); }} />
+            </>
+        );
+    }
 
     const input = (bad: boolean) =>
         `h-10 w-full rounded-md border bg-surface px-3 text-sm focus:ring-2 focus:outline-none ${
@@ -59,6 +88,7 @@ export function LoginPage({ path, brand }: { path: string; brand: string }) {
 
     return (
         <main className="grid min-h-full place-items-center px-4 py-12">
+            <Banners />
             <div className="w-full max-w-sm animate-rise">
                 <div className="mb-6 flex items-center justify-center gap-2.5">
                     <BrandMark brand={brand} size="size-8" />

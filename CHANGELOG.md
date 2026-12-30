@@ -42,6 +42,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - The profile page opens for a user of several tenants whichever one they work in, where the users have the tenant's column. It was "Not Found" in every tenant but the one of the user's own row
 - With `IdleTimeout` on, a remember-me cookie from your app's own sign-in does not open the panel with a two-factor code either. Who went to the sign-in page rather than to the panel was asked for the code alone, however long they had been away
 - Signing out while signed in as someone else ends that browser's session only. The user was signed out of their own devices too, where a remember-me cookie kept them signed in
+- The page that asks for a two-factor code has the banner with **Back to my account**. An admin who signed in as a user with two-factor on, and has no code of theirs, had no way back there but to sign out
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 
