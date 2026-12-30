@@ -59,6 +59,14 @@ In your code, read one language with a fallback, never by parsing the JSON yours
 name := admin.Translation(product.Name, "tr", "en")
 ```
 
+It cannot tell you that a translation is missing. `admin.Translations` can: it gives the languages that have a text, with their texts, and leaves the empty ones out. The second argument is your default language, which a value stored as plain text counts as:
+
+```go
+if _, ok := admin.Translations(product.Name, "en")["tr"]; !ok {
+    // not translated into Turkish yet
+}
+```
+
 ## The panel's own language
 
 Translations are for what your records hold. For the language of the menu, the buttons and your own labels, see [Languages](../languages/).

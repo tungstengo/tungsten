@@ -2,6 +2,7 @@ package admin_test
 
 import (
 	"fmt"
+	"maps"
 	"net/url"
 	"strings"
 	"testing"
@@ -186,6 +187,36 @@ func TestTranslation(t *testing.T) {
 		if got := admin.Translation(c.value, c.locales...); got != c.want {
 			t.Errorf("Translation(%v, %v) = %q, want %q", c.value, c.locales, got, c.want)
 		}
+	}
+}
+
+// What an app asks to know whether a text is translated: Translation falls
+// back, so it cannot say.
+func TestTranslations(t *testing.T) {
+	stored := `{"en":"Tea","tr":"Çay"}`
+	for name, c := range map[string]struct {
+		value any
+		want  map[string]string
+	}{
+		"both languages":            {stored, map[string]string{"en": "Tea", "tr": "Çay"}},
+		"a nullable column":         {&stored, map[string]string{"en": "Tea", "tr": "Çay"}},
+		"one language":              {`{"en":"Tea"}`, map[string]string{"en": "Tea"}},
+		"not the default":           {`{"tr":"Çay"}`, map[string]string{"tr": "Çay"}},
+		"left empty":                {`{"en":"Tea","tr":""}`, map[string]string{"en": "Tea"}},
+		"only spaces":               {`{"en":" Tea ","tr":" \n"}`, map[string]string{"en": " Tea "}},
+		"plain text":                {"Tea", map[string]string{"en": "Tea"}},
+		"plain text with a brace":   {"{Tea}", map[string]string{"en": "{Tea}"}},
+		"empty":                     {"", map[string]string{}},
+		"nil":                       {nil, map[string]string{}},
+		"a nullable column's nil":   {(*string)(nil), map[string]string{}},
+		"something that is no text": {7, map[string]string{}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := admin.Translations(c.value, "en")
+			if got == nil || !maps.Equal(got, c.want) {
+				t.Errorf("Translations(%v) = %#v, want %v", c.value, got, c.want)
+			}
+		})
 	}
 }
 

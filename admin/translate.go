@@ -52,6 +52,31 @@ func Translation(value any, locales ...string) string {
 	return ""
 }
 
+// Translations returns the languages a Translatable column's value has a text
+// in, with their texts: what Translation, which falls back to another
+// language, cannot tell. A language left empty, or holding only spaces, is
+// not in it. defaultLocale, the first of Config.ContentLocales, is the
+// language of a value stored as plain text.
+//
+//	if _, ok := admin.Translations(post.Title, "en")["tr"]; !ok {
+//		// the post has no Turkish title yet
+//	}
+//
+// The map is the caller's own, and never nil.
+func Translations(value any, defaultLocale string) map[string]string {
+	t, ok := value.(translations)
+	if !ok {
+		t = translationsOf(value, defaultLocale)
+	}
+	out := make(map[string]string, len(t))
+	for l, s := range t {
+		if strings.TrimSpace(s) != "" {
+			out[l] = s
+		}
+	}
+	return out
+}
+
 // localesKey carries Config.ContentLocales in a panel request's context, for the
 // code that names a record (titles, pickers, search, chart labels). It is
 // the request's, not the package's, so two panels in one process, or tests

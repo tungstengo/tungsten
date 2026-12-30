@@ -6,6 +6,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Added**
+
+- `admin.Translations(value, "en")` gives the languages a Translatable value has a text in, with their texts, so an app's own code can tell that a translation is missing. `admin.Translation` falls back to another language and does not say so
+
 **Fixed**
 
 - The activity log keeps the values that only a form shows from those who may not edit the record when it is in the trash too: there it asked the resource as a whole, not the record, so a `Can` that decides by the record did not hold
