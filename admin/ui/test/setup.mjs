@@ -14,10 +14,15 @@ registerHooks({
         }
         return next(specifier, context);
     },
+    // Node takes the types out of .ts files only. A .tsx without JSX in it,
+    // such as extensions.tsx, is the same to it once it is told so.
+    load(url, context, next) {
+        return next(url, url.endsWith('.tsx') ? { ...context, format: 'module-typescript' } : context);
+    },
 });
 
 const store = new Map();
-globalThis.document ??= { getElementById: () => null };
+globalThis.document ??= { getElementById: () => null, querySelector: () => null };
 globalThis.localStorage ??= {
     getItem: (k) => store.get(k) ?? null,
     setItem: (k, v) => store.set(k, String(v)),
