@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin"
+	"github.com/tungstengo/tungsten/admin/field"
 )
 
 func TestProfile(t *testing.T) {
@@ -191,4 +192,31 @@ func TestProfileSavesAllOrNothing(t *testing.T) {
 	client.PatchJSON("/admin/api/profile", map[string]any{"name": "Changed", "password": "new-password", "current_password": "password"}).AssertServerError()
 	client.AssertDatabaseHas("users", db.Values{"id": 1, "name": "Ayşe Admin"})
 	client.GetJSON("/admin/api/me").AssertOK()
+}
+
+// An email taken away is a change as well: nobody signs in without one, and
+// no reset link finds the account.
+func TestProfileEmptyingTheEmailNeedsThePassword(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.Profile = admin.Profile[User](field.Text("name").Required(), field.Email("email").Unique("users", "email"))
+	})
+	signIn(t, client, "admin@example.com")
+	for _, sent := range []any{"", "  ", nil} {
+		client.PatchJSON("/admin/api/profile", map[string]any{"email": sent}).
+			AssertUnprocessable().AssertJSONPath("errors.current_password.0.rule", "required")
+	}
+	client.AssertDatabaseHas("users", map[string]any{"id": 1, "email": "admin@example.com"})
+	// What says nothing of the email changes none.
+	client.PatchJSON("/admin/api/profile", map[string]any{"name": "Ada"}).AssertOK()
+
+}
+
+// Where the profile requires an email, that is all it says.
+func TestProfileRequiresTheEmailFirst(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.Profile = admin.Profile[User](field.Text("name"), field.Email("email").Required())
+	})
+	signIn(t, client, "admin@example.com")
+	client.PatchJSON("/admin/api/profile", map[string]any{"email": ""}).
+		AssertUnprocessable().AssertJSONPath("errors.email.0.rule", "required").AssertJSONMissing("errors.current_password")
 }

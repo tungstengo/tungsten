@@ -138,6 +138,6 @@ This log is about people: what users did to records in the panel. What went wron
 ## Saved views and the profile
 
 - `Config.SavedViews = true` lets each user save a list's filters, search and sort as a named view.
-- `Config.Profile = admin.Profile[models.User]()` adds a Profile page where each user edits their own name, email and password; changing the email or the password asks for the current one. An email that `ADMIN_EMAILS` lets in can only change to one the list also holds, so no one locks themselves out of the panel: add the new address there and restart the app first. Fields given to it replace those: every one is the user's own to change, so never add a role or a flag that grants rights. `id`, the timestamps, `deleted_at` and File or Media fields there stop the app at startup.
+- `Config.Profile = admin.Profile[models.User]()` adds a Profile page where each user edits their own name, email and password; changing the email, or taking it away where the profile does not require one, and changing the password ask for the current one. An email that `ADMIN_EMAILS` lets in can only change to one the list also holds, so no one locks themselves out of the panel: add the new address there and restart the app first. Fields given to it replace those: every one is the user's own to change, so never add a role or a flag that grants rights. `id`, the timestamps, `deleted_at` and File or Media fields there stop the app at startup.
 
 Saved views add a table: run `go run . migrate` after switching them on.

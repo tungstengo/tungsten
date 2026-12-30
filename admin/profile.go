@@ -96,16 +96,17 @@ func (p *Panel) updateProfile(r *web.Request) *web.Response {
 		if changed != nil && !changed[s.Name] {
 			continue
 		}
+		value, sent := body[s.Name]
 		switch {
-		case s.Type == "password" && !isBlank(body[s.Name]):
+		case s.Type == "password" && !isBlank(value):
 			sensitive = true
-		case s.Type == "email" && !isBlank(body[s.Name]):
+		case s.Type == "email" && sent && (!isBlank(value) || !s.Rules.Required):
 			stored, err := page.res.find(r, page.res, id, []string{s.Name})
 			if err != nil {
 				return failRecord(err)
 			}
-			next := strings.TrimSpace(fmt.Sprint(body[s.Name]))
-			old := fmt.Sprint(deref(stored[s.Name]))
+			// An emptied one is a change too: nobody could sign in with it.
+			next, old := strings.TrimSpace(def.Text(value)), def.Text(deref(stored[s.Name]))
 			if lowerASCII(next) != lowerASCII(old) {
 				sensitive = true
 			}
