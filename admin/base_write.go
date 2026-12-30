@@ -212,10 +212,16 @@ func (b Base[T]) permits(r *web.Request, self Resource, op Op) error {
 // load finds one record inside the resource's scope; a key outside it is
 // errNotFound, as if the row did not exist.
 func (b Base[T]) load(r *web.Request, self Resource, rawKey string) (*T, error) {
+	return b.one(r, rawKey, b.reachable(r, self))
+}
+
+// reachable are the records r may ask for by their key: the list's, or for
+// an action InTrash the trashed ones.
+func (b Base[T]) reachable(r *web.Request, self Resource) *model.Builder[T] {
 	if lookingInTrash(r, self) {
-		return b.one(r, rawKey, b.trashed(r, self))
+		return b.trashed(r, self)
 	}
-	return b.one(r, rawKey, b.scoped(r, self))
+	return b.scoped(r, self)
 }
 
 type trashKey struct{}
@@ -348,44 +354,57 @@ func (b Base[T]) update(r *web.Request, self Resource, rawKey string, values map
 	})
 }
 
+// remove deletes a record, or moves it to the trash. As in update, the row is
+// locked from the reading on: a record that another request publishes while
+// Can is asked about the draft is not deleted as one.
 func (b Base[T]) remove(r *web.Request, self Resource, rawKey string) error {
-	m, err := b.load(r, self, rawKey)
-	if err != nil {
-		return err
-	}
-	if err := b.can(r, self, OpDelete, m); err != nil {
-		return err
-	}
-	if self.Meta().SoftDeletes {
-		if err := mayTrash(r, m); err != nil {
+	return db.Transaction(r, func(ctx context.Context) error {
+		r := r.WithContext(ctx)
+		m, err := b.one(r, rawKey, b.reachable(r, self).LockForUpdate())
+		if err != nil {
 			return err
 		}
-		return model.Update(r, m, db.Values{deletedAt: date.Now(r)})
-	}
-	return model.Delete(r, m)
+		if err := b.can(r, self, OpDelete, m); err != nil {
+			return err
+		}
+		if self.Meta().SoftDeletes {
+			if err := mayTrash(r, m); err != nil {
+				return err
+			}
+			return model.Update(r, m, db.Values{deletedAt: date.Now(r)})
+		}
+		return model.Delete(r, m)
+	})
 }
 
 // restore takes a record out of the trash. It needs the delete permission:
 // whoever may throw a record away may take it back.
 func (b Base[T]) restore(r *web.Request, self Resource, rawKey string) error {
-	m, err := b.loadTrashed(r, self, rawKey, OpRestore)
-	if err != nil {
-		return err
-	}
-	return model.Update(r, m, db.Values{deletedAt: nil})
+	return db.Transaction(r, func(ctx context.Context) error {
+		r := r.WithContext(ctx)
+		m, err := b.lockTrashed(r, self, rawKey, OpRestore)
+		if err != nil {
+			return err
+		}
+		return model.Update(r, m, db.Values{deletedAt: nil})
+	})
 }
 
 // forceRemove deletes a trashed record for good.
 func (b Base[T]) forceRemove(r *web.Request, self Resource, rawKey string) error {
-	m, err := b.loadTrashed(r, self, rawKey, OpForceDelete)
-	if err != nil {
-		return err
-	}
-	return model.Delete(r, m)
+	return db.Transaction(r, func(ctx context.Context) error {
+		r := r.WithContext(ctx)
+		m, err := b.lockTrashed(r, self, rawKey, OpForceDelete)
+		if err != nil {
+			return err
+		}
+		return model.Delete(r, m)
+	})
 }
 
-// loadTrashed finds a record in the trash and checks the delete permission.
-func (b Base[T]) loadTrashed(r *web.Request, self Resource, rawKey string, op Op) (*T, error) {
+// lockTrashed finds a record in the trash, checks the delete permission and
+// keeps the row locked until r's transaction ends.
+func (b Base[T]) lockTrashed(r *web.Request, self Resource, rawKey string, op Op) (*T, error) {
 	if !self.Meta().SoftDeletes {
 		return nil, errNotFound
 	}
@@ -393,7 +412,7 @@ func (b Base[T]) loadTrashed(r *web.Request, self Resource, rawKey string, op Op
 	if err != nil {
 		return nil, errNotFound
 	}
-	rows, err := b.trashed(r, self).WhereEq("id", key).Limit(1).Get(r)
+	rows, err := b.trashed(r, self).WhereEq("id", key).LockForUpdate().Limit(1).Get(r)
 	if err != nil {
 		return nil, err
 	}
