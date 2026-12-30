@@ -1,6 +1,7 @@
 package admin_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -50,4 +51,35 @@ func TestADateAndTimeIsOneMoment(t *testing.T) {
 	client.Get("/admin/api/r/trips/export?tz=Europe/Istanbul").AssertOK().AssertSee("F,2026-12-24 10:20:45")
 	client.Upload("/admin/api/r/trips/import?tz=Europe/Istanbul", nil, csvFile("name,met_at\nG,2026-12-24 10:20:45\n")).AssertOK().AssertJSONPath("imported", 1)
 	client.GetJSON("/admin/api/r/trips?search=G").AssertSee(`"met_at":"2026-12-24T07:20:45Z"`)
+}
+
+// The hour that a clock set back shows twice goes out and comes back as the
+// one it was.
+func TestTheHourThatComesTwiceReadsBack(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Resources = []admin.Resource{timedTrips{}} })
+	signIn(t, client, "admin@example.com")
+	// In New York 01:30 comes at 05:30 and at 06:30 UTC that day; in March
+	// the clock leaps over 02:30.
+	times := []string{"2026-11-01T05:30:00Z", "2026-11-01T06:30:00Z", "2026-11-01T06:30:15Z", "2026-11-01T07:30:00Z", "2026-03-08T07:30:00Z"}
+	for _, at := range times {
+		client.PostJSON("/admin/api/r/trips", map[string]any{"name": at, "fare": 1, "met_at": at}).AssertCreated()
+	}
+	file := client.Get("/admin/api/r/trips/export?columns=name,met_at&sort=id&tz=America/New_York").AssertOK().Body
+	client.Upload("/admin/api/r/trips/import?tz=America/New_York", nil, csvFile(file)).AssertOK().AssertJSONPath("imported", len(times))
+	for i := range times {
+		var got struct {
+			Data struct {
+				Name  string
+				MetAt string `json:"met_at"`
+			}
+		}
+		decode(t, client.GetJSON(recordURL("trips", int64(len(times)+1+i))).AssertOK().Body, &got)
+		if got.Data.MetAt != got.Data.Name {
+			t.Errorf("%s came back as %s from\n%s", got.Data.Name, got.Data.MetAt, file)
+		}
+	}
+	// Every other time is written as people read it.
+	if !strings.Contains(file, ",2026-11-01 02:30\n") || strings.Count(file, "T01:30") != 2 {
+		t.Errorf("the file:\n%s", file)
+	}
 }

@@ -282,12 +282,19 @@ func exportRow(table []def.Column, row map[string]any, labels map[string]map[str
 	return out
 }
 
-// momentText is a time to the minute, or to the second where it has any.
+// momentText is a time to the minute, or to the second where it has any. In
+// the hour that a clock set back shows twice, the time that an import would
+// take for the other one names its offset.
 func momentText(t time.Time) string {
+	layout := "2006-01-02 15:04"
 	if t.Second() != 0 {
-		return t.Format(time.DateTime)
+		layout = time.DateTime
 	}
-	return t.Format("2006-01-02 15:04")
+	s := t.Format(layout)
+	if read, err := time.ParseInLocation(layout, s, t.Location()); err == nil && !read.Equal(t.Truncate(time.Second)) {
+		return t.Format(time.RFC3339)
+	}
+	return s
 }
 
 // csvSafe stops a spreadsheet from running a cell as a formula: a value a

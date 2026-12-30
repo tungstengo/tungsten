@@ -48,6 +48,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A CheckboxList stores the option that was ticked where another option is called what this one's value is, such as floors with the values 1, 2, 3 and the names 2, 3, 4. It stored the other one
 - A record is deleted, put in the trash, restored or deleted for good as the one that `Can` was asked about. A draft that someone published in that moment was deleted although `Can` keeps what is published
 - A number on a user's dashboard that was below zero before shows its change the right way round. From -1,000 to +40 stood there as a fall
+- A time in the hour that comes twice, when the clock is set back in autumn, is the same time after an export and an import. One of the two came back an hour off
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 
