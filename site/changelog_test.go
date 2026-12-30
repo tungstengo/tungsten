@@ -149,3 +149,26 @@ func TestEveryFooterHasTheSameLinks(t *testing.T) {
 		}
 	}
 }
+
+// The README names the Laravel for Go version the panel is built against,
+// in its badge and in its text.
+func TestTheReadmeNamesTheFrameworkVersion(t *testing.T) {
+	mod, err := os.ReadFile("../admin/go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`go\.laravel\.com v(\d+\.\d+)\.\d+`).FindSubmatch(mod)
+	if m == nil {
+		t.Fatal("admin/go.mod does not name go.laravel.com")
+	}
+	readme, err := os.ReadFile("../README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	full, minor := strings.TrimPrefix(string(m[0]), "go.laravel.com "), string(m[1])
+	for _, want := range []string{"tested with " + full, "Laravel%20for%20Go-v" + minor + "-"} {
+		if !strings.Contains(string(readme), want) {
+			t.Errorf("README.md does not say %q", want)
+		}
+	}
+}

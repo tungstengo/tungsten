@@ -8,6 +8,6 @@ This project follows the [Contributor Covenant, version 2.1](https://www.contrib
 
 ## Reporting
 
-If someone's behaviour is a problem, report it privately to the maintainers through GitHub's **Report content** option on the comment or issue, or through the private contact on the maintainers' GitHub profiles. Reports are read by the maintainers only and handled in confidence.
+If someone's behaviour is a problem, report it privately to the maintainers through GitHub's **Report content** option on the comment or issue, or by email to [hello@tungstengo.com](mailto:hello@tungstengo.com). Reports are read by the maintainers only and handled in confidence.
 
 Maintainers may edit or remove comments, close threads, and warn, suspend or ban anyone whose behaviour goes against this code, following the Covenant's [enforcement guidelines](https://www.contributor-covenant.org/version/2/1/code_of_conduct/#enforcement-guidelines).

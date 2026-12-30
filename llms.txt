@@ -13,6 +13,7 @@ Laravel for Go is not Laravel PHP: never guess its APIs from PHP. Read the docs 
 - [SECURITY.md](SECURITY.md): what the panel does by default (CSRF, CSP, rate limits, two-factor, upload checks, tenant isolation) and how each is tested
 - [bench/README.md](bench/README.md): measured against Filament 5 on the same data, and on 100,000 and 1,000,000 rows
 - [examples/gallery/README.md](examples/gallery/README.md): a car dealership: a public site (listing, filters, a page per car, a question form) and its back office in one binary, sharing the same tables
+- [examples/hotel/README.md](examples/hotel/README.md): four hotels, their booking site and their back office, the largest example: tenants, roles, a room chart written as a plugin
 - [examples/shop/README.md](examples/shop/README.md): a shop's back office (orders, products, refunds, a sales dashboard) built only from the panel and Go, with its rules tested
 
 Key facts:

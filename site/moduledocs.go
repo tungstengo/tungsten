@@ -15,10 +15,11 @@ import (
 const moduleDocsDir = "../admin/docs"
 
 // The links a page makes, rewritten for reading the files where they lie:
-// another page's address becomes its file, an image the site's address.
+// another page's address becomes its file, and what else the site has, such
+// as an image or the changelog, its address there.
 var (
 	rePageLink = regexp.MustCompile(`\]\(\.\./([a-z0-9-]+)/(#[^)]*)?\)`)
-	reSiteImg  = regexp.MustCompile(`(src="|\]\()/static/`)
+	reSiteRoot = regexp.MustCompile(`(src="|\]\()/([a-z])`)
 )
 
 // moduleDocs is the docs as the panel's module carries them: a README.md
@@ -65,7 +66,7 @@ func moduleDoc(src string, carried map[string]bool) string {
 		}
 		return "](" + SiteURL + "/docs/" + parts[1] + "/" + parts[2] + ")"
 	})
-	src = reSiteImg.ReplaceAllString(src, "${1}"+SiteURL+"/static/")
+	src = reSiteRoot.ReplaceAllString(src, "${1}"+SiteURL+"/${2}")
 	return strings.TrimSpace(src) + "\n"
 }
 

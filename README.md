@@ -26,7 +26,7 @@ The admin panel for [Laravel for Go](https://laravel.com/go). Describe a model i
 
 - **One Go binary.** The panel and its interface compile into your app: no Node, no PHP, no asset step to deploy.
 - **Fast under load.** With 100 users signed in at once, five times the pages per second of Filament 5 on Octane, at 90 MB of memory against 378 ([bench/README.md](bench/README.md), and a workflow to run it yourself).
-- **Your users' language.** The interface in English, Arabic (right to left), German, Spanish, French, Brazilian Portuguese and Turkish; each user picks theirs.
+- **Your users' language.** The interface in English, Arabic (right to left), German, Spanish, French, Brazilian Portuguese and Turkish; each user picks theirs. All but English and Turkish are machine translations so far; corrections are welcome.
 - **Safe before you configure anything.** Closed until you say who may enter, a strict CSP, rich text cleaned on the server, uploads checked by their bytes ([SECURITY.md](SECURITY.md)).
 
 ## A resource
@@ -95,7 +95,7 @@ Writing your own is a type with two methods; [Plugins](https://tungstengo.com/do
 
 ## Run the examples locally
 
-[`demo-app/`](demo-app) is a Laravel for Go app that uses the panel on a business-directory dataset; [`examples/shop`](examples/shop) is a shop's back office; [`examples/gallery`](examples/gallery) is a car dealership whose public site and back office are one binary.
+[`demo-app/`](demo-app) is a Laravel for Go app that uses the panel on a business-directory dataset; [`examples/shop`](examples/shop) is a shop's back office; [`examples/gallery`](examples/gallery) is a car dealership whose public site and back office are one binary; [`examples/hotel`](examples/hotel), the largest, is four hotels with their booking site and back office.
 
 ```sh
 cd demo-app && cp .env.example .env
@@ -106,7 +106,7 @@ go run . serve                    # http://127.0.0.1:8000/admin
 
 ## Versions and limits
 
-Alpha releases (`admin/v0.1.0-alpha.N`) may still change the API; each change is in the [changelog](CHANGELOG.md) with what to write instead, and migrations are forward-only. The panel is built on Laravel for Go, itself in beta (tested with v0.5.0). 0.1 is planned for early January 2027, with the stable release of Laravel for Go. [Versions and limits](https://tungstengo.com/docs/versions/) has the promises, the compatibility table, the road to 0.1 and the known limits: row visibility belongs in `Query`, plugins run inside your app, and the project has one maintainer so far. Every night CI tests the panel against the newest Laravel for Go.
+Alpha releases (`admin/v0.1.0-alpha.N`) may still change the API; each change is in the [changelog](CHANGELOG.md) with what to write instead, and migrations are forward-only. The panel is built on Laravel for Go, itself in beta (tested with v0.7.0). 0.1 is planned for early January 2027, with the stable release of Laravel for Go. [Versions and limits](https://tungstengo.com/docs/versions/) has the promises, the compatibility table, the road to 0.1 and the known limits: row visibility belongs in `Query`, plugins run inside your app, and the project has one maintainer so far. Every night CI tests the panel against the newest Laravel for Go.
 
 ## parity
 

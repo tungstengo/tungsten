@@ -2,7 +2,7 @@
 
 The landing page and docs for Tungsten (the admin panel in `admin/`) and its sibling parity (github.com/tungstengo/parity). It is a small Go program with only the standard library: `html/template` renders the page, and the template, CSS, script, font and screenshots are embedded with `go:embed`, so the whole site is one binary.
 
-`site/` is its own module (`module site`) and is **not** in the repository's `go.work`. A `go.work` inside this folder points only at this module, so `go` commands run here never touch the workspace of `admin/`, `parity/` and `demo-app/`.
+`site/` is its own module (`module site`) and is **not** in the repository's `go.work`. A `go.work` inside this folder points only at this module, so `go` commands run here never touch the workspace of `admin/`, `plugins/` and `demo-app/`.
 
 ## Run
 

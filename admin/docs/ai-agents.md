@@ -20,7 +20,7 @@ In an app that had the panel before this, the same command lists the skill in `A
 ls "$(go list -m -f '{{.Dir}}' github.com/tungstengo/tungsten/admin)/docs"
 ```
 
-**The documentation as text.** [/llms.txt](/llms.txt) lists every page of these docs with a sentence on each; [/llms-full.txt](/llms-full.txt) is every page in one file. A chat assistant that cannot see your code does best with the second: give it the link, or paste the file, before you ask.
+**The documentation as text.** [/llms.txt](https://tungstengo.com/llms.txt) lists every page of these docs with a sentence on each; [/llms-full.txt](https://tungstengo.com/llms-full.txt) is every page in one file. A chat assistant that cannot see your code does best with the second: give it the link, or paste the file, before you ask.
 
 **The Go API** on [pkg.go.dev](https://pkg.go.dev/github.com/tungstengo/tungsten/admin).
 

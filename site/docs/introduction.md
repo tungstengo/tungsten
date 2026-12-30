@@ -38,7 +38,7 @@ That is a complete, working screen: a sortable, searchable list, a create and ed
 - **Go describes, the package does the work.** Lists, search, sorting, paging, writes and checks run through Laravel for Go's own `model.Query[T]`, in your app's process, against your database.
 - **Safe by default.** Without an access rule the panel stays locked. Only the columns in a form are ever written, only sortable columns sort, only declared filters filter. Uploads are typed from their bytes. Every page of the panel carries a strict Content-Security-Policy.
 - **Checked at startup.** A resource that names a missing column, a relation to an unregistered resource or a wrong method signature stops the app with a message that says what to change, instead of failing on the first request.
-- **Fast on big tables.** The list reads only the page it shows; on 1,000,000 rows the first page answers in milliseconds when the table is indexed for it.
+- **Fast on big tables.** The list reads only the page it shows; on 1,000,000 indexed rows the first page answers in 3 to 8 ms, or 0.1 to 0.3 s when its counts have to be made anew ([Performance](../performance/)).
 
 ## Where to go next
 

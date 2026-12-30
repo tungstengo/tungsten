@@ -33,7 +33,7 @@ func TestModuleDocsAreCurrent(t *testing.T) {
 	// What an agent reads offline links to other files, never to the site's
 	// relative addresses, and shows the site's images.
 	for name, body := range want {
-		if strings.Contains(body, "](../") || strings.Contains(body, `"/static/`) || strings.Contains(body, "](/static/") {
+		if strings.Contains(body, "](../") || strings.Contains(body, `"/static/`) || strings.Contains(body, "](/") {
 			t.Errorf("%s keeps a link for the site", name)
 		}
 	}

@@ -211,4 +211,4 @@ If you wrote down how to restore a backup before `plugins/backup/v0.1.0-alpha.4`
 
 ## If something goes wrong
 
-[Troubleshooting](troubleshooting.md) has the messages people meet most. The [changelog](/changelog/) says what each release brought, and [CHANGELOG.md](https://github.com/tungstengo/tungsten/blob/main/CHANGELOG.md) every detail. If an upgrade broke your app and this page did not warn you, that is a mistake of ours: please [open an issue](https://github.com/tungstengo/tungsten/issues/new/choose).
+[Troubleshooting](troubleshooting.md) has the messages people meet most. The [changelog](https://tungstengo.com/changelog/) says what each release brought, and [CHANGELOG.md](https://github.com/tungstengo/tungsten/blob/main/CHANGELOG.md) every detail. If an upgrade broke your app and this page did not warn you, that is a mistake of ours: please [open an issue](https://github.com/tungstengo/tungsten/issues/new/choose).

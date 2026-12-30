@@ -31,8 +31,9 @@ go run . serve             # open /admin and sign in
 
 ```sh
 go get github.com/tungstengo/tungsten/admin
-laravel admin:resource Company          # writes panel/companies.go from models.Company
 ```
+
+Register the panel, which gives the app its `admin:` commands:
 
 ```go
 // bootstrap/app.go
@@ -40,11 +41,20 @@ Packages: []laravel.Package{
     admin.New(func(c *admin.Config) {
         c.CanAccess = func(r *web.Request) error {
             u := models.CurrentUser(r)
-            return auth.Allow(u != nil && u.IsAdmin)
+            return auth.Allow(u != nil && u.IsAdmin) // IsAdmin is a field of your own
         }
-        c.Resources = []admin.Resource{panel.Companies{}, panel.Categories{}}
     }),
 },
+```
+
+Then write a resource and add it beside `CanAccess`:
+
+```sh
+laravel admin:resource Company          # writes panel/companies.go from models.Company
+```
+
+```go
+c.Resources = []admin.Resource{panel.Companies{}}
 ```
 
 Open `/admin`. Without `CanAccess` the panel stays locked.
@@ -187,7 +197,7 @@ schema.Alter(ctx, "companies", func(table *schema.Blueprint) {
 
 PostgreSQL cannot walk those pairs in the list's order. There, put the sort column first and keep `deleted_at` first only for filters: `table.Index("created_at", "id", "deleted_at")`. For searches, add a `pg_trgm` index over every searched column. The [performance docs](https://tungstengo.com/docs/performance/) have both.
 
-On the demo's 100,000 companies this took page 1 from 140 ms to 0.2 ms of database time ([bench/README.md](../bench/README.md)).
+On a million companies in PostgreSQL this took page 1 from 338 ms to 10 ms with its count cached ([bench/README.md](../bench/README.md)).
 
 ## Settings
 

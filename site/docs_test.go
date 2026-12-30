@@ -81,6 +81,10 @@ func TestEveryDocPage(t *testing.T) {
 		if m := leftovers.FindString(text); m != "" {
 			t.Errorf("%s: unconverted %q", p.Slug, m)
 		}
+		// Written as a file, a link works where the sources lie and nowhere here.
+		if m := regexp.MustCompile(`href="[a-z0-9./-]+\.md[#"]`).FindString(rec.Body.String()); m != "" {
+			t.Errorf("%s links to a file, not a page: %s", p.Slug, m)
+		}
 		for _, m := range href.FindAllStringSubmatch(rec.Body.String(), -1) {
 			target, anchor := m[1], m[2]
 			if target == "" {
