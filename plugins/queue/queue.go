@@ -24,8 +24,8 @@ import (
 // Name is the plugin's name: its pages live under /admin/pages/queue.
 const Name = "queue"
 
-// Keep is how long task runs and hourly job counts are kept.
-const Keep = 14 * 24 * time.Hour
+// keepFor is how long task runs and hourly job counts are kept.
+const keepFor = 14 * 24 * time.Hour
 
 // Plugin is the queue monitor. Build it with New.
 type Plugin struct {
@@ -54,7 +54,7 @@ func (p *Plugin) Register(r *admin.Registry) error {
 		return err
 	}
 	r.Migrations(migrations...)
-	r.Resources(FailedJobs{can: p.can}, TaskRuns{can: p.can})
+	r.Resources(failedJobs{can: p.can}, taskRuns{can: p.can})
 	r.Pages(p.page())
 
 	if app := r.App(); app != nil {

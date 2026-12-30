@@ -17,8 +17,8 @@ import (
 	"github.com/tungstengo/tungsten/admin/filter"
 )
 
-// FailedJob is a row of the queue's failed_jobs table.
-type FailedJob struct {
+// failedJob is a row of the queue's failed_jobs table.
+type failedJob struct {
 	ID         int64     `json:"id"`
 	JobID      string    `json:"job_id"`
 	Connection string    `json:"connection"`
@@ -28,18 +28,18 @@ type FailedJob struct {
 	FailedAt   time.Time `json:"failed_at"`
 }
 
-// FailedJobs lists the jobs that failed for good, newest first, with
+// failedJobs lists the jobs that failed for good, newest first, with
 // Retry (back onto their queue) and Delete.
-type FailedJobs struct {
-	admin.Base[FailedJob]
+type failedJobs struct {
+	admin.Base[failedJob]
 	can func(*web.Request) error
 }
 
-func (FailedJobs) Meta() admin.Meta {
+func (failedJobs) Meta() admin.Meta {
 	return admin.Meta{Slug: "failed-jobs", Label: "Failed jobs", Singular: "failed job", Group: "Queue", Icon: "bug", DefaultSort: "-failed_at", Deletable: true}
 }
 
-func (FailedJobs) Table() []column.Column {
+func (failedJobs) Table() []column.Column {
 	return []column.Column{
 		column.Text("error").Label("Error").Searchable(),
 		column.Text("queue").Label("Queue").Sortable(),
@@ -51,7 +51,7 @@ func (FailedJobs) Table() []column.Column {
 	}
 }
 
-func (FailedJobs) Detail() []column.Column {
+func (failedJobs) Detail() []column.Column {
 	return []column.Column{
 		column.Text("job_id").Label("Job ID"),
 		column.Text("connection").Label("Connection"),
@@ -63,13 +63,13 @@ func (FailedJobs) Detail() []column.Column {
 }
 
 // Form is empty: failed jobs are not written from the panel.
-func (FailedJobs) Form() []field.Field { return nil }
+func (failedJobs) Form() []field.Field { return nil }
 
-func (FailedJobs) Filters() []filter.Filter {
+func (failedJobs) Filters() []filter.Filter {
 	return []filter.Filter{filter.DateRange("failed_at").Label("Failed")}
 }
 
-func (f FailedJobs) Actions() []action.Action {
+func (f failedJobs) Actions() []action.Action {
 	return []action.Action{
 		action.Row("retry", "Retry").Handle(retry),
 		action.Bulk("retry", "Retry").Handle(retry),
@@ -77,7 +77,7 @@ func (f FailedJobs) Actions() []action.Action {
 }
 
 // Can allows viewing, deleting and Retry; nothing is created or edited.
-func (f FailedJobs) Can(r *web.Request, op admin.Op, _ *FailedJob) error {
+func (f failedJobs) Can(r *web.Request, op admin.Op, _ *failedJob) error {
 	switch op {
 	case admin.OpCreate, admin.OpUpdate, admin.OpImport:
 		return auth.Deny(lang.Get(r, "Failed jobs come from the queue."))
@@ -91,7 +91,7 @@ func (f FailedJobs) Can(r *web.Request, op admin.Op, _ *FailedJob) error {
 // retry pushes each chosen job back onto its queue with a fresh attempt
 // count; the queue removes it from failed_jobs.
 func retry(r *web.Request, in action.Input) (action.Result, error) {
-	rows, err := model.Query[FailedJob]().WhereIn("id", in.IDs).Get(r)
+	rows, err := model.Query[failedJob]().WhereIn("id", in.IDs).Get(r)
 	if err != nil {
 		return action.Result{}, err
 	}
@@ -113,8 +113,8 @@ func retry(r *web.Request, in action.Input) (action.Result, error) {
 	return action.Result{Message: lang.Choice(r, retried, "The job is back on its queue.", ":count jobs are back on their queues.")}, nil
 }
 
-// TaskRun is one run of a scheduled task, as the plugin recorded it.
-type TaskRun struct {
+// taskRun is one run of a scheduled task, as the plugin recorded it.
+type taskRun struct {
 	ID         int64     `json:"id"`
 	Task       string    `json:"task"`
 	Expression string    `json:"expression"`
@@ -125,21 +125,21 @@ type TaskRun struct {
 }
 
 // TableName is the plugin's own table.
-func (TaskRun) TableName() string { return runsTable }
+func (taskRun) TableName() string { return runsTable }
 
-// TaskRuns lists scheduled task runs, newest first, kept for Keep.
-type TaskRuns struct {
-	admin.Base[TaskRun]
+// taskRuns lists scheduled task runs, newest first, kept for keepFor.
+type taskRuns struct {
+	admin.Base[taskRun]
 	can func(*web.Request) error
 }
 
-func (TaskRuns) Meta() admin.Meta {
+func (taskRuns) Meta() admin.Meta {
 	return admin.Meta{Slug: "task-runs", Label: "Scheduled tasks", Singular: "task run", Group: "Queue", Icon: "clock", DefaultSort: "-ran_at"}
 }
 
 var statusTones = map[any]string{"ok": "positive", "failed": "danger", "skipped": "neutral"}
 
-func (TaskRuns) Table() []column.Column {
+func (taskRuns) Table() []column.Column {
 	return []column.Column{
 		column.Text("task").Label("Task").Searchable().Sortable(),
 		column.Badge("status").Label("Status").Map(map[any]string{"ok": "OK", "failed": "Failed", "skipped": "Skipped"}).Tones(statusTones),
@@ -149,7 +149,7 @@ func (TaskRuns) Table() []column.Column {
 	}
 }
 
-func (TaskRuns) Detail() []column.Column {
+func (taskRuns) Detail() []column.Column {
 	return []column.Column{
 		column.Text("task").Label("Task"),
 		column.Badge("status").Label("Status").Map(map[any]string{"ok": "OK", "failed": "Failed", "skipped": "Skipped"}).Tones(statusTones),
@@ -160,9 +160,9 @@ func (TaskRuns) Detail() []column.Column {
 	}
 }
 
-func (TaskRuns) Form() []field.Field { return nil }
+func (taskRuns) Form() []field.Field { return nil }
 
-func (TaskRuns) Filters() []filter.Filter {
+func (taskRuns) Filters() []filter.Filter {
 	return []filter.Filter{
 		filter.Select("status").Label("Status").Options(map[string]string{"ok": "OK", "failed": "Failed", "skipped": "Skipped"}),
 		filter.DateRange("ran_at").Label("Ran"),
@@ -170,7 +170,7 @@ func (TaskRuns) Filters() []filter.Filter {
 }
 
 // Can makes the runs read-only: the scheduler writes them.
-func (t TaskRuns) Can(r *web.Request, op admin.Op, _ *TaskRun) error {
+func (t taskRuns) Can(r *web.Request, op admin.Op, _ *taskRun) error {
 	switch op {
 	case admin.OpCreate, admin.OpUpdate, admin.OpImport, admin.OpDelete, admin.OpAction:
 		return auth.Deny(lang.Get(r, "Task runs are written by the scheduler."))

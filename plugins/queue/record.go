@@ -120,7 +120,7 @@ func beat(ctx context.Context) error {
 }
 
 func prune(ctx context.Context) error {
-	before := date.Now(ctx).UTC().Add(-Keep)
+	before := date.Now(ctx).UTC().Add(-keepFor)
 	if _, err := db.Table(runsTable).WhereLt("ran_at", before).Delete(ctx); err != nil {
 		return err
 	}

@@ -113,7 +113,7 @@ func addTool[In interface{ resource() string }, Out any](rd reader, s *mcp.Serve
 // note logs one call: who asked, with which key, and for how much.
 func (rd reader) note(tool, resource string, n int, err error) {
 	attrs := []any{"tool", tool, "user", auth.ID(rd.r)}
-	if key, ok := rd.r.Context().Value(keyInUse{}).(*Key); ok {
+	if key, ok := rd.r.Context().Value(keyInUse{}).(*storedKey); ok {
 		attrs = append(attrs, "key", key.ID, "ending", key.Ending)
 	}
 	// A name the panel does not have is the assistant's text, not ours.

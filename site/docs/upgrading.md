@@ -47,7 +47,7 @@ return auth.Allow(u != nil && slices.Contains(emails, u.Email))
 
 ### Names that changed
 
-*Coming from alpha.35 or before; the last row, from alpha.49 or before.*
+*Coming from alpha.35 or before; the row of `Tab.Spec()`, from alpha.49 or before; the last row, if you have the queue monitor, the log viewer or the AI assistants plugin.*
 
 | Was | Now |
 | --- | --- |
@@ -65,6 +65,7 @@ return auth.Allow(u != nil && slices.Contains(emails, u.Email))
 | `action.Spec`, `Action.Spec()`, `Conditions()`, `Holds()`, `Fields()`, `Handler()` | gone: the panel's own reading of an action; `action.Handler`, `Input`, `Result`, `Values` and `Invalid` stay |
 | `admin.Roles.Of` returning a `string` | returning a `[]string`, the user's roles: write `[]string{user.Role}` for one |
 | `Tab.Spec()`, `admin.TabSpec`, `Relation.Spec()`, `admin.RelationSpec` | gone: the panel's own reading of a tab and a relation; building one is unchanged |
+| `queuepanel.FailedJob`, `FailedJobs`, `TaskRun`, `TaskRuns` and `Keep`, `logs.Entry` and `Entries`, `mcp.Key` | gone: what these plugins alone use; setting one up is unchanged. Code of yours that read a plugin's table with one of them needs a struct of its own |
 
 ### Your app moves to Laravel for Go v0.7.0
 

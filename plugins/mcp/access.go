@@ -23,7 +23,7 @@ const accessSlug = "ai-access"
 // everyone's in the tenant it works in, to revoke them, and makes only its
 // own.
 type access[U auth.Authenticatable] struct {
-	admin.Base[Key]
+	admin.Base[storedKey]
 	plugin *Plugin[U]
 }
 
@@ -48,21 +48,21 @@ func (access[U]) Form() []field.Field { return []field.Field{field.Text("name")}
 
 // Query leaves out the user's keys that ended with an old password: they
 // look alive by their date.
-func (access[U]) Query(r *web.Request, q *model.Builder[Key]) *model.Builder[Key] {
+func (access[U]) Query(r *web.Request, q *model.Builder[storedKey]) *model.Builder[storedKey] {
 	id, now := auth.ID(r), ""
 	if u := auth.User[U](r); u != nil {
 		now = proof(u)
 	}
 	q = q.WhereEq("made_in", tenantOf(r))
 	if admin.IsSuper(r) {
-		return q.WhereGroup(func(q *model.Builder[Key]) *model.Builder[Key] {
+		return q.WhereGroup(func(q *model.Builder[storedKey]) *model.Builder[storedKey] {
 			return q.Where("user_id", "!=", id).OrWhereEq("proof", now)
 		})
 	}
 	return q.WhereEq("user_id", id).WhereEq("proof", now)
 }
 
-func (a access[U]) Can(r *web.Request, op admin.Op, _ *Key) error {
+func (a access[U]) Can(r *web.Request, op admin.Op, _ *storedKey) error {
 	switch op {
 	case admin.OpView, admin.OpAction:
 		if a.plugin.can != nil {
@@ -126,7 +126,7 @@ func (p *Plugin[U]) newKey(r *web.Request, in action.Input) (action.Result, erro
 }
 
 func (p *Plugin[U]) revoke(r *web.Request, in action.Input) (action.Result, error) {
-	n, err := model.Query[Key]().WhereIn("id", in.IDs).Delete(r)
+	n, err := model.Query[storedKey]().WhereIn("id", in.IDs).Delete(r)
 	if err != nil {
 		return action.Result{}, err
 	}

@@ -84,7 +84,7 @@ func (p *Plugin) Register(r *admin.Registry) error {
 		return err
 	}
 	r.Migrations(db.Migration{Name: "2026_12_13_010000_create_log_entries_table", Run: createTable})
-	r.Resources(Entries{can: p.can})
+	r.Resources(entryList{can: p.can})
 	app := r.App()
 	if app == nil {
 		return nil

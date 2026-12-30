@@ -53,13 +53,22 @@ func TestAResourceOutOfSightIsNotNamed(t *testing.T) {
 	}
 }
 
+// storedKey is what these tests read of a row of mcp_keys.
+type storedKey struct {
+	Name       string     `db:"name"`
+	Digest     string     `db:"digest"`
+	Ending     string     `db:"ending"`
+	Proof      string     `db:"proof"`
+	LastUsedAt *time.Time `db:"last_used_at"`
+}
+
 // The key is in the answer that made it and nowhere else.
 func TestAKeyIsShownOnceAndStoredAsAHash(t *testing.T) {
 	client := newApp(t, plugin())
 	b := signedIn(t, client, ada)
 	key := makeKey(t, b, "Laptop")
 
-	stored, err := model.Query[mcp.Key]().First(client.Context())
+	stored, err := db.Table("mcp_keys").First[storedKey](client.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -379,7 +388,7 @@ func TestLastUsedIsNotedOnceAMinute(t *testing.T) {
 	key := makeKey(t, signedIn(t, client, ada), "Laptop")
 	used := func() *time.Time {
 		t.Helper()
-		k, err := model.Query[mcp.Key]().First(client.Context())
+		k, err := db.Table("mcp_keys").First[storedKey](client.Context())
 		if err != nil {
 			t.Fatal(err)
 		}

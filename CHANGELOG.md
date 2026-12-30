@@ -6,6 +6,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Changed**
+
+- The official plugins keep to themselves the names that only they use: `queuepanel.FailedJob`, `FailedJobs`, `TaskRun`, `TaskRuns` and `Keep`, `logs.Entry` and `Entries`, and `mcp.Key`. Setting a plugin up is unchanged, `logs.New().Keep(...)` included. Code of yours that read a plugin's table with one of them needs a struct of its own
+
 ## admin/v0.1.0-alpha.54 (2026-12-30)
 
 This release closes what a search of the whole panel for faults and weaknesses found: records that could not be saved, imports that left rows out, and values that reached someone who may not see them.

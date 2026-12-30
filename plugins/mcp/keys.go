@@ -24,9 +24,9 @@ import (
 	"github.com/tungstengo/tungsten/admin"
 )
 
-// Key is an assistant's key. The key itself is not in it: whoever reads the
-// table cannot use what they find.
-type Key struct {
+// storedKey is an assistant's key. The key itself is not in it: whoever
+// reads the table cannot use what they find.
+type storedKey struct {
 	ID int64 `db:"id" json:"id"`
 	// Name is what the user calls it: "Claude on my laptop".
 	Name string `db:"name" json:"name"`
@@ -50,10 +50,10 @@ type Key struct {
 }
 
 // TableName is the plugin's own table.
-func (Key) TableName() string { return "mcp_keys" }
+func (storedKey) TableName() string { return "mcp_keys" }
 
 var keysTable = db.Migration{Name: "2027_01_01_000400_create_mcp_keys_table", Run: func(ctx context.Context) error {
-	return schema.Create(ctx, Key{}.TableName(), func(t *schema.Blueprint) {
+	return schema.Create(ctx, storedKey{}.TableName(), func(t *schema.Blueprint) {
 		t.ID()
 		t.String("name")
 		t.String("user_id")
@@ -96,14 +96,14 @@ func (p *Plugin[U]) make(r *web.Request, name string, life time.Duration) (strin
 		return "", auth.ErrUnauthenticated
 	}
 	id, now := (*u).AuthIdentifier(), date.Now(r)
-	_, err := model.Query[Key]().WhereEq("user_id", id).WhereGroup(func(q *model.Builder[Key]) *model.Builder[Key] {
+	_, err := model.Query[storedKey]().WhereEq("user_id", id).WhereGroup(func(q *model.Builder[storedKey]) *model.Builder[storedKey] {
 		return q.Where("expires_at", "<=", now).OrWhereNe("proof", proof(u))
 	}).Delete(r)
 	if err != nil {
 		return "", err
 	}
 	key := keyPrefix + str.Random(40)
-	return key, model.Create(r, &Key{
+	return key, model.Create(r, &storedKey{
 		Name: name, UserID: id, Owner: nameOf(u), Digest: digest(key), Ending: key[len(key)-4:],
 		Proof: proof(u), MadeIn: tenantOf(r), ExpiresAt: now.Add(life), CreatedAt: now,
 	})
@@ -111,12 +111,12 @@ func (p *Plugin[U]) make(r *web.Request, name string, life time.Duration) (strin
 
 // find is the key r brings and its user, or nil when it does not work:
 // it is unknown or over, its user is gone, or their password is another.
-func (p *Plugin[U]) find(r *web.Request) (*Key, *U, error) {
+func (p *Plugin[U]) find(r *web.Request) (*storedKey, *U, error) {
 	given := r.BearerToken()
 	if !strings.HasPrefix(given, keyPrefix) {
 		return nil, nil, nil
 	}
-	key, err := model.Query[Key]().WhereEq("digest", digest(given)).First(r)
+	key, err := model.Query[storedKey]().WhereEq("digest", digest(given)).First(r)
 	if db.IsNotFound(err) || (err == nil && date.IsPast(r, key.ExpiresAt)) {
 		return nil, nil, nil
 	} else if err != nil {
@@ -190,7 +190,7 @@ func foreign(r *web.Request) bool {
 // had tenants, or while it had, would otherwise read more than its user saw
 // when they made it.
 func (p *Plugin[U]) admit(r *web.Request, next web.Next) *web.Response {
-	key, ok := r.Context().Value(keyInUse{}).(*Key)
+	key, ok := r.Context().Value(keyInUse{}).(*storedKey)
 	if !ok {
 		return web.Fail(errors.New("mcp: a request without a key passed the sign-in"))
 	}
@@ -206,12 +206,12 @@ func (p *Plugin[U]) admit(r *web.Request, next web.Next) *web.Response {
 
 // touch notes the key's use, once a minute at most. The answer does not
 // wait on it to succeed.
-func (p *Plugin[U]) touch(r *web.Request, key *Key) {
+func (p *Plugin[U]) touch(r *web.Request, key *storedKey) {
 	now := date.Now(r)
 	if key.LastUsedAt != nil && now.Sub(*key.LastUsedAt) < time.Minute {
 		return
 	}
-	if _, err := model.Query[Key]().WhereEq("id", key.ID).Update(r, db.Values{"last_used_at": now}); err != nil {
+	if _, err := model.Query[storedKey]().WhereEq("id", key.ID).Update(r, db.Values{"last_used_at": now}); err != nil {
 		slog.ErrorContext(r, "mcp: noting a key's use", "key", key.ID, "error", err)
 	}
 }

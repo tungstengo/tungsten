@@ -164,7 +164,7 @@ func jobRows(r *web.Request) ([]map[string]any, error) {
 // failed on the other.
 func taskRows(r *web.Request) ([]map[string]any, error) {
 	latest := db.Table(runsTable).SelectRaw("coalesce(max(case when status <> 'skipped' then id end), max(id)) as id").GroupBy("task")
-	rows, err := db.Table(runsTable).WhereIn("id", latest).OrderByDesc("ran_at").OrderByDesc("id").Get[TaskRun](r)
+	rows, err := db.Table(runsTable).WhereIn("id", latest).OrderByDesc("ran_at").OrderByDesc("id").Get[taskRun](r)
 	if err != nil {
 		return nil, err
 	}
