@@ -7,7 +7,9 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"runtime/debug"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -76,11 +78,35 @@ func TestImpersonationPassesOnTwoFactorOnlyWhenShown(t *testing.T) {
 	client.GetJSON("/admin/api/schema").AssertOK()
 }
 
+// needsPanel skips a test of what the panel itself does since a release:
+// CI also runs the plugin's tests on the oldest panel its go.mod names. In
+// the workspace the panel is this commit's and has no release's version.
+func needsPanel(t *testing.T, alpha int) {
+	t.Helper()
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		t.Fatal("the test program does not say which panel it holds")
+	}
+	for _, m := range info.Deps {
+		if m.Path != "github.com/tungstengo/tungsten/admin" {
+			continue
+		}
+		if n, ok := strings.CutPrefix(m.Version, "v0.1.0-alpha."); ok {
+			if have, err := strconv.Atoi(n); err == nil && have < alpha {
+				t.Skipf("the panel does this since alpha.%d; this is alpha.%d", alpha, have)
+			}
+		}
+		return
+	}
+	t.Fatal("the test program holds no panel")
+}
+
 // Asked for the user's code, whoever started the impersonation may have it
 // from them. The code signed them in anew, which ended the impersonation in
 // all but the user: the log named the user alone, the banner and the way back
 // were gone, and the starter's new password ended nothing.
 func TestAnImpersonationOutlivesTheUsersCode(t *testing.T) {
+	needsPanel(t, 54)
 	enter := func(t *testing.T) (*laraveltest.Client, map[string]int64) {
 		t.Helper()
 		client, ids := newAppOf(t, func(c *admin.Config) {
@@ -130,6 +156,7 @@ func TestAnImpersonationOutlivesTheUsersCode(t *testing.T) {
 // Whoever started the impersonation and has no code of the user's finds the
 // way back where they are asked for it.
 func TestTheCodeStepHasTheWayBack(t *testing.T) {
+	needsPanel(t, 54)
 	client, ids := newAppOf(t, func(c *admin.Config) {
 		c.TwoFactor = admin.TwoFactor[User]()
 		c.CanAccess = func(r *web.Request) error { return auth.Allow(auth.User[User](r) != nil) }

@@ -118,6 +118,7 @@ func TestASignInOverAnImpersonationEndsIt(t *testing.T) {
 // out, or is turned away once they entered the user's code: the phone that
 // remembers the user still does.
 func TestAnImpersonationSignsOutNoOtherBrowser(t *testing.T) {
+	needsPanel(t, 54)
 	for name, leave := range map[string]func(t *testing.T, client, cem *laraveltest.Client, start func()){
 		"signing out": func(_ *testing.T, client, _ *laraveltest.Client, start func()) {
 			start()
