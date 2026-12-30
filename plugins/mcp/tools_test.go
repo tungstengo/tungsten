@@ -1,6 +1,7 @@
 package mcp_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
@@ -518,6 +519,30 @@ func TestARecordThatIsNotTextIsRead(t *testing.T) {
 	} {
 		if got := call(t, s, tool, args); !strings.Contains(got, "Eve\uFFFD") {
 			t.Errorf("%s: %s", tool, got)
+		}
+	}
+}
+
+// An id sent as a number is that id, also past 2^53, where a float64 has no
+// place for each: apps that number their records by time have such ids.
+func TestALargeIDIsNotAnothersID(t *testing.T) {
+	client, boss, _ := hotel(t, plugin())
+	const asked = 9007199254740993
+	for name, id := range map[string]int64{"Near": asked - 1, "Asked": asked} {
+		if err := model.Create(client.Context(), &Visit{Guest: name, State: "in", HostID: &id}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for value, want := range map[json.Number]string{"9007199254740993": "Asked", "2": "Edda", "2.0": "Edda", "2e0": "Edda"} {
+		out := read(t, boss, "list_records", args{"resource": "visits", "where": []args{{"column": "host_id", "value": value}}})
+		if got := guests(out); got != want {
+			t.Errorf("host_id = %s gave %q, want %q", value, got, want)
+		}
+	}
+	for value, want := range map[json.Number]string{"12.5": "Edda", "12.50": "Edda", "900": "Hana"} {
+		out := read(t, boss, "list_records", args{"resource": "visits", "where": []args{{"column": "owes", "value": value}}})
+		if got := guests(out); got != want {
+			t.Errorf("owes = %s gave %q, want %q", value, got, want)
 		}
 	}
 }

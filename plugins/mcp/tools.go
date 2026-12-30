@@ -1,8 +1,10 @@
 package mcp
 
 import (
+	"bytes"
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -234,6 +236,15 @@ type condition struct {
 	Value  any    `json:"value,omitempty" jsonschema:"what to compare with, written as the records give it: 12.50, 2026-12-24 (the whole day), 2026-12-24 14:30, true, or the id for a column that names another resource's record. Without a value, = finds the records where the column is empty and != those where it is not"`
 }
 
+// UnmarshalJSON keeps a number as it is written: read as a float64, an id
+// past 2^53 is another record's.
+func (c *condition) UnmarshalJSON(data []byte) error {
+	type plain condition
+	d := json.NewDecoder(bytes.NewReader(data))
+	d.UseNumber()
+	return d.Decode((*plain)(c))
+}
+
 type countInput struct {
 	matching
 }
@@ -318,8 +329,11 @@ func (m matching) conditions() ([]admin.Where, error) {
 			w.Text = v
 		case bool:
 			w.Text = strconv.FormatBool(v)
-		case float64:
-			w.Text = strconv.FormatFloat(v, 'f', -1, 64)
+		case json.Number:
+			w.Text = v.String()
+			if n, err := v.Float64(); err == nil && strings.ContainsAny(w.Text, "eE") {
+				w.Text = strconv.FormatFloat(n, 'f', -1, 64)
+			}
 		default:
 			return nil, bad("the value for %s is one text, number or true or false", c.Column)
 		}
