@@ -15,7 +15,6 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
-	"go.laravel.com/db/sqlite"
 	"go.laravel.com/hash"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
@@ -111,7 +110,7 @@ var reported []string
 
 func options(p *mcp.Plugin[User], configure ...func(*admin.Config)) laravel.Options {
 	return laravel.Options{
-		Drivers: []db.Driver{sqlite.Driver},
+		Drivers: drivers,
 		Errors:  web.Errors{Report: func(_ context.Context, err error) { reported = append(reported, err.Error()) }},
 		Migrations: []db.Migration{{Name: "0001_create_tables", Run: func(ctx context.Context) error {
 			if err := schema.Create(ctx, "users", func(t *schema.Blueprint) {
@@ -165,7 +164,7 @@ func newApp(t *testing.T, p *mcp.Plugin[User], configure ...func(*admin.Config))
 func start(t *testing.T, o laravel.Options) *laraveltest.Client {
 	t.Helper()
 	reported = nil
-	client := laraveltest.New(t, o, laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:", "SESSION_DRIVER": "memory", "BCRYPT_ROUNDS": "4"}), laraveltest.RefreshDatabase)
+	client := laraveltest.New(t, o, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabase(t), "SESSION_DRIVER": "memory", "BCRYPT_ROUNDS": "4"}), laraveltest.RefreshDatabase)
 	hashed, err := hash.Make(client.Context(), "password")
 	if err != nil {
 		t.Fatal(err)

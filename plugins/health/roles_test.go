@@ -6,8 +6,6 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
-	"go.laravel.com/db"
-	"go.laravel.com/db/sqlite"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/web"
 
@@ -27,7 +25,7 @@ func (member) AuthRememberToken() string { return "" }
 func withRoles(t *testing.T, plugin *health.Plugin) *laraveltest.Client {
 	t.Helper()
 	return laraveltest.New(t, laravel.Options{
-		Drivers: []db.Driver{sqlite.Driver},
+		Drivers: drivers,
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = func(*web.Request) error { return nil }
 			c.Plugins = []admin.Plugin{plugin}
@@ -42,7 +40,7 @@ func withRoles(t *testing.T, plugin *health.Plugin) *laraveltest.Client {
 				List:  []admin.Role{{Name: "editor", Label: "Editor"}},
 			}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:"}), laraveltest.FakeDisk("local"), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabase(t)}), laraveltest.FakeDisk("local"), laraveltest.RefreshDatabase)
 }
 
 // With roles on, the page is the super role's, as a page without Can is;

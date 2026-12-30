@@ -12,7 +12,6 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
-	"go.laravel.com/db/sqlite"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/schema"
@@ -65,20 +64,21 @@ var visitsTable = db.Migration{Name: "2027_01_01_000000_create_visits_table", Ru
 		t.Date("arrival")
 		t.Date("departure")
 		t.String("status")
+		t.BigInteger("price").Nullable()
 	})
 }}
 
 func newApp(t *testing.T, plugin *calendar.Plugin, resources ...admin.Resource) *laraveltest.Client {
 	t.Helper()
 	return laraveltest.New(t, laravel.Options{
-		Drivers:    []db.Driver{sqlite.Driver},
+		Drivers:    drivers,
 		Migrations: []db.Migration{visitsTable},
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = func(*web.Request) error { return nil }
 			c.Resources = resources
 			c.Plugins = []admin.Plugin{plugin}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:"}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabase(t)}), laraveltest.RefreshDatabase)
 }
 
 type event struct{ Source, ID, Title, Start, End, Tone, URL string }
@@ -232,7 +232,7 @@ func TestMistakesStopTheApp(t *testing.T) {
 func TestUnknownNamesStopTheAppAtStartup(t *testing.T) {
 	start := func(plugin *calendar.Plugin) error {
 		_, err := laravel.New(laravel.Options{
-			Drivers: []db.Driver{sqlite.Driver},
+			Drivers: drivers,
 			Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 				c.CanAccess = func(*web.Request) error { return nil }
 				c.Resources = []admin.Resource{Visits{}}
@@ -318,6 +318,9 @@ func TestAHiddenColumnLeavesTheRest(t *testing.T) {
 // A title with bytes that are not text, which SQLite keeps, takes no record
 // off the calendar.
 func TestATitleThatIsNotTextIsShown(t *testing.T) {
+	if testServer != "" {
+		t.Skip("PostgreSQL and MySQL refuse such a text; SQLite takes it")
+	}
 	client := newApp(t, calendar.New().Show("visits", "arrival").Title("guest"), Visits{})
 	for _, guest := range []string{"Ada\xff", "Bo"} {
 		if err := model.Create(client.Context(), &Visit{Guest: guest, Arrival: "2027-01-10", Departure: "2027-01-13", Status: "confirmed"}); err != nil {
@@ -330,10 +333,11 @@ func TestATitleThatIsNotTextIsShown(t *testing.T) {
 	}
 }
 
-// Bill is a visit whose guest is an amount.
+// Bill is a visit with what it costs.
 type Bill struct {
 	ID        int64     `json:"id"`
-	Guest     int64     `json:"guest"`
+	Guest     string    `json:"guest"`
+	Price     int64     `json:"price"`
 	Arrival   date.Date `json:"arrival"`
 	Departure date.Date `json:"departure"`
 	Status    string    `json:"status"`
@@ -346,7 +350,7 @@ type Priced struct{ admin.Base[Bill] }
 func (Priced) Meta() admin.Meta { return admin.Meta{Slug: "priced", Label: "Priced"} }
 func (Priced) Table() []column.Column {
 	return []column.Column{
-		column.Money("guest").Currency("EUR"), column.Date("arrival"), column.Date("departure"),
+		column.Money("price").Currency("EUR"), column.Date("arrival"), column.Date("departure"),
 		column.Badge("status").Map(map[any]string{"odd": "Offen"}),
 	}
 }
@@ -355,9 +359,9 @@ func (Priced) Form() []field.Field { return []field.Field{field.Date("arrival")}
 // A title is written as the list shows the column, not as it is stored:
 // 125000 for an amount of 1,250.00, and a badge's own value.
 func TestATitleIsWhatTheListShows(t *testing.T) {
-	for title, want := range map[string]string{"guest": "1250.00", "status": "Offen", "departure": "2027-01-13"} {
+	for title, want := range map[string]string{"price": "1250.00", "status": "Offen", "departure": "2027-01-13"} {
 		client := newApp(t, calendar.New().Show("priced", "arrival").Title(title), Priced{})
-		if err := model.Create(client.Context(), &Bill{Guest: 125000, Arrival: date.Date{Year: 2027, Month: 1, Day: 10}, Departure: date.Date{Year: 2027, Month: 1, Day: 13}, Status: "odd"}); err != nil {
+		if err := model.Create(client.Context(), &Bill{Price: 125000, Arrival: date.Date{Year: 2027, Month: 1, Day: 10}, Departure: date.Date{Year: 2027, Month: 1, Day: 13}, Status: "odd"}); err != nil {
 			t.Fatal(err)
 		}
 		if got := events(t, client, "from=2027-01-01&to=2027-02-01").Events; len(got) != 1 || got[0].Title != want {

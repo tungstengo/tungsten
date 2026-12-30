@@ -10,7 +10,6 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
-	"go.laravel.com/db/sqlite"
 	"go.laravel.com/event"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/queue"
@@ -27,14 +26,14 @@ func allow(*web.Request) error { return nil }
 func newApp(t *testing.T) *laraveltest.Client {
 	t.Helper()
 	return laraveltest.New(t, laravel.Options{
-		Drivers:    []db.Driver{sqlite.Driver},
+		Drivers:    drivers,
 		Migrations: []db.Migration{{Name: "0001_create_jobs_table", Run: queue.CreateTables}},
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = allow
 			c.Plugins = []admin.Plugin{queuepanel.New()}
 		})},
 	}, laraveltest.Env(map[string]string{
-		"DATABASE_URL":     "sqlite::memory:",
+		"DATABASE_URL":     testDatabase(t),
 		"QUEUE_CONNECTION": "database",
 		"APP_KEY":          "base64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
 	}), laraveltest.RefreshDatabase)

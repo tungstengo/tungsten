@@ -10,7 +10,6 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
-	"go.laravel.com/db/sqlite"
 	"go.laravel.com/hash"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
@@ -55,7 +54,7 @@ func (Members) Actions() []action.Action { return []action.Action{memberImp.Acti
 func asAnother(t *testing.T) (ada, bo *laraveltest.Client, ids map[string]string) {
 	t.Helper()
 	client := laraveltest.New(t, laravel.Options{
-		Drivers: []db.Driver{sqlite.Driver},
+		Drivers: drivers,
 		Migrations: []db.Migration{{Name: "0001_create_members", Run: func(ctx context.Context) error {
 			return schema.Create(ctx, "members", func(t *schema.Blueprint) {
 				t.ID()
@@ -76,7 +75,7 @@ func asAnother(t *testing.T) (ada, bo *laraveltest.Client, ids map[string]string
 			c.Resources = []admin.Resource{Members{}}
 			c.Plugins = []admin.Plugin{memberImp}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:", "SESSION_DRIVER": "memory", "BCRYPT_ROUNDS": "4"}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabase(t), "SESSION_DRIVER": "memory", "BCRYPT_ROUNDS": "4"}), laraveltest.RefreshDatabase)
 
 	hashed, err := hash.Make(client.Context(), "password")
 	if err != nil {

@@ -10,7 +10,6 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
-	"go.laravel.com/db/sqlite"
 	"go.laravel.com/hash"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
@@ -81,7 +80,7 @@ func newAppOf(t *testing.T, configure func(*admin.Config), listeners []laravel.L
 	t.Helper()
 	client := laraveltest.New(t, laravel.Options{
 		Listeners:  listeners,
-		Drivers:    []db.Driver{sqlite.Driver},
+		Drivers:    drivers,
 		Migrations: []db.Migration{{Name: "0001_create_users", Run: createUsers}},
 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
 			m.Web.Append(auth.Session[User]{})
@@ -103,7 +102,7 @@ func newAppOf(t *testing.T, configure func(*admin.Config), listeners []laravel.L
 				configure(c)
 			}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:", "SESSION_DRIVER": "memory", "BCRYPT_ROUNDS": "4"}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabase(t), "SESSION_DRIVER": "memory", "BCRYPT_ROUNDS": "4"}), laraveltest.RefreshDatabase)
 
 	ids := map[string]int64{}
 	for _, u := range []User{

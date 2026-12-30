@@ -11,7 +11,6 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
-	"go.laravel.com/db/sqlite"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/routing"
 	"go.laravel.com/schema"
@@ -25,7 +24,7 @@ import (
 func newApp(t *testing.T) *laraveltest.Client {
 	t.Helper()
 	return laraveltest.New(t, laravel.Options{
-		Drivers: []db.Driver{sqlite.Driver},
+		Drivers: drivers,
 		Routes: laravel.Routes{Web: func(route *routing.Router, _ *config.Config) {
 			route.Get("/boom", func(*web.Request) *web.Response { return web.Fail(errors.New("billing: the card was declined")) })
 			route.Get("/plan", func(r *web.Request) *web.Response {
@@ -36,7 +35,7 @@ func newApp(t *testing.T) *laraveltest.Client {
 			c.CanAccess = func(*web.Request) error { return nil }
 			c.Plugins = []admin.Plugin{logs.New()}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:"}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabase(t)}), laraveltest.RefreshDatabase)
 }
 
 // A visitor who sends bytes no text holds cannot hide what was logged beside
@@ -84,6 +83,9 @@ func TestReportedErrorsAreKept(t *testing.T) {
 // A record an older release stored as it came, on SQLite, does not close the
 // list.
 func TestAnOldRecordThatIsNotTextIsShown(t *testing.T) {
+	if testServer != "" {
+		t.Skip("PostgreSQL and MySQL refuse such a text; SQLite takes it")
+	}
 	client := newApp(t)
 	if err := db.Table("log_entries").Insert(client.Context(), db.Values{"level": "ERROR", "message": "no plan \x00\xff", "logged_at": time.Now()}); err != nil {
 		t.Fatal(err)

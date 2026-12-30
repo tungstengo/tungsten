@@ -506,6 +506,9 @@ func TestTheAddressDoesNotMoveTheTimes(t *testing.T) {
 // A record with bytes that are not text, which SQLite keeps, is answered as
 // any other.
 func TestARecordThatIsNotTextIsRead(t *testing.T) {
+	if testServer != "" {
+		t.Skip("PostgreSQL and MySQL refuse such a text; SQLite takes it")
+	}
 	client := newApp(t, plugin(), roles)
 	v := Visit{Guest: "Eve\xff", House: "north", State: "in"}
 	if err := model.Create(client.Context(), &v); err != nil {

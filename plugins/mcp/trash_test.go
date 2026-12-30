@@ -11,7 +11,6 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
-	"go.laravel.com/db/sqlite"
 	"go.laravel.com/hash"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
@@ -49,7 +48,7 @@ func (Members) Form() []field.Field    { return []field.Field{field.Text("name")
 // A user in the trash has no key, and has it again once restored.
 func TestAKeyEndsInTheTrash(t *testing.T) {
 	client := laraveltest.New(t, laravel.Options{
-		Drivers: []db.Driver{sqlite.Driver},
+		Drivers: drivers,
 		Migrations: []db.Migration{{Name: "0001_create_members", Run: func(ctx context.Context) error {
 			return schema.Create(ctx, "members", func(t *schema.Blueprint) {
 				t.ID()
@@ -65,7 +64,7 @@ func TestAKeyEndsInTheTrash(t *testing.T) {
 			c.Resources = []admin.Resource{Members{}}
 			c.Plugins = []admin.Plugin{mcp.New[Member]().Resources("members")}
 		})},
-	}, laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:", "SESSION_DRIVER": "memory", "BCRYPT_ROUNDS": "4"}), laraveltest.RefreshDatabase)
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabase(t), "SESSION_DRIVER": "memory", "BCRYPT_ROUNDS": "4"}), laraveltest.RefreshDatabase)
 	hashed, err := hash.Make(client.Context(), "password")
 	if err != nil {
 		t.Fatal(err)

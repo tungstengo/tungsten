@@ -155,7 +155,7 @@ jobs:
         run: curl -sf http://127.0.0.1:8000/admin/login | sed 's/&#43;/+/g' | grep -oF "data-version=\"$(sh scripts/demo-version.sh)\""
 
   admin-databases:
-    name: Admin panel tests on ${{ matrix.name }}
+    name: Panel and plugin tests on ${{ matrix.name }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -200,6 +200,12 @@ jobs:
           DATABASE_URL: ${{ matrix.url }}
         # One package at a time: the tests share one server database.
         run: go test -p 1 ./admin/... ./demo-app/...
+      - name: go test (plugins)
+        # Each app of a test has a database of its own there, so the packages
+        # may run side by side. The backups have a step of their own below.
+        env:
+          PLUGIN_TEST_DATABASE_URL: ${{ matrix.url }}
+        run: go test -p 2 ./plugins/calendar/... ./plugins/health/... ./plugins/impersonate/... ./plugins/logs/... ./plugins/mcp/... ./plugins/queue/...
       - name: PostgreSQL's client tools
         # The runner's are older, and pg_dump refuses a newer server.
         if: matrix.postgres

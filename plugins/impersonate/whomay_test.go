@@ -8,7 +8,6 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
-	"go.laravel.com/db/sqlite"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
@@ -48,7 +47,7 @@ func TestWhoMayWithoutAllow(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			client := laraveltest.New(t, laravel.Options{
-				Drivers:    []db.Driver{sqlite.Driver},
+				Drivers:    drivers,
 				Migrations: []db.Migration{{Name: "0001_create_users", Run: createUsers}},
 				Middleware: func(m *laravel.Middleware, _ *config.Config) { m.Web.Append(auth.Session[User]{}) },
 				Packages: []laravel.Package{admin.New(func(a *admin.Config) {
@@ -57,7 +56,7 @@ func TestWhoMayWithoutAllow(t *testing.T) {
 					a.Resources = []admin.Resource{People{imp: c.imp}}
 					a.Plugins = []admin.Plugin{c.imp}
 				})},
-			}, laraveltest.Env(map[string]string{"DATABASE_URL": "sqlite::memory:", "SESSION_DRIVER": "memory"}), laraveltest.RefreshDatabase)
+			}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabase(t), "SESSION_DRIVER": "memory"}), laraveltest.RefreshDatabase)
 			ada, cem := User{Name: "Ada", Email: "ada@example.com"}, User{Name: "Cem", Email: "cem@example.com"}
 			for _, u := range []*User{&ada, &cem} {
 				if err := model.Create(client.Context(), u); err != nil {

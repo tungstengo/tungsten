@@ -8,7 +8,6 @@ import (
 
 	laravel "go.laravel.com"
 	"go.laravel.com/db"
-	"go.laravel.com/db/sqlite"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/queue"
 	"go.laravel.com/web"
@@ -21,7 +20,7 @@ import (
 func newApp(t *testing.T, env map[string]string, plugin ...*health.Plugin) *laraveltest.Client {
 	t.Helper()
 	vars := map[string]string{
-		"DATABASE_URL":     "sqlite::memory:",
+		"DATABASE_URL":     testDatabase(t),
 		"QUEUE_CONNECTION": "database",
 		"APP_KEY":          "base64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
 	}
@@ -33,7 +32,7 @@ func newApp(t *testing.T, env map[string]string, plugin ...*health.Plugin) *lara
 		p = plugin[0]
 	}
 	return laraveltest.New(t, laravel.Options{
-		Drivers:    []db.Driver{sqlite.Driver},
+		Drivers:    drivers,
 		Migrations: []db.Migration{{Name: "0001_create_jobs_table", Run: queue.CreateTables}},
 		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
 			c.CanAccess = func(*web.Request) error { return nil }
