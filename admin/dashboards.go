@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"slices"
 	"strconv"
@@ -282,7 +283,8 @@ func (p *Panel) widgetData(r *web.Request, w DashboardWidget) (any, error) {
 				// The number itself is right: it is shown without its change.
 				slog.WarnContext(r, "admin: a dashboard's number could not be compared with the days before", "resource", w.Resource, "error", err)
 			} else if len(before) > 0 && before[0].V != nil && *before[0].V != 0 {
-				d := (stat.Value - *before[0].V) / *before[0].V * 100
+				// Against its size: from a loss to a gain is a rise.
+				d := (stat.Value - *before[0].V) / math.Abs(*before[0].V) * 100
 				stat.Delta = &d
 			}
 		}

@@ -342,3 +342,25 @@ func TestCreateDashboard(t *testing.T) {
 		}
 	}
 }
+
+// From a loss to a gain is a rise, and to a deeper loss a fall.
+func TestAStatRisesFromALoss(t *testing.T) {
+	for name, c := range map[string]struct {
+		sale int64
+		want float64
+	}{"to a gain": {-3200, 104}, "to a deeper loss": {-157200, -50}} {
+		t.Run(name, func(t *testing.T) {
+			client, owner, _ := newDashboardApp(t) // which sold for 72.00 of late
+			for daysAgo, price := range map[int]int64{45: -100000, 1: c.sale} {
+				if err := model.Create(client.Context(), &Product{Name: "Refund", Price: price, CreatedAt: time.Now().AddDate(0, 0, -daysAgo)}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			ada := client.ActingAs(&owner)
+			ada.PostJSON("/admin/api/dashboards", map[string]any{"name": "Sales", "widgets": []any{
+				map[string]any{"id": "sum", "type": "stat", "resource": "products", "metric": "sum", "column": "price", "date": "created_at", "days": 30},
+			}}).AssertCreated()
+			ada.GetJSON("/admin/api/dashboards/1/data").AssertOK().AssertJSONPath("data.0.data.delta", c.want)
+		})
+	}
+}
