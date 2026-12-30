@@ -70,7 +70,7 @@ func TestProductionSettings(t *testing.T) {
 // lists the rest, all passing, and nothing is scheduled.
 func TestSkip(t *testing.T) {
 	client := newApp(t, nil, health.New().Skip("Queue", "scheduler"))
-	page := client.GetJSON("/admin/api/pages/health").AssertOK().AssertJSONMissing(jsonPath(4, "check"))
+	page := client.GetJSON("/admin/api/pages/health").AssertOK().AssertJSONMissingPath(jsonPath(4, "check"))
 	for i, want := range []string{"Database", "Cache", "Storage", "Production settings"} {
 		page.AssertJSONPath(jsonPath(i, "check"), want).AssertJSONPath(jsonPath(i, "status"), "ok")
 	}

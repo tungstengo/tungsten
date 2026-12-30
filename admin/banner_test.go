@@ -31,7 +31,7 @@ func (n noticePlugin) Register(r *admin.Registry) error {
 func TestBanners(t *testing.T) {
 	client := newAuthApp(t, func(c *admin.Config) { c.Plugins = []admin.Plugin{noticePlugin{post: "/admin/plugins/notice/stop"}} })
 	signIn(t, client, "admin@example.com")
-	client.GetJSON("/admin/api/schema").AssertOK().AssertJSONMissing("banners")
+	client.GetJSON("/admin/api/schema").AssertOK().AssertJSONMissingPath("banners")
 	client.GetJSON("/admin/api/schema?banner=1").AssertOK().
 		AssertJSONPath("banners.0.text", "You are signed in as Ada.").
 		AssertJSONPath("banners.0.post", "/admin/plugins/notice/stop")
@@ -41,7 +41,7 @@ func TestBanners(t *testing.T) {
 func TestBannerPostStaysOnSite(t *testing.T) {
 	evil := newAuthApp(t, func(c *admin.Config) { c.Plugins = []admin.Plugin{noticePlugin{post: "//evil.example/x"}} })
 	signIn(t, evil, "admin@example.com")
-	evil.GetJSON("/admin/api/schema?banner=1").AssertOK().AssertJSONMissing("banners.0.post")
+	evil.GetJSON("/admin/api/schema?banner=1").AssertOK().AssertJSONMissingPath("banners.0.post")
 }
 
 // Redirecting companies' Go and Away actions send the browser to a path on
@@ -89,5 +89,5 @@ func TestRefusedUserSeesTheBanner(t *testing.T) {
 	refused.Get("/admin?banner=1").AssertForbidden().AssertSee(`id="admin"`)
 
 	// Without a banner, a refusal is the plain one.
-	refused.GetJSON("/admin/api/schema").AssertForbidden().AssertJSONMissing("banners")
+	refused.GetJSON("/admin/api/schema").AssertForbidden().AssertJSONMissingPath("banners")
 }

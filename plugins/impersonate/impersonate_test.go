@@ -143,8 +143,12 @@ func TestImpersonation(t *testing.T) {
 	// Cem may not use the panel; the way back is the app route.
 	client.GetJSON("/admin/api/schema").AssertForbidden()
 
-	client.WithHeader("Accept", "application/json").Post(impersonate.StopPath, nil).AssertOK().AssertJSONPath("redirect", "/admin")
-	client.GetJSON("/admin/api/schema").AssertOK().AssertJSONMissing("banners")
+	client.WithHeader("Accept", "application/json, text/plain, */*").Post(impersonate.StopPath, nil).AssertOK().AssertJSONPath("redirect", "/admin")
+	client.GetJSON("/admin/api/schema").AssertOK().AssertJSONMissingPath("banners")
+
+	// A form on the app's own page goes back with a redirect.
+	client.PostJSON("/admin/api/r/users/actions/impersonate", map[string]any{"ids": []any{ids["cem@example.com"]}}).AssertOK()
+	client.WithHeader("Accept", "text/html,*/*;q=0.8").Post(impersonate.StopPath, nil).AssertRedirect("/admin")
 }
 
 // While an admin is someone else who may use the panel, the panel shows a

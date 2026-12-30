@@ -367,7 +367,7 @@ func (p *Plugin[U]) goBack(r *web.Request) *web.Response {
 // answer sends a fetch the redirect as JSON, as the panel's banner reads
 // it, and a form post a redirect.
 func (p *Plugin[U]) answer(r *web.Request, to string) *web.Response {
-	if r.Header.Get("Accept") == "application/json" {
+	if r.WantsJSON() {
 		return web.JSON(map[string]string{"redirect": to})
 	}
 	return web.Redirect(to).WithStatus(http.StatusSeeOther)

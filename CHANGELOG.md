@@ -10,6 +10,12 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 - The official plugins keep to themselves the names that only they use: `queuepanel.FailedJob`, `FailedJobs`, `TaskRun`, `TaskRuns` and `Keep`, `logs.Entry` and `Entries`, and `mcp.Key`. Setting a plugin up is unchanged, `logs.New().Keep(...)` included. Code of yours that read a plugin's table with one of them needs a struct of its own
 
+**Fixed**
+
+- A user cannot make a change of their own look like somebody else's in the activity log. The log writes "Bo → Ada" for what Bo did signed in as Ada, and took a user who had given themselves such a name for that. An arrow in a user's own name is now logged as `-`
+- One unused upload that cannot be deleted, such as one on a disk the app no longer has, does not keep the hourly clean-up from the ones after it. The run still fails, and says how many it left and why the first
+- A signed-out program that asks for JSON first but takes other answers too, as axios does, is told in JSON to sign in, also on a page's address. It got the sign-in page. The impersonation plugin's way back answers such a request in JSON as well
+
 ## admin/v0.1.0-alpha.54 (2026-12-30)
 
 This release closes what a search of the whole panel for faults and weaknesses found: records that could not be saved, imports that left rows out, and values that reached someone who may not see them.

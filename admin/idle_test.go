@@ -27,7 +27,7 @@ func TestAnIdlePanelSignsOut(t *testing.T) {
 	client.GetJSON("/admin/api/me").AssertUnauthorized().AssertJSONPath("idle", true)
 
 	// The browser is signed out of the app, not only the panel.
-	client.GetJSON("/admin/api/me").AssertUnauthorized().AssertJSONMissing("idle")
+	client.GetJSON("/admin/api/me").AssertUnauthorized().AssertJSONMissingPath("idle")
 }
 
 // A page opened after the timeout leads to the sign-in page, which says why
@@ -58,4 +58,17 @@ func TestWithoutAnIdleTimeoutTheBrowserIsRemembered(t *testing.T) {
 	client.Get("/admin/login").AssertOK().AssertDontSee("data-idle")
 	client.PostJSON("/admin/api/login", map[string]any{"email": "admin@example.com", "password": "password", "remember": true}).
 		AssertOK().AssertCookiePresent("remember_web")
+}
+
+// A program that would take other answers too, but JSON first, as axios
+// asks, is told in JSON to sign in; a browser goes to the sign-in page.
+func TestAClientThatPrefersJSONIsAnsweredInJSON(t *testing.T) {
+	client := newAuthApp(t, withIdleTimeout).Freeze()
+	client.WithHeader("Accept", "application/json, text/plain, */*").Get("/admin/r/companies").AssertUnauthorized().AssertJSONPath("message", "Sign in to use the admin panel.")
+	client.WithHeader("Accept", "text/html,application/xhtml+xml,*/*;q=0.8").Get("/admin/r/companies").AssertRedirect("/admin/login?next=%2Fadmin%2Fr%2Fcompanies")
+
+	signIn(t, client, "admin@example.com")
+	client.GetJSON("/admin/api/me").AssertOK()
+	client.Travel(16 * time.Minute)
+	client.WithHeader("Accept", "application/json, text/plain, */*").Get("/admin/r/companies").AssertUnauthorized().AssertJSONPath("idle", true)
 }

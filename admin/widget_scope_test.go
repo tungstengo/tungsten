@@ -49,5 +49,5 @@ func TestResourceWidgetsCountTheUsersRows(t *testing.T) {
 	none := izmir.WithHeader("X-Role", "none")
 	none.GetJSON("/admin/api/widgets").AssertOK().
 		AssertJSONPath("widgets.0.label", "Every row").
-		AssertJSONMissing("widgets.1")
+		AssertJSONMissingPath("widgets.1")
 }

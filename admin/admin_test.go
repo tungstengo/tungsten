@@ -433,7 +433,7 @@ func TestTotals(t *testing.T) {
 	client.GetJSON("/admin/api/totals").AssertOK().
 		AssertJSONPath("resources.0.slug", "companies").
 		AssertJSONPath("resources.0.total", 7).
-		AssertJSONMissing("resources.0.recent").
+		AssertJSONMissingPath("resources.0.recent").
 		AssertJSONPath("resources.1.total", 0)
 
 	newApp(t, nil).GetJSON("/admin/api/totals").AssertUnauthorized()

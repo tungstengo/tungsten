@@ -15,6 +15,8 @@
 package announcements
 
 import (
+	"log/slog"
+
 	"github.com/tungstengo/tungsten/admin"
 	"github.com/tungstengo/tungsten/admin/field"
 	"github.com/tungstengo/tungsten/admin/widget"
@@ -61,14 +63,23 @@ func (p *Plugin) Register(r *admin.Registry) error {
 }
 
 // banner shows the newest published announcement while the setting is on.
-// It runs on every panel page load, so it does one small query.
+// It runs on every panel page load, so it does one small query. An error is
+// logged and shows no banner: the page itself still opens.
 func banner(r *web.Request) *admin.Banner {
 	on, _, err := admin.Setting(r, bannerSetting)
-	if err != nil || on != true {
+	if err != nil {
+		slog.ErrorContext(r, "announcements: the banner's setting cannot be read", "error", err)
+		return nil
+	}
+	if show, _ := on.(bool); !show {
 		return nil
 	}
 	newest, err := published(r, 1)
-	if err != nil || len(newest) == 0 {
+	if err != nil {
+		slog.ErrorContext(r, "announcements: the newest announcement cannot be read", "error", err)
+		return nil
+	}
+	if len(newest) == 0 {
 		return nil
 	}
 	return &admin.Banner{Text: newest[0].Title}

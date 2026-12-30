@@ -49,7 +49,7 @@ type settingsModel struct{}
 // Repeater as JSON. ok is false when it was never saved; then use your own
 // default (the field's Default is only the form's).
 //
-//	name, _ := admin.Setting(ctx, "site_name")
+//	name, ok, err := admin.Setting(ctx, "site_name")
 func Setting(ctx context.Context, key string) (value any, ok bool, err error) {
 	rows, err := db.Table(settingsTable).WhereEq("name", key).Get[settingRow](ctx)
 	if err != nil || len(rows) == 0 {

@@ -218,5 +218,5 @@ func TestProfileRequiresTheEmailFirst(t *testing.T) {
 	})
 	signIn(t, client, "admin@example.com")
 	client.PatchJSON("/admin/api/profile", map[string]any{"email": ""}).
-		AssertUnprocessable().AssertJSONPath("errors.email.0.rule", "required").AssertJSONMissing("errors.current_password")
+		AssertUnprocessable().AssertJSONPath("errors.email.0.rule", "required").AssertJSONMissingPath("errors.current_password")
 }

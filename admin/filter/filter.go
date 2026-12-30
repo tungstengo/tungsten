@@ -17,8 +17,8 @@ import (
 	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
-// Filter is one list filter. Build it with Select, Boolean, DateRange,
-// NumberRange, Text or BelongsTo.
+// Filter is one list filter. Build it with one of this package's functions,
+// such as Select or DateRange, then chain the options.
 type Filter struct {
 	spec def.Filter
 }

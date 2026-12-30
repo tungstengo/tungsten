@@ -377,8 +377,7 @@ func (b Base[T]) remove(r *web.Request, self Resource, rawKey string) error {
 	})
 }
 
-// restore takes a record out of the trash. It needs the delete permission:
-// whoever may throw a record away may take it back.
+// restore takes a record out of the trash; the user needs OpRestore.
 func (b Base[T]) restore(r *web.Request, self Resource, rawKey string) error {
 	return db.Transaction(r, func(ctx context.Context) error {
 		r := r.WithContext(ctx)
@@ -402,8 +401,8 @@ func (b Base[T]) forceRemove(r *web.Request, self Resource, rawKey string) error
 	})
 }
 
-// lockTrashed finds a record in the trash, checks the delete permission and
-// keeps the row locked until r's transaction ends.
+// lockTrashed finds a record in the trash, checks that the user may do op
+// and keeps the row locked until r's transaction ends.
 func (b Base[T]) lockTrashed(r *web.Request, self Resource, rawKey string, op Op) (*T, error) {
 	if !self.Meta().SoftDeletes {
 		return nil, errNotFound

@@ -20,10 +20,9 @@ import (
 	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
-// Field is one form input. Build it with Text, Textarea, Markdown, Number,
-// Money, Email, Password, Select, Radio, CheckboxList, Tags, Toggle, Color,
-// Slug, Date, DateTime, Time, File, BelongsTo, BelongsToMany or Hidden;
-// Section groups the fields after it.
+// Field is one form input. Build it with one of this package's functions,
+// such as Text or Select, then chain the options. Section groups the fields
+// after it.
 type Field struct {
 	spec  def.Field
 	regex *regexp.Regexp

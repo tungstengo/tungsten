@@ -192,7 +192,7 @@ func (p *Panel) holdForCode(r *web.Request) {
 // a page goes to the sign-in page's code step.
 func (p *Panel) askForCode(r *web.Request) *web.Response {
 	p.holdForCode(r)
-	if strings.HasPrefix(r.URL.Path, p.apiPrefix()) || r.Header.Get("Accept") == "application/json" {
+	if p.wantsJSON(r) {
 		body := map[string]any{"message": "Enter your two-factor code.", "two_factor": true}
 		// As in denied: who has no code to enter needs the banner's way back.
 		if banners := p.bannersFor(r); len(banners) > 0 && !fromClient(r) {

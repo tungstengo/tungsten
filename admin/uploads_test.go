@@ -1,6 +1,7 @@
 package admin_test
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -74,4 +75,25 @@ func TestMediaSavesClaimTheirUploads(t *testing.T) {
 func TestPruneRunsOffTheHour(t *testing.T) {
 	client := newApp(t, allow)
 	client.Command("schedule:list").AssertSuccessful().AssertOutputContains("admin-prune-uploads  17 * * * *")
+}
+
+// Uploads that cannot be deleted, such as those on a disk the app no longer
+// has, do not keep the ones after them: a whole batch of them is passed
+// over, the rest is deleted, and the run says what it left.
+func TestAnUploadThatCannotBeDeletedStopsNoOther(t *testing.T) {
+	client := newApp(t, allow).Freeze()
+	var stuck []db.Values
+	for i := range 501 {
+		stuck = append(stuck, db.Values{"path": fmt.Sprintf("admin/companies/%d.png", i), "disk": "gone", "user_id": "1", "size": 1, "created_at": time.Now().UTC().Add(-48 * time.Hour)})
+	}
+	if err := db.Table("admin_uploads").Insert(client.Context(), stuck...); err != nil {
+		t.Fatal(err)
+	}
+	unused := jsonField(t, client.Upload("/admin/api/upload?resource=companies&field=logo", nil, webtest.FakeImage("file", "l.png", 8, 8)).AssertCreated(), "path")
+	client.Travel(25 * time.Hour)
+	client.Command("admin:prune-uploads").AssertFailed().
+		AssertErrorOutputContains("Deleted 1 unused uploads.").
+		AssertErrorOutputContains("501 unused uploads could not be deleted").AssertErrorOutputContains("gone")
+	client.Disk("public").AssertMissing(unused)
+	client.AssertDatabaseCount("admin_uploads", 501)
 }

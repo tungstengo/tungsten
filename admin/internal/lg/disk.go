@@ -2,6 +2,7 @@ package lg
 
 import (
 	"context"
+	"fmt"
 
 	"go.laravel.com/storage"
 )
@@ -13,4 +14,15 @@ func Disk(ctx context.Context, name string) *storage.Disk {
 		return storage.From(ctx)
 	}
 	return storage.Use(name)
+}
+
+// DeleteFile deletes a file from the disk named name. A disk the app no
+// longer has is an error, where the storage package panics.
+func DeleteFile(ctx context.Context, name, path string) (err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			err = fmt.Errorf("deleting %s: %v", path, p)
+		}
+	}()
+	return Disk(ctx, name).Delete(ctx, path)
 }

@@ -107,9 +107,9 @@ func (p *Panel) demoUser(r *web.Request) bool {
 
 // IsDemoAccount reports whether the request's user signed in as one of
 // Config.DemoAccounts, whose password everyone can read on the sign-in
-// page, or as a user that such a visitor made. A plugin refuses what would leak others' data or lock the account
-// for the next visitor, such as downloading a backup. It is false outside
-// a panel request.
+// page, or as a user that such a visitor made. A plugin refuses what would
+// leak others' data or lock the account for the next visitor, such as
+// downloading a backup. It is false outside a panel request.
 func IsDemoAccount(r *web.Request) bool {
 	p, ok := r.Context().Value(panelKey{}).(*Panel)
 	return ok && p.demoUser(r)

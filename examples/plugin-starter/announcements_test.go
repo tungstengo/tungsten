@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/laraveltest"
+	"go.laravel.com/schema"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -81,9 +82,22 @@ func TestBanner(t *testing.T) {
 	client := newApp(t, announcements.New()).ActingAs(&member{ID: "1"})
 	client.PostJSON("/admin/api/r/announcements", map[string]any{"title": "Welcome, Ada", "body": "Say hello.", "published": true}).AssertCreated()
 
-	client.GetJSON("/admin/api/schema").AssertOK().AssertJSONMissing("banners")
+	client.GetJSON("/admin/api/schema").AssertOK().AssertJSONMissingPath("banners")
 	client.PatchJSON("/admin/api/settings", map[string]any{"announcements_banner": true}).AssertOK()
 	client.GetJSON("/admin/api/schema").AssertOK().AssertJSONPath("banners.0.text", "Welcome, Ada")
+}
+
+// With nothing published there is no banner, and one that cannot be read
+// does not keep the panel from opening.
+func TestNoBanner(t *testing.T) {
+	client := newApp(t, announcements.New()).ActingAs(&member{ID: "1"})
+	client.PatchJSON("/admin/api/settings", map[string]any{"announcements_banner": true}).AssertOK()
+	client.GetJSON("/admin/api/schema").AssertOK().AssertJSONMissingPath("banners")
+
+	if err := schema.Drop(client.Context(), "announcements"); err != nil {
+		t.Fatal(err)
+	}
+	client.GetJSON("/admin/api/schema").AssertOK().AssertJSONMissingPath("banners")
 }
 
 // The dashboard counts announcements.

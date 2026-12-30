@@ -146,7 +146,7 @@ func (p *Panel) denied(r *web.Request, err error) *web.Response {
 	if len(banners) == 0 {
 		return web.Fail(err)
 	}
-	if strings.HasPrefix(r.URL.Path, p.apiPrefix()) || r.Header.Get("Accept") == "application/json" {
+	if p.wantsJSON(r) {
 		return lg.JSON(map[string]any{"message": tell(r, "You may not use the admin panel."), "banners": banners}).WithStatus(http.StatusForbidden)
 	}
 	if r.Method != http.MethodGet {
@@ -174,8 +174,14 @@ func (p *Panel) access(r *web.Request) error {
 	return nil
 }
 
+// wantsJSON tells a program's request, and any to the panel's API, from a
+// browser's that opens a page.
+func (p *Panel) wantsJSON(r *web.Request) bool {
+	return strings.HasPrefix(r.URL.Path, p.apiPrefix()) || r.WantsJSON()
+}
+
 func (p *Panel) unauthenticated(r *web.Request) *web.Response {
-	if strings.HasPrefix(r.URL.Path, p.apiPrefix()) || r.Header.Get("Accept") == "application/json" {
+	if p.wantsJSON(r) {
 		return lg.JSON(map[string]string{"message": "Sign in to use the admin panel."}).WithStatus(http.StatusUnauthorized)
 	}
 	return web.Redirect(p.prefix() + "/login?next=" + url.QueryEscape(r.URL.RequestURI()))

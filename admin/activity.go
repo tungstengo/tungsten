@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -103,12 +104,12 @@ func (p *Panel) logActivity(r *web.Request, res Resource, recordID any, title, a
 		"created_at": date.Now(r),
 	}
 	if p.cfg.User != nil {
-		values["user_name"] = nilIfEmpty(p.cfg.User(r).Name)
+		values["user_name"] = nilIfEmpty(plainName(p.cfg.User(r).Name))
 	}
 	// Someone signed in as another user is named first: the change is theirs.
 	if by := p.behind(r); by != "" {
 		name, _ := values["user_name"].(string)
-		values["user_name"] = by + " → " + cmpOr(name, "#"+auth.ID(r))
+		values["user_name"] = plainName(by) + " → " + cmp.Or(name, "#"+auth.ID(r))
 	}
 	if s := tenantOf(r); s != nil {
 		values["tenant"] = fmt.Sprint(s.current.ID)
@@ -517,6 +518,10 @@ func tellsOf(res Resource, row activityRow, fields []string) bool {
 		return written && strings.Contains(*row.Changes, strconv.Quote(field)) || named && row.Title != nil && name.Name == field
 	})
 }
+
+// plainName is a user's name without the arrow, which in the log says that
+// someone was signed in as another user: users may choose their own name.
+func plainName(name string) string { return strings.ReplaceAll(name, "→", "-") }
 
 // yours tells whether the signed-in user made the entry themselves.
 func yours(row activityRow, me string, behind bool) bool {

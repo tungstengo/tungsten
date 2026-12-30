@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"cmp"
 	"context"
 	"crypto/hmac"
 	"crypto/rand"
@@ -208,8 +209,8 @@ func itemAt(ctx context.Context, row mediaRow, url func(file string) string) Med
 		}
 	}
 	if drawnImage(item.Mime) {
-		item.Preview = cmpOr(item.Preview, item.URL)
-		item.Thumb = cmpOr(item.Thumb, item.Preview)
+		item.Preview = cmp.Or(item.Preview, item.URL)
+		item.Thumb = cmp.Or(item.Thumb, item.Preview)
 	}
 	return item
 }

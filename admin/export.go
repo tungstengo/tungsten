@@ -3,7 +3,6 @@ package admin
 import (
 	"encoding/csv"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -54,7 +53,7 @@ func (p *Panel) export(r *web.Request) *web.Response {
 	// nor a deep OFFSET grows with the table.
 	ids, err := res.sortedIDs(r, res, q, table, meta, exportLimit+1)
 	if err != nil {
-		return failRecord(errors.Join(errors.New("admin: export"), err))
+		return failRecord(fmt.Errorf("admin: export: %w", err))
 	}
 
 	subs := repeaterFields(res)

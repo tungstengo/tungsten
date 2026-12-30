@@ -16,9 +16,8 @@ import (
 	"github.com/tungstengo/tungsten/admin/internal/def"
 )
 
-// Column is one column of a list table. Build it with Text, Number, Money,
-// Badge, Boolean, Toggle, Date, BelongsTo, BelongsToMany, Image, Tags, Color
-// or Markdown, then chain the options.
+// Column is one column of a list table. Build it with one of this package's
+// functions, such as Text or Money, then chain the options.
 type Column struct {
 	spec def.Column
 }

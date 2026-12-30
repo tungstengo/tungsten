@@ -336,7 +336,7 @@ func (p *Panel) listPage(r *web.Request, res Resource, params url.Values) *web.R
 	q.Also = conditionColumns(res)
 	page, err := res.list(r, res, q, table, meta)
 	if err != nil {
-		return web.Fail(errors.Join(errors.New("admin"), err))
+		return web.Fail(fmt.Errorf("admin: %w", err))
 	}
 	markUnavailable(r, res, page.Data, columnNames(table))
 	if page.Summary, err = res.summarize(r, res, q, table, meta, page.matched); err != nil {

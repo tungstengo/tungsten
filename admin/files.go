@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"fmt"
+	"maps"
 	"mime"
 	"net/http"
 	"net/url"
@@ -79,7 +80,7 @@ func (p *Panel) privateFile(r *web.Request) *web.Response {
 		for _, row := range rows {
 			if disk := lg.Disk(r, diskOf(row)); row.Path == file {
 				return sendFile(disk, file, row.Name)
-			} else if slices.Contains(valuesOf(conversionsOf(r, row)), file) {
+			} else if slices.Contains(slices.Collect(maps.Values(conversionsOf(r, row))), file) {
 				return sendFile(disk, file, "")
 			}
 		}
@@ -123,14 +124,6 @@ func sendFile(disk *storage.Disk, file, name string) *web.Response {
 		return web.DiskFile(disk, file)
 	}
 	return web.DiskDownload(disk, file, name)
-}
-
-func valuesOf(m map[string]string) []string {
-	out := make([]string, 0, len(m))
-	for _, v := range m {
-		out = append(out, v)
-	}
-	return out
 }
 
 // checkPrivateFiles refuses, at startup, a Private that would promise more

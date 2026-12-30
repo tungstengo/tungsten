@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net/http"
@@ -299,7 +300,7 @@ func (p *Panel) roles(r *web.Request) *web.Response {
 	}
 	out := make([]matrixRole, 0, len(p.cfg.Roles.List))
 	for _, role := range p.cfg.Roles.List {
-		m := matrixRole{Name: role.Name, Label: cmpOr(role.Label, role.Name), Grants: map[string][]string{}}
+		m := matrixRole{Name: role.Name, Label: cmp.Or(role.Label, role.Name), Grants: map[string][]string{}}
 		say(r, &m.Label)
 		for _, row := range rows {
 			if row.Role == role.Name && p.bySlug[row.Resource] != nil {
@@ -311,7 +312,7 @@ func (p *Panel) roles(r *web.Request) *web.Response {
 	resources := make([]matrixResource, 0, len(p.cfg.Resources))
 	for _, res := range p.cfg.Resources {
 		meta := res.Meta()
-		about := matrixResource{Slug: meta.Slug, Label: cmpOr(meta.Label, meta.Slug), Group: meta.Group}
+		about := matrixResource{Slug: meta.Slug, Label: cmp.Or(meta.Label, meta.Slug), Group: meta.Group}
 		say(r, &about.Label, &about.Group)
 		resources = append(resources, about)
 	}
@@ -319,7 +320,7 @@ func (p *Panel) roles(r *web.Request) *web.Response {
 	for i, o := range matrixOps {
 		ops[i] = string(o)
 	}
-	super := cmpOr(p.cfg.Roles.SuperLabel, p.cfg.Roles.Super)
+	super := cmp.Or(p.cfg.Roles.SuperLabel, p.cfg.Roles.Super)
 	say(r, &super)
 	return lg.JSON(map[string]any{"roles": out, "resources": resources, "ops": ops, "super": super})
 }
@@ -377,11 +378,4 @@ func (p *Panel) updateRoles(r *web.Request) *web.Response {
 	// Listeners hear of it, log or not.
 	p.logActivity(r, formOnly[settingsModel]{slug: rolesEntries}, "", "", "roles", map[string]any{"roles": roles})
 	return lg.JSON(map[string]bool{"saved": true})
-}
-
-func cmpOr(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
 }

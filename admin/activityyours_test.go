@@ -15,11 +15,10 @@ import (
 	"github.com/tungstengo/tungsten/admin"
 )
 
-// The feed marks what the reader did themselves, and nothing else: not
-// another user's change, and not one made while someone was signed in as
-// the reader.
-func TestTheFeedMarksYourOwnChanges(t *testing.T) {
-	client := laraveltest.New(t, laravel.Options{
+// newFeedApp is a panel with an activity log that names its users.
+func newFeedApp(t *testing.T) *laraveltest.Client {
+	t.Helper()
+	return laraveltest.New(t, laravel.Options{
 		Drivers:    testDrivers,
 		Migrations: testMigrations,
 		Middleware: func(m *laravel.Middleware, _ *config.Config) { m.Web.Append(auth.Session[User]{}) },
@@ -30,6 +29,13 @@ func TestTheFeedMarksYourOwnChanges(t *testing.T) {
 			c.User = func(r *web.Request) admin.UserInfo { return admin.UserInfo{Name: auth.User[User](r).Name} }
 		})},
 	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), laraveltest.FakeDisk("public"), resetIDs, laraveltest.RefreshDatabase)
+}
+
+// The feed marks what the reader did themselves, and nothing else: not
+// another user's change, and not one made while someone was signed in as
+// the reader.
+func TestTheFeedMarksYourOwnChanges(t *testing.T) {
+	client := newFeedApp(t)
 
 	ctx := client.Context()
 	ada := User{Name: "Ada", Email: "ada@example.com", Password: "x"}
@@ -57,4 +63,18 @@ func TestTheFeedMarksYourOwnChanges(t *testing.T) {
 	client.ActingAs(&bo).GetJSON("/admin/api/activity").AssertOK().
 		AssertJSONPath("data.1.yours", true).
 		AssertJSONPath("data.2.yours", false)
+}
+
+// The arrow in the log says that someone was signed in as another user, and
+// only the panel writes it: a user who calls themselves "Bo → Ada" does not
+// make their own change look like Bo's.
+func TestANameCannotPassForSomeoneElsesChange(t *testing.T) {
+	client := newFeedApp(t)
+	ada := User{Name: "Bo → Ada", Email: "ada@example.com", Password: "x"}
+	if err := model.Create(client.Context(), &ada); err != nil {
+		t.Fatal(err)
+	}
+	client.ActingAs(&ada).PostJSON("/admin/api/r/companies", map[string]any{"name": "A", "city": "Bursa"}).AssertCreated()
+	client.ActingAs(&ada).GetJSON("/admin/api/activity").AssertOK().
+		AssertJSONPath("data.0.user_name", "Bo - Ada").AssertJSONPath("data.0.yours", true)
 }

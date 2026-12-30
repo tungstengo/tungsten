@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"log/slog"
@@ -255,37 +256,51 @@ func claimUploads(r *web.Request, fields []field.Field, values map[string]any, m
 // pruneUploads deletes the files of uploads no save claimed within
 // unclaimedFor, and their notes. Before deleting one it looks for the path
 // in every File field's column and in the media table: should a save ever
-// have missed its claim, the file is kept and claimed instead. It returns
-// how many files it deleted.
+// have missed its claim, the file is kept and claimed instead. A file its
+// disk does not delete keeps its note for the next run and holds up no
+// other. It returns how many files it deleted.
 func (p *Panel) pruneUploads(ctx context.Context) (int, error) {
-	deleted := 0
+	run := pruneRun{}
 	for start := time.Now(); time.Since(start) < pruneTime; {
-		looked, gone, err := p.pruneSome(ctx)
-		deleted += gone
-		if err != nil || looked < pruneBatch {
-			return deleted, err
+		looked, err := p.pruneSome(ctx, &run)
+		if err != nil {
+			return run.deleted, err
+		}
+		if looked < pruneBatch {
+			break
 		}
 	}
-	return deleted, nil
+	if run.failed > 0 {
+		return run.deleted, fmt.Errorf("admin: %d unused uploads could not be deleted, the first: %w", run.failed, run.first)
+	}
+	return run.deleted, nil
 }
 
-// pruneSome is one batch of pruneUploads. Each upload it looks at is deleted
-// or claimed, so the next batch holds others.
-func (p *Panel) pruneSome(ctx context.Context) (looked, deleted int, err error) {
+// pruneRun is how far one run of pruneUploads has come.
+type pruneRun struct {
+	last            int64 // the id of the last upload it looked at
+	deleted, failed int
+	first           error // why the first that failed did
+}
+
+// pruneSome is one batch of pruneUploads: the uploads after the last one
+// that run looked at.
+func (p *Panel) pruneSome(ctx context.Context, run *pruneRun) (looked int, err error) {
 	rows, err := db.Table(uploadsTable).WhereNull("claimed_at").
 		WhereLt("created_at", date.Now(ctx).UTC().Add(-unclaimedFor)).
-		OrderBy("id").Limit(pruneBatch).Get[uploadRow](ctx)
+		WhereGt("id", run.last).OrderBy("id").Limit(pruneBatch).Get[uploadRow](ctx)
 	if err != nil {
-		return 0, 0, err
+		return 0, err
 	}
 	for _, row := range rows {
+		run.last = row.ID
 		used, err := p.fileInUse(ctx, row.Path)
 		if err != nil {
-			return len(rows), deleted, err
+			return len(rows), err
 		}
 		if used {
 			if _, err := db.Table(uploadsTable).WhereEq("id", row.ID).Update(ctx, db.Values{"claimed_at": date.Now(ctx).UTC()}); err != nil {
-				return len(rows), deleted, err
+				return len(rows), err
 			}
 			continue
 		}
@@ -294,15 +309,17 @@ func (p *Panel) pruneSome(ctx context.Context) (looked, deleted int, err error) 
 			disk = *row.Disk
 		}
 		// A file already gone is no error: Delete succeeds without one.
-		if err := lg.Disk(ctx, disk).Delete(ctx, row.Path); err != nil {
-			return len(rows), deleted, err
+		if err := lg.DeleteFile(ctx, disk, row.Path); err != nil {
+			run.failed++
+			run.first = cmp.Or(run.first, err)
+			continue
 		}
 		if _, err := db.Table(uploadsTable).WhereEq("id", row.ID).Delete(ctx); err != nil {
-			return len(rows), deleted, err
+			return len(rows), err
 		}
-		deleted++
+		run.deleted++
 	}
-	return len(rows), deleted, nil
+	return len(rows), nil
 }
 
 // fileInUse reports whether any record holds path: a File field's column
@@ -346,9 +363,6 @@ func (*pruneCommand) Description() string {
 
 func (c *pruneCommand) Run(ctx context.Context, con *console.Console) error {
 	n, err := c.p.pruneUploads(ctx)
-	if err != nil {
-		return err
-	}
 	con.Successf("Deleted %d unused uploads.", n)
-	return nil
+	return err
 }

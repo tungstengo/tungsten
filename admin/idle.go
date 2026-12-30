@@ -3,7 +3,6 @@ package admin
 import (
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 
 	"go.laravel.com/auth"
@@ -72,7 +71,7 @@ func (p *Panel) markActive(r *web.Request) {
 // timedOut answers a request whose user idleOut signed out: the sign-in
 // page says why, and brings them back to where they were.
 func (p *Panel) timedOut(r *web.Request) *web.Response {
-	if strings.HasPrefix(r.URL.Path, p.apiPrefix()) || r.Header.Get("Accept") == "application/json" {
+	if p.wantsJSON(r) {
 		return lg.JSON(map[string]any{"message": "You were signed out after a while without using the panel.", "idle": true}).WithStatus(http.StatusUnauthorized)
 	}
 	return web.Redirect(p.prefix() + "/login?idle=1&next=" + url.QueryEscape(r.URL.RequestURI()))

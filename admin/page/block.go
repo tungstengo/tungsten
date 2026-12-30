@@ -43,9 +43,10 @@ func MarkdownFunc(fn func(*web.Request) (string, error)) Block {
 }
 
 // Table shows rows computed by fn, each a map from a column's name to its
-// value, under the columns set with Columns. Columns format values as in a
-// resource's list (Number, Date, Badge, Boolean, ...); Relation, Image and
-// BelongsToMany columns need a resource and are refused at startup.
+// value, under the columns set with With. Columns format values as in a
+// resource's list (Number, Date, Badge, Boolean, ...); BelongsTo,
+// BelongsToMany, Image and Section columns are refused at startup, as they
+// need a resource.
 func Table(label string, fn func(*web.Request) ([]map[string]any, error)) Block {
 	return Block{spec: def.Block{Type: "table", Label: label}, rows: fn}
 }
@@ -73,6 +74,10 @@ func (b Block) EmptyText(text string) Block { b.spec.Empty = text; return b }
 // with their rules, then fn runs like an action's Handle, with the values
 // in Input.Values, and returns the message shown to the user. name tells
 // the page's forms apart in the request.
+//
+// Sections lay the fields out. A BelongsTo field picks a record of a
+// registered resource, offering what that resource's list shows the user;
+// BelongsToMany, File, Media, Tab and Step fields are refused at startup.
 func Form(name, label string, fn action.Handler) Block {
 	return Block{spec: def.Block{Type: "form", Name: name, Label: label}, handle: fn}
 }
@@ -81,10 +86,7 @@ func Form(name, label string, fn action.Handler) Block {
 func (b Block) Submit(label string) Block { b.spec.Submit = label; return b }
 
 // Confirm asks the user before a Form runs, e.g. for one that sends mail;
-// with no question, the panel's default one. A Form's fields go in With;
-// sections lay them out. A BelongsTo field picks a record of a registered
-// resource, offering what that resource's list shows the user; BelongsToMany,
-// File, Media, Tab and Step fields are refused at startup.
+// with no question, the panel's default one.
 func (b Block) Confirm(question ...string) Block {
 	b.spec.Confirm = "default"
 	if len(question) > 0 && question[0] != "" {

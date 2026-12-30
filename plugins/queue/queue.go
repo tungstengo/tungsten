@@ -21,7 +21,7 @@ import (
 	"github.com/tungstengo/tungsten/admin"
 )
 
-// Name is the plugin's name: its pages live under /admin/pages/queue.
+// Name is the plugin's name: its page is /admin/p/queue.
 const Name = "queue"
 
 // keepFor is how long task runs and hourly job counts are kept.
