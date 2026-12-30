@@ -235,7 +235,7 @@ func (p *Panel) registerPlugins(app *laravel.Registrar) error {
 	p.owners = map[string][]string{}
 	p.pluginAssets = map[string]fs.FS{}
 	p.pluginMigrations, p.pluginRoutes, p.pluginScripts, p.pluginThemes = nil, nil, nil, nil
-	p.banners, p.clientRoutes = nil, nil
+	p.banners, p.clientRoutes, p.pluginChecks = nil, nil, nil
 	for _, res := range p.cfg.Resources {
 		// Register names the resource without a slug; "claimed twice" would not.
 		if slug := res.Meta().Slug; slug != "" {

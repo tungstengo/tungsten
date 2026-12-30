@@ -130,3 +130,26 @@ func TestAPluginChecksAtStartup(t *testing.T) {
 		t.Errorf("a resource the panel lacks: %v", err)
 	}
 }
+
+// Register may run more than once, as when a test boots the app again, and
+// starts from what the app configures now: the check of a plugin that is gone
+// is not run.
+func TestAPluginsChecksGoWithIt(t *testing.T) {
+	first := true
+	panel := admin.New(func(c *admin.Config) {
+		c.CanAccess = allow
+		c.Resources = []admin.Resource{DashProducts{}}
+		if first {
+			c.Resources = append(c.Resources, GuardedCompanies{})
+			c.Plugins = []admin.Plugin{checkPlugin{slug: "companies", column: "name"}}
+		}
+	})
+	for ; ; first = false {
+		if _, err := laravel.New(laravel.Options{Drivers: testDrivers, Packages: []laravel.Package{panel}}); err != nil {
+			t.Fatalf("with the plugin %v: %v", first, err)
+		}
+		if !first {
+			return
+		}
+	}
+}
