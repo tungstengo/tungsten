@@ -1,9 +1,12 @@
 package impersonate_test
 
 import (
+	"encoding/json"
 	"errors"
 	"strconv"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
@@ -110,3 +113,55 @@ func TestASignInOverAnImpersonationEndsIt(t *testing.T) {
 	client.WithHeader("Accept", "application/json").Post(impersonate.StopPath, nil)
 	client.GetJSON("/").AssertJSONPath("id", cem)
 }
+
+// The user keeps their own browsers when whoever is signed in as them signs
+// out, or is turned away once they entered the user's code: the phone that
+// remembers the user still does.
+func TestAnImpersonationSignsOutNoOtherBrowser(t *testing.T) {
+	for name, leave := range map[string]func(t *testing.T, client, cem *laraveltest.Client, start func()){
+		"signing out": func(_ *testing.T, client, _ *laraveltest.Client, start func()) {
+			start()
+			client.PostJSON("/admin/api/logout", nil).AssertOK()
+		},
+		"no access after the code": func(t *testing.T, client, cem *laraveltest.Client, start func()) {
+			var setup struct{ Secret string }
+			if err := json.Unmarshal([]byte(cem.PostJSON("/admin/api/two-factor/enable", map[string]any{"password": "password"}).AssertOK().Body), &setup); err != nil {
+				t.Fatal(err)
+			}
+			cem.PostJSON("/admin/api/two-factor/confirm", map[string]any{"code": code(t, setup.Secret)}).AssertOK()
+			if _, err := db.Table("admin_two_factor").Where("last_step", ">", 0).Update(client.Context(), db.Values{"last_step": 0}); err != nil {
+				t.Fatal(err)
+			}
+			start()
+			client.GetJSON("/admin/api/schema").AssertStatus(401).AssertJSONPath("two_factor", true)
+			closed.Store(true)
+			client.PostJSON("/admin/api/login/two-factor", map[string]any{"code": code(t, setup.Secret)}).AssertForbidden()
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			closed.Store(false)
+			client, ids := newAppOf(t, func(c *admin.Config) {
+				c.TwoFactor = admin.TwoFactor[User]()
+				c.CanAccess = func(r *web.Request) error {
+					u := auth.User[User](r)
+					return auth.Allow(u != nil && (!closed.Load() || u.Email != "cem@example.com"))
+				}
+			}, nil)
+			cem := client.NewBrowser()
+			cem.PostJSON("/admin/api/login", map[string]any{"email": "cem@example.com", "password": "password", "remember": true}).
+				AssertOK().AssertCookiePresent("remember_web")
+			signIn(t, client, "ada@example.com")
+			leave(t, client, cem, func() {
+				client.PostJSON("/admin/api/r/users/actions/impersonate", map[string]any{"ids": []any{ids["cem@example.com"]}}).AssertOK()
+			})
+			client.GetJSON("/").AssertJSONPath("id", "")
+			client.PostJSON(impersonate.StopPath, nil).AssertOK()
+			client.GetJSON("/").AssertJSONPath("id", "") // signed out is out: there is no way back
+			cem.Travel(24 * time.Hour)                   // the phone's session is over, its cookie is not
+			cem.GetJSON("/").AssertJSONPath("id", strconv.FormatInt(ids["cem@example.com"], 10))
+		})
+	}
+}
+
+// closed takes the panel from Cem in the test above.
+var closed atomic.Bool

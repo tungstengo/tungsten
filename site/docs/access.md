@@ -76,7 +76,7 @@ The panel signs users in with your app's own sessions, so the app's session sett
 - **Keep me signed in.** Ticking it gives the browser Laravel for Go's remember-me cookie, which lasts 400 days: when the session ends, the next visit signs the user in again. Leave it unticked on a shared computer.
 - **Two-factor sign-in.** A user with codes on shows a code again whenever a new session starts, one restored from the remember-me cookie included. That is the panel's own, `Config.TwoFactor`; Laravel for Go's asks only when the user signs in.
 - **A new password.** Changing the password on the profile page keeps that browser signed in and signs the user out everywhere else, remember-me cookies included.
-- **Signing out** ends the session in that browser.
+- **Signing out** ends the session in that browser, and the user's remember-me cookies in all of them, as Laravel does. Where someone else is signed in as them, with the [impersonation](../impersonation/) plugin, it ends that browser's session and nothing of the user's own.
 
 ### An idle timeout for the panel
 

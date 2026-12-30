@@ -28,6 +28,7 @@ No migration: the plugin keeps who started it in the session. If your panel has 
 - While it lasts the panel shows a banner, "You are signed in as Ada.", with **Back to my account**. The banner shows also when the user you became may not use the panel: open `/admin` and it is there.
 - The way back is `POST /impersonate/stop`, an app route, so it works for users the panel does not let in. It checks CSRF itself, as the panel does. It signs you back in and sends you to the panel.
 - It ends by itself when your account is deleted, for good or into the trash of a resource with `SoftDeletes`, or its password changes, on the next request to any page: the browser is signed out, as your other sessions are. To end it also when you lose the right to impersonate, set `While`.
+- **Sign out** ends it too, and your own session with it: there is no way back then but to sign in. The user stays signed in on their own devices.
 - You cannot sign in as yourself, or as someone else while you already are someone else.
 - Each start and return is logged at warning level with both users' IDs (`impersonation started by=1 as=7`), so the [log viewer](../log-viewer/) keeps them.
 - With the [activity log](../pages-and-settings/#activity-log) on, what you change as someone else is logged under both names: `Ada Admin → Cem Customer`.

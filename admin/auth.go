@@ -321,7 +321,11 @@ func (p *Panel) login(r *web.Request) *web.Response {
 // who signed in elsewhere and was only asked for a code here.
 func (p *Panel) letIn(r *web.Request, email string, body map[string]any) *web.Response {
 	if err := p.access(r); err != nil {
-		lg.EndSession(r)
+		if p.behind(r) != "" {
+			lg.EndThisDevice(r) // see logout
+		} else {
+			lg.EndSession(r)
+		}
 		return p.noAccess(r)
 	}
 	p.markActive(r)
@@ -353,13 +357,20 @@ func (p *Panel) signIn(r *web.Request, email, password string, remember bool) (t
 	return twoStep, err
 }
 
+// logout ends the user's sign-in, on every browser that keeps them signed in.
+// Someone signed in as them, such as an admin who impersonates a customer,
+// ends it here alone: the customer's own devices are not theirs to sign out.
 func (p *Panel) logout(r *web.Request) *web.Response {
 	// A sign-in waiting for its code ends too.
 	if r.HasSession() {
 		r.Session().Forget(pendingKey)
 		r.Session().Forget(appCodeKey)
 	}
-	if auth.ID(r) != "" {
+	switch {
+	case auth.ID(r) == "":
+	case p.behind(r) != "":
+		lg.EndThisDevice(r)
+	default:
 		if err := lg.Logout(r); err != nil {
 			return web.Fail(err)
 		}
