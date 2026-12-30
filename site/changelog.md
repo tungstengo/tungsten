@@ -3,6 +3,37 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.55
+2026-12-31 security
+
+A small release on the way to 0.1: three faults that a last reading of the code found, and what a first reader of the docs would have tripped over.
+
+- **Nobody can pass for someone else in the activity log.** A user who gave themselves a name such as "Bo → Ada" made their own changes look like Bo's, signed in as Ada.
+- One unused upload that cannot be deleted no longer keeps the hourly clean-up from the others.
+- A signed-out program that asks for JSON first but takes other answers too, as axios does, is told in JSON to sign in. It got the sign-in page.
+- If your app comes from alpha.46 or before, [everyone is signed out once](/docs/upgrading/#your-app-moves-to-laravel-for-go-v0-6-0) when you update.
+
+## plugins/impersonate/v0.1.0-alpha.9
+2026-12-31
+
+- The way back to your own account answers a program such as axios in JSON, not with a redirect.
+- Needs Laravel for Go v0.7.0.
+
+## plugins/queue/v0.1.0-alpha.7
+2026-12-31 action
+
+- The Go names that only the plugin used, such as `queuepanel.FailedJob`, are no longer public. Setting it up is unchanged. [If your code uses one](/docs/upgrading/#names-that-changed), the compiler finds it.
+
+## plugins/logs/v0.1.0-alpha.6
+2026-12-31 action
+
+- `logs.Entry` and `logs.Entries`, which only the plugin used, are no longer public. Setting it up is unchanged. [If your code uses one](/docs/upgrading/#names-that-changed), the compiler finds it.
+
+## plugins/mcp/v0.1.0-alpha.7
+2026-12-31 action
+
+- `mcp.Key`, which only the plugin used, is no longer public. Setting it up is unchanged. [If your code uses it](/docs/upgrading/#names-that-changed), the compiler finds it.
+
 ## admin/v0.1.0-alpha.54
 2026-12-30 security action
 

@@ -6,15 +6,42 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
-**Changed**
+## admin/v0.1.0-alpha.55 (2026-12-31)
 
-- The official plugins keep to themselves the names that only they use: `queuepanel.FailedJob`, `FailedJobs`, `TaskRun`, `TaskRuns` and `Keep`, `logs.Entry` and `Entries`, and `mcp.Key`. Setting a plugin up is unchanged, `logs.New().Keep(...)` included. Code of yours that read a plugin's table with one of them needs a struct of its own
+A small release on the way to 0.1: three faults that a last reading of the code found, and what a first reader of the docs would have tripped over.
 
 **Fixed**
 
-- A user cannot make a change of their own look like somebody else's in the activity log. The log writes "Bo → Ada" for what Bo did signed in as Ada, and took a user who had given themselves such a name for that. An arrow in a user's own name is now logged as `-`
+- A user cannot make a change of their own look like somebody else's in the activity log. The log writes "Bo → Ada" for what Bo did signed in as Ada, and took a user who had given themselves such a name for that. An arrow in a user's own name is now logged as `-`; entries that are there stay as they are
 - One unused upload that cannot be deleted, such as one on a disk the app no longer has, does not keep the hourly clean-up from the ones after it. The run still fails, and says how many it left and why the first
-- A signed-out program that asks for JSON first but takes other answers too, as axios does, is told in JSON to sign in, also on a page's address. It got the sign-in page. The impersonation plugin's way back answers such a request in JSON as well
+- A signed-out program that asks for JSON first but takes other answers too, as axios does, is told in JSON to sign in, also on a page's address. It got the sign-in page
+- [Upgrading](https://tungstengo.com/docs/upgrading/#your-app-moves-to-laravel-for-go-v0-6-0) says that an app coming from alpha.46 or before signs everyone out once
+
+## plugins/impersonate/v0.1.0-alpha.9 (2026-12-31)
+
+- The way back to your own account answers a program that asks for JSON first but takes other answers too, as axios does, in JSON. It got a redirect
+- Needs the panel from `v0.1.0-alpha.44` on, and Laravel for Go v0.7.0.
+
+## plugins/queue/v0.1.0-alpha.7 (2026-12-31)
+
+**Changed**
+
+- `queuepanel.FailedJob`, `FailedJobs`, `TaskRun`, `TaskRuns` and `Keep`, which only the plugin itself used, are no longer public. Setting it up is unchanged. Code of yours that read the plugin's tables with one of them needs a struct of its own
+- Needs the panel from `v0.1.0-alpha.45` on, and Laravel for Go v0.7.0.
+
+## plugins/logs/v0.1.0-alpha.6 (2026-12-31)
+
+**Changed**
+
+- `logs.Entry` and `Entries`, which only the plugin itself used, are no longer public. Setting it up is unchanged, `logs.New().Keep(...)` included. Code of yours that read the plugin's table with one of them needs a struct of its own
+- Needs the panel from `v0.1.0-alpha.45` on, and Laravel for Go v0.7.0.
+
+## plugins/mcp/v0.1.0-alpha.7 (2026-12-31)
+
+**Changed**
+
+- `mcp.Key`, which only the plugin itself used, is no longer public. Setting it up is unchanged. Code of yours that read the plugin's table with it needs a struct of its own
+- Needs the panel from `v0.1.0-alpha.44` on, and Laravel for Go v0.7.0.
 
 ## admin/v0.1.0-alpha.54 (2026-12-30)
 

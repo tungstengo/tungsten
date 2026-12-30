@@ -25,7 +25,7 @@ Start the app and open the panel. A name the panel cannot place, such as a colum
 
 ## From an alpha to 0.1
 
-Up to alpha.35 no release removed or changed one of the panel's public names. Before 0.1 freezes them, alpha.36 renames a few, so that each says what it does, and alpha.50 takes away the last four that only the panel itself used; the compiler finds every one. What else changed is below: read the parts for the releases after the one your app was on.
+Up to alpha.35 no release removed or changed one of the panel's public names. Before 0.1 freezes them, alpha.36 renames a few, so that each says what it does, and alpha.50 takes away the last four that only the panel itself used. The plugins do the same with theirs in the releases of 31 December 2026. The compiler finds every one. What else changed is below: read the parts for the releases after the one your app was on.
 
 ### Your app's own access rule
 
@@ -84,7 +84,11 @@ Laravel's [upgrade guide](https://github.com/laravel/go-framework/blob/v0.7.0/do
 
 *Coming from alpha.46 or before.*
 
-The panel needs Laravel for Go v0.6.0 since alpha.47, so updating the panel updates your app as well. Four things to look at:
+The panel needs Laravel for Go v0.6.0 since alpha.47, so updating the panel updates your app as well.
+
+Everyone is signed out once, "Remember me" included, and signs in again as usual: Laravel ties a session to the user's two-factor sign-in since then, and does not know the older ones. Pick a quiet hour: a form that is open then stays on the screen but is not saved, and the panel asks its user to copy what they typed and to reload the page.
+
+Four things to look at in your code:
 
 - If `bootstrap/app.go` names your load balancer, `m.Proxies` is now `m.TrustedProxies`; the compiler finds it.
 - A few models without a `TableName` method now read another table, such as `feedback` instead of `feedbacks` for `Feedback`. The compiler does not see that: compare the names of your models with the list in Laravel's guide, and run `go run . admin:doctor`, which names a table that is not there.
