@@ -15,7 +15,8 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 
 | Panel | Laravel for Go | Go | Databases | Status |
 | --- | --- | --- | --- | --- |
-| `admin/v0.1.0-alpha.53` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
+| `admin/v0.1.0-alpha.54` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
+| `admin/v0.1.0-alpha.53` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
 | `admin/v0.1.0-alpha.52` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
 | `admin/v0.1.0-alpha.51` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
 | `admin/v0.1.0-alpha.50` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which closes security holes |
@@ -55,13 +56,13 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 
 | Official plugin | Release | Needs the panel at least | Laravel for Go at least |
 | --- | --- | --- | --- |
-| Queue monitor | `plugins/queue/v0.1.0-alpha.5` | `alpha.45` | v0.6.0 |
+| Queue monitor | `plugins/queue/v0.1.0-alpha.6` | `alpha.45` | v0.7.0 |
 | System health | `plugins/health/v0.1.0-alpha.5` | `alpha.44` | v0.6.0 |
-| Log viewer | `plugins/logs/v0.1.0-alpha.4` | `alpha.45` | v0.6.0 |
-| Backups | `plugins/backup/v0.1.0-alpha.10` | `alpha.44` | v0.7.0 |
+| Log viewer | `plugins/logs/v0.1.0-alpha.5` | `alpha.45` | v0.7.0 |
+| Backups | `plugins/backup/v0.1.0-alpha.11` | `alpha.44` | v0.7.0 |
 | Impersonation | `plugins/impersonate/v0.1.0-alpha.8` | `alpha.44` | v0.6.0 |
-| Calendar | `plugins/calendar/v0.1.0-alpha.9` | `alpha.44` | v0.7.0 |
-| AI assistants | `plugins/mcp/v0.1.0-alpha.5` | `alpha.44` | v0.7.0 |
+| Calendar | `plugins/calendar/v0.1.0-alpha.10` | `alpha.44` | v0.7.0 |
+| AI assistants | `plugins/mcp/v0.1.0-alpha.6` | `alpha.44` | v0.7.0 |
 
 Updating a plugin moves your app to at least that Laravel for Go, so update the panel with it.
 

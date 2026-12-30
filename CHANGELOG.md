@@ -6,6 +6,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.54 (2026-12-30)
+
+This release closes what a search of the whole panel for faults and weaknesses found: records that could not be saved, imports that left rows out, and values that reached someone who may not see them.
+
 **Added**
 
 - `admin.Translations(value, "en")` gives the languages a Translatable value has a text in, with their texts, so an app's own code can tell that a translation is missing. `admin.Translation` falls back to another language and does not say so
@@ -24,10 +28,6 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A HEIC or a TIFF in a Media field is listed as a file. It stood in the form as a broken picture, and since alpha.53 on the record's page too
 - What an app refuses with `action.Invalid` on a `Hidden` field is told to the user, as a message about the whole form. An action's form stayed open without a word since alpha.52; a record's form, and a `Hidden` field in a Repeater, never said why
 - The generator leaves out every column that the model keeps out of its JSON (`json:"-"`), as the docs say, but the password a user signs in with (`password`, `password_hash` or `hashed_password`), which only the form asks for. Alpha.50 left out the others, but none with "password" in its name, such as `old_password_hash` or `password_changed_at`: it still came into the form, and a date into the list. If you generated a resource with alpha.53 or before, look for such a line ([Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check))
-- The backups plugin signs in with the password the app itself uses. Where `cfg.Database.Password` gives each connection its own, such as a short-lived token, every backup failed: the plugin knew only the one in the address. With MySQL's client, a server that takes such a token as it is needs `enable-cleartext-plugin` and `ssl-mode` in an option file: see [How a backup is made](https://tungstengo.com/docs/backups/#how-a-backup-is-made)
-- A `PGPASSWORD` of something else on the server no longer gets in a backup's way. Since the plugin's alpha.6 `pg_dump` tried it instead of the app's password, and the backup failed
-- A backup never asks for a password in the terminal: one that `pg_dump` could not sign in for waited there without end
-- Two more ways a database password could still reach the dump tool are closed: in an address among others, or written another way, in the environment, and as an `sslpassword` on the command line. An `sslpassword` beside a PostgreSQL service of your own is now refused: it belongs in the service's file
 - Rows chosen in a list are let go when the number of rows per page changes, as they are on another page. They stayed chosen out of sight, so a Delete from the bar took records that were no longer on the screen
 - A list whose last page was emptied, by deleting what was on it or by an old link, shows the last page it still has. It said that there was nothing, with no way back but the address
 - An exported CSV is read back where a list's cell holds a name with a comma. A BelongsToMany record or a CheckboxList option called "Tea, coffee" came back as two names that nothing is called, and the file was refused. An export now writes such a name in quotes, in CSV and Excel, and an import takes names in quotes
@@ -37,12 +37,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - An impersonation goes on after the user's own two-factor code is entered. The code ended it without a word: the log named the user alone, the banner and the way back were gone, and a new password of whoever started it no longer closed it
 - A picture that is millions of pixels wide and a few high keeps to the memory that pictures may take. A file of a few KB took about 1 GB; it is now stored without its small copies, as other pictures too large to decode are
 - Rich text of a megabyte or more with many links in it is checked in a moment. An import with such a cell kept the server busy for up to a quarter of a minute
-- The backups plugin deletes, counts and lists only its own files. Another `.gz` file in `backups/` was deleted as if it were an old backup, or took the place of one, and the backup just made was deleted. If you keep other files there, look whether they are still there
-- The calendar shows an appointment that falls at midnight UTC, such as 16:00 in Los Angeles, at its time and on its day. It stood there as a whole day, on the wrong one west of Greenwich
-- The log viewer keeps a struct that is logged as a field as its JSON, so without what it leaves out there, such as the password hash of a model (`json:"-"`). The table held every field of it, also where the app's own JSON log did not. Records that are there already stay as they are until they are deleted, after 14 days unless `Keep` says otherwise: if your app logs its users or other models, look through them
-- A log record with a value that JSON has no word for, such as an infinite number, keeps its other fields. It was kept without any
 - A file of a `Private()` or a `Media` field goes in one record, also when two are saved with it at the same moment. Both had it: who could no longer see the one still opened the file from the other, and deleting one took the file from both
-- A MySQL backup takes the database the app uses where the address says `localhost`. On Linux and macOS `mysqldump` went through a Unix socket then and ignored the port: with a second MySQL server on the machine, the backup could be that one's. If yours runs so, look into a backup
 - The profile page opens for a user of several tenants whichever one they work in, where the users have the tenant's column. It was "Not Found" in every tenant but the one of the user's own row
 - With `IdleTimeout` on, a remember-me cookie from your app's own sign-in does not open the panel with a two-factor code either. Who went to the sign-in page rather than to the panel was asked for the code alone, however long they had been away
 - Signing out while signed in as someone else ends that browser's session only. The user was signed out of their own devices too, where a remember-me cookie kept them signed in
@@ -54,9 +49,38 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - A number on a user's dashboard that was below zero before shows its change the right way round. From -1,000 to +40 stood there as a fall
 - A time in the hour that comes twice, when the clock is set back in autumn, is the same time after an export and an import. One of the two came back an hour off
 - The check of a plugin that is no longer registered does not run when the app is started again in the same process, as in tests
-- **Scheduled tasks, last run** on the Queue page shows the run. With `OnOneRunner` and several servers, the server that passed the task over hid that it had failed on the other
+
+## plugins/backup/v0.1.0-alpha.11 (2026-12-30)
+
+- The backups plugin signs in with the password the app itself uses. Where `cfg.Database.Password` gives each connection its own, such as a short-lived token, every backup failed: the plugin knew only the one in the address. With MySQL's client, a server that takes such a token as it is needs `enable-cleartext-plugin` and `ssl-mode` in an option file: see [How a backup is made](https://tungstengo.com/docs/backups/#how-a-backup-is-made)
+- A `PGPASSWORD` of something else on the server no longer gets in a backup's way. Since alpha.6 `pg_dump` tried it instead of the app's password, and the backup failed
+- A backup never asks for a password in the terminal: one that `pg_dump` could not sign in for waited there without end
+- Two more ways a database password could still reach the dump tool are closed: in an address among others, or written another way, in the environment, and as an `sslpassword` on the command line. An `sslpassword` beside a PostgreSQL service of your own is now refused: it belongs in the service's file
+- The backups plugin deletes, counts and lists only its own files. Another `.gz` file in `backups/` was deleted as if it were an old backup, or took the place of one, and the backup just made was deleted. If you keep other files there, look whether they are still there
+- A MySQL backup takes the database the app uses where the address says `localhost`. On Linux and macOS `mysqldump` went through a Unix socket then and ignored the port: with a second MySQL server on the machine, the backup could be that one's. If yours runs so, look into a backup
+- Needs the panel from `v0.1.0-alpha.44` on, and Laravel for Go v0.7.0.
+
+## plugins/logs/v0.1.0-alpha.5 (2026-12-30)
+
+- The log viewer keeps a struct that is logged as a field as its JSON, so without what it leaves out there, such as the password hash of a model (`json:"-"`). The table held every field of it, also where the app's own JSON log did not. Records that are there already stay as they are until they are deleted, after 14 days unless `Keep` says otherwise: if your app logs its users or other models, look through them
+- A log record with a value that JSON has no word for, such as an infinite number, keeps its other fields. It was kept without any
 - The log viewer keeps a record of a level above or between the four, such as `slog.LevelError + 4`, under the one it counts as. Neither the Errors tab nor the filter found it
+- Needs the panel from `v0.1.0-alpha.45` on, and Laravel for Go v0.7.0.
+
+## plugins/calendar/v0.1.0-alpha.10 (2026-12-30)
+
+- The calendar shows an appointment that falls at midnight UTC, such as 16:00 in Los Angeles, at its time and on its day. It stood there as a whole day, on the wrong one west of Greenwich
+- Needs the panel from `v0.1.0-alpha.44` on, and Laravel for Go v0.7.0.
+
+## plugins/queue/v0.1.0-alpha.6 (2026-12-30)
+
+- **Scheduled tasks, last run** on the Queue page shows the run. With `OnOneRunner` and several servers, the server that passed the task over hid that it had failed on the other
+- Needs the panel from `v0.1.0-alpha.45` on, and Laravel for Go v0.7.0.
+
+## plugins/mcp/v0.1.0-alpha.6 (2026-12-30)
+
 - An AI assistant that asks for a record by a number past 9,007,199,254,740,991, such as another system's id, gets that one. The number was rounded, and could be another record's
+- Needs the panel from `v0.1.0-alpha.44` on, and Laravel for Go v0.7.0.
 
 ## admin/v0.1.0-alpha.53 (2026-12-29)
 

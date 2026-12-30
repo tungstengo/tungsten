@@ -3,6 +3,49 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.54
+2026-12-30 security action
+
+This release closes what a search of the whole panel for faults and weaknesses found: records that could not be saved, imports that left rows out, and values that reached someone who may not see them.
+
+- **An import by id reads the whole file.** Where the file names its related records by id, everything after a thousand rows was left out, and the import said that it had succeeded. [If you imported such a file](/docs/upgrading/#things-only-you-can-check), compare the number of records with it.
+- **What a user may not see stays hidden in more places:** in the activity log of a record in the trash, in the suggestions of shared tags, and in a private file that two records were saved with at the same moment.
+- **Records save again** when they hold a whole number longer than a browser keeps, a related record that is in the trash, or an option that is no longer offered; a new one also without a picture.
+- An exported CSV is read back as it was: names with a comma, texts that start with a quote, headings of the list, and times in the hour that comes twice in autumn.
+- Rows chosen in a list are let go when the number of rows per page changes. A Delete from the bar took records that were no longer on the screen.
+- Signing in as a user with two-factor sign-in goes on after their code is entered, and signing out then leaves the user's own devices signed in.
+- A picture millions of pixels wide, and a very long rich text full of links, no longer keep the server busy.
+- `admin.Translations` tells your code which languages a text has. [Translations](/docs/tags-and-translations/)
+
+## plugins/backup/v0.1.0-alpha.11
+2026-12-30 security action
+
+- **Only the plugin's own files are counted and deleted.** Another `.gz` file in `backups/` was deleted as if it were an old backup. [If you keep other files there](/docs/upgrading/#things-only-you-can-check), look whether they are still there.
+- With MySQL and `localhost` in the address, the backup is of the database the app uses, also with a second server on the machine.
+- Two more ways the database's password could reach the dump tool's environment or command line are closed.
+- It signs in with the password the app itself uses, such as a short-lived token, and never waits for one in the terminal. [How a backup is made](/docs/backups/#how-a-backup-is-made)
+
+## plugins/logs/v0.1.0-alpha.5
+2026-12-30 security action
+
+- **A logged struct is kept as its JSON,** so without what it leaves out there, such as a model's password hash. [If your app logs its users or other models](/docs/upgrading/#things-only-you-can-check), look through the records that are there.
+- A record with a value that JSON has no word for keeps its other fields, and a level of your own is found under the one it counts as.
+
+## plugins/calendar/v0.1.0-alpha.10
+2026-12-30
+
+- An appointment that falls at midnight UTC, such as 16:00 in Los Angeles, is shown at its time and on its day, not as a whole day.
+
+## plugins/queue/v0.1.0-alpha.6
+2026-12-30
+
+- The last run of a scheduled task is the run itself. With `OnOneRunner` and several servers, the one that passed the task over hid that it had failed on the other.
+
+## plugins/mcp/v0.1.0-alpha.6
+2026-12-30
+
+- An assistant that asks for a record by a very long number, such as another system's id, gets that record. The number was rounded, and could be another one's.
+
 ## admin/v0.1.0-alpha.53
 2026-12-29 security action
 
