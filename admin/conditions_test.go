@@ -96,3 +96,22 @@ func TestAConditionGoesByWhatIsWritten(t *testing.T) {
 	send("/admin/api/profile", "name", "open", "email", "new@example.com", "email")
 	client.AssertDatabaseHas("users", db.Values{"email": "admin@example.com"})
 }
+
+type waitingCompanies struct{ conditionalCompanies }
+
+func (waitingCompanies) Detail() []column.Column {
+	return []column.Column{column.Text("name"), column.Text("tier"), column.Text("city"), column.Text("slug"), column.Text("notes")}
+}
+
+// The record's page put a pencil on a field that its form does not show: what
+// was typed there was answered with 200 and thrown away.
+func TestTheRecordPageSaysWhichFieldsWait(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Resources = []admin.Resource{waitingCompanies{}} })
+	signIn(t, client, "admin@example.com")
+	view := func(id int64) string { return fmt.Sprintf("/admin/api/view/companies/%d", id) }
+
+	pro := jsonID(t, client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Pro", "tier": "pro", "tags": []any{"heated"}, "slug": "pool", "notes": "x"}).AssertCreated())
+	client.GetJSON(view(pro)).AssertOK().AssertJSONPath("waiting", []string{"city"})
+	free := jsonID(t, client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Free", "tier": "free", "published": true}).AssertCreated())
+	client.GetJSON(view(free)).AssertOK().AssertJSONPath("waiting", []string{"city", "slug", "notes"}) // color waits too, and is not on the page
+}

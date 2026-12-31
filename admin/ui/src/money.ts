@@ -79,7 +79,7 @@ export function amountText(minor: unknown, currency = 'USD'): string {
 // It decides only where three decimals are possible: "25,000" in dinar is
 // twenty-five thousand in English and 25 in German.
 export function toMinor(text: string, currency = 'USD', mark = decimalMark): number | string | null {
-    const s = text.trim();
+    const s = text.replace(/[\u200e\u200f\u061c]/g, '').trim(); // marks that only set the direction: Arabic writes one before a minus
     if (s === '') return null;
     const digits = minorDigits(currency);
     // Arabic and Persian keyboards type their own digits and decimal mark.

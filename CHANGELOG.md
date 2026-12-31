@@ -6,6 +6,25 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+A search through the browser side of the panel, the installer and the resource generator found these. No public name changed.
+
+**Fixed**
+
+- Rows cannot be ticked while the next page, search or sort of a list is on its way. The rows of before stayed on the screen until then, and an action run on them, Delete included, met records of a page that was gone
+- An amount typed into a list with its thousands set apart, "1.000", is shown as it was saved. The cell showed one cent, and the next click on it and away saved that cent
+- Changing the tenant asks about an unsaved form first, and stays if you say so. The tenant had changed by then, and the form that stayed was saved into the other one. A change that is refused says why. Signing out and the way back from "signed in as" ask first too
+- Enter in a BelongsToMany picker and in the search (Ctrl K) waits for the answer to what you typed. It took the first of the list before
+- A search that fails says so, instead of that nothing matches
+- A list whose filter has a date that is none, such as the year 20266, opens. It was a blank page, and stayed one
+- A switch or a cell that is refused puts back its own value only. It took back a change made beside it in the meantime
+- The header of the column a list is sorted by from the start turns the order round. It did nothing on every other click
+- A record's page has no pencil on a field whose `VisibleWhen` does not hold for it. What was typed there was answered with "saved" and thrown away
+- Signing in and turning on two-factor sign-in say what went wrong when the server is not reached or refuses. They did nothing
+- A `CheckboxList` shows a stored option that is no longer offered, so that it can be unticked. Such a record could not be saved once the list was changed
+- A record's page whose first picture column holds several pictures shows all of them, not the first alone
+- A negative amount can be edited in an Arabic panel
+- A `Slug` made from a name keeps ß, æ, œ, ø, ł, đ, ð and þ, as ss, ae, oe, o, l, d, d and th. They were left out
+
 ## admin/v0.1.0-alpha.56 (2026-12-31)
 
 A last search for faults before 0.1, on SQLite, PostgreSQL and MySQL, found these. No public name changed.

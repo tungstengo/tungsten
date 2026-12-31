@@ -115,3 +115,13 @@ test('toMinor reads the digits Arabic and Persian keyboards type', () => {
     assert.equal(toMinor('١٬٢٣٤٫٥'), 123450);
     assert.equal(toMinor('۱۲'), 1200);
 });
+
+// Arabic writes a mark that sets the direction before a minus, and a box
+// that was filled by the panel was refused as no amount.
+test('a negative amount of an Arabic panel is read back', () => {
+    const shown = new Intl.NumberFormat('ar', { minimumFractionDigits: 2, useGrouping: false, numberingSystem: 'latn' }).format(-12.5);
+    assert.equal(shown, '\u200e-12.50');
+    assert.equal(toMinor(shown, 'EUR'), -1250);
+    assert.equal(toMinor('\u061c-12.500', 'KWD', '.'), -12500);
+    assert.equal(toMinor('\u200f', 'EUR'), null);
+});

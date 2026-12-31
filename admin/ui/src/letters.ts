@@ -18,3 +18,18 @@ export function finder(typed: string): (text: string) => boolean {
     const at = new RegExp(pattern);
     return (text) => at.test(lower(text));
 }
+
+// Unicode takes an accent off its letter, ş to s; those here are letters of
+// their own, which it leaves as they are.
+const letters: Record<string, string> = { ı: 'i', ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', ł: 'l', đ: 'd', ð: 'd', þ: 'th' };
+
+// slugify turns "Kardeşler Güzellik Salonu" into "kardesler-guzellik-salonu".
+export function slugify(s: string): string {
+    return s
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[ıßæœøłđðþ]/g, (c) => letters[c])
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+}

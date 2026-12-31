@@ -11,6 +11,7 @@ import { ApiError, updateRecord, type ColumnSpec, type FieldSpec, type ListPage,
 import { Cell } from './cells';
 import { isTranslations, useContentLocale } from './contentLocale';
 import { t } from './i18n';
+import { withCell, withoutCell } from './listCell';
 import { amountText, toMinor } from './money';
 import { numberText, typedNumber } from './numbers';
 import { afterWrite } from './refresh';
@@ -53,6 +54,11 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
         return text.trim() === '' && !field.translatable ? null : text.trim();
     };
 
+    // An amount such as "1.250,50" goes to the server as it was typed. It is
+    // not the number the list holds: shown as one it would be another price,
+    // which the next visit to the cell would save.
+    const unread = (next: unknown) => field.type === 'money' && typeof next === 'string';
+
     useEffect(() => {
         if (editing) input.current?.focus();
         if (editing && input.current instanceof HTMLInputElement) input.current.select();
@@ -61,16 +67,18 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
     const save = useMutation({
         mutationFn: (next: unknown) => updateRecord(path, slug, String(row.id), { [column.name]: next }),
         onMutate: (next) => {
-            const before = queries.getQueryData<ListPage>(listKey);
+            if (unread(next)) return undefined;
             const shown = field.translatable ? { ...(isTranslations(value) ? value : {}), [fallback]: next } : next;
-            queries.setQueryData<ListPage>(listKey, (page) =>
-                page && { ...page, data: page.data.map((r) => (r.id === row.id ? { ...r, [column.name]: shown } : r)) },
-            );
-            return { before };
+            queries.setQueryData<ListPage>(listKey, (page) => withCell(page, row.id, column.name, shown));
+            return { shown, was: value };
         },
-        onSuccess: () => setEditing(false),
+        onSuccess: async (_saved, next) => {
+            // What the server made of the text is in the list it reads again.
+            if (unread(next)) await afterWrite(queries);
+            setEditing(false);
+        },
         onError: (err, _next, ctx) => {
-            if (ctx?.before) queries.setQueryData(listKey, ctx.before);
+            if (ctx) queries.setQueryData<ListPage>(listKey, (page) => withoutCell(page, row.id, column.name, ctx.shown, ctx.was));
             const rule = err instanceof ApiError ? err.errors[column.name]?.[0] : undefined;
             if (rule) {
                 // Keep the input open with what was typed, so it can be fixed.

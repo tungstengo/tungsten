@@ -194,6 +194,28 @@ test('a record picker works from the keyboard', async ({ page }) => {
     await expect(picker).toContainText('Café');
 });
 
+// Enter came before the answer to what was typed, and picked the first of
+// the list that was there: another amenity.
+test('Enter in a picker of several waits for what was typed', async ({ page }) => {
+    await page.goto('r/companies/create');
+    await tab(page, 'Marketing').click();
+    const search = page.getByRole('combobox', { name: 'Amenities' });
+    await search.click();
+    const options = page.getByRole('listbox', { name: 'Amenities' }).getByRole('option');
+    await expect(options.first()).toBeVisible();
+    const last = (await options.allInnerTexts()).at(-1)!;
+    expect(last).not.toBe(await options.first().innerText());
+    const picked = page.getByRole('button', { name: /^Remove / });
+    await search.fill(last);
+    await search.press('Enter');
+    await search.press('Enter'); // a second one is no choice of its own
+    await expect(picked).toHaveCount(1);
+    await expect(picked).toHaveAccessibleName(`Remove ${last}`);
+    await expect(search).toHaveValue('');
+    await expect(options).not.toHaveCount(1);
+    await expect(picked).toHaveCount(1);
+});
+
 test('an error in a list of items shows under that item', async ({ page }) => {
     await page.goto(`${await newCompany(page, unique('Items'))}/edit`);
     await tab(page, 'Contact and media').click();
@@ -215,6 +237,8 @@ test('the slug follows the name until it is edited', async ({ page }) => {
     await page.goto('r/companies/create');
     await field(page, 'name').fill('Çay Bahçesi & Co');
     await expect(field(page, 'slug')).toHaveValue('cay-bahcesi-co');
+    await field(page, 'name').fill('Große Straße');
+    await expect(field(page, 'slug')).toHaveValue('grosse-strasse');
     await field(page, 'slug').fill('tea-garden');
     await field(page, 'name').fill('Another name');
     await expect(field(page, 'slug')).toHaveValue('tea-garden');
@@ -1002,4 +1026,46 @@ test('a list refused as a whole is saved once it is right', async ({ page }) => 
     await field(page, 'branches.0.city').selectOption('Lisbon');
     await save(page);
     await toast(page, 'Saved.');
+});
+
+test('a value that does not show for the record has no pencil', async ({ page }) => {
+    const url = await newCompany(page, unique('Waiting'));
+    let waiting: string[] | undefined = ['phone'];
+    await page.route('**/api/view/companies/*', async (route) => {
+        const answer = await route.fetch();
+        await route.fulfill({ response: answer, json: { ...(await answer.json()), waiting } });
+    });
+    await page.goto(url);
+    await expect(page.getByRole('button', { name: 'Edit City' })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Edit Phone' })).toHaveCount(0);
+    waiting = undefined;
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Edit Phone' })).toHaveCount(1);
+});
+
+// The server refuses a changed list that holds an option it no longer offers,
+// and the form had no box to take it out with.
+test('an option that is no longer offered can be unticked', async ({ page }) => {
+    const url = await newCompany(page, unique('Retired'));
+    const id = url.split('/').at(-1);
+    await page.route(`**/api/r/companies/${id}`, async (route) => {
+        if (route.request().method() !== 'GET') return route.fallback();
+        const answer = await route.fetch();
+        const body = await answer.json();
+        await route.fulfill({ response: answer, json: { ...body, data: { ...body.data, payments: '["cash","cheque"]' } } });
+    });
+    await page.goto(`${url}/edit`);
+    await tab(page, 'Service').click();
+    const group = page.locator('#field-payments');
+    await expect(group.getByLabel('cheque')).toBeChecked();
+    await group.getByLabel('Card').check();
+    await save(page);
+    await expect(errorOf(page, 'payments')).toHaveText('Choose one of the options.');
+    await group.getByLabel('cheque').click();
+    await expect(group.getByLabel('cheque')).toHaveCount(0);
+    await save(page);
+    await toast(page, 'Saved.');
+    await page.goto(url);
+    await expect(shown(page, 'Payment methods')).toContainText('Card');
+    await expect(shown(page, 'Payment methods')).toContainText('Cash');
 });

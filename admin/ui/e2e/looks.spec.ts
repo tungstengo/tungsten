@@ -131,3 +131,22 @@ test('an app component that is missing or fails is named once', async ({ page, p
     // Said on purpose; nothing else was.
     problems.splice(0, problems.length, ...problems.filter((p) => !/component "headcount" failed/.test(p)));
 });
+
+// Its first picture leads the page; the others were nowhere on it.
+test('a record whose first picture column holds several shows them all', async ({ page }) => {
+    const pictures = '["a.png","b.png"]';
+    const labels = { photos: { 'a.png': '/icon-a.png', 'b.png': '/icon-b.png' } };
+    await page.route('**/icon-?.png', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' }));
+    await page.goto('r/companies');
+    const href = await rows(page).first().getByRole('link').first().getAttribute('href');
+    await page.route('**/api/view/companies/*', async (route) => {
+        const answer = await route.fetch();
+        const body = await answer.json();
+        const columns = body.columns.filter((c: { name: string }) => c.name !== 'logo');
+        await route.fulfill({ response: answer, json: { ...body, columns, data: { ...body.data, photos: pictures }, labels: { ...body.labels, ...labels } } });
+    });
+    await page.goto(href!);
+    const main = page.getByRole('main');
+    await expect(main.locator('header img')).toHaveAttribute('src', '/icon-a.png');
+    await expect(main.locator('dd img')).toHaveCount(2);
+});

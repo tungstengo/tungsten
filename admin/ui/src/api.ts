@@ -129,6 +129,9 @@ export interface ViewData {
     data: Row;
     labels?: Record<string, Record<string, string>>;
     columns: ColumnSpec[];
+    // waiting are the columns whose form field is not shown for this record:
+    // the one its VisibleWhen looks at holds another value.
+    waiting?: string[];
 }
 
 export function fetchView(path: string, slug: string, id: string): Promise<ViewData> {

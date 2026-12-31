@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/column"
+	"github.com/tungstengo/tungsten/admin/field"
 	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
@@ -191,7 +192,39 @@ func (p *Panel) view(r *web.Request) *web.Response {
 		}
 	}
 
-	return lg.JSON(map[string]any{"data": values, "labels": labels, "columns": sayAll(r, cols, sayColumn)})
+	answer := map[string]any{"data": values, "labels": labels, "columns": sayAll(r, cols, sayColumn)}
+	waiting, err := p.waitingFields(r, res, r.PathValue("id"), cols)
+	if err != nil {
+		return failRecord(err)
+	}
+	if len(waiting) > 0 {
+		answer["waiting"] = waiting
+	}
+	return lg.JSON(answer)
+}
+
+// waitingFields names the columns whose form field this record does not show,
+// as its VisibleWhen condition does not hold. The page offers no pencil for
+// them: a save leaves such a field out.
+func (p *Panel) waitingFields(r *web.Request, res Resource, key string, cols []def.Column) ([]string, error) {
+	fields := formFor(r, res)
+	asked := slices.DeleteFunc(slices.Clone(fields), func(f field.Field) bool {
+		return fieldDef(f).When == nil || !slices.Contains(columnNames(cols), fieldDef(f).Name)
+	})
+	if len(asked) == 0 {
+		return nil, nil
+	}
+	shown, err := (&formTaker{p: p, r: r, res: res, key: key}).visibility(fields, nil)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, f := range asked {
+		if !shown(fieldDef(f)) {
+			out = append(out, fieldDef(f).Name)
+		}
+	}
+	return out, nil
 }
 
 // parentCondition reads ?parent=categories&parent_id=3&parent_by=category_id

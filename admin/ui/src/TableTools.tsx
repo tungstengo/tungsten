@@ -7,6 +7,7 @@ import { Columns3, Download } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { updateRecord, type ColumnSpec, type ListPage, type Row } from './api';
+import { withCell, withoutCell } from './listCell';
 import { t } from './i18n';
 import { afterWrite } from './refresh';
 
@@ -147,14 +148,11 @@ export function InlineToggle({ path, slug, row, column, listKey, notify }: {
     const save = useMutation({
         mutationFn: (next: boolean) => updateRecord(path, slug, String(row.id), { [column.name]: next }),
         onMutate: (next) => {
-            const before = queries.getQueryData<ListPage>(listKey);
-            queries.setQueryData<ListPage>(listKey, (page) =>
-                page && { ...page, data: page.data.map((r) => (r.id === row.id ? { ...r, [column.name]: next } : r)) },
-            );
-            return { before };
+            queries.setQueryData<ListPage>(listKey, (page) => withCell(page, row.id, column.name, next));
+            return { was: row[column.name] };
         },
-        onError: (_e, _next, ctx) => {
-            if (ctx?.before) queries.setQueryData(listKey, ctx.before);
+        onError: (_e, next, ctx) => {
+            queries.setQueryData<ListPage>(listKey, (page) => withoutCell(page, row.id, column.name, next, ctx?.was));
             notify(t.toggleFailed, true);
         },
         onSettled: () => void afterWrite(queries, { inPlace: true }),

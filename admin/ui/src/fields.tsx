@@ -429,6 +429,18 @@ function BelongsToMany({ field, id, value, onChange, onBlur, invalid, describedB
         setQuery('');
         input.current?.focus();
     };
+    // As in BelongsTo: Enter pressed before the list caught up with what was
+    // typed picks from the answer to that search, once it comes.
+    const [enterPending, setEnterPending] = useState(false);
+    const caughtUp = debounced === query.trim() && !options.isFetching && !!options.data;
+    const latest = useRef({ list, active, toggle });
+    latest.current = { list, active, toggle };
+    useEffect(() => {
+        if (!enterPending || !caughtUp) return;
+        setEnterPending(false);
+        const { list, active, toggle } = latest.current;
+        if (list[active]) toggle(list[active]);
+    }, [enterPending, caughtUp]);
 
     return (
         <div ref={root} className="relative">
@@ -472,6 +484,7 @@ function BelongsToMany({ field, id, value, onChange, onBlur, invalid, describedB
                     onFocus={() => setOpen(true)}
                     onChange={(e) => {
                         setQuery(e.target.value);
+                        setActive(0);
                         setOpen(true);
                     }}
                     onKeyDown={(e) => {
@@ -484,8 +497,12 @@ function BelongsToMany({ field, id, value, onChange, onBlur, invalid, describedB
                             setActive((a) => Math.max(a - 1, 0));
                         } else if (e.key === 'Enter') {
                             e.preventDefault();
-                            if (open && list[active]) toggle(list[active]);
+                            if (!open) return;
+                            // With nothing typed it is the second Enter of two, not a choice.
+                            if (!caughtUp) setEnterPending(query.trim() !== '');
+                            else if (list[active]) toggle(list[active]);
                         } else if (e.key === 'Escape') {
+                            setEnterPending(false);
                             if (open) e.stopPropagation();
                             setOpen(false);
                         } else if (e.key === 'Backspace' && query === '' && picked.length) {

@@ -145,7 +145,7 @@ function ResourceSection({ path, resource, total, rows, labels, go }: {
                         return (
                             <li key={String(row.id)} className="border-b border-line last:border-0">
                                 <a href={href} onClick={go(href)} className="flex h-12 items-center gap-3 px-4 text-sm hover:bg-surface-sunken/50">
-                                    {thumb && <Cell column={thumb} value={row[thumb.name]} label={labelFor(thumb, row)} />}
+                                    {thumb && <Cell column={thumb} value={row[thumb.name]} label={labelFor(thumb, row)} names={labels?.[thumb.name]} />}
                                     <span className="min-w-0 flex-1 truncate font-medium">
                                         {main ? <Cell column={main} value={row[main.name]} label={labelFor(main, row)} /> : `#${row.id}`}
                                     </span>

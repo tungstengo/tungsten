@@ -8,6 +8,7 @@ import { RecordHistory } from './Activity';
 import { Breadcrumbs } from './Breadcrumbs';
 import { Cell } from './cells';
 import { InlineEdit, inlineField } from './DetailEdit';
+import { filesOf } from './fields-rich';
 import { Hint } from './Hint';
 import { t } from './i18n';
 import { PageTitle, titleStyle } from './PageTitle';
@@ -43,7 +44,7 @@ export function RecordView({ path, resources, resource, id, url, navigate, notif
     if (view.isPending) return <Centered><LoaderCircle className="size-5 animate-spin text-ink-faint" /></Centered>;
     if (view.isError) return <ErrorState error={view.error} onRetry={() => view.refetch()} />;
 
-    const { data, labels, columns } = view.data;
+    const { data, labels, columns, waiting } = view.data;
     const label = (c: ColumnSpec) =>
         (c.type === 'relation' || c.type === 'image') && data[c.name] != null ? labels?.[c.name]?.[String(data[c.name])] : undefined;
     const title = titleOf(columns, data);
@@ -54,10 +55,15 @@ export function RecordView({ path, resources, resource, id, url, navigate, notif
     // A value whose form field can be edited on its own gets a pencil.
     // (a plain function, not a component, so an open editor survives the page redrawing)
     const inline = (c: ColumnSpec, node: React.ReactNode) => {
-        const f = inlineField(resource, c.name);
+        const f = waiting?.includes(c.name) ? undefined : inlineField(resource, c.name);
         return f ? <InlineEdit key={`${f.name}`} path={path} resource={resource} id={id} field={f}>{node}</InlineEdit> : node;
     };
-    const shown = columns.filter((c) => c !== columns.find((x) => x.type === 'image') && c.name !== titleColumn(columns)?.name);
+    const picture = columns.find((c) => c.type === 'image');
+    // One of several pictures leads the header, and all of them have their row.
+    const held = picture && data[picture.name];
+    const several = typeof held === 'string' && held.startsWith('[');
+    const pictureURL = picture && (several ? filesOf(held).map((p) => labels?.[picture.name]?.[p]).find(Boolean) : label(picture));
+    const shown = columns.filter((c) => (c !== picture || several) && c.name !== titleColumn(columns)?.name);
 
     return (
         <div className="relative min-h-0 flex-1 overflow-auto">
@@ -66,9 +72,7 @@ export function RecordView({ path, resources, resource, id, url, navigate, notif
 
                 <header className="mt-3 mb-6 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
-                        {columns.filter((c) => c.type === 'image').slice(0, 1).map((c) => (
-                            label(c) ? <img key={c.name} src={label(c)} alt="" className="size-11 shrink-0 rounded-lg border border-line object-cover" /> : null
-                        ))}
+                        {pictureURL && <img src={pictureURL} alt="" className="size-11 shrink-0 rounded-lg border border-line object-cover" />}
                         <PageTitle className={`truncate ${titleStyle}`}>{title}</PageTitle>
                     </div>
                     <div className="flex items-center gap-2">

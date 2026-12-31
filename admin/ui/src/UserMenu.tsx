@@ -6,6 +6,7 @@ import { fetchMe, logout, type UserInfo } from './api';
 import { languages, locale, setLocale, t } from './i18n';
 import { menuItems, useMenuKeys } from './menu';
 import { PanelVersion } from './PanelVersion';
+import { leaveBy } from './router';
 import { saveAppearance, storedAppearance, type Mode } from './theme';
 
 // UserMenu sits at the foot of the sidebar: who is signed in, and the way out.
@@ -20,7 +21,7 @@ export function UserMenu({ path, compact = false, onShortcuts, onAppearance, onP
     const button = useRef<HTMLButtonElement>(null);
     const menu = useRef<HTMLDivElement>(null);
     const menuKeys = useMenuKeys(open, () => setOpen(false), menu, button);
-    const out = useMutation({ mutationFn: () => logout(path), onSuccess: (res) => window.location.assign(res.redirect) });
+    const out = useMutation({ mutationFn: () => leaveBy(() => logout(path)) });
 
     // Switching between the items and the languages keeps the keyboard
     // inside the menu.

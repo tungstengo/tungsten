@@ -559,3 +559,27 @@ test('a demo says which version it runs', async ({ page }) => {
     await page.getByRole('button', { name: 'Account' }).click();
     await expect(page.getByRole('menuitem', { name: 'Tungsten v9.9.9' })).toHaveAttribute('href', 'https://tungstengo.com/changelog/');
 });
+
+// The button turned, stopped, and nothing said why.
+test('a sign-in that did not reach the server says so', async ({ page, problems }) => {
+    await page.goto('login');
+    await page.getByLabel('Email').fill(accounts.admin);
+    await page.getByLabel('Password', { exact: true }).fill('password');
+    await page.route('**/api/login', (route) => route.abort());
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('alert')).not.toBeEmpty();
+    // The browser logs the failure this test made.
+    problems.splice(0, problems.length, ...problems.filter((p) => !p.includes('ERR_FAILED')));
+});
+
+test('a two-factor setup that was finished elsewhere says so', async ({ page }) => {
+    await signIn(page, await newUser(page));
+    await account(page, 'Security');
+    await page.getByRole('button', { name: 'Turn on' }).click();
+    await page.getByLabel('Confirm with your password').fill('password');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.route('**/api/two-factor/confirm', (route) => route.fulfill({ status: 409, json: { message: 'Start again.' } }));
+    await page.getByLabel('Enter the six-digit code the app shows').fill('123456');
+    await page.getByRole('button', { name: 'Turn on' }).click();
+    await expect(page.getByRole('alert')).toHaveText('Start again.');
+});

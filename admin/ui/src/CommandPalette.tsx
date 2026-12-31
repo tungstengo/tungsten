@@ -41,6 +41,9 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
     // The key of the option the user moved to, not its place: records arrive
     // above the pages while the user is already choosing.
     const [picked, setPicked] = useState<string | null>(null);
+    // Enter pressed before the records of what was typed are there waits for
+    // them: until then the first one is a hit of the search before.
+    const [enterPending, setEnterPending] = useState<{ newTab: boolean } | null>(null);
     const input = useRef<HTMLInputElement>(null);
     const listRef = useRef<HTMLDivElement>(null);
     const ids = useId();
@@ -51,6 +54,7 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
         setQuery('');
         setDebounced('');
         setPicked(null);
+        setEnterPending(null);
         // Focus goes back to where it was, unless closing moved it on.
         const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         requestAnimationFrame(() => input.current?.focus());
@@ -112,6 +116,14 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
         listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
     }, [active]);
 
+    const caughtUp = debounced === query.trim() && (debounced.length < 2 || !search.isFetching);
+    const latest = useRef<(newTab: boolean) => void>(() => {});
+    useEffect(() => {
+        if (!enterPending || !caughtUp) return;
+        setEnterPending(null);
+        latest.current(enterPending.newTab);
+    }, [enterPending, caughtUp]);
+
     if (!open) return null;
 
     const go = (item?: Item, newTab = false) => {
@@ -123,6 +135,7 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
         onClose();
         navigate(item.href);
     };
+    latest.current = (newTab) => go(flat[active], newTab);
     const onKey = (e: React.KeyboardEvent) => {
         if (e.key === 'ArrowDown') {
             e.preventDefault();
@@ -138,7 +151,10 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
             pick(flat.length - 1);
         } else if (e.key === 'Enter') {
             e.preventDefault();
-            go(flat[active], e.metaKey || e.ctrlKey);
+            const newTab = e.metaKey || e.ctrlKey;
+            // One the arrows went to is the one meant, whatever comes after.
+            if (caughtUp || flat[active]?.key === picked) go(flat[active], newTab);
+            else setEnterPending({ newTab });
         } else if (e.key === 'Escape') {
             e.preventDefault();
             onClose();
@@ -148,6 +164,7 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
         }
     };
 
+    const failed = search.isError && debounced.length >= 2 && !search.isFetching;
     let index = -1;
     const row = (item: Item, more = false) => {
         index++;
@@ -201,6 +218,7 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
                         onChange={(e) => {
                             setQuery(e.target.value);
                             setPicked(null);
+                            setEnterPending(null);
                         }}
                         onKeyDown={onKey}
                         role="combobox"
@@ -224,7 +242,8 @@ export function CommandPalette({ open, onClose, path, resources, navigate }: {
                             </ul>
                         </div>
                     ))}
-                    {flat.length === 0 && !search.isFetching && (
+                    {failed && <p role="alert" className="px-3 py-4 text-center text-sm text-danger">{search.error.message}</p>}
+                    {flat.length === 0 && !search.isFetching && !failed && (
                         <p className="px-3 py-8 text-center text-sm text-ink-muted">{t.noMatches(query.trim())}</p>
                     )}
                 </div>

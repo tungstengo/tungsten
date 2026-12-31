@@ -31,7 +31,7 @@ import { PageTitle } from './PageTitle';
 import { RecordView } from './RecordView';
 import { ResourceList } from './ResourceList';
 import { RevealDialog } from './Reveal';
-import { useLocation } from './router';
+import { leaveBy, useLocation } from './router';
 import { UserMenu } from './UserMenu';
 
 export function App({ path, brand }: { path: string; brand: string }) {
@@ -144,7 +144,7 @@ export function App({ path, brand }: { path: string; brand: string }) {
                         </a>
                         {schema.data?.notifications && <Bell path={path} navigate={navigate} />}
                     </div>
-                    {schema.data?.tenant && schema.data.tenants && <TenantPicker path={path} tenant={schema.data.tenant} tenants={schema.data.tenants} label={schema.data.tenant_label} />}
+                    {schema.data?.tenant && schema.data.tenants && <TenantPicker path={path} tenant={schema.data.tenant} tenants={schema.data.tenants} label={schema.data.tenant_label} notify={notify} />}
                     <div className="px-3 pt-3">
                         <button
                             type="button"
@@ -240,7 +240,7 @@ export function App({ path, brand }: { path: string; brand: string }) {
 
                 <main ref={content} id="content" tabIndex={-1} className="adm-main flex min-w-0 flex-1 flex-col overflow-hidden">
                     <MobileMenu brand={schema.data?.brand ?? brand} resources={resources} current={current} path={path} navigate={navigate} bell={!!schema.data?.notifications} profile={!!schema.data?.profile} security={!!schema.data?.two_factor} activity={!!schema.data?.activity} dashboards={!!schema.data?.dashboards} settings={!!schema.data?.settings} roles={!!schema.data?.roles} pages={pages} page={url.pathname} onSearch={() => setPalette(true)} />
-                    {schema.data?.tenant && schema.data.tenants && <TenantPicker compact path={path} tenant={schema.data.tenant} tenants={schema.data.tenants} label={schema.data.tenant_label} />}
+                    {schema.data?.tenant && schema.data.tenants && <TenantPicker compact path={path} tenant={schema.data.tenant} tenants={schema.data.tenants} label={schema.data.tenant_label} notify={notify} />}
                     {schema.data?.banners?.map((b, i) => <BannerBar key={i} banner={b} notify={notify} />)}
                     {schema.isPending && <Centered><LoaderCircle className="size-5 animate-spin text-ink-faint" /></Centered>}
                     {schema.isError && schema.error instanceof ApiError && (schema.error.data.banners as Banner[] | undefined)?.map((b, i) => <BannerBar key={i} banner={b} notify={notify} />)}
@@ -391,7 +391,7 @@ function MobileMenu({ brand, resources, current, path, navigate, bell, profile, 
 
 // TenantPicker switches the workspace; the whole panel reloads in it, so no
 // list or count of the previous one lingers in a cache.
-function TenantPicker({ path, tenant, tenants, label, compact }: { path: string; tenant: Tenant; tenants: Tenant[]; label?: string; compact?: boolean }) {
+function TenantPicker({ path, tenant, tenants, label, notify, compact }: { path: string; tenant: Tenant; tenants: Tenant[]; label?: string; notify: (message: string, failed?: boolean) => void; compact?: boolean }) {
     const [busy, setBusy] = useState(false);
     if (tenants.length < 2 && compact) return null;
     return (
@@ -403,9 +403,14 @@ function TenantPicker({ path, tenant, tenants, label, compact }: { path: string;
                     value={String(tenant.id)}
                     disabled={busy || tenants.length < 2}
                     onChange={async (e) => {
+                        const to = tenants.find((x) => String(x.id) === e.target.value)!.id;
                         setBusy(true);
-                        const res = await switchTenant(path, tenants.find((x) => String(x.id) === e.target.value)!.id);
-                        window.location.assign(res.redirect);
+                        try {
+                            if (!(await leaveBy(() => switchTenant(path, to)))) setBusy(false);
+                        } catch (err) {
+                            setBusy(false);
+                            notify(err instanceof Error ? err.message : String(err), true);
+                        }
                     }}
                     className="h-9 w-full appearance-none rounded-md border border-line bg-surface pe-8 ps-2.5 text-sm font-medium shadow-card disabled:opacity-100"
                 >

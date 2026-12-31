@@ -2,18 +2,18 @@ import { LoaderCircle } from 'lucide-react';
 import { useState } from 'react';
 
 import { type Banner, pressBanner } from './api';
+import { leaveBy } from './router';
 
 // BannerBar is a plugin's line above the page, such as "You are signed in
 // as Ada", with its button when it has one.
 export function BannerBar({ banner, notify }: { banner: Banner; notify: (message: string, failed?: boolean) => void }) {
     const [busy, setBusy] = useState(false);
     const press = async () => {
-        if (!banner.post) return;
+        const { post } = banner;
+        if (!post) return;
         setBusy(true);
         try {
-            const res = await pressBanner(banner.post);
-            if (res.redirect) window.location.assign(res.redirect);
-            else window.location.reload();
+            if (!(await leaveBy(() => pressBanner(post)))) setBusy(false);
         } catch (err) {
             setBusy(false);
             notify(err instanceof Error ? err.message : String(err), true);

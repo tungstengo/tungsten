@@ -15,13 +15,37 @@ export function setLeaveGuard(guard: (() => boolean) | null) {
 // hasUnsaved reports whether the page holds work that leaving would lose.
 export const hasUnsaved = () => leaveGuard !== null;
 
+// leaving is set once the user has said yes to a move the browser would ask
+// about again.
+let leaving = false;
+
+// leaveBy does something on the server that ends this page: another tenant,
+// signing out. It asks about unsaved work before it does so. By the time the
+// browser asks it is done, and a form that stayed would be saved into the
+// other tenant. work answers where to go, or nothing to load the page again.
+export async function leaveBy(work: () => Promise<{ redirect?: string }>): Promise<boolean> {
+    if (leaveGuard && !leaveGuard()) return false;
+    leaving = true;
+    try {
+        const { redirect } = await work();
+        if (redirect) window.location.assign(redirect);
+        else window.location.reload();
+        return true;
+    } catch (err) {
+        leaving = false;
+        throw err;
+    }
+}
+
 // useUnsavedGuard asks before unsaved changes are left, in the panel and by
 // the browser tab.
 export function useUnsavedGuard(dirty: boolean) {
     useEffect(() => {
         if (!dirty) return;
         setLeaveGuard(() => window.confirm(t.leaveUnsaved));
-        const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
+        const onUnload = (e: BeforeUnloadEvent) => {
+            if (!leaving) e.preventDefault();
+        };
         window.addEventListener('beforeunload', onUnload);
         return () => {
             setLeaveGuard(null);

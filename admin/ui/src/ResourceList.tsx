@@ -99,7 +99,9 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
     const settled = !opened || list.isError || (!!list.data && !outdated);
     const activeSort = list.data?.sort ?? sort;
     const toggleSort = (column: ColumnSpec) => {
-        const next = activeSort === column.name ? `-${column.name}` : activeSort === `-${column.name}` ? '' : column.name;
+        // After Z to A comes the list's own order, unless that is the same one.
+        const unsorted = resource.default_sort === `-${column.name}` ? column.name : '';
+        const next = activeSort === column.name ? `-${column.name}` : activeSort === `-${column.name}` ? unsorted : column.name;
         setParams({ sort: next, page: 1 });
     };
 
@@ -172,6 +174,9 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
     const [selected, setSelected] = useState<Set<Row['id']>>(new Set());
     useEffect(() => setSelected(new Set()), [resource.slug, page, perPage, sort, search, filterKey, trashed, tab]);
     const pageIds = data?.data.map((r) => r.id) ?? [];
+    // Until another page's rows arrive, those of before are on the screen. One
+    // of them ticked would stay selected, out of sight, under the new rows.
+    const outgoing = list.isPlaceholderData;
     const toggle = (id: Row['id'], on: boolean) => {
         const next = new Set(selected);
         if (on) next.add(id);
@@ -322,6 +327,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                             <th scope="col" className="w-10 ps-4">
                                                 <Checkbox
                                                     label={t.selectAll}
+                                                    disabled={outgoing}
                                                     checked={pageIds.length > 0 && pageIds.every((id) => selected.has(id))}
                                                     mixed={pageIds.some((id) => selected.has(id)) && !pageIds.every((id) => selected.has(id))}
                                                     onChange={(on) => setSelected(on ? new Set([...selected, ...pageIds]) : new Set([...selected].filter((id) => !pageIds.includes(id))))}
@@ -354,7 +360,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                         >
                                             {selectable && (
                                                 <td className="w-10 ps-4" onClick={(e) => e.stopPropagation()}>
-                                                    <Checkbox label={`${t.selectRow}: ${rowName(row)}`} checked={selected.has(row.id)} onChange={(on) => toggle(row.id, on)} />
+                                                    <Checkbox label={`${t.selectRow}: ${rowName(row)}`} checked={selected.has(row.id)} disabled={outgoing} onChange={(on) => toggle(row.id, on)} />
                                                 </td>
                                             )}
                                             {columns.map((c, i) => (
@@ -474,17 +480,18 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
     );
 }
 
-export function Checkbox({ label, checked, mixed, onChange }: { label: string; checked: boolean; mixed?: boolean; onChange: (on: boolean) => void }) {
+export function Checkbox({ label, checked, mixed, disabled, onChange }: { label: string; checked: boolean; mixed?: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
     return (
         <input
             type="checkbox"
             aria-label={label}
             checked={checked}
+            disabled={disabled}
             ref={(el) => {
                 if (el) el.indeterminate = !!mixed;
             }}
             onChange={(e) => onChange(e.target.checked)}
-            className="size-4 cursor-pointer rounded border-line-strong accent-accent"
+            className="size-4 cursor-pointer rounded border-line-strong accent-accent disabled:cursor-default"
         />
     );
 }

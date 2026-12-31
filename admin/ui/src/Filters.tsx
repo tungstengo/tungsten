@@ -410,7 +410,12 @@ function summarize(filter: FilterSpec, values: FilterValues, label?: string): st
             const from = values[`${filter.name}.from`];
             const to = values[`${filter.name}.to`];
             if (!from && !to) return undefined;
-            const fmt = (d: string) => shortDate.format(new Date(`${d}T00:00:00`));
+            // One that is no date, "20266-01-01" or an address cut short, is
+            // shown as it is: to format it would take the whole page down.
+            const fmt = (d: string) => {
+                const day = new Date(`${d}T00:00:00`);
+                return Number.isNaN(day.getTime()) ? d : shortDate.format(day);
+            };
             if (from && to) return `${fmt(from)} – ${fmt(to)}`;
             return from ? `≥ ${fmt(from)}` : `≤ ${fmt(to!)}`;
         }

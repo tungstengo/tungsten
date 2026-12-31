@@ -200,6 +200,7 @@ function ScanStep({ path, secret, uri, onCancel, onDone }: { path: string; secre
                             </button>
                         </div>
                         {error && <p className="text-danger">{error}</p>}
+                        {confirm.error && !error && <p role="alert" className="text-danger">{confirm.error.message}</p>}
                     </form>
                 </li>
             </ol>

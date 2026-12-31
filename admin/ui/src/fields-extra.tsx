@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import { fetchTagSuggestions, type FieldSpec } from './api';
 import { t } from './i18n';
+import { slugify } from './letters';
 import { tagsOf } from './lists';
 import { renderMarkdown } from './markdown';
 import { amountText, currencySymbol, toMinor } from './money';
@@ -204,9 +205,13 @@ export function CheckboxListInput({ field, id, value, onChange, describedBy }: P
         const next = picked.includes(v) ? picked.filter((p) => p !== v) : [...picked, v];
         onChange(next.length ? next : null);
     };
+    const options = field.options ?? [];
+    // One that is no longer offered keeps its box while it is held. The server
+    // refuses a changed list with it in, so it must be there to be unticked.
+    const retired = picked.filter((p) => !options.some((o) => String(o.value) === p)).map((p) => ({ value: p, label: p }));
     return (
         <div id={id} role="group" aria-describedby={describedBy} className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
-            {field.options?.map((o) => {
+            {[...options, ...retired].map((o) => {
                 const v = String(o.value);
                 return (
                     <label key={v} className="inline-flex cursor-pointer items-center gap-2 py-1 text-sm text-ink">
@@ -413,18 +418,6 @@ export function ColorInput({ field, id, value, onChange, onBlur, invalid, descri
             />
         </div>
     );
-}
-
-// slugify turns "Kardeşler Güzellik Salonu" into "kardesler-guzellik-salonu".
-export function slugify(s: string): string {
-    const map: Record<string, string> = { ı: 'i', İ: 'i', ş: 's', Ş: 's', ğ: 'g', Ğ: 'g', ü: 'u', Ü: 'u', ö: 'o', Ö: 'o', ç: 'c', Ç: 'c' };
-    return s
-        .replace(/[ıİşŞğĞüÜöÖçÇ]/g, (c) => map[c])
-        .normalize('NFKD')
-        .replace(/[̀-ͯ]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
 }
 
 export function SlugInput({ field, id, value, onChange, onBlur, invalid, describedBy }: Props) {

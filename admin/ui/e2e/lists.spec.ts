@@ -319,6 +319,29 @@ test('a shorter page drops the selection, so no action runs on rows out of sight
     await expect(page.getByRole('toolbar')).toHaveCount(0);
 });
 
+// The rows of before stay on the screen until the next page is there. Ticked
+// then, they were deleted from a page that shows none of them.
+test('rows on their way out cannot be selected', async ({ page }) => {
+    await page.goto('r/companies');
+    await expect(rows(page)).toHaveCount(25);
+    let answer = () => {};
+    const held = new Promise<void>((done) => (answer = done));
+    await page.route('**/api/r/companies?*page=2*', async (route) => {
+        await held;
+        await route.continue();
+    });
+    const all = page.getByLabel('Select all on this page');
+    const one = page.getByLabel(/^Select row/).first();
+    await expect(all).toBeEnabled();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(all).toBeDisabled();
+    await expect(one).toBeDisabled();
+    answer();
+    await expect(all).toBeEnabled();
+    await all.check();
+    await expect(rows(page).getByRole('checkbox', { checked: true })).toHaveCount(await rows(page).count());
+});
+
 test('a last page that was emptied gives way to the one before it', async ({ page }) => {
     const name = unique('Last');
     await companies(page, name, 11);
@@ -454,6 +477,87 @@ test('a switch that could not be saved goes back', async ({ page }) => {
     await expect(published).toHaveAttribute('aria-checked', 'true');
     await page.reload();
     await expect(published).toHaveAttribute('aria-checked', 'true');
+});
+
+test('a refused switch leaves the one beside it alone', async ({ page }) => {
+    const name = unique('Pair');
+    await companies(page, name, 2);
+    await page.goto(`r/companies?search=${encodeURIComponent(name)}`);
+    const first = rows(page).nth(0).getByRole('switch');
+    const second = rows(page).nth(1).getByRole('switch');
+    const before = [await first.getAttribute('aria-checked'), await second.getAttribute('aria-checked')];
+    const other = before[1] === 'true' ? 'false' : 'true';
+    let refuse = () => {};
+    const held = new Promise<void>((done) => (refuse = done));
+    let asked = 0;
+    await page.route('**/api/r/companies/*', async (route) => {
+        if (route.request().method() !== 'PATCH' || asked++ > 0) return route.fallback();
+        await held;
+        await route.fulfill({ status: 422, json: { message: 'No.' } });
+    });
+    await first.click();
+    const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.ok());
+    await second.click();
+    await saved;
+    refuse();
+    await toast(page, 'Could not save the change.');
+    await expect(first).toHaveAttribute('aria-checked', before[0]!);
+    await expect(second).toHaveAttribute('aria-checked', other);
+    await page.reload();
+    await expect(second).toHaveAttribute('aria-checked', other);
+});
+
+// The cell showed 1.000 as one cent, and the next click on it saved that.
+test('an amount with its thousands set apart is shown as it was saved', async ({ page }) => {
+    const name = unique('Priced');
+    await companies(page, name, 1);
+    await page.goto(`r/companies?search=${encodeURIComponent(name)}`);
+    await page.getByRole('button', { name: 'Columns' }).click();
+    await page.getByLabel('Min. order', { exact: true }).check();
+    await page.keyboard.press('Escape');
+    const cell = rows(page).getByRole('button', { name: 'Edit Min. order' });
+    const box = rows(page).getByRole('textbox', { name: 'Min. order' });
+    let writes = 0;
+    page.on('request', (r) => (writes += r.method() === 'PATCH' ? 1 : 0));
+    for (const typed of ['1.000', '1,000.00']) {
+        await cell.click();
+        await box.fill(typed);
+        await box.press('Enter');
+        await expect(cell).toHaveText('€1,000.00');
+        await cell.click();
+        await expect(box).toHaveValue('1000.00');
+        await box.blur();
+        await expect(cell).toHaveText('€1,000.00');
+        await cell.click();
+        await box.fill('12.50');
+        await box.press('Enter');
+        await expect(cell).toHaveText('€12.50');
+    }
+    expect(writes).toBe(4);
+    // One that is refused stays in its box.
+    await cell.click();
+    await box.fill('1,250.50');
+    await box.press('Enter');
+    await expect(rows(page).getByRole('alert')).toHaveText('Must be 1,000 or less.');
+    await expect(box).toHaveValue('1,250.50');
+});
+
+test('the header of the column a list starts from turns the list round', async ({ page }) => {
+    await page.goto('r/companies');
+    const added = page.getByRole('columnheader', { name: 'Added' });
+    await expect(added).toHaveAttribute('aria-sort', 'descending');
+    await added.getByRole('button').click();
+    await expect(added).toHaveAttribute('aria-sort', 'ascending');
+    await added.getByRole('button').click();
+    await expect(added).toHaveAttribute('aria-sort', 'descending');
+    await added.getByRole('button').click();
+    await expect(added).toHaveAttribute('aria-sort', 'ascending');
+});
+
+// The panel went blank, and stayed so: the date is in the address.
+test('a filter by a day that is none is shown as it was typed', async ({ page }) => {
+    await page.goto('r/companies?filter[created_at][from]=20266-01-01');
+    await expect(page.getByRole('button', { name: /^Added: ≥ 20266-01-01/ })).toBeVisible();
 });
 
 test('a list that fails to load says so and tries again', async ({ page, problems }) => {
@@ -666,17 +770,84 @@ test('a row menu is in reach on a phone', async ({ page }) => {
     expect(covered).toEqual([]);
 });
 
-// Someone who works in several tenants can change between them on a phone
-// too, under the name the app has for them.
-test('the tenant picker is there on a phone', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+// The first hit is of the search before until the answer to this one comes.
+test('Enter in the search waits for what was typed', async ({ page, problems }) => {
+    const name = unique('Findme');
+    await companies(page, name, 1);
+    await page.goto('r/companies');
+    await expect(rows(page).first()).toBeVisible();
+    await page.keyboard.press('Control+k');
+    const combo = page.getByRole('combobox', { name: 'Search records, pages and actions…' });
+    const options = page.getByRole('dialog').getByRole('option');
+    await combo.fill('Harbour');
+    await expect(options.first()).toContainText('Harbour');
+    await combo.fill(`${name} no1`);
+    await combo.press('Enter');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
+
+    // A search that failed is not one that found nothing.
+    await page.route('**/api/search?*', (route) => route.fulfill({ status: 500, json: { message: 'The search is away.' } }));
+    await page.keyboard.press('Control+k');
+    await combo.fill('zzzzqq');
+    await expect(page.getByRole('dialog').getByRole('alert')).toHaveText('The search is away.', { timeout: 15_000 });
+    await expect(page.getByText(/^Nothing matches/)).toHaveCount(0);
+    problems.splice(0, problems.length, ...problems.filter((p) => !p.includes('status of 500')));
+});
+
+// inNorth gives the page at url two tenants, North and South.
+async function inNorth(page: Page, url: string) {
     const tenants = '&#34;tenants&#34;:[{&#34;id&#34;:1,&#34;name&#34;:&#34;North&#34;},{&#34;id&#34;:2,&#34;name&#34;:&#34;South&#34;}],&#34;tenant&#34;:{&#34;id&#34;:1,&#34;name&#34;:&#34;North&#34;},&#34;tenant_label&#34;:&#34;Branch&#34;,';
-    await page.route('**/r/companies', async (route) => {
+    await page.route(url, async (route) => {
         if (route.request().resourceType() !== 'document') return route.fallback();
         const answer = await route.fetch();
         const body = (await answer.text()).replace('&#34;schema&#34;:{', `&#34;schema&#34;:{${tenants}`);
         return route.fulfill({ response: answer, body });
     });
+}
+
+// The tenant was changed before the question: a form that stayed was saved
+// into the other one.
+test('an unsaved form is asked about before the tenant changes', async ({ page }) => {
+    await inNorth(page, '**/r/companies/create');
+    let asked = 0;
+    let refused = true;
+    await page.route('**/api/tenant', (route) => {
+        asked++;
+        return refused ? route.fulfill({ status: 403, json: { message: 'You do not belong to this workspace.' } }) : route.fulfill({ json: { redirect: '/admin/activity' } });
+    });
+    await page.goto('r/companies/create');
+    await page.locator('#field-name').fill('Half done');
+    const picker = page.getByLabel('Branch').first();
+    page.once('dialog', (d) => d.dismiss());
+    await picker.selectOption({ label: 'South' });
+    await expect(picker).toBeEnabled();
+    await expect(picker).toHaveValue('1');
+    expect(asked).toBe(0);
+
+    // One that is refused says so, and leaves the form and its question.
+    page.once('dialog', (d) => d.accept());
+    await picker.selectOption({ label: 'South' });
+    await toast(page, 'You do not belong to this workspace.');
+    await expect(picker).toBeEnabled();
+    await expect(page.locator('#field-name')).toHaveValue('Half done');
+
+    // Asked once, and not again by the browser.
+    refused = false;
+    const questions: string[] = [];
+    page.on('dialog', (d) => {
+        questions.push(d.type());
+        void d.accept();
+    });
+    await picker.selectOption({ label: 'South' });
+    await page.waitForURL(/activity/);
+    expect(questions).toEqual(['confirm']);
+});
+
+// Someone who works in several tenants can change between them on a phone
+// too, under the name the app has for them.
+test('the tenant picker is there on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await inNorth(page, '**/r/companies');
     let picked: unknown;
     await page.route('**/api/tenant', (route) => {
         picked = route.request().postDataJSON();
