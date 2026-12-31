@@ -3,6 +3,18 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.57
+2027-01-01 action
+
+A search through the browser side of the panel, the installer and the resource generator found these. No public name changed.
+
+- **Rows of a page on its way out cannot be ticked.** Until the next page, search or sort of a list was there, they could be, and Delete then took records that were no longer shown.
+- **An amount typed into a list as "1.000" is shown as it was saved.** The cell showed one cent, and the next click on it and away saved that: [look for such amounts](/docs/upgrading/#things-only-you-can-check).
+- **Changing the tenant asks about an unsaved form first.** A form that stayed open was saved into the other tenant.
+- Enter in a picker of several records and in the search (Ctrl K) waits for the answer to what you typed. It took the first of the list before.
+- Smaller faults in lists, forms and signing in are gone, such as a blank page for a filter's impossible date.
+- The installer writes code that compiles for more models, and `--sqlite` leaves an app alone that has a database already. `admin:make-user` adds an address before a note in `ADMIN_EMAILS`, not into it: [an installed app](/docs/upgrading/#a-note-after-admin-emails) keeps its copy of the command.
+
 ## admin/v0.1.0-alpha.56
 2026-12-31 action
 

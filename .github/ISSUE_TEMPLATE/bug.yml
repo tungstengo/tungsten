@@ -20,6 +20,6 @@ body:
     attributes:
       label: Versions
       description: The panel's version (go list -m github.com/tungstengo/tungsten/admin), Go, go.laravel.com, the database.
-      placeholder: admin v0.1.0-alpha.56, Go 1.27.5, go.laravel.com v0.7.0, PostgreSQL 17
+      placeholder: admin v0.1.0-alpha.57, Go 1.27.5, go.laravel.com v0.7.0, PostgreSQL 17
     validations:
       required: true

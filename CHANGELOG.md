@@ -6,27 +6,20 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.57 (2027-01-01)
+
 A search through the browser side of the panel, the installer and the resource generator found these. No public name changed.
 
 **Fixed**
 
-- Rows cannot be ticked while the next page, search or sort of a list is on its way. The rows of before stayed on the screen until then, and an action run on them, Delete included, met records of a page that was gone
-- An amount typed into a list with its thousands set apart, "1.000", is shown as it was saved. The cell showed one cent, and the next click on it and away saved that cent
-- Changing the tenant asks about an unsaved form first, and stays if you say so. The tenant had changed by then, and the form that stayed was saved into the other one. A change that is refused says why. Signing out and the way back from "signed in as" ask first too
+- Rows cannot be ticked while the next page, search or sort of a list is on its way. An action run on them, Delete included, met records of a page that was gone
+- An amount typed into a list as "1.000" is shown as it was saved. The cell showed one cent, and the next click on it and away saved that cent: [Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check) says where to look
+- Changing the tenant, signing out and the way back from "signed in as" ask about an unsaved form first. A form that stayed open was saved into the other tenant
 - Enter in a BelongsToMany picker and in the search (Ctrl K) waits for the answer to what you typed. It took the first of the list before
-- A search that fails says so, instead of that nothing matches
-- A list whose filter has a date that is none, such as the year 20266, opens. It was a blank page, and stayed one
-- A switch or a cell that is refused puts back its own value only. It took back a change made beside it in the meantime
-- The header of the column a list is sorted by from the start turns the order round. It did nothing on every other click
-- A record's page has no pencil on a field whose `VisibleWhen` does not hold for it. What was typed there was answered with "saved" and thrown away
-- Signing in and turning on two-factor sign-in say what went wrong when the server is not reached or refuses. They did nothing
-- A `CheckboxList` shows a stored option that is no longer offered, so that it can be unticked. Such a record could not be saved once the list was changed
-- A record's page whose first picture column holds several pictures shows all of them, not the first alone
-- A negative amount can be edited in an Arabic panel
-- A `Slug` made from a name keeps ß, æ, œ, ø, ł, đ, ð and þ, as ss, ae, oe, o, l, d, d and th. They were left out
-- The installer and `admin:resource` write code that compiles for two models whose options would share a name (`Order.ItemStatus` and `OrderItem.Status`) and for a type with two constants of one value. They read the columns of a struct that the model embeds: such a model got no resource, or one without its trash. `Unique` names the table that the model's `TableName` answers
-- The installer's `--sqlite` leaves an app alone that is on MySQL, or has a SQLite file of its own already. It changed their `DATABASE_URL`
-- `admin:make-user` adds the address before a note at the end of the `ADMIN_EMAILS` line in `.env`, not into it. An app that is installed keeps its copy of the command: [Upgrading](https://tungstengo.com/docs/upgrading/#a-note-after-admin-emails)
+- Lists: a filter's impossible date, such as the year 20266, no longer leaves a blank page, a refused switch or cell puts back its own value only, and the column a list is sorted by from the start turns round on every click
+- Records and forms: no pencil on a field whose `VisibleWhen` does not hold, a stored `CheckboxList` option that is no longer offered can be unticked, a first column of several pictures shows them all, a negative amount can be edited in an Arabic panel, and a `Slug` keeps letters such as ß, æ and ø, as ss, ae and o
+- Signing in, turning on two-factor sign-in and the search say what went wrong when the server is not reached or refuses
+- The installer and `admin:resource` write code that compiles for more models, and read the columns of a struct that the model embeds. `--sqlite` leaves an app alone that has a database already, and `admin:make-user` adds an address before a note in `ADMIN_EMAILS`, not into it: [an installed app keeps its copy of the command](https://tungstengo.com/docs/upgrading/#a-note-after-admin-emails)
 
 ## admin/v0.1.0-alpha.56 (2026-12-31)
 
