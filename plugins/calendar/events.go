@@ -176,10 +176,11 @@ func (s *source) write(set admin.RowSet, path, label string) []event {
 		if s.end != "" {
 			e.End = when(i, s.end)
 		}
-		if s.title == "" {
-			e.Title = label + " #" + id
-		} else {
+		if s.title != "" {
 			e.Title = set.Text[i][s.title]
+		}
+		if strings.TrimSpace(e.Title) == "" {
+			e.Title = label + " #" + id
 		}
 		if s.toneColumn != "" {
 			e.Tone = "neutral"

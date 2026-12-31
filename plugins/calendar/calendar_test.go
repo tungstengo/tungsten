@@ -445,3 +445,16 @@ func TestATimeAtMidnightUTCIsNoDay(t *testing.T) {
 		}
 	}
 }
+
+// A record whose title is empty is named as one without a title column: it
+// was a bar without a word.
+func TestAnEventWithoutATitleIsNamed(t *testing.T) {
+	client := newApp(t, calendar.New().Show("visits", "arrival").Title("guest"), Visits{})
+	if err := model.Create(client.Context(), &Visit{Guest: " ", Arrival: "2027-01-10", Departure: "2027-01-13", Status: "confirmed"}); err != nil {
+		t.Fatal(err)
+	}
+	got := events(t, client, "from=2027-01-01&to=2027-02-01").Events
+	if len(got) != 1 || got[0].Title != "Visits #"+got[0].ID {
+		t.Errorf("events: %+v", got)
+	}
+}

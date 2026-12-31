@@ -204,3 +204,16 @@ func TestASkipDoesNotHideARun(t *testing.T) {
 	client.GetJSON("/admin/api/pages/queue").AssertOK().AssertJSONCount("blocks.3.rows", 2).
 		AssertJSONPath("blocks.3.rows.0.task", "holidays").AssertJSONPath("blocks.3.rows.0.status", "skipped")
 }
+
+// A failed task is on the page whatever its error says: PostgreSQL takes no
+// text with a zero byte or one that is not UTF-8, and the run was lost.
+func TestATasksErrorThatIsNotTextIsKept(t *testing.T) {
+	client := newApp(t)
+	for name, text := range map[string]string{"bytes": "bad \xff byte", "zero": "bad \x00 byte"} {
+		task := schedule.TaskInfo{Name: name}
+		if err := event.Dispatch(client.Context(), schedule.TaskFinished{Result: schedule.Result{Task: task, Err: errors.New(text)}}); err != nil {
+			t.Fatal(err)
+		}
+		client.AssertDatabaseHas("queue_panel_runs", db.Values{"task": name, "status": "failed", "error": "bad \uFFFD byte"})
+	}
+}

@@ -15,6 +15,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 - Charts by day have every day once and end today where the clocks go forward at midnight, as in Egypt, Lebanon, Chile and Cuba. For days after the change, today was missing or a day stood twice
 - A user can switch to a tenant whose id is a number from 1,000,000 on. They were told that they do not belong to it
 - A search result whose first text is empty shows the next one, or the record's number, instead of an empty line
+- `plugins/calendar`: so does a record without a title on the calendar, as "Visits #12"
+- `plugins/queue`: on PostgreSQL, a scheduled task that failed with an error that is not plain text is on the page. It was not recorded
 
 ## admin/v0.1.0-alpha.55 (2026-12-31)
 
