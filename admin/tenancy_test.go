@@ -116,3 +116,18 @@ func TestActivityStaysInItsTenant(t *testing.T) {
 	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Bursa Note"}).AssertCreated()
 	client.GetJSON("/admin/api/activity").AssertJSONPath("data.0.title", "Bursa Note").AssertJSONCount("data", 1)
 }
+
+// JSON's numbers are floats, which Go writes as 1.234567e+06 from a million
+// on: nobody could switch to such a tenant.
+func TestATenantWithALongIDIsSwitchedTo(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.CanAccess = func(r *web.Request) error { return auth.Allow(auth.User[User](r) != nil) }
+		c.Tenancy = &admin.Tenancy{Column: "category_id", Of: func(*web.Request) []admin.Tenant {
+			return []admin.Tenant{{ID: int64(5), Name: "Five"}, {ID: int64(1234567), Name: "Large"}}
+		}}
+	})
+	signIn(t, client, "admin@example.com")
+	client.PostJSON("/admin/api/tenant", map[string]any{"id": 1234567}).AssertOK()
+	client.GetJSON("/admin/api/schema").AssertOK().AssertJSONPath("tenant.name", "Large")
+	client.PostJSON("/admin/api/tenant", map[string]any{"id": 1234568}).AssertForbidden()
+}

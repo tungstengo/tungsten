@@ -191,7 +191,7 @@ func (b Base[T]) list(r *web.Request, self Resource, q listQuery, table []def.Co
 	// The page's ids first, then its rows: a deep page or a sort on an
 	// unindexed column then orders ids alone, not whole rows with their
 	// long text, which is what made the last page of a large table slow.
-	ids, err := query.Limit(per).Offset((page - 1) * per).Pluck[any](r, "id")
+	ids, err := pluckIDs(r, query.Limit(per).Offset((page-1)*per))
 	if err != nil {
 		return out, err
 	}
@@ -233,7 +233,7 @@ func (b Base[T]) sortedIDs(r *web.Request, self Resource, q listQuery, table []d
 	if err != nil {
 		return nil, err
 	}
-	return query.Limit(limit).Pluck[any](r, "id")
+	return pluckIDs(r, query.Limit(limit))
 }
 
 // rowsByID reads the rows with the given ids, in the order of ids. The
@@ -340,12 +340,30 @@ func (b Base[T]) fewMatches(r *web.Request, self Resource, q listQuery, unordere
 		}
 		query = unordered
 	}
-	ids, err := query.Pluck[any](r, "id")
+	ids, err := pluckIDs(r, query)
 	// A scope whose join repeats a row is left to the query itself.
 	if err != nil || len(ids) > fewLimit || repeats(ids) {
 		return nil, false, err
 	}
 	return ids, true, nil
+}
+
+// pluckIDs reads a query's ids. MySQL gives a text one, such as a UUID, as
+// its bytes, which name no row when written out.
+func pluckIDs[T any](ctx context.Context, q *model.Builder[T]) ([]any, error) {
+	ids, err := q.Pluck[any](ctx, "id")
+	for i, id := range ids {
+		ids[i] = idOf(id)
+	}
+	return ids, err
+}
+
+// idOf is an id read without its type, a text one as text.
+func idOf(id any) any {
+	if b, ok := id.([]byte); ok {
+		return string(b)
+	}
+	return deref(id)
 }
 
 // repeats reports whether an id is in the list twice.

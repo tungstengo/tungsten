@@ -2,6 +2,18 @@ package lg
 
 import "time"
 
+// AddDays is the first moment of the day n days after t's. Where the clocks
+// go forward at midnight that is 01:00: there time.Date gives an hour of the
+// day before, or one that the days counted from it keep.
+func AddDays(t time.Time, n int) time.Time {
+	y, m, d := t.Date()
+	start, noon := time.Date(y, m, d+n, 0, 0, 0, 0, t.Location()), time.Date(y, m, d+n, 12, 0, 0, 0, t.Location())
+	if start.Day() != noon.Day() {
+		return ZoneEnd(start)
+	}
+	return start
+}
+
 // ZoneEnd is when the stretch of its zone that t is in ends, zero when it
 // never does: a loop goes from one end to the next.
 //

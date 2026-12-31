@@ -49,3 +49,25 @@ func TestZoneEndsLeadThroughLeapYears(t *testing.T) {
 		}
 	}
 }
+
+// A day starts at its first moment, which is 01:00 where the clocks go
+// forward at midnight, and the days counted from it start at midnight again.
+func TestAddDaysAcrossASkippedMidnight(t *testing.T) {
+	for zone, day := range map[string]string{"Africa/Cairo": "2026-04-24", "America/Santiago": "2026-09-06", "America/Havana": "2026-03-08"} {
+		loc, err := time.LoadLocation(zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		at, _ := time.Parse(time.DateOnly, day)
+		noon := time.Date(at.Year(), at.Month(), at.Day(), 12, 0, 0, 0, loc)
+		for n, want := range map[int]string{-1: "00:00", 0: "01:00", 1: "00:00"} {
+			got := AddDays(noon, n)
+			if want = at.AddDate(0, 0, n).Format(time.DateOnly) + " " + want; got.Format("2006-01-02 15:04") != want {
+				t.Errorf("%s, %d days on: %s, want %s", zone, n, got, want)
+			}
+			if again := AddDays(AddDays(noon, 0), n); !again.Equal(got) {
+				t.Errorf("%s, %d days from the day's start: %s, want %s", zone, n, again, got)
+			}
+		}
+	}
+}

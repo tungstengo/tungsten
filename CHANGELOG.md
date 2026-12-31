@@ -6,6 +6,16 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Fixed**
+
+- On MySQL, records whose `id` is a text, such as a UUID, are in their list again, in a search and in an export: the list counted them and showed none. Their BelongsToMany links are shown too, and saving a form no longer adds each link once more. Links added twice before stay in your pivot table: look for them if a resource of yours has such an id, a BelongsToMany field and MySQL
+- On PostgreSQL, a dashboard's chart by a column's values shows the largest groups. Those without a sum stood first, and twelve of them left no place for the others
+- A Number in an action's form or a Repeater takes 12.5 when a whole-number column of the model has the same name. It was refused as no whole number, though it is not written to that column
+- A Profile with a Select or a Radio over a yes-or-no column saves. It was a server error
+- Charts by day have every day once and end today where the clocks go forward at midnight, as in Egypt, Lebanon, Chile and Cuba. For days after the change, today was missing or a day stood twice
+- A user can switch to a tenant whose id is a number from 1,000,000 on. They were told that they do not belong to it
+- A search result whose first text is empty shows the next one, or the record's number, instead of an empty line
+
 ## admin/v0.1.0-alpha.55 (2026-12-31)
 
 A small release on the way to 0.1: three faults that a last reading of the code found, and what a first reader of the docs would have tripped over.

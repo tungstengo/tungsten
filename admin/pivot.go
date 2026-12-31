@@ -109,8 +109,8 @@ func links(ctx context.Context, pv *def.Pivot, ownerType Resource, owners []stri
 		return nil, fmt.Errorf("admin: reading pivot table %s: %w", pv.Table, err)
 	}
 	for _, row := range rows {
-		o := fmt.Sprint(deref(row.Owner))
-		out[o] = append(out[o], fmt.Sprint(deref(row.Related)))
+		o := fmt.Sprint(idOf(row.Owner))
+		out[o] = append(out[o], fmt.Sprint(idOf(row.Related)))
 	}
 	return out, nil
 }

@@ -3,6 +3,7 @@ package admin_test
 import (
 	"testing"
 
+	"go.laravel.com/auth"
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
@@ -219,4 +220,17 @@ func TestProfileRequiresTheEmailFirst(t *testing.T) {
 	signIn(t, client, "admin@example.com")
 	client.PatchJSON("/admin/api/profile", map[string]any{"email": ""}).
 		AssertUnprocessable().AssertJSONPath("errors.email.0.rule", "required").AssertJSONMissingPath("errors.current_password")
+}
+
+// A Select over a yes-or-no column is saved here as in a record's form: it
+// was a server error.
+func TestProfileTakesAChoiceOfTrueAndFalse(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.CanAccess = func(r *web.Request) error { return auth.Allow(auth.User[User](r) != nil) }
+		c.Profile = admin.Profile[User](field.Text("name"), field.Select("is_admin").Options(liveOrDraft))
+	})
+	signIn(t, client, "admin@example.com")
+	client.AssertDatabaseHas("users", db.Values{"email": "admin@example.com", "is_admin": true})
+	client.PatchJSON("/admin/api/profile", map[string]any{"is_admin": "false"}).AssertOK()
+	client.AssertDatabaseHas("users", db.Values{"email": "admin@example.com", "is_admin": false})
 }

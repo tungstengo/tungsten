@@ -351,8 +351,8 @@ func TableCountPerDay(label, table, column string, days int) Widget {
 // today's time zone, for the days days up to today. A column that holdsDays
 // has no time to move into that zone.
 func perDay(ctx context.Context, today time.Time, days int, from string, args []any, column string, holdsDays bool) (Chart, error) {
-	first := today.AddDate(0, 0, -(days - 1))
-	shifts, since := dayShifts(first, today.AddDate(0, 0, 1)), sqlTime(first)
+	first := lg.AddDays(today, -(days - 1))
+	shifts, since := dayShifts(first, lg.AddDays(today, 1)), sqlTime(first)
 	if holdsDays {
 		shifts, since = []lg.Shift{{}}, sqlDay(first)
 	}
@@ -362,7 +362,7 @@ func perDay(ctx context.Context, today time.Time, days int, from string, args []
 	}
 	c := Chart{Labels: make([]string, days), Values: make([]float64, days)}
 	for i := range days {
-		c.Labels[i] = first.AddDate(0, 0, i).Format(time.DateOnly)
+		c.Labels[i] = lg.AddDays(first, i).Format(time.DateOnly)
 		c.Values[i] = counts[c.Labels[i]]
 	}
 	return c, nil
@@ -384,6 +384,5 @@ func dayShifts(from, to time.Time) []lg.Shift {
 }
 
 func startOfDay(t time.Time) time.Time {
-	y, m, d := t.Date()
-	return time.Date(y, m, d, 0, 0, 0, 0, t.Location())
+	return lg.AddDays(t, 0)
 }

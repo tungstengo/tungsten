@@ -205,7 +205,7 @@ func (p *Panel) translatableInput(r *web.Request, res Resource, f field.Field, r
 			}
 			continue
 		}
-		if ok, err := p.checkRules(r, res, f, value, currentKey, errs); err != nil || !ok {
+		if ok, err := p.checkRules(r, res, f, value, currentKey, true, errs); err != nil || !ok {
 			return nil, err
 		}
 		out[locale] = fmt.Sprint(value)

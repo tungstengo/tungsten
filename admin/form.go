@@ -252,10 +252,10 @@ func (in *formTaker) takeValue(f field.Field, raw any) (any, bool, error) {
 
 	// A number the record holds already may be longer than a browser keeps:
 	// not changed, it is not written, and stays as it is.
-	if rule, bound := beyondExact(in.res, spec, value); rule != "" && in.writes(spec.Name) {
+	if rule, bound := beyondExact(in.res, spec, value); in.record && rule != "" && in.writes(spec.Name) {
 		return in.refuse(spec, rule, bound)
 	}
-	if ok, err := in.p.checkRules(in.r, in.res, f, value, in.key, in.errs); err != nil || !ok {
+	if ok, err := in.p.checkRules(in.r, in.res, f, value, in.key, in.record, in.errs); err != nil || !ok {
 		return nil, false, err
 	}
 	if spec.Type == "file" {

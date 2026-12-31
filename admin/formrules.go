@@ -23,12 +23,13 @@ const maxPairs = 50
 
 // checkRules adds an error for each broken rule and reports whether value
 // passed them all. The rules that ask the database come last, Unique only
-// for a value nothing else is wrong with.
-func (p *Panel) checkRules(ctx *web.Request, res Resource, f field.Field, value any, currentKey string, errs fieldErrors) (bool, error) {
+// for a value nothing else is wrong with. record is formTaker's: only a
+// record's own number has to fit its column.
+func (p *Panel) checkRules(ctx *web.Request, res Resource, f field.Field, value any, currentKey string, record bool, errs fieldErrors) (bool, error) {
 	spec := fieldDef(f)
 	before := len(errs[spec.Name])
 
-	checkValue(res, f, value, errs)
+	checkValue(res, f, value, record, errs)
 	switch spec.Type {
 	case "file":
 		checkPaths(spec, value, errs)
@@ -74,7 +75,7 @@ func beyondExact(res Resource, spec def.Field, value any) (rule string, bound an
 
 // checkValue checks the rules a value is held to for what it is: a text's
 // length and pattern, a number's bounds, a list's length.
-func checkValue(res Resource, f field.Field, value any, errs fieldErrors) {
+func checkValue(res Resource, f field.Field, value any, record bool, errs fieldErrors) {
 	spec := fieldDef(f)
 	switch v := value.(type) {
 	case string:
@@ -83,7 +84,7 @@ func checkValue(res Resource, f field.Field, value any, errs fieldErrors) {
 			checkCount(spec, len(strings.Split(v, ",")), errs)
 		}
 	case float64:
-		if lg.IsInteger(res.modelType(), spec.Name) && v != math.Trunc(v) {
+		if record && lg.IsInteger(res.modelType(), spec.Name) && v != math.Trunc(v) {
 			errs.add(spec.Name, "integer", nil)
 		}
 		checkBounds(spec, v, "min", "max", errs)

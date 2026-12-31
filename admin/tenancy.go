@@ -140,7 +140,7 @@ func (p *Panel) switchTenant(r *web.Request) *web.Response {
 	if bad != nil {
 		return bad
 	}
-	id := fmt.Sprint(body["id"])
+	id := idString(body["id"])
 	if !slices.ContainsFunc(s.all, func(t Tenant) bool { return fmt.Sprint(t.ID) == id }) {
 		return web.Fail(auth.Deny(tell(r, "You do not belong to this workspace.")))
 	}

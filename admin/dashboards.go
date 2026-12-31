@@ -211,7 +211,7 @@ func (p *Panel) widgetData(r *web.Request, w DashboardWidget) (any, error) {
 		agg = w.Metric + "(" + lg.Quote(r, "src."+w.Column) + ")"
 	}
 	now := date.Now(r)
-	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	today := lg.AddDays(now, 0)
 	days := w.Days
 	if w.Interval != "" && days == 0 {
 		days = map[string]int{"day": 30, "week": 84, "month": 365}[w.Interval]
@@ -251,10 +251,10 @@ func (p *Panel) widgetData(r *web.Request, w DashboardWidget) (any, error) {
 		}
 		return bounds
 	}
-	start := today.AddDate(0, 0, 1-days)
+	start := lg.AddDays(today, 1-days)
 	// Rows dated after today (planned, mistyped) count nowhere, as the charts
 	// end today.
-	tomorrow := today.AddDate(0, 0, 1)
+	tomorrow := lg.AddDays(today, 1)
 	type aggRow struct {
 		K *string  `db:"k"`
 		V *float64 `db:"v"`
@@ -278,7 +278,7 @@ func (p *Panel) widgetData(r *web.Request, w DashboardWidget) (any, error) {
 			stat.Value = *rows[0].V
 		}
 		if w.Date != "" && days > 0 {
-			before, err := run("SELECT "+agg+" AS "+lg.Quote(r, "v")+from+since(start), window(start.AddDate(0, 0, -days), start))
+			before, err := run("SELECT "+agg+" AS "+lg.Quote(r, "v")+from+since(start), window(lg.AddDays(start, -days), start))
 			if err != nil {
 				// The number itself is right: it is shown without its change.
 				slog.WarnContext(r, "admin: a dashboard's number could not be compared with the days before", "resource", w.Resource, "error", err)
@@ -358,7 +358,7 @@ func (p *Panel) widgetData(r *web.Request, w DashboardWidget) (any, error) {
 	default: // grouped by a column's values
 		key := lg.Quote(r, "src."+w.Group)
 		rows, err := run("SELECT "+key+" AS "+lg.Quote(r, "k")+", "+agg+" AS "+lg.Quote(r, "v")+from+since(tomorrow)+
-			" GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT "+strconv.Itoa(maxGroups), window(start, tomorrow))
+			" GROUP BY 1 ORDER BY "+agg+" IS NULL, 2 DESC, 1 LIMIT "+strconv.Itoa(maxGroups), window(start, tomorrow))
 		if err != nil {
 			return nil, err
 		}
@@ -453,7 +453,7 @@ func (p *Panel) groupLabels[R any](r *web.Request, res Resource, name string, ro
 func bucketStart(day time.Time, interval string) time.Time {
 	switch interval {
 	case "week":
-		return day.AddDate(0, 0, -((int(day.Weekday()) + 6) % 7))
+		return lg.AddDays(day, -((int(day.Weekday()) + 6) % 7))
 	case "month":
 		return time.Date(day.Year(), day.Month(), 1, 0, 0, 0, 0, day.Location())
 	}
@@ -496,12 +496,12 @@ func bucketKeys(start, today time.Time, interval string) []string {
 			out = append(out, m.Format("2006-01"))
 		}
 	case "week":
-		monday := start.AddDate(0, 0, -((int(start.Weekday()) + 6) % 7))
-		for d := monday; !d.After(today); d = d.AddDate(0, 0, 7) {
+		monday := lg.AddDays(start, -((int(start.Weekday()) + 6) % 7))
+		for d := monday; !d.After(today); d = lg.AddDays(d, 7) {
 			out = append(out, d.Format("2006-01-02"))
 		}
 	default:
-		for d := start; !d.After(today); d = d.AddDate(0, 0, 1) {
+		for d := start; !d.After(today); d = lg.AddDays(d, 1) {
 			out = append(out, d.Format("2006-01-02"))
 		}
 	}

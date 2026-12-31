@@ -364,3 +364,32 @@ func TestAStatRisesFromALoss(t *testing.T) {
 		})
 	}
 }
+
+type piecesOfBills struct{ Bills }
+
+func (piecesOfBills) Table() []column.Column {
+	return []column.Column{column.Text("name"), column.Number("pieces")}
+}
+
+// A chart by a column's values shows the largest groups. PostgreSQL puts
+// those without a sum first, and they took every place on the chart.
+func TestAChartsLargestGroupsComeBeforeEmptyOnes(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Resources = []admin.Resource{piecesOfBills{}}; c.Dashboards = true })
+	signIn(t, client, "admin@example.com")
+	for i := range 15 {
+		b := &Bill{Name: "Bill " + strconv.Itoa(10+i)}
+		if i >= 12 {
+			pieces := int64(100 * i)
+			b.Pieces = &pieces
+		}
+		if err := model.Create(client.Context(), b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	client.PostJSON("/admin/api/dashboards", map[string]any{"name": "Pieces", "widgets": []any{
+		map[string]any{"id": "top", "type": "bar", "resource": "bills", "metric": "sum", "column": "pieces", "group": "name"},
+	}}).AssertCreated()
+	client.GetJSON("/admin/api/dashboards/1/data").AssertOK().
+		AssertJSONPath("data.0.data.labels.0", "Bill 24").AssertJSONPath("data.0.data.values.0", 1400).
+		AssertJSONPath("data.0.data.values.2", 1200).AssertJSONPath("data.0.data.values.3", 0)
+}

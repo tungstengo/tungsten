@@ -1,9 +1,12 @@
 package admin
 
 import (
+	"slices"
 	"testing"
 	"time"
 	_ "time/tzdata" // Europe/Berlin on any machine
+
+	"github.com/tungstengo/tungsten/admin/internal/lg"
 )
 
 func TestOffsetSpansSplitAtSummerTime(t *testing.T) {
@@ -37,6 +40,32 @@ func TestBucketStart(t *testing.T) {
 	for interval, want := range map[string]string{"day": "2026-12-06", "week": "2026-11-30", "month": "2026-12-01"} {
 		if got := bucketStart(sunday, interval).Format(time.DateOnly); got != want {
 			t.Errorf("bucketStart(%s) = %s, want %s", interval, got, want)
+		}
+	}
+}
+
+// Every day once, today last, also where the clocks go forward at midnight:
+// there a day stood twice, or today was missing.
+func TestBucketKeysAcrossASkippedMidnight(t *testing.T) {
+	for zone, days := range map[string][2]string{
+		"Africa/Cairo":     {"2026-04-20", "2026-04-28"},
+		"America/Santiago": {"2026-09-01", "2026-09-09"},
+		"America/Havana":   {"2026-03-04", "2026-03-12"},
+		"Europe/Berlin":    {"2026-03-25", "2026-04-02"},
+	} {
+		loc, err := time.LoadLocation(zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		first, _ := time.Parse(time.DateOnly, days[0])
+		last, _ := time.Parse(time.DateOnly, days[1])
+		var want []string
+		for d := first; !d.After(last); d = d.AddDate(0, 0, 1) { // in UTC, which skips nothing
+			want = append(want, d.Format(time.DateOnly))
+		}
+		start := time.Date(first.Year(), first.Month(), first.Day(), 0, 0, 0, 0, loc)
+		if got := bucketKeys(start, lg.AddDays(start, len(want)-1), "day"); !slices.Equal(got, want) {
+			t.Errorf("%s: %v, want %v", zone, got, want)
 		}
 	}
 }

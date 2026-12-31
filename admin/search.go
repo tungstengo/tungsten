@@ -65,7 +65,8 @@ func (p *Panel) search(r *web.Request) *web.Response {
 
 // hitOf names a row by its first text column, describes it by its first
 // relation and its second text column ("Volkswagen · 2021", so that four
-// Golfs can be told apart), and shows its first image.
+// Golfs can be told apart), and shows its first image. An empty text is
+// passed over.
 func hitOf(ctx context.Context, table []def.Column, row map[string]any, labels map[string]map[string]string) searchHit {
 	hit := searchHit{ID: row["id"]}
 	var texts []string
@@ -76,7 +77,9 @@ func hitOf(ctx context.Context, table []def.Column, row map[string]any, labels m
 		}
 		switch c.Type {
 		case "text":
-			texts = append(texts, displayText(ctx, v))
+			if text := displayText(ctx, v); strings.TrimSpace(text) != "" {
+				texts = append(texts, text)
+			}
 		case "relation":
 			if hit.Subtitle == "" {
 				hit.Subtitle = labels[c.Name][fmt.Sprint(v)]
@@ -92,7 +95,7 @@ func hitOf(ctx context.Context, table []def.Column, row map[string]any, labels m
 	} else {
 		hit.Title = fmt.Sprintf("#%v", row["id"])
 	}
-	if len(texts) > 1 && texts[1] != "" {
+	if len(texts) > 1 {
 		if hit.Subtitle == "" {
 			hit.Subtitle = texts[1]
 		} else {

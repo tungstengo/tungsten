@@ -18,6 +18,7 @@ import (
 	"go.laravel.com/webtest"
 
 	"github.com/tungstengo/tungsten/admin"
+	"github.com/tungstengo/tungsten/admin/action"
 	"github.com/tungstengo/tungsten/admin/column"
 	"github.com/tungstengo/tungsten/admin/field"
 	"github.com/tungstengo/tungsten/admin/filter"
@@ -257,4 +258,47 @@ func TestAChoiceNoLongerOfferedStaysWhenAnotherFieldIsSaved(t *testing.T) {
 	}
 	client.PatchJSON(url, map[string]any{"name": "Dora", "city": "Old"}).AssertUnprocessable().AssertJSONPath("errors.city.0.rule", "in")
 	save(client, "", "name").AssertUnprocessable().AssertJSONCount("errors", 1).AssertJSONPath("errors.name.0.rule", "required")
+}
+
+// ratedTrips ask in an action's form for values of their own that are named
+// like the model's columns: fare is a whole number there, left_on a day.
+type ratedTrips struct{ fixedTrips }
+
+func (ratedTrips) Actions() []action.Action {
+	return []action.Action{action.Bulk("rate", "Rate").
+		Form(field.Number("fare"), field.Date("left_on").Unique("trips", "left_on")).
+		Handle(func(_ *web.Request, in action.Input) (action.Result, error) {
+			return action.Message("rated %v", in.Values["fare"]), nil
+		})}
+}
+
+// Such a value is not written to the column, so it need not fit it: 12.5 was
+// refused as no whole number. What the field itself asks for still holds.
+func TestAnActionsNumberIsNotItsColumns(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Resources = []admin.Resource{ratedTrips{}} })
+	signIn(t, client, "admin@example.com")
+	const trips = "/admin/api/r/trips"
+	id := jsonID(t, client.PostJSON(trips, map[string]any{"name": "A", "left_on": "2027-01-04", "fare": 1}).AssertCreated())
+	rate := func(fare any, day string) *webtest.Response {
+		return client.PostJSON(trips+"/actions/rate", map[string]any{"ids": []any{id}, "values": map[string]any{"fare": fare, "left_on": day}})
+	}
+	rate(12.5, "2027-01-05").AssertOK().AssertJSONPath("message", "rated 12.5")
+	rate(1e16, "2027-01-05").AssertOK()
+	rate(1, "2027-01-04").AssertUnprocessable().AssertJSONPath("errors.left_on.0.rule", "unique")
+	// The record's own form fills the column.
+	client.PatchJSON(recordURL("trips", id), map[string]any{"fare": 12.5}).AssertUnprocessable().AssertJSONPath("errors.fare.0.rule", "integer")
+}
+
+type packedBills struct{ Bills }
+
+func (packedBills) Form() []field.Field {
+	return []field.Field{field.Text("name"), field.Repeater("parts").Schema(field.Number("pieces"))}
+}
+
+// Nor is a Repeater's item the column that its field is named like.
+func TestARepeatersNumberIsNotAColumn(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) { c.Resources = []admin.Resource{packedBills{}} })
+	signIn(t, client, "admin@example.com")
+	client.PostJSON("/admin/api/r/bills", map[string]any{"name": "A", "parts": []any{map[string]any{"pieces": 12.5}}}).AssertCreated()
+	client.AssertDatabaseHas("bills", db.Values{"name": "A", "parts": `[{"pieces":12.5}]`})
 }

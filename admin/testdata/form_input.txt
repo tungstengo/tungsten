@@ -130,7 +130,7 @@ count = float64 3
     3
 count = float64 99
     99
-count refused [{"rule":"integer"}]
+count = float64 2.5
     2.5   "2,5"   "2.50"
 count = float64 -4
     "-4"
@@ -313,7 +313,7 @@ count = float64 3
     3
 count refused [{"rule":"max","value":10}]
     99
-count refused [{"rule":"integer"}]
+count = float64 2.5
     2.5   "2,5"   "2.50"
 == only on create
 create, left out: name = <nil> null
