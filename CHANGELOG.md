@@ -6,17 +6,33 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.56 (2026-12-31)
+
+A last search for faults before 0.1, on SQLite, PostgreSQL and MySQL, found these. No public name changed.
+
 **Fixed**
 
-- On MySQL, records whose `id` is a text, such as a UUID, are in their list again, in a search and in an export: the list counted them and showed none. Their BelongsToMany links are shown too, and saving a form no longer adds each link once more. Links added twice before stay in your pivot table: look for them if a resource of yours has such an id, a BelongsToMany field and MySQL
+- On MySQL, records whose `id` is a text, such as a UUID, are in their list again, in a search and in an export: the list counted them and showed none. Their BelongsToMany links are shown too. The form left them empty, and a link picked again was added a second time. Such doubles stay in your pivot table: [Upgrading](https://tungstengo.com/docs/upgrading/#links-added-twice-on-mysql) says how to find them and take them out
 - On PostgreSQL, a dashboard's chart by a column's values shows the largest groups. Those without a sum stood first, and twelve of them left no place for the others
 - A Number in an action's form or a Repeater takes 12.5 when a whole-number column of the model has the same name. It was refused as no whole number, though it is not written to that column
 - A Profile with a Select or a Radio over a yes-or-no column saves. It was a server error
 - Charts by day have every day once and end today where the clocks go forward at midnight, as in Egypt, Lebanon, Chile and Cuba. For days after the change, today was missing or a day stood twice
 - A user can switch to a tenant whose id is a number from 1,000,000 on. They were told that they do not belong to it
 - A search result whose first text is empty shows the next one, or the record's number, instead of an empty line
-- `plugins/calendar`: so does a record without a title on the calendar, as "Visits #12"
-- `plugins/queue`: on PostgreSQL, a scheduled task that failed with an error that is not plain text is on the page. It was not recorded
+
+## plugins/queue/v0.1.0-alpha.8 (2026-12-31)
+
+**Fixed**
+
+- On PostgreSQL, a scheduled task that failed with an error that is not plain text, one with a zero byte or bytes that are not UTF-8, is on the page. The run was not recorded
+- Needs the panel from `v0.1.0-alpha.45` on, and Laravel for Go v0.7.0.
+
+## plugins/calendar/v0.1.0-alpha.11 (2026-12-31)
+
+**Fixed**
+
+- A record whose title is empty is on the calendar as "Visits #12", as one without a title column is. It was a bar without a word
+- Needs the panel from `v0.1.0-alpha.44` on, and Laravel for Go v0.7.0.
 
 ## admin/v0.1.0-alpha.55 (2026-12-31)
 

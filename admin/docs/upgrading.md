@@ -151,6 +151,27 @@ Each of these used to start and then fail, or do nothing, when someone opened th
 | A `VisibleWhen` that looks at a `BelongsToMany`, `Media`, `KeyValue`, `Repeater`, shared `Tags` or translatable field | alpha.50 | Look at another field; the server never saved the one that waited |
 | A `Repeater` in an action's form, the settings or the profile without a `Schema`, or with a field that cannot go in one | alpha.52 | The same as in a resource's form; it was drawn as a line of text and could not be filled in |
 
+### Links added twice on MySQL
+
+*Coming from alpha.55 or before, with MySQL and a text for an id.*
+
+If a record on either side of a `BelongsToMany` field has a text for an id, such as a UUID, the form showed its links as empty, and a link picked again was added a second time. A pivot table with a primary key or a unique index over both columns holds none. In another one, look for them, here with posts and their tags:
+
+```sql
+SELECT post_id, tag_id, COUNT(*) FROM post_tag
+GROUP BY post_id, tag_id HAVING COUNT(*) > 1;
+```
+
+If it finds some, update the panel and take a backup first. For a pivot table of these two columns only, this then keeps each link once:
+
+```sql
+START TRANSACTION;
+CREATE TEMPORARY TABLE links_once AS SELECT DISTINCT post_id, tag_id FROM post_tag;
+DELETE FROM post_tag;
+INSERT INTO post_tag (post_id, tag_id) SELECT post_id, tag_id FROM links_once;
+COMMIT;
+```
+
 ### Things only you can check
 
 These do not stop the app, so look for them yourself:

@@ -3,6 +3,29 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.56
+2026-12-31 action
+
+A last search for faults before 0.1, on SQLite, PostgreSQL and MySQL, found these. No public name changed.
+
+- **Records with a text id, such as a UUID, are in their list again on MySQL.** The list counted them and showed none. The form left their BelongsToMany links empty, and one picked again was added a second time: [look for such doubles](/docs/upgrading/#links-added-twice-on-mysql), as updating does not take them out.
+- On PostgreSQL, a dashboard's chart by a column's values shows the largest groups, where groups without a sum could take their places.
+- A Number in an action's form or a Repeater takes 12.5 when a whole-number column has the same name.
+- A Profile with a Select or a Radio over a yes-or-no column saves. It was a server error.
+- Charts by day have each day once and end today where the clocks go forward at midnight, as in Egypt, Lebanon, Chile and Cuba.
+- A user can switch to a tenant whose id is a number from 1,000,000 on.
+- A search result whose first text is empty is no longer an empty line.
+
+## plugins/queue/v0.1.0-alpha.8
+2026-12-31
+
+- On PostgreSQL, a scheduled task that failed with an error that is not plain text is on the page. It was missing there.
+
+## plugins/calendar/v0.1.0-alpha.11
+2026-12-31
+
+- A record whose title is empty is on the calendar as "Visits #12". It was a bar without a word.
+
 ## admin/v0.1.0-alpha.55
 2026-12-31 security
 
