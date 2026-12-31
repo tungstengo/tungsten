@@ -399,3 +399,207 @@ func TestProductResource(t *testing.T) {
 		t.Errorf("an unexported constant cannot be used from the panel:\n%s", src)
 	}
 }
+
+// generate writes the resources of every model in src, by the model's name.
+func generate(t *testing.T, src string) map[string]string {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "models.go"), []byte("package models\n\n"+src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	all, err := Models(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]string{}
+	for _, m := range all {
+		one, err := FindModel(dir, m.Name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		code, err := Resource(one, Options{Package: "panel", ModelsImport: "app/models", Models: all})
+		if err != nil {
+			t.Fatal(err)
+		}
+		out[m.Name] = strings.Join(strings.Fields(string(code)), " ")
+	}
+	return out
+}
+
+func holds(t *testing.T, code string, want ...string) {
+	t.Helper()
+	for _, w := range want {
+		if !strings.Contains(code, w) {
+			t.Errorf("generated code is missing %s\n%s", w, code)
+		}
+	}
+}
+
+// Order's item_status and OrderItem's status were both orderItemStatus: the
+// panel package did not compile.
+func TestTwoModelsOptionsHaveNamesOfTheirOwn(t *testing.T) {
+	out := generate(t, `
+type Status string
+
+const StatusOpen Status = "open"
+
+type Order struct {
+	ID         int64
+	ItemStatus Status
+	Payment    Status
+	ItemKind   Status
+}
+
+type OrderItem struct {
+	ID     int64
+	Status Status
+	Kind   string // no options, so its name takes none
+}
+`)
+	holds(t, out["Order"], "var itemStatusOfOrderOptions =", "var itemStatusOfOrderLabels =", ".Options(itemStatusOfOrderOptions)", "Map(itemStatusOfOrderLabels)", "var orderPaymentOptions =", "var orderItemKindOptions =")
+	holds(t, out["OrderItem"], "var statusOfOrderItemOptions =", ".Options(statusOfOrderItemOptions)")
+	if both := out["Order"] + out["OrderItem"]; strings.Contains(both, "orderItemStatus") {
+		t.Errorf("one name for two:\n%s", both)
+	}
+}
+
+// A second constant of the same value was a second key of the labels, which
+// does not compile either.
+func TestAValueIsOneChoice(t *testing.T) {
+	out := generate(t, `
+type Role string
+
+const (
+	RoleMember  Role = "member"
+	RoleAdmin   Role = "admin"
+	DefaultRole Role = "member"
+)
+
+type Level int
+
+const (
+	LevelLow Level = iota
+	LevelHigh
+)
+
+type Member struct {
+	ID   int64
+	Role Role
+}
+`)
+	holds(t, out["Member"], `map[any]string{ models.RoleMember: "Member", models.RoleAdmin: "Admin", }`)
+	if strings.Contains(out["Member"], "DefaultRole") {
+		t.Errorf("a value is there twice:\n%s", out["Member"])
+	}
+}
+
+// Columns that several models share may stand in a struct they embed
+// (docs/models.md). Without them a model had no resource, or no trash: the
+// panel then deleted its records for good.
+func TestEmbeddedColumns(t *testing.T) {
+	out := generate(t, `
+type Base struct {
+	ID        int64
+	CreatedAt time.Time
+}
+
+type Timestamps struct {
+	CreatedAt time.Time
+	DeletedAt *time.Time
+}
+
+type Invoice struct {
+	model.Model
+	Base
+	Number string
+	secret string
+	VisitID int64
+	Visit   *Visit `+"`model:\"belongsTo\"`"+`
+	Last    Visit  `+"`db:\"-\"`"+`
+}
+
+// A field of its type does not embed it.
+type Visit struct {
+	ID        int64
+	CreatedAt time.Time
+}
+
+type Note struct {
+	ID   int64
+	Body string
+	Timestamps
+	Extra Timestamps `+"`db:\"-\"`"+`
+}
+
+type Person struct {
+	ID   int64
+	Name string
+}
+
+type Doctor struct {
+	Person
+	Ward string
+}
+
+type Loop struct {
+	ID   int64
+	Name string
+	Loop
+}
+`)
+	if _, ok := out["Base"]; ok || len(out) != 6 {
+		t.Errorf("resources of %d models, one of them Base: %v", len(out), ok)
+	}
+	holds(t, out["Invoice"], `DefaultSort: "-created_at"`, `column.Date("created_at")`, `field.Text("number")`)
+	if strings.Contains(out["Invoice"], "secret") {
+		t.Errorf("a field that is no column is there:\n%s", out["Invoice"])
+	}
+	holds(t, out["Note"], `DefaultSort: "-created_at"`, "SoftDeletes: true", `field.Textarea("body")`)
+	// A model that another one embeds is still a model.
+	holds(t, out["Person"], `field.Text("name")`)
+	holds(t, out["Doctor"], `field.Text("name")`, `field.Text("ward")`)
+}
+
+// The rule asked the table of the struct's name, and every save failed: there
+// is no such table.
+func TestUniqueAsksTheModelsOwnTable(t *testing.T) {
+	out := generate(t, `
+const pagesTable = "cms_pages"
+
+type User struct {
+	ID    int64
+	Email string
+}
+
+func (User) TableName() string { return "staff" }
+
+type Page struct {
+	ID    int64
+	Title string
+	Slug  string
+}
+
+func (*Page) TableName() string { return pagesTable }
+
+type Post struct {
+	ID    int64
+	Title string
+	Slug  string
+}
+
+func (Post) TableName() string { return prefix() + "posts" }
+
+type Story struct {
+	ID    int64
+	Title string
+	Slug  string
+}
+`)
+	holds(t, out["User"], `field.Email("email").Required().Unique("staff", "email"),`)
+	holds(t, out["Page"], `field.Slug("slug", "title").Max(255).Unique("cms_pages", "slug").Required(),`)
+	holds(t, out["Story"], `.Unique("stories", "slug")`)
+	holds(t, out["Post"], `the table that TableName answers. field.Slug("slug", "title").Max(255).Required(),`)
+	if strings.Contains(out["Post"], `.Unique("`) {
+		t.Errorf("a table is guessed that the model names in code:\n%s", out["Post"])
+	}
+}

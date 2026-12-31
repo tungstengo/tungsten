@@ -172,6 +172,29 @@ INSERT INTO post_tag (post_id, tag_id) SELECT post_id, tag_id FROM links_once;
 COMMIT;
 ```
 
+### A note after ADMIN_EMAILS
+
+*Coming from alpha.56 or before.*
+
+`admin:make-user` is a file of your app, `commands/admin_user.go`, so an update of the panel does not change it. It added a new admin's address after a note at the end of the line, where it is part of the note:
+
+```sh
+ADMIN_EMAILS=ada@example.com # the owner,bo@example.com
+```
+
+Whoever was added so is not let in: move the address before the ` #`. To have the command do it right, keep the note apart in its `addAdminEmail`:
+
+```go
+// Before the line with "var emails []string"
+note := ""
+if at := strings.Index(value, " #"); at >= 0 {
+    value, note = value[:at], value[at:]
+}
+
+// The line that puts the addresses together
+lines[i] = "ADMIN_EMAILS=" + strings.Join(append(emails, email), ",") + note
+```
+
 ### Things only you can check
 
 These do not stop the app, so look for them yourself:

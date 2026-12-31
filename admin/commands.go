@@ -68,6 +68,7 @@ func (c *resourceCommand) Run(ctx context.Context, con *console.Console) error {
 	slugs := gen.Slugs(models)
 	src, err := gen.Resource(m, gen.Options{
 		Linked:       func(slug string) bool { return slices.Contains(slugs, slug) },
+		Models:       models,
 		Package:      filepath.Base(c.out),
 		ModelsImport: module + "/" + filepath.ToSlash(filepath.Clean(c.models)),
 	})

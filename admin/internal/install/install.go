@@ -110,7 +110,7 @@ func Run(o Options) (Report, error) {
 		if exists(rel) || slices.Contains(declared, gen.Plural(m.Name)) {
 			continue
 		}
-		src, err := gen.Resource(m, gen.Options{Package: "panel", ModelsImport: module + "/models", Linked: linked, Listed: listed})
+		src, err := gen.Resource(m, gen.Options{Package: "panel", ModelsImport: module + "/models", Linked: linked, Models: models, Listed: listed})
 		if err != nil {
 			rep.Warnings = append(rep.Warnings, fmt.Sprintf("models.%s: no resource written (%v)", m.Name, err))
 			types = types[:len(types)-1]
@@ -245,6 +245,12 @@ func database(o Options, rep *Report, write func(string, []byte) error) error {
 		return nil
 	}
 
+	usesSQLite := bytes.Contains(src, []byte(`"go.laravel.com/db/sqlite"`))
+	if !usesPostgres && !usesSQLite {
+		// Its address stays too: a SQLite one does not open with another driver.
+		rep.Warnings = append(rep.Warnings, "--sqlite: bootstrap/app.go names neither the PostgreSQL nor the SQLite driver, so the database was left as it is: set the driver and DATABASE_URL yourself")
+		return nil
+	}
 	if usesPostgres {
 		edited := bytes.Replace(src, []byte(`"go.laravel.com/db/postgres"`), []byte(`"go.laravel.com/db/sqlite"`), 1)
 		edited = bytes.ReplaceAll(edited, []byte("postgres.Driver"), []byte("sqlite.Driver"))
@@ -254,8 +260,11 @@ func database(o Options, rep *Report, write func(string, []byte) error) error {
 		if err := write(bootstrap, edited); err != nil {
 			return err
 		}
-	} else if !bytes.Contains(src, []byte(`"go.laravel.com/db/sqlite"`)) {
-		rep.Warnings = append(rep.Warnings, "--sqlite: bootstrap/app.go names neither the PostgreSQL nor the SQLite driver, so it was left as it is: set the driver yourself")
+	}
+	// An app that has a SQLite file already keeps it, wherever it is.
+	if strings.HasPrefix(dbURL, "sqlite:") && dbURL != sqliteURL {
+		rep.Warnings = append(rep.Warnings, fmt.Sprintf("--sqlite: DATABASE_URL in .env already names a SQLite database, %s, and was left as it is", dbURL))
+		return nil
 	}
 	if len(env) > 0 && dbURL != sqliteURL {
 		if err := write(".env", setEnvValue(env, "DATABASE_URL", sqliteURL)); err != nil {

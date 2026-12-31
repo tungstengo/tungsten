@@ -24,6 +24,9 @@ A search through the browser side of the panel, the installer and the resource g
 - A record's page whose first picture column holds several pictures shows all of them, not the first alone
 - A negative amount can be edited in an Arabic panel
 - A `Slug` made from a name keeps ß, æ, œ, ø, ł, đ, ð and þ, as ss, ae, oe, o, l, d, d and th. They were left out
+- The installer and `admin:resource` write code that compiles for two models whose options would share a name (`Order.ItemStatus` and `OrderItem.Status`) and for a type with two constants of one value. They read the columns of a struct that the model embeds: such a model got no resource, or one without its trash. `Unique` names the table that the model's `TableName` answers
+- The installer's `--sqlite` leaves an app alone that is on MySQL, or has a SQLite file of its own already. It changed their `DATABASE_URL`
+- `admin:make-user` adds the address before a note at the end of the `ADMIN_EMAILS` line in `.env`, not into it. An app that is installed keeps its copy of the command: [Upgrading](https://tungstengo.com/docs/upgrading/#a-note-after-admin-emails)
 
 ## admin/v0.1.0-alpha.56 (2026-12-31)
 

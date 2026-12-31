@@ -114,6 +114,11 @@ func addAdminEmail(path, email string) (bool, error) {
 		if !ok || strings.TrimSpace(key) != "ADMIN_EMAILS" {
 			continue
 		}
+		// A note after the addresses stays after them: " #" starts one.
+		note := ""
+		if at := strings.Index(value, " #"); at >= 0 {
+			value, note = value[:at], value[at:]
+		}
 		var emails []string
 		for _, e := range strings.Split(strings.Trim(strings.TrimSpace(value), `"'`), ",") {
 			if e = strings.TrimSpace(e); e != "" {
@@ -123,7 +128,7 @@ func addAdminEmail(path, email string) (bool, error) {
 				emails = append(emails, e)
 			}
 		}
-		lines[i] = "ADMIN_EMAILS=" + strings.Join(append(emails, email), ",")
+		lines[i] = "ADMIN_EMAILS=" + strings.Join(append(emails, email), ",") + note
 		return true, os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o644)
 	}
 	if len(text) > 0 && !strings.HasSuffix(string(text), "\n") {

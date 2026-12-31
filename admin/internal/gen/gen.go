@@ -46,6 +46,10 @@ type Choice struct{ Const, Value string }
 type Model struct {
 	Name   string
 	Fields []Field
+	// Table is the name its TableName method answers. ownTable is set when
+	// it has one, even one whose answer only the running app knows.
+	Table    string
+	ownTable bool
 }
 
 // Models parses the Go files in dir and returns every model struct in
@@ -72,7 +76,10 @@ func Models(dir string) ([]Model, error) {
 				if _, isStruct := ts.Type.(*ast.StructType); !isStruct || !ts.Name.IsExported() {
 					continue
 				}
-				m, _ := structIn(file, ts.Name.Name)
+				m, _ := structIn(file, ts.Name.Name, named)
+				if named.shared(m) {
+					continue
+				}
 				named.resolve(&m)
 				for _, f := range m.Fields {
 					if f.Column == "id" {
@@ -96,9 +103,10 @@ func FindModel(dir, name string) (Model, error) {
 	if err != nil {
 		return Model{}, err
 	}
+	named := namedTypes(parsed)
 	for _, file := range parsed {
-		if m, ok := structIn(file, name); ok {
-			namedTypes(parsed).resolve(&m)
+		if m, ok := structIn(file, name, named); ok {
+			named.resolve(&m)
 			return m, nil
 		}
 	}
@@ -126,18 +134,29 @@ func parseAll(paths []string) ([]*ast.File, error) {
 	return out, nil
 }
 
-// named is what the models package says about its own basic types.
+// named is what the models package says about its own types.
 type named struct {
-	kinds   map[string]string // ProductStatus → string
-	choices map[string][]Choice
+	kinds    map[string]string // ProductStatus → string
+	choices  map[string][]Choice
+	structs  map[string]*ast.StructType
+	embedded map[string]bool   // the structs that another one embeds
+	tables   map[string]string // what TableName answers, "" when it is worked out
+	texts    map[string]string // the string constants, for a TableName that names one
 }
 
-// namedTypes finds the types declared over a basic one and the string
-// constants of each, whichever file holds them.
+// namedTypes finds the types declared over a basic one, the string constants
+// of each and the structs, whichever file holds them.
 func namedTypes(files []*ast.File) named {
-	out := named{kinds: map[string]string{}, choices: map[string][]Choice{}}
+	out := named{
+		kinds: map[string]string{}, choices: map[string][]Choice{}, structs: map[string]*ast.StructType{},
+		embedded: map[string]bool{}, tables: map[string]string{}, texts: map[string]string{},
+	}
+	var tableNames []*ast.FuncDecl
 	for _, file := range files {
 		for _, decl := range file.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Name.Name == "TableName" && fn.Recv != nil && len(fn.Recv.List) == 1 {
+				tableNames = append(tableNames, fn)
+			}
 			gd, ok := decl.(*ast.GenDecl)
 			if !ok {
 				continue
@@ -148,6 +167,14 @@ func namedTypes(files []*ast.File) named {
 					if id, ok := s.Type.(*ast.Ident); ok && isBasic(id.Name) {
 						out.kinds[s.Name.Name] = id.Name
 					}
+					if st, ok := s.Type.(*ast.StructType); ok {
+						out.structs[s.Name.Name] = st
+						for _, f := range st.Fields.List {
+							if len(f.Names) == 0 {
+								out.embedded[typeString(f.Type)] = true
+							}
+						}
+					}
 				case *ast.ValueSpec:
 					if gd.Tok == token.CONST {
 						out.addConstants(s)
@@ -156,13 +183,51 @@ func namedTypes(files []*ast.File) named {
 			}
 		}
 	}
+	for _, fn := range tableNames {
+		out.tables[strings.TrimPrefix(typeString(fn.Recv.List[0].Type), "*")] = out.answer(fn)
+	}
 	return out
+}
+
+// answer is the text a function without a condition returns: written there,
+// or a constant of the package.
+func (n named) answer(fn *ast.FuncDecl) string {
+	if fn.Body == nil || len(fn.Body.List) != 1 {
+		return ""
+	}
+	ret, ok := fn.Body.List[0].(*ast.ReturnStmt)
+	if !ok || len(ret.Results) != 1 {
+		return ""
+	}
+	switch v := ret.Results[0].(type) {
+	case *ast.BasicLit:
+		text, _ := strconv.Unquote(v.Value)
+		return text
+	case *ast.Ident:
+		return n.texts[v.Name]
+	}
+	return ""
+}
+
+// shared tells a struct that only holds what several models have in common,
+// such as their ID and CreatedAt, from a model: another struct embeds it, and
+// it has nothing of its own to show.
+func (n named) shared(m Model) bool {
+	return n.embedded[m.Name] && !slices.ContainsFunc(m.Fields, func(f Field) bool {
+		return f.Column != "id" && !strings.HasSuffix(f.Column, "_id") && !strings.HasSuffix(f.Column, "_at")
+	})
 }
 
 // addConstants keeps a constant written as A T = "a" or A = T("a").
 func (n named) addConstants(s *ast.ValueSpec) {
 	for i, name := range s.Names {
-		if i >= len(s.Values) || !name.IsExported() {
+		if i >= len(s.Values) {
+			continue
+		}
+		if lit, ok := s.Values[i].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+			n.texts[name.Name], _ = strconv.Unquote(lit.Value)
+		}
+		if !name.IsExported() {
 			continue
 		}
 		typ, value := s.Type, s.Values[i]
@@ -174,7 +239,10 @@ func (n named) addConstants(s *ast.ValueSpec) {
 		if !isNamed || !isLit || lit.Kind != token.STRING {
 			continue
 		}
-		if v, err := strconv.Unquote(lit.Value); err == nil && v != "" {
+		// A second name for a value, as DefaultRole for RoleMember, is no
+		// second choice, and no second key of the labels.
+		taken := func(c Choice) bool { v, _ := strconv.Unquote(lit.Value); return c.Value == v }
+		if v, err := strconv.Unquote(lit.Value); err == nil && v != "" && !slices.ContainsFunc(n.choices[id.Name], taken) {
 			n.choices[id.Name] = append(n.choices[id.Name], Choice{Const: name.Name, Value: v})
 		}
 	}
@@ -196,7 +264,9 @@ func isBasic(t string) bool {
 	return t == "string" || t == "bool" || t == "float64" || t == "float32" || isInt(t)
 }
 
-func structIn(file *ast.File, name string) (Model, bool) {
+// structIn reads the struct named name, with the columns of the package's
+// structs it embeds.
+func structIn(file *ast.File, name string, all named) (Model, bool) {
 	for _, decl := range file.Decls {
 		gd, ok := decl.(*ast.GenDecl)
 		if !ok || gd.Tok != token.TYPE {
@@ -208,35 +278,47 @@ func structIn(file *ast.File, name string) (Model, bool) {
 			if !ok || ts.Name.Name != name {
 				continue
 			}
-			m := Model{Name: name}
-			for _, f := range st.Fields.List {
-				tag := ""
-				if f.Tag != nil {
-					tag, _ = strconv.Unquote(f.Tag.Value)
-				}
-				st := reflect.StructTag(tag)
-				if st.Get("model") != "" {
-					continue // a relationship, not a column
-				}
-				dbName, _, _ := strings.Cut(st.Get("db"), ",")
-				if dbName == "-" {
-					continue
-				}
-				for _, n := range f.Names {
-					if !n.IsExported() {
-						continue
-					}
-					col := dbName
-					if col == "" {
-						col = lg.SnakeCase(n.Name)
-					}
-					m.Fields = append(m.Fields, Field{Column: col, GoType: typeString(f.Type), Hidden: st.Get("json") == "-"})
-				}
-			}
-			return m, true
+			table, own := all.tables[name]
+			return Model{Name: name, Table: table, ownTable: own, Fields: all.columns(st, []string{name})}, true
 		}
 	}
 	return Model{}, false
+}
+
+// columns are the struct's columns. within are the structs it stands in: a
+// type cannot embed itself, but what does not compile is parsed all the same.
+func (n named) columns(st *ast.StructType, within []string) []Field {
+	var out []Field
+	for _, f := range st.Fields.List {
+		tag := ""
+		if f.Tag != nil {
+			tag, _ = strconv.Unquote(f.Tag.Value)
+		}
+		st := reflect.StructTag(tag)
+		if st.Get("model") != "" {
+			continue // a relationship, not a column
+		}
+		dbName, _, _ := strings.Cut(st.Get("db"), ",")
+		if dbName == "-" {
+			continue
+		}
+		if id, ok := f.Type.(*ast.Ident); ok && len(f.Names) == 0 && st.Get("db") == "" && id.IsExported() {
+			if inner := n.structs[id.Name]; inner != nil && !slices.Contains(within, id.Name) {
+				out = append(out, n.columns(inner, append(slices.Clone(within), id.Name))...)
+			}
+		}
+		for _, name := range f.Names {
+			if !name.IsExported() {
+				continue
+			}
+			col := dbName
+			if col == "" {
+				col = lg.SnakeCase(name.Name)
+			}
+			out = append(out, Field{Column: col, GoType: typeString(f.Type), Hidden: st.Get("json") == "-"})
+		}
+	}
+	return out
 }
 
 func typeString(e ast.Expr) string {
@@ -265,6 +347,9 @@ type Options struct {
 	// for a parent_id or author_id that no model is named after: a picker
 	// of a resource that is not there stops the app. Nil takes every guess.
 	Linked func(slug string) bool
+	// Models are all the app's models, whose resources share a package with
+	// this one: no two may give their options one name.
+	Models []Model
 	// Listed says that the caller lists the resource in the panel itself,
 	// as the installer does; the file otherwise asks the developer to.
 	Listed bool
@@ -309,12 +394,12 @@ func Resource(m Model, opts Options) ([]byte, error) {
 		case kind.related != "" && opts.Linked != nil && !opts.Linked(kind.related):
 			kind = plainLink(f.Column, data.Slug)
 		case len(f.Choices) > 0 && !hidden:
-			kind = data.addChoices(f)
+			kind = data.addChoices(f, optionsName(m, f, opts.Models))
 		case f.Column == "slug" && kind.text && source != "":
 			// An address names one record, and follows the name until edited.
 			kind = kindOf{
 				column: `column.Text(%q)`, required: true,
-				field: `field.Slug(%q, "` + source + `").Max(255).Unique("` + data.Slug + `", "slug")`,
+				field: unique(m, "slug", `field.Slug(%q, "`+source+`").Max(255)`),
 			}
 		case kind.unknown:
 			// Never left out in silence: the developer would not know.
@@ -356,7 +441,7 @@ func Resource(m Model, opts Options) ([]byte, error) {
 			input = fmt.Sprintf(input, f.Column)
 			// A user's email signs them in: two accounts may not share it.
 			if m.Name == "User" && f.Column == "email" {
-				input += fmt.Sprintf(".Unique(%q, %q)", data.Slug, f.Column)
+				input = unique(m, f.Column, input)
 			}
 			data.Fields = append(data.Fields, input+",")
 		}
@@ -585,9 +670,8 @@ type choiceList struct {
 type labelled struct{ Const, Label string }
 
 // addChoices declares the field's options and returns its badge, Select and
-// filter.
-func (v *view) addChoices(f Field) kindOf {
-	name := strings.ToLower(v.Model[:1]) + v.Model[1:] + camel(f.Column)
+// filter. name is what the options are called.
+func (v *view) addChoices(f Field, name string) kindOf {
 	list := choiceList{Var: name}
 	for _, c := range f.Choices {
 		list.Choices = append(list.Choices, labelled{Const: c.Const, Label: humanize(strings.ReplaceAll(c.Value, "-", "_"))})
@@ -599,6 +683,36 @@ func (v *view) addChoices(f Field) kindOf {
 		filter:   `filter.Select(%q).Options(` + name + `Options)`,
 		required: true,
 	}
+}
+
+// optionsName is the start of the variables that hold a column's options:
+// orderStatus. Order's item_status and OrderItem's status would both be
+// orderItemStatus, and are itemStatusOfOrder and statusOfOrderItem.
+func optionsName(m Model, f Field, models []Model) string {
+	name := m.Name + camel(f.Column)
+	for _, other := range models {
+		if other.Name != m.Name && slices.ContainsFunc(other.Fields, func(o Field) bool {
+			return len(o.Choices) > 0 && other.Name+camel(o.Column) == name
+		}) {
+			name = camel(f.Column) + "Of" + m.Name
+			break
+		}
+	}
+	return strings.ToLower(name[:1]) + name[1:]
+}
+
+// unique adds the rule that no other record has the column's value. A table
+// the model names in code that is not plain text is not known here, and is
+// left for the developer.
+func unique(m Model, column, input string) string {
+	table := m.Table
+	if !m.ownTable {
+		table = Plural(lg.SnakeCase(m.Name))
+	}
+	if table == "" {
+		return "// Two records may share this until you add .Unique with the table that TableName answers.\n\t\t" + input
+	}
+	return input + fmt.Sprintf(".Unique(%q, %q)", table, column)
 }
 
 // camel is a column's name in Go: order_status → OrderStatus.

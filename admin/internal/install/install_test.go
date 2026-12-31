@@ -268,6 +268,46 @@ func TestInstallMovesAnAppToSQLite(t *testing.T) {
 	}
 }
 
+// --sqlite is for an app that has no database yet. One with a SQLite file
+// elsewhere, or another driver, had its address changed all the same: it
+// opened an empty file, or did not start.
+func TestInstallLeavesAnotherDatabaseAlone(t *testing.T) {
+	const sqliteFile = "storage/"
+	for name, app := range map[string]struct{ driver, url, warning string }{
+		"mysql":        {"mysql", "mysql://root@127.0.0.1:3306/shop", "names neither the PostgreSQL nor the SQLite driver"},
+		"another file": {"sqlite", "sqlite:database/live.sqlite", "sqlite:database/live.sqlite, and was left as it is"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := postgresApp(t, app.url)
+			path := filepath.Join(dir, "bootstrap", "app.go")
+			boot := strings.NewReplacer("db/postgres", "db/"+app.driver, "postgres.Driver", app.driver+".Driver").Replace(read(t, dir, "bootstrap/app.go"))
+			if err := os.WriteFile(path, []byte(boot), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			kept := map[string]string{}
+			for _, file := range []string{".env", ".env.example", ".gitignore"} {
+				kept[file] = read(t, dir, file)
+			}
+			rep, err := Run(Options{Dir: dir, Admin: adminPath, SQLite: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for file, was := range kept {
+				// The line for ADMIN_EMAILS is added after what was there.
+				if now := read(t, dir, file); !strings.HasPrefix(now, was) || strings.Contains(now, sqliteFile) {
+					t.Errorf("%s was changed:\n%s", file, now)
+				}
+			}
+			if now := read(t, dir, "bootstrap/app.go"); !strings.Contains(now, app.driver+".Driver") {
+				t.Errorf("the driver was changed:\n%s", now)
+			}
+			if !slicesContain(rep.Warnings, app.warning) {
+				t.Errorf("no word of it: %q", rep.Warnings)
+			}
+		})
+	}
+}
+
 func TestIgnoresDatabase(t *testing.T) {
 	for text, want := range map[string]bool{
 		"":                                       false,
