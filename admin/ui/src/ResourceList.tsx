@@ -223,7 +223,10 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
     const to = data ? from + data.data.length - 1 : 0;
 
     return (
-        <div className={parent ? '' : 'flex min-h-0 flex-1 flex-col'}>
+        // The list scrolls in what the lines above it leave of the window; where
+        // that is less than a few rows, a phone on its side or a page zoomed in,
+        // the page scrolls.
+        <div className={parent ? '' : 'flex min-h-0 flex-1 flex-col overflow-y-auto *:shrink-0'}>
             <header className={`flex flex-wrap items-end justify-between gap-4 ${parent ? 'pb-3' : 'px-8 pt-8 pb-5 max-md:px-4 max-md:pt-5'}`}>
                 <div>
                     {parent ? (
@@ -314,7 +317,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                 </div>
             </div>
 
-            <div className={parent ? 'relative' : 'relative min-h-0 flex-1 overflow-auto px-8 pb-8 max-md:px-4'}>
+            <div className={parent ? 'relative' : 'relative min-h-64 flex-1 overflow-auto px-8 pb-8 max-md:px-4'}>
                 {list.isError && !data ? (
                     <ErrorState error={list.error} onRetry={() => list.refetch()} />
                 ) : (

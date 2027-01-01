@@ -911,3 +911,20 @@ test("a hidden field of an action's form is not drawn, and its value goes along"
     await dialog.getByRole('button', { name: 'Move to category' }).click();
     expect((await sent).postDataJSON().values.version).toBe('7');
 });
+
+// A phone on its side, or a page at 200%: the lines above the list took the
+// whole window, and no row was to be seen or scrolled to.
+test('a list can be read in a low window', async ({ page }) => {
+    for (const size of [{ width: 640, height: 400 }, { width: 844, height: 390 }]) {
+        await page.setViewportSize(size);
+        await page.goto('r/companies');
+        await expect(rows(page).first()).toBeAttached();
+        await expect(page.getByRole('navigation', { name: 'Views' }).getByRole('button').first()).toBeVisible();
+        await page.mouse.move(size.width / 2, size.height / 2);
+        await page.mouse.wheel(0, 2000);
+        await expect.poll(() => rows(page).evaluateAll((all) => all.filter((row) => {
+            const { left, top, height } = row.getBoundingClientRect();
+            return row.contains(document.elementFromPoint(left + 60, top + height / 2));
+        }).length)).toBeGreaterThan(2);
+    }
+});
