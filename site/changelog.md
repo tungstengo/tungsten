@@ -3,6 +3,34 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.59
+2027-01-01
+
+A review of the whole panel found these. No public name changed.
+
+- **What you type while a record is being saved stays.** The form closed over it with "Saved.", and it was gone. Now it stays open and says what is not saved yet.
+- **A listener or a banner of yours that panics takes nothing down with it.** The listener made a saved record look refused, the banner closed the whole panel. Both are logged now. [Events](/docs/events/#listening)
+- The Roles page, a page's form and an action's form ask before they are left with something unsaved.
+- An import's error names the line that a spreadsheet shows, also after empty lines.
+- The first save of the settings no longer undoes what someone else saves at the same moment.
+
+## plugins/backup/v0.1.0-alpha.12
+2027-01-01
+
+- The steps to restore a SQLite backup have you check it before the database is moved away. They had you delete the database first. [Restoring](/docs/backups/#restoring)
+
+## admin/v0.1.0-alpha.58
+2027-01-01 security action
+
+Another search for faults, through the settings, the roles, imports and events, found these. No public name changed.
+
+- **An old Roles page gives no right back.** One left open gave back, with its next save, a right that someone had taken away meanwhile: [look at the matrix once](/docs/upgrading/#things-only-you-can-check).
+- **Settings and profile fields in several languages open as text.** They opened with the stored JSON, and a save put that into the text.
+- **A large import is no longer cut off after 30 seconds.** It has ten minutes, and the activity log has all of its records.
+- **A `RecordChanged` listener gets each value as the model holds it.** A relation came as a number, a text or a name, depending on where the change was made: [look at your listeners](/docs/upgrading/#things-only-you-can-check).
+- The app says at startup what was stored empty or failed on every save before: a `Translatable` field without languages, and a Profile field that is no column.
+- A list can be read on a phone on its side, or on a page at 200%.
+
 ## admin/v0.1.0-alpha.57
 2027-01-01 action
 

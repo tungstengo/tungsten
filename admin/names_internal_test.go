@@ -85,6 +85,11 @@ func TestConditionsDoNotGoInACircle(t *testing.T) {
 // and the profile's.
 func TestEveryFormsNamesAreChecked(t *testing.T) {
 	res := editableItems{table: []column.Column{column.Text("name")}, form: []field.Field{field.Text("name")}}
+	// The profile's fields are its model's columns.
+	type profiled struct {
+		ID, ItemID               int64
+		Name, Other, Slug, Lines string
+	}
 	run := func(*web.Request, action.Input) (action.Result, error) { return action.Result{}, nil }
 	for form, start := range map[string]func(p *Panel, f ...field.Field){
 		`action "ship" of "items"`: func(p *Panel, f ...field.Field) {
@@ -98,7 +103,7 @@ func TestEveryFormsNamesAreChecked(t *testing.T) {
 			p.cfg.Pages = []page.Page{page.New("help", "Help").Blocks(page.Form("ask", "Ask", run).With(parts...))}
 		},
 		"the settings": func(p *Panel, f ...field.Field) { p.cfg.Settings = f },
-		"the profile":  func(p *Panel, f ...field.Field) { p.cfg.Profile = &ProfilePage{fields: f} },
+		"the profile":  func(p *Panel, f ...field.Field) { p.cfg.Profile = Profile[profiled](f...) },
 	} {
 		for want, f := range map[string][]field.Field{
 			"": {field.Text("name"), field.Text("other").VisibleWhen("name", "x"), field.BelongsTo("item_id", "items").Display("name")},
@@ -110,6 +115,16 @@ func TestEveryFormsNamesAreChecked(t *testing.T) {
 		} {
 			p := &Panel{cfg: Config{Resources: []Resource{res}}, bySlug: map[string]Resource{"items": res}}
 			start(p, f...)
+			wantErr(t, form, p.checkForms(), want)
+		}
+		// Without languages to write it in, a Translatable field keeps
+		// nothing of what is typed into it.
+		for want, locales := range map[string][]string{
+			"": {"en", "tr"},
+			`field name of ` + form + ` is Translatable; list the content languages in Config.ContentLocales`: nil,
+		} {
+			p := &Panel{cfg: Config{Resources: []Resource{res}, ContentLocales: locales}, bySlug: map[string]Resource{"items": res}}
+			start(p, field.Text("name").Translatable())
 			wantErr(t, form, p.checkForms(), want)
 		}
 	}

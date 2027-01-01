@@ -33,6 +33,7 @@ export const ar: Dict = {
     removing: 'جارٍ الحذف…',
     back: (label) => `العودة إلى ${label}`,
     saved: 'تم الحفظ.',
+    savedBefore: 'تم الحفظ، ولكن من دون ما كتبته بعد ذلك.',
     created: 'تم الإنشاء.',
     deleted: 'تم الحذف.',
     confirmDeleteTitle: 'حذف هذا السجل؟',

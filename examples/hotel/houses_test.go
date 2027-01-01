@@ -145,6 +145,28 @@ func TestTheDeskSellsItsOwnRooms(t *testing.T) {
 	}
 }
 
+// Houses give out the same code, each its own; within one house a code is
+// one offer's.
+func TestACodeIsOneOfferInAHouse(t *testing.T) {
+	client := newHotel(t)
+	house := houseCalled(t, client, "pilot-station")
+	boss := as(t, client, "manager@example.com")
+	again, err := model.Query[models.Offer]().WhereEq("hotel_id", house.ID).WhereEq("code", "AGAIN").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := fmt.Sprintf("/admin/api/r/offers/%d", again.ID)
+	// The form sends the code along, changed or not.
+	boss.PatchJSON(path, map[string]any{"code": "AGAIN", "percent": 12}).AssertOK()
+	client.AssertDatabaseHas("offers", db.Values{"id": again.ID, "code": "AGAIN", "percent": 12})
+	boss.PatchJSON(path, map[string]any{"code": "SEVEN"}).AssertStatus(422).AssertJSONPath("errors.code.0.rule", "unique")
+	client.AssertDatabaseHas("offers", db.Values{"id": again.ID, "code": "AGAIN"})
+	late := map[string]any{"name": "Late guests", "code": "LATE", "percent": 5, "first_day": "2030-01-01", "last_day": "2030-02-01", "min_nights": 1, "active": true}
+	boss.PostJSON("/admin/api/r/offers", late).AssertCreated()
+	client.AssertDatabaseHas("offers", db.Values{"hotel_id": house.ID, "code": "LATE"})
+	boss.PostJSON("/admin/api/r/offers", late).AssertStatus(422).AssertJSONPath("errors.code.0.rule", "unique")
+}
+
 func mustFind[T any](t *testing.T, client *laraveltest.Client, id int64) T {
 	t.Helper()
 	m, err := model.Find[T](client.Context(), id)

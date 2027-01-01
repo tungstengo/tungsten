@@ -34,6 +34,7 @@ export const en = {
     removing: 'Deleting…',
     back: (label: string) => `Back to ${label}`,
     saved: 'Saved.',
+    savedBefore: 'Saved, but without what you typed after that.',
     created: 'Created.',
     deleted: 'Deleted.',
     confirmDeleteTitle: 'Delete this record?',

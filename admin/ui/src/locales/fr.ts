@@ -33,6 +33,7 @@ export const fr: Dict = {
     removing: 'Suppression…',
     back: (label) => `Retour à ${label}`,
     saved: 'Enregistré.',
+    savedBefore: 'Enregistré, mais sans ce que vous avez saisi ensuite.',
     created: 'Créé.',
     deleted: 'Supprimé.',
     confirmDeleteTitle: 'Supprimer cet enregistrement\u00a0?',

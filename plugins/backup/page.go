@@ -36,7 +36,7 @@ func (p *Plugin) page() page.Page {
 			page.Form("run", "Back up now", p.runNow).Submit("Back up now").
 				Description("Copies the database now. A large one takes a while: the copy goes on when you leave the page, and is listed here when it is done."),
 			page.MarkdownFunc(p.list),
-			page.Markdown("**Restoring** is left to you, on purpose. Download a backup and, with the app stopped: for SQLite, delete the database file with the `-wal` and `-shm` files beside it, then unzip the backup into its place; for PostgreSQL, `pg_restore --clean --if-exists --no-owner -d <url> backup.pgdump`; for MySQL, `mysql <db> < backup.sql`."),
+			page.Markdown("**Restoring** is left to you, on purpose. Download a backup and, with the app stopped: for SQLite, unzip the backup to a file of its own and check that it opens, then move the database file with the `-wal` and `-shm` files beside it out of the way and put the new one in its place; for PostgreSQL, `pg_restore --clean --if-exists --no-owner -d <url> backup.pgdump`; for MySQL, `mysql <db> < backup.sql`."),
 		)
 }
 

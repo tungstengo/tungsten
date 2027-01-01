@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"net/http"
 	"regexp"
 	"slices"
@@ -416,11 +417,13 @@ type RecordChanged struct {
 	// UserID is the signed-in user's id.
 	UserID string
 	// Changes are the fields an update changed, by field name, old and new
-	// value. A password shows only that it changed ("••••••").
+	// value, both as the model's field holds them. A password shows only that it changed ("••••••").
 	Changes map[string]Change
 	// Values are what was written, by field name, with passwords masked:
 	// a new or imported record's fields, an action's form, or the names of
-	// the settings or account fields that changed ("fields").
+	// the settings or account fields that changed ("fields"). A value has the
+	// type of the model's field, and a BelongsTo is the id, in an action's
+	// form too.
 	Values map[string]any
 }
 
@@ -429,6 +432,11 @@ func changeHeard(ctx context.Context) bool {
 	return event.HasListeners[RecordChanged](ctx)
 }
 
-func dispatchChange(ctx context.Context, e RecordChanged) error {
-	return event.Dispatch(ctx, e)
+// dispatchChange tells the listeners of a write that is saved already. One
+// that fails or panics is logged: to the user the write would seem to have
+// failed, and be made a second time.
+func dispatchChange(ctx context.Context, e RecordChanged) {
+	if err := sheltered(func() error { return event.Dispatch(ctx, e) }); err != nil {
+		slog.ErrorContext(ctx, "admin: a RecordChanged listener failed; those registered after it may not have heard of this", append([]any{"resource", e.Resource, "action", e.Action, "error", err}, stackOf(err)...)...)
+	}
 }

@@ -1,13 +1,17 @@
 package admin_test
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"log/slog"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -145,5 +149,84 @@ func TestRoleChangesAreHeardWithTheLogOff(t *testing.T) {
 	got := heard.actions()
 	if len(got) != 1 || got[0] != admin.ResourceRoles+"::roles" {
 		t.Errorf("heard %v, want one %s change", got, admin.ResourceRoles)
+	}
+}
+
+// A value has one type wherever an event holds it, the one the model's field
+// has: a relation's id was a text in Values and in To, a number in From, and
+// missing from an action's form, which gave its name.
+func TestAnEventsValuesHaveTheModelsTypes(t *testing.T) {
+	heard := &changes{}
+	client := laraveltest.New(t, laravel.Options{
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
+		Listeners:  []laravel.Listener{laravel.Listen(heard.hear)},
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.ActivityLog = true
+			c.Resources = []admin.Resource{movedCompanies{}, Categories{}, Bills{}}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+	food, books := category(t, client, "Food"), category(t, client, "Books")
+
+	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada", "category_id": food}).AssertSuccessful()
+	client.PatchJSON("/admin/api/r/companies/1", map[string]any{"category_id": books}).AssertSuccessful()
+	client.PatchJSON("/admin/api/r/companies/1", map[string]any{"category_id": nil}).AssertSuccessful()
+	client.PostJSON("/admin/api/r/companies/actions/move", map[string]any{"ids": []any{1}, "values": map[string]any{"category_id": food}}).AssertOK()
+	client.Upload("/admin/api/r/companies/import", nil, csvFile("name;category_id\nBora;Books\n")).AssertOK()
+
+	heard.mu.Lock()
+	defer heard.mu.Unlock()
+	got := []any{}
+	for _, e := range heard.got {
+		if e.Changes != nil {
+			got = append(got, e.Changes["category_id"].From, e.Changes["category_id"].To)
+		} else {
+			got = append(got, e.Values["category_id"])
+		}
+	}
+	if want := []any{food, food, books, books, nil, food, books}; !reflect.DeepEqual(got, want) {
+		t.Errorf("category_id in the events = %#v, want %#v", got, want)
+	}
+	// The log still names what an action's form was given.
+	client.GetJSON("/admin/api/activity?resource=companies").AssertJSONPath("data.1.changes.category_id", "Food")
+}
+
+type movedCompanies struct{ MoveCompanies }
+
+func (movedCompanies) Meta() admin.Meta { return admin.Meta{Slug: "companies", Import: true} }
+func (movedCompanies) Form() []field.Field {
+	return []field.Field{field.Text("name"), field.BelongsTo("category_id", "categories")}
+}
+
+// A listener that panics or fails is told in the log, not to the user: the
+// record is saved, and who reads "server error" saves it a second time.
+func TestAListenerThatPanicsDoesNotFailTheWrite(t *testing.T) {
+	var log bytes.Buffer
+	was := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&log, nil)))
+	defer slog.SetDefault(was)
+	client := laraveltest.New(t, laravel.Options{
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
+		Listeners: []laravel.Listener{laravel.Listen(func(context.Context, admin.RecordChanged) error {
+			panic("a listener broke")
+		})},
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.ActivityLog = true
+			c.Resources = []admin.Resource{ImportCompanies{}, Categories{}}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+
+	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada", "city": "Ankara"}).AssertCreated()
+	client.AssertDatabaseHas("admin_activity", db.Values{"resource": "companies", "title": "Ada", "action": "created"})
+
+	client.Upload("/admin/api/r/companies/import", nil, csvFile("name,city\nBora,Ankara\nCem,Ankara\n")).
+		AssertOK().AssertJSONPath("imported", 2)
+	client.AssertDatabaseCount("companies", 3)
+	client.AssertDatabaseCount("admin_activity", 3)
+	if !strings.Contains(log.String(), "a listener broke") {
+		t.Errorf("the log does not name what broke:\n%s", log.String())
 	}
 }

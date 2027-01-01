@@ -1,6 +1,9 @@
 package admin_test
 
 import (
+	"bytes"
+	"log/slog"
+	"strings"
 	"testing"
 
 	"go.laravel.com/auth"
@@ -90,4 +93,32 @@ func TestRefusedUserSeesTheBanner(t *testing.T) {
 
 	// Without a banner, a refusal is the plain one.
 	refused.GetJSON("/admin/api/schema").AssertForbidden().AssertJSONMissingPath("banners")
+}
+
+// brokenNotice has a banner that panics.
+type brokenNotice struct{}
+
+func (brokenNotice) Name() string { return "broken" }
+func (brokenNotice) Register(r *admin.Registry) error {
+	r.Banner(func(*web.Request) *admin.Banner { panic("a banner broke") })
+	return nil
+}
+
+// One plugin's broken banner is left out: the panel opens, with the others'.
+func TestABannerThatPanicsIsLeftOut(t *testing.T) {
+	var log bytes.Buffer
+	was := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&log, nil)))
+	defer slog.SetDefault(was)
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.Plugins = []admin.Plugin{brokenNotice{}, noticePlugin{post: "/admin/plugins/notice/stop"}}
+	})
+	signIn(t, client, "admin@example.com")
+	client.Get("/admin").AssertOK()
+	client.GetJSON("/admin/api/schema?banner=1").AssertOK().
+		AssertJSONPath("banners.0.text", "You are signed in as Ada.").
+		AssertJSONMissingPath("banners.1")
+	if !strings.Contains(log.String(), "a banner broke") {
+		t.Errorf("the log does not name what broke:\n%s", log.String())
+	}
 }

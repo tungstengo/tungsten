@@ -175,7 +175,8 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
     useEffect(() => setSelected(new Set()), [resource.slug, page, perPage, sort, search, filterKey, trashed, tab]);
     const pageIds = data?.data.map((r) => r.id) ?? [];
     // Until another page's rows arrive, those of before are on the screen. One
-    // of them ticked would stay selected, out of sight, under the new rows.
+    // of them ticked would stay selected, out of sight, under the new rows, and
+    // a switch or a cell would save a change that the row does not show.
     const outgoing = list.isPlaceholderData;
     const toggle = (id: Row['id'], on: boolean) => {
         const next = new Set(selected);
@@ -223,7 +224,10 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
     const to = data ? from + data.data.length - 1 : 0;
 
     return (
-        <div className={parent ? '' : 'flex min-h-0 flex-1 flex-col'}>
+        // The list scrolls in what the lines above it leave of the window; where
+        // that is less than a few rows, a phone on its side or a page zoomed in,
+        // the page scrolls.
+        <div className={parent ? '' : 'flex min-h-0 flex-1 flex-col overflow-y-auto *:shrink-0'}>
             <header className={`flex flex-wrap items-end justify-between gap-4 ${parent ? 'pb-3' : 'px-8 pt-8 pb-5 max-md:px-4 max-md:pt-5'}`}>
                 <div>
                     {parent ? (
@@ -314,7 +318,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                 </div>
             </div>
 
-            <div className={parent ? 'relative' : 'relative min-h-0 flex-1 overflow-auto px-8 pb-8 max-md:px-4'}>
+            <div className={parent ? 'relative' : 'relative min-h-64 flex-1 overflow-auto px-8 pb-8 max-md:px-4'}>
                 {list.isError && !data ? (
                     <ErrorState error={list.error} onRetry={() => list.refetch()} />
                 ) : (
@@ -366,9 +370,9 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                             {columns.map((c, i) => (
                                                 <td key={c.name} className={`h-11 whitespace-nowrap ${cellPad(c)} ${c.type === 'number' ? 'text-end' : ''}`}>
                                                     {c.type === 'toggle' && toggleable(c) && !trashed ? (
-                                                        <InlineToggle path={path} slug={resource.slug} row={row} column={c} listKey={listKey} notify={notify} />
+                                                        <InlineToggle path={path} slug={resource.slug} row={row} column={c} listKey={listKey} disabled={outgoing} notify={notify} />
                                                     ) : inlineField(c) && !trashed ? (
-                                                        <InlineEdit path={path} slug={resource.slug} row={row} column={c} field={inlineField(c)!} listKey={listKey} notify={notify} label={relationLabel(c, row)} />
+                                                        <InlineEdit path={path} slug={resource.slug} row={row} column={c} field={inlineField(c)!} listKey={listKey} disabled={outgoing} notify={notify} label={relationLabel(c, row)} />
                                                     ) : i === linkColumn && !trashed ? (
                                                         <a ref={wasOpened(row.id) ? openedRow : undefined} href={`${listURL}/${row.id}`} onClick={go(`${listURL}/${row.id}`)} className="font-medium hover:underline">
                                                             <Cell column={c} value={row[c.name]} label={relationLabel(c, row)} names={data?.labels?.[c.name]} />
@@ -383,6 +387,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                                     <RowMenu
                                                         name={rowName(row)}
                                                         actions={available(allowed, row)}
+                                                        disabled={outgoing}
                                                         editHref={editable && !trashed ? `${listURL}/${row.id}/edit` : undefined}
                                                         onEdit={inDialog({ id: String(row.id) }, `${listURL}/${row.id}/edit`)}
                                                         onRun={(a) => actions.start(a, [row.id])}

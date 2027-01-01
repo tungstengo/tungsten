@@ -15,6 +15,7 @@
     "A value is larger than the database can keep here. Make the numbers smaller or the text shorter.": "Bir değer, veritabanının burada saklayabileceğinden büyük. Sayıları küçültün ya da metni kısaltın.",
     "Other records still use this one, so it cannot be deleted. Delete or move those first.": "Başka kayıtlar bunu hâlâ kullanıyor, bu yüzden silinemez. Önce onları silin ya da taşıyın.",
     "This record was changed after you opened it.": "Bu kayıt siz açtıktan sonra değiştirildi.",
+    "Someone changed the roles after you opened this page. It now shows their version: make your change again.": "Siz bu sayfayı açtıktan sonra biri rolleri değiştirdi. Sayfa artık onun sürümünü gösteriyor: değişikliğinizi yeniden yapın.",
     "Too many attempts.": "Çok fazla deneme.",
     "Sign in again.": "Yeniden giriş yapın.",
     "Two-factor sign-in is already on.": "İki aşamalı doğrulama zaten açık.",

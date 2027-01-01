@@ -152,6 +152,13 @@ func (p *Panel) checkRelated() error {
 			return err
 		}
 	}
+	if p.cfg.Profile != nil {
+		for _, f := range p.cfg.Profile.fields {
+			if err := check("profile", "field", fieldDef(f).Name, fieldDef(f).Resource); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 

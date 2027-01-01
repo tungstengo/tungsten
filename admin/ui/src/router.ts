@@ -15,6 +15,10 @@ export function setLeaveGuard(guard: (() => boolean) | null) {
 // hasUnsaved reports whether the page holds work that leaving would lose.
 export const hasUnsaved = () => leaveGuard !== null;
 
+// mayLeave asks about unsaved work, if there is any, and tells whether it may
+// go.
+export const mayLeave = () => !leaveGuard || leaveGuard();
+
 // leaving is set once the user has said yes to a move the browser would ask
 // about again.
 let leaving = false;
@@ -24,7 +28,7 @@ let leaving = false;
 // browser asks it is done, and a form that stayed would be saved into the
 // other tenant. work answers where to go, or nothing to load the page again.
 export async function leaveBy(work: () => Promise<{ redirect?: string }>): Promise<boolean> {
-    if (leaveGuard && !leaveGuard()) return false;
+    if (!mayLeave()) return false;
     leaving = true;
     try {
         const { redirect } = await work();
@@ -37,18 +41,24 @@ export async function leaveBy(work: () => Promise<{ redirect?: string }>): Promi
     }
 }
 
+// holding is how many forms on the page have unsaved changes: an app's own
+// page may have several.
+let holding = 0;
+
 // useUnsavedGuard asks before unsaved changes are left, in the panel and by
 // the browser tab.
 export function useUnsavedGuard(dirty: boolean) {
     useEffect(() => {
         if (!dirty) return;
+        holding++;
         setLeaveGuard(() => window.confirm(t.leaveUnsaved));
         const onUnload = (e: BeforeUnloadEvent) => {
             if (!leaving) e.preventDefault();
         };
         window.addEventListener('beforeunload', onUnload);
         return () => {
-            setLeaveGuard(null);
+            holding--;
+            if (holding === 0) setLeaveGuard(null);
             window.removeEventListener('beforeunload', onUnload);
         };
     }, [dirty]);
@@ -91,7 +101,7 @@ export function useLocation(): [URL, (to: string, replace?: boolean) => void] {
     useEffect(() => {
         const onPop = (e: PopStateEvent) => {
             // Back/forward cannot be cancelled, only undone.
-            if (leaveGuard && !leaveGuard()) {
+            if (!mayLeave()) {
                 window.history.pushState(null, '', shown.current);
                 return;
             }
@@ -108,7 +118,7 @@ export function useLocation(): [URL, (to: string, replace?: boolean) => void] {
     }, []);
 
     const navigate = useCallback((to: string, replace = false) => {
-        if (leaveGuard && !leaveGuard()) return;
+        if (!mayLeave()) return;
         leaveGuard = null;
         if (replace) {
             window.history.replaceState(null, '', to);

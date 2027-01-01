@@ -173,3 +173,23 @@ func TestSetADay(t *testing.T) {
 		t.Error("text was stored in a date.Date")
 	}
 }
+
+// Held is what the model would give back: the types of its fields, not those
+// a form came with.
+func TestHeld(t *testing.T) {
+	for _, c := range []struct {
+		column      string
+		value, want any
+	}{
+		{"id", "7", int64(7)},
+		{"stock", 7.0, int32(7)},
+		{"name", nil, nil},
+		{"stock", nil, nil},
+		{"stock", "many", "many"},        // the field cannot take it
+		{"features", "Garden", "Garden"}, // no field of the model
+	} {
+		if got := Held(reflect.TypeFor[setModel](), c.column, c.value); got != c.want {
+			t.Errorf("%s from %#v = %#v, want %#v", c.column, c.value, got, c.want)
+		}
+	}
+}

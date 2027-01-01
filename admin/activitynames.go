@@ -18,8 +18,9 @@ import (
 // related record's id and the name it had then, as the writer saw it. A
 // reader is given the names of the records they may see, and "#3" for the
 // others. As text it is the names, "a, b", which is what a listener of
-// RecordChanged gets.
+// RecordChanged gets; of a BelongsTo, it gets the id.
 type relatedNames struct {
+	id       any         // the record a BelongsTo holds
 	Resource string      `json:"_related"`
 	Display  string      `json:"display,omitempty"`
 	Items    [][2]string `json:"items"` // id, name
@@ -46,7 +47,7 @@ func namesOf(spec def.Field, opts []field.Option) any {
 }
 
 // namedValues and namedChanges are values and changes with each relation as
-// its text, for listeners.
+// its text, or its id where it is one record, for listeners.
 func namedValues(values map[string]any) map[string]any {
 	out := maps.Clone(values)
 	for k, v := range out {
@@ -65,6 +66,9 @@ func namedChanges(changes map[string]Change) map[string]Change {
 
 func namedValue(v any) any {
 	if n, ok := v.(relatedNames); ok {
+		if n.id != nil {
+			return n.id
+		}
 		return n.String()
 	}
 	return v

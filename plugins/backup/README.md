@@ -31,6 +31,6 @@ A backup is the whole database, password hashes included. With roles on, only th
 
 Left to you, on purpose: a button that overwrites the database is one click from a disaster. Download a backup, stop the app, then:
 
-- SQLite: delete the database file **and the `-wal` and `-shm` files beside it**, then `gunzip` the backup into the database file's place. A `-wal` left from before is written over the backup when the app opens it: it brings back what you are undoing, with no error, or leaves a file that does not open.
+- SQLite: `gunzip` the backup to a file of its own and check it: `sqlite3 restored.sqlite "pragma integrity_check"` says `ok`. Only then move the database file **and the `-wal` and `-shm` files beside it** out of the way, and put the restored file in the database file's place. A `-wal` left from before is written over the backup when the app opens it: it brings back what you are undoing, with no error, or leaves a file that does not open. Keep the files you moved until the app runs on the restored ones: a download that broke off shows when it is unzipped, and by then they may be all you have.
 - PostgreSQL: `gunzip` it, then `pg_restore --clean --if-exists --no-owner -d <url> backup.pgdump`. It replaces the tables that are there and works on an empty database too.
 - MySQL: `gunzip` it, then `mysql <database> < backup.sql`.

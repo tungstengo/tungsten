@@ -10,6 +10,7 @@ import { ApiError, type ActionSpec, type ResourceSchema } from './api';
 import { t } from './i18n';
 import { conditionsOf } from './conditions';
 import { firstError, FormField, initialValues, isMarker, submitting, type Values } from './RecordForm';
+import { mayLeave, setLeaveGuard, useUnsavedGuard } from './router';
 
 // givable are the kinds of field a link may fill in: those whose value is
 // one piece of text. A password is never taken from an address.
@@ -40,7 +41,13 @@ export function ActionFormDialog({ path, resource, action, count, given, filled,
         else if (f.default !== undefined) defaults[f.name] = f.default;
     }
     const held = useForm<Values>({ defaultValues: initialValues(form, defaults) });
-    const { control, setError } = held;
+    const { control, setError, formState } = held;
+    useUnsavedGuard(formState.isDirty);
+    const cancel = () => {
+        if (!mayLeave()) return;
+        setLeaveGuard(null);
+        onCancel();
+    };
     useEffect(() => ref.current?.showModal(), []);
 
     // The action's question stands above its button: the form is where the
@@ -72,7 +79,7 @@ export function ActionFormDialog({ path, resource, action, count, given, filled,
             aria-describedby={count > 0 ? `${id}-for` : undefined}
             onCancel={(e) => {
                 e.preventDefault();
-                if (!busy) onCancel();
+                if (!busy) cancel();
             }}
             // The dialog is the whole screen and scrolls when the form is
             // taller; the card in it clips nothing, so a picker's list may
@@ -105,7 +112,7 @@ export function ActionFormDialog({ path, resource, action, count, given, filled,
                             {action.destructive && <p className="mt-0.5 text-ink-muted">{t.confirmDeleteBody}</p>}
                         </div>
                     )}
-                    <button type="button" onClick={onCancel} disabled={busy} className="h-9 rounded-md px-3 text-sm text-ink-muted hover:bg-surface-sunken hover:text-ink">{t.cancel}</button>
+                    <button type="button" onClick={cancel} disabled={busy} className="h-9 rounded-md px-3 text-sm text-ink-muted hover:bg-surface-sunken hover:text-ink">{t.cancel}</button>
                     <button
                         type="submit"
                         aria-describedby={question ? `${id}-question` : undefined}

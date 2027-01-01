@@ -267,3 +267,34 @@ func TestTranslatableRichTextIsCleanedOnTheWayOut(t *testing.T) {
 	client.GetJSON("/admin/api/r/gifts").AssertOK().AssertJSONPath("data.0.name.tr", "<p>Merhaba</p>")
 	client.GetJSON("/admin/api/dashboard").AssertOK().AssertJSONPath("resources.0.recent.0.name.tr", "<p>Merhaba</p>")
 }
+
+// The settings and the profile open a Translatable field as a record's form
+// does: as its languages. Given the stored JSON instead, their form showed it
+// as the text, and the next save kept it inside itself.
+func TestSettingsAndProfileOpenTranslations(t *testing.T) {
+	client := newAuthApp(t, func(c *admin.Config) {
+		c.ContentLocales = []string{"en", "tr"}
+		c.Settings = []field.Field{
+			field.Text("slogan").Translatable(), field.RichText("about").Translatable(),
+			field.Text("greeting").Translatable().Default("Hello"), field.Text("plain"),
+		}
+		c.Profile = admin.Profile[User](field.Text("name").Translatable())
+	})
+	signIn(t, client, "admin@example.com")
+	for page, text := range map[string]string{"settings": "slogan", "profile": "name"} {
+		url := "/admin/api/" + page
+		client.PatchJSON(url, map[string]any{text: map[string]any{"en": "Tea", "tr": "Çay"}}).AssertOK()
+		client.GetJSON(url).AssertOK().AssertJSONPath("data."+text, map[string]any{"en": "Tea", "tr": "Çay"})
+		// What the form got and sends back is what was there.
+		client.PatchJSON(url, map[string]any{text: map[string]any{"en": "Tea today", "tr": "Çay"}}).AssertOK()
+		client.GetJSON(url).AssertJSONPath("data."+text, map[string]any{"en": "Tea today", "tr": "Çay"})
+		// Plain text is the default language's; the other stays.
+		client.PatchJSON(url, map[string]any{text: "Mug"}).AssertOK()
+		client.GetJSON(url).AssertJSONPath("data."+text, map[string]any{"en": "Mug", "tr": "Çay"})
+	}
+	client.PatchJSON("/admin/api/settings", map[string]any{"about": map[string]any{"en": "<p>Us</p>"}, "plain": "{}"}).AssertOK()
+	client.GetJSON("/admin/api/settings").
+		AssertJSONPath("data.about", map[string]any{"en": "<p>Us</p>"}).
+		AssertJSONPath("data.greeting", map[string]any{"en": "Hello"}).
+		AssertJSONPath("data.plain", "{}")
+}

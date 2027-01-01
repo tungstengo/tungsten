@@ -233,7 +233,7 @@ func (p *Panel) runAction(r *web.Request) *web.Response {
 	}
 	var logged any
 	if withForm {
-		logged = p.labelled(r, fields, loggedValues(fields, values))
+		logged = p.labelled(r, fields, loggedValues(nil, fields, values))
 	}
 	for i, k := range keys {
 		p.logActivity(r, res, k, titles[i], readAction(*found).Def.Name, logged)
@@ -327,7 +327,7 @@ func (p *Panel) runHeaderAction(r *web.Request, res Resource, found action.Actio
 			return invalid(errs)
 		}
 		values = checked
-		logged = p.labelled(r, fields, loggedValues(fields, values))
+		logged = p.labelled(r, fields, loggedValues(nil, fields, values))
 	}
 	result, err := readAction(found).Handle(r, action.Input{Values: values})
 	if resp := refusedValue(r, err, fields); resp != nil {
@@ -375,7 +375,8 @@ func idString(v any) string {
 }
 
 // labelled swaps BelongsTo ids in logged values for the related rows'
-// names, so the activity log reads "Category: Cafe", not "Category: 3".
+// names, so the activity log reads "Category: Cafe", not "Category: 3". A
+// listener is given the id, as the related model holds it.
 func (p *Panel) labelled(r *web.Request, fields []field.Field, values map[string]any) map[string]any {
 	for _, f := range fields {
 		s := fieldDef(f)
@@ -387,8 +388,15 @@ func (p *Panel) labelled(r *web.Request, fields []field.Field, values map[string
 		if !ok {
 			continue
 		}
-		if opts, err := related.options(r, related, s.Display, "", []string{fmt.Sprint(id)}, 1); err == nil && len(opts) == 1 {
-			values[s.Name] = namesOf(s, opts)
+		// A name that cannot be read leaves the id.
+		opts, _ := related.options(r, related, s.Display, "", []string{fmt.Sprint(id)}, 1)
+		if key, err := lg.ParseKey(related.modelType(), fmt.Sprint(id)); err == nil {
+			id = key
+		}
+		values[s.Name] = id
+		if n, ok := namesOf(s, opts).(relatedNames); ok {
+			n.id = id
+			values[s.Name] = n
 		}
 	}
 	return values

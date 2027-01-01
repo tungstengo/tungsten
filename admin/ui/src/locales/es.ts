@@ -33,6 +33,7 @@ export const es: Dict = {
     removing: 'Eliminando…',
     back: (label) => `Volver a ${label}`,
     saved: 'Guardado.',
+    savedBefore: 'Guardado, pero sin lo que escribió después.',
     created: 'Creado.',
     deleted: 'Eliminado.',
     confirmDeleteTitle: '¿Eliminar este registro?',

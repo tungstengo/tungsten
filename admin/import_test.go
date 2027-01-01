@@ -1,12 +1,17 @@
 package admin_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"os"
+	"os/exec"
 	"strings"
 	"testing"
 	"testing/fstest"
+	"testing/synctest"
+	"time"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
@@ -102,6 +107,29 @@ func TestImportIsAllOrNothing(t *testing.T) {
 		AssertJSONPath("errors.1.line", 4).AssertJSONPath("errors.1.rule", "in").
 		AssertJSONPath("errors.2.line", 4).AssertJSONPath("errors.2.field", "category_id").AssertJSONPath("errors.2.rule", "exists")
 	client.AssertDatabaseCount("companies", 0)
+}
+
+// An error names the line a spreadsheet shows: blank lines count, with and
+// without separators, and a cell of several lines is one.
+func TestImportNamesTheLineOfTheFile(t *testing.T) {
+	client := newImportApp(t)
+	for _, c := range []struct {
+		name, file string
+		line       int
+	}{
+		{"no blank line", "name,city\nAda,Ankara\nBora,Paris\n", 3},
+		{"empty lines", "name,city\nAda,Ankara\n\n\nBora,Paris\n", 5},
+		{"lines of separators", "name,city\n,\nAda,Ankara\n , \nBora,Paris\n", 5},
+		{"above the header", "\nname,city\nBora,Paris\n", 3},
+		{"a cell of several lines", "name,city\n\"Ada\nand\nsons\",Ankara\n\nBora,Paris\n", 4},
+		{"from Windows", "name,city\r\n\"Ada\r\nand sons\",Ankara\r\n\r\nBora,Paris\r\n", 4},
+	} {
+		t.Log(c.name)
+		client.Upload("/admin/api/r/companies/import", nil, csvFile(c.file)).AssertUnprocessable().
+			AssertJSONPath("errors.0.field", "city").
+			AssertJSONPath("errors.0.line", c.line).
+			AssertJSONMissingPath("errors.1")
+	}
 }
 
 func TestImportNeedsTheFlagAndAMatchingHeader(t *testing.T) {
@@ -534,4 +562,102 @@ func TestImportReadsTheWordsOfABadge(t *testing.T) {
 	client.Upload(url+"/import", nil, csvFile(client.Get(url+"/export").AssertOK().Body)).AssertOK().AssertJSONPath("imported", 1)
 	client.AssertDatabaseHas("companies", db.Values{"id": 2, "tier": "pro"})
 	client.Upload(url+"/import", nil, csvFile("name,Plan\nBora,Large\n")).AssertUnprocessable().AssertJSONPath("errors.0.rule", "in")
+}
+
+// slowImports takes longer over a row than a route has by default.
+type slowImports struct{ ImportCompanies }
+
+func (slowImports) Can(_ *web.Request, op admin.Op, _ *Company) error {
+	if op == admin.OpCreate {
+		time.Sleep(40 * time.Second)
+	}
+	return nil
+}
+
+// A route has 30 seconds, which 5,000 rows pass where the database is on
+// another machine: the user was told that it failed, also when the rows were in.
+// The clock is synctest's, in a process of its own: Laravel for Go keeps the
+// channels of its timeouts for the next request, and a bubble may share none
+// with the tests before and after it.
+func TestASlowImportIsAnswered(t *testing.T) {
+	if testDatabaseURL() != "sqlite::memory:" {
+		t.Skip("the clock of a synctest bubble stands still while a server is waited for")
+	}
+	const alone = "ADMIN_TEST_SLOW_IMPORT"
+	if os.Getenv(alone) == "" {
+		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestASlowImportIsAnswered$", "-test.count=1")
+		cmd.Env = append(os.Environ(), alone+"=1")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		return
+	}
+	synctest.Test(t, func(t *testing.T) {
+		client := laraveltest.New(t, laravel.Options{
+			Drivers:    testDrivers,
+			Migrations: testMigrations,
+			Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+				c.CanAccess = allow
+				c.Resources = []admin.Resource{slowImports{}, Categories{}}
+			})},
+		}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+		client.Upload("/admin/api/r/companies/import", nil, csvFile("name;city\nAda;Ankara\n")).AssertOK().AssertJSONPath("imported", 1)
+	})
+}
+
+// Once the rows of an import are saved, every one is logged and heard,
+// whether the browser still waits for the answer or not.
+func TestAnImportIsLoggedWhole(t *testing.T) {
+	var leave context.CancelFunc
+	heard := 0
+	client := laraveltest.New(t, laravel.Options{
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.Web.Append(web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
+				ctx, cancel := context.WithCancel(r)
+				defer cancel()
+				leave = cancel
+				return next(r.WithContext(ctx))
+			}))
+		},
+		Listeners: []laravel.Listener{laravel.Listen(func(ctx context.Context, e admin.RecordChanged) error {
+			if e.Action != "imported" {
+				return nil
+			}
+			leave() // the user closes the page at the first one
+			if e.Title != "" && ctx.Err() == nil {
+				heard++
+			}
+			return nil
+		})},
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.ActivityLog = true
+			c.Resources = []admin.Resource{ImportCompanies{}, Categories{}}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+
+	const rows = 620 // more than one batch of log entries
+	var file strings.Builder
+	file.WriteString("name;city\n")
+	for i := range rows {
+		fmt.Fprintf(&file, "Company %d;Ankara\n", i)
+	}
+	client.Upload("/admin/api/r/companies/import", nil, csvFile(file.String()))
+	client.AssertDatabaseCount("companies", rows)
+	client.AssertDatabaseCount("admin_activity", rows)
+	client.AssertDatabaseHas("admin_activity", db.Values{"resource": "companies", "action": "imported", "title": fmt.Sprint("Company ", rows-1)})
+	if heard != rows {
+		t.Errorf("%d of %d imported records were heard", heard, rows)
+	}
+}
+
+func TestImportOfAnEmptyFile(t *testing.T) {
+	client := newImportApp(t)
+	for _, file := range []string{"", "\n\n"} {
+		client.Upload("/admin/api/r/companies/import", nil, csvFile(file)).AssertUnprocessable().AssertJSONPath("errors.file.0.rule", "csv")
+	}
 }

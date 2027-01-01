@@ -15,6 +15,7 @@
     "A value is larger than the database can keep here. Make the numbers smaller or the text shorter.": "إحدى القيم أكبر مما تستطيع قاعدة البيانات حفظه هنا. صغّر الأرقام أو قصّر النص.",
     "Other records still use this one, so it cannot be deleted. Delete or move those first.": "ما زالت سجلات أخرى تستخدم هذا السجل، لذا لا يمكن حذفه. احذف تلك السجلات أو انقلها أولًا.",
     "This record was changed after you opened it.": "تم تغيير هذا السجل بعد أن فتحته.",
+    "Someone changed the roles after you opened this page. It now shows their version: make your change again.": "غيّر شخص ما الأدوار بعد أن فتحت هذه الصفحة. تعرض الآن نسخته: أجرِ تغييرك مرة أخرى.",
     "Too many attempts.": "محاولات كثيرة جدًا.",
     "Sign in again.": "سجّل الدخول مجددًا.",
     "Two-factor sign-in is already on.": "تسجيل الدخول بخطوتين مفعّل بالفعل.",

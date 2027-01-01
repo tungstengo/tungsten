@@ -3,6 +3,7 @@ package admin
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -327,7 +328,11 @@ func (p *Panel) roles(r *web.Request) *web.Response {
 
 // updateRoles answers PUT {path}/api/roles with {"role": {"resource":
 // ["view", ...]}}: each role sent has its rows replaced, in one
-// transaction. Unknown roles, resources and ops are refused.
+// transaction. Unknown roles, resources and ops are refused. "_seen" holds,
+// in the same shape, what the page showed of those roles: when one has other
+// grants by now the answer is 409, as writing it would take back what someone
+// else did meanwhile, a right taken away included. A request without it, a
+// program's, is not checked.
 func (p *Panel) updateRoles(r *web.Request) *web.Response {
 	if p.cfg.Roles == nil {
 		return web.Abort(http.StatusNotFound)
@@ -339,6 +344,9 @@ func (p *Panel) updateRoles(r *web.Request) *web.Response {
 	if bad != nil {
 		return bad
 	}
+	said, checked := body["_seen"]
+	seen, _ := said.(map[string]any)
+	delete(body, "_seen")
 	var rows []db.Values
 	var roles []string
 	for name, raw := range body {
@@ -361,7 +369,20 @@ func (p *Panel) updateRoles(r *web.Request) *web.Response {
 			}
 		}
 	}
-	err := db.Transaction(r, func(ctx context.Context) error {
+	// Two saves of one role at the same moment: MySQL may end one of them as a
+	// deadlock. Made again, it finds the other's grants and is told of them.
+	err := db.TransactionWithAttempts(r, 3, func(ctx context.Context) error {
+		if checked {
+			stored, err := db.Table(permissionsTable).WhereIn("role", roles).LockForUpdate().Get[permissionRow](ctx)
+			if err != nil {
+				return err
+			}
+			for _, name := range roles {
+				if !p.sameGrants(name, stored, seen[name]) {
+					return errStale
+				}
+			}
+		}
 		if len(roles) > 0 {
 			if _, err := db.Table(permissionsTable).WhereIn("role", roles).Delete(ctx); err != nil {
 				return err
@@ -372,10 +393,34 @@ func (p *Panel) updateRoles(r *web.Request) *web.Response {
 		}
 		return db.Table(permissionsTable).Insert(ctx, rows...)
 	})
+	if errors.Is(err, errStale) {
+		return lg.JSON(map[string]string{"message": tell(r, "Someone changed the roles after you opened this page. It now shows their version: make your change again.")}).WithStatus(http.StatusConflict)
+	}
 	if err != nil {
 		return web.Fail(err)
 	}
 	// Listeners hear of it, log or not.
 	p.logActivity(r, formOnly[settingsModel]{slug: rolesEntries}, "", "", "roles", map[string]any{"roles": roles})
 	return lg.JSON(map[string]bool{"saved": true})
+}
+
+// sameGrants reports whether the role's stored grants are those a page was
+// shown, which leaves out those of a resource the panel no longer has.
+func (p *Panel) sameGrants(role string, stored []permissionRow, seen any) bool {
+	var now, then []string
+	for _, row := range stored {
+		if row.Role == role && p.bySlug[row.Resource] != nil {
+			now = append(now, row.Resource+":"+row.Op)
+		}
+	}
+	shown, _ := seen.(map[string]any)
+	for slug, raw := range shown {
+		ops, _ := raw.([]any)
+		for _, op := range ops {
+			then = append(then, fmt.Sprintf("%s:%v", slug, op))
+		}
+	}
+	slices.Sort(now)
+	slices.Sort(then)
+	return slices.Equal(now, then)
 }

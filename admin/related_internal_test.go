@@ -28,6 +28,7 @@ func TestRelatedResourcesMustBeRegistered(t *testing.T) {
 	cases := map[string]struct {
 		res      relatedItems
 		settings []field.Field
+		profile  []field.Field
 		want     string
 	}{
 		"registered":   {res: relatedItems{editableItems: editableItems{table: []column.Column{column.BelongsTo("item_id", "items")}}}},
@@ -38,9 +39,13 @@ func TestRelatedResourcesMustBeRegistered(t *testing.T) {
 		"action field": {res: relatedItems{editableItems: editableItems{table: text}, actions: []action.Action{action.Bulk("move", "Move").Form(field.BelongsTo("tag_id", "tags")).Handle(nil)}}, want: `action move's field tag_id`},
 		"relation":     {res: relatedItems{editableItems: editableItems{table: text}, relations: []Relation{HasMany("tags", "item_id")}}, want: `relation item_id of "items"`},
 		"setting":      {res: relatedItems{editableItems: editableItems{table: text}}, settings: []field.Field{field.BelongsTo("home_tag", "tags")}, want: `field home_tag of "settings"`},
+		"profile":      {res: relatedItems{editableItems: editableItems{table: text}}, profile: []field.Field{field.BelongsTo("item_id", "tags")}, want: `field item_id of "profile"`},
 	}
 	for name, c := range cases {
 		p := &Panel{cfg: Config{Resources: []Resource{c.res}, Settings: c.settings}, bySlug: map[string]Resource{"items": c.res}}
+		if c.profile != nil {
+			p.cfg.Profile = Profile[item](c.profile...)
+		}
 		err := p.checkRelated()
 		switch {
 		case c.want == "" && err != nil:

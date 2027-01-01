@@ -6,10 +6,12 @@ import { LoaderCircle, ShieldCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { Centered, ErrorState } from './App';
-import { fetchRoles, saveRoles, type RoleMatrix } from './api';
+import { ApiError, fetchRoles, saveRoles, type RoleMatrix } from './api';
+import { useHeld } from './held';
 import { t } from './i18n';
 import { PageTitle } from './PageTitle';
 import { Checkbox } from './ResourceList';
+import { useUnsavedGuard } from './router';
 
 type Grants = Record<string, Record<string, string[]>>;
 
@@ -22,18 +24,34 @@ export function RolesPage({ path, notify }: { path: string; notify: (msg: string
 
 const grantsOf = (m: RoleMatrix): Grants => Object.fromEntries(m.roles.map((r) => [r.name, r.grants]));
 
-function Matrix({ path, notify, matrix }: { path: string; notify: (msg: string) => void; matrix: RoleMatrix }) {
+function Matrix({ path, notify, matrix: latest }: { path: string; notify: (msg: string) => void; matrix: RoleMatrix }) {
     const queries = useQueryClient();
+    const { data: matrix, setTyped } = useHeld(latest);
     const [role, setRole] = useState(matrix.roles[0]?.name ?? '');
     const saved = useMemo(() => grantsOf(matrix), [matrix]);
     const [grants, setGrants] = useState<Grants>(saved);
     useEffect(() => setGrants(saved), [saved]);
     const dirty = JSON.stringify(grants) !== JSON.stringify(saved);
 
+    useUnsavedGuard(dirty);
+    useEffect(() => setTyped(dirty), [dirty, setTyped]);
+
+    // again begins with the grants as they are stored now.
+    const again = async () => {
+        await queries.invalidateQueries({ queryKey: ['roles'] });
+        setTyped(false);
+    };
     const save = useMutation({
-        mutationFn: () => saveRoles(path, grants),
+        mutationFn: () => {
+            const changed = Object.keys(grants).filter((r) => JSON.stringify(grants[r]) !== JSON.stringify(saved[r]));
+            const only = (all: Grants): Grants => Object.fromEntries(changed.map((r) => [r, all[r] ?? {}]));
+            return saveRoles(path, only(grants), only(saved));
+        },
+        onError: async (e) => {
+            if (e instanceof ApiError && e.status === 409) await again();
+        },
         onSuccess: async () => {
-            await queries.invalidateQueries({ queryKey: ['roles'] });
+            await again();
             notify(t.saved);
         },
     });
@@ -93,6 +111,7 @@ function Matrix({ path, notify, matrix }: { path: string; notify: (msg: string) 
                                                         label={t.allFor(t.opLabel(op))}
                                                         checked={ticks.every(Boolean)}
                                                         mixed={ticks.some(Boolean) && !ticks.every(Boolean)}
+                                                        disabled={save.isPending}
                                                         onChange={(on) => matrix.resources.forEach((r) => set(r.slug, [op], on))}
                                                     />
                                                 </label>
@@ -112,6 +131,7 @@ function Matrix({ path, notify, matrix }: { path: string; notify: (msg: string) 
                                                         label={t.allFor(r.label)}
                                                         checked={ticks.every(Boolean)}
                                                         mixed={ticks.some(Boolean) && !ticks.every(Boolean)}
+                                                        disabled={save.isPending}
                                                         onChange={(on) => set(r.slug, matrix.ops, on)}
                                                     />
                                                     <span className="font-medium">{r.label}</span>
@@ -120,7 +140,7 @@ function Matrix({ path, notify, matrix }: { path: string; notify: (msg: string) 
                                             </th>
                                             {matrix.ops.map((op) => (
                                                 <td key={op} className="h-11 px-3 text-center">
-                                                    <Checkbox label={`${r.label}: ${t.opLabel(op)}`} checked={has(r.slug, op)} onChange={(on) => set(r.slug, [op], on)} />
+                                                    <Checkbox label={`${r.label}: ${t.opLabel(op)}`} checked={has(r.slug, op)} disabled={save.isPending} onChange={(on) => set(r.slug, [op], on)} />
                                                 </td>
                                             ))}
                                         </tr>

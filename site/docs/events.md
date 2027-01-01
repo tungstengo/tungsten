@@ -23,7 +23,9 @@ var All = []laravel.Listener{
 
 A [plugin](../plugins/) registers its listeners through the app it is given: `r.App().Listeners(laravel.Listen(p.changed))` in its `Register` method.
 
-The event arrives after the write is saved: when the write runs in a transaction, once it commits. A listener that fails does not fail the write the user asked for; the panel logs its error. Work that takes time, such as a call to another service, belongs in a [queued listener](https://laravel.com/go/docs/events#queued-listeners) (`laravel.ListenQueued`), so the user does not wait for it.
+The event arrives after the write is saved: when the write runs in a transaction, once it commits. A listener that fails, or panics, does not fail the write the user asked for; the panel logs what went wrong.
+
+Listeners run one after another, in the order they are registered, and the first that returns an error, or panics, ends the round: those after it do not hear of the change. One that fails now and then, such as a webhook, should log its error and return `nil`, so that it silences no other. Work that takes time, such as a call to another service, belongs in a [queued listener](https://laravel.com/go/docs/events#queued-listeners) (`laravel.ListenQueued`), so the user does not wait for it.
 
 ## What the event holds
 
@@ -34,8 +36,8 @@ The event arrives after the write is saved: when the write runs in a transaction
 | `Title` | The record's name as the panel shows it, such as `Harbour Market`; empty when it has none |
 | `Action` | `created`, `updated`, `deleted`, `restored`, `force_deleted`, `imported`, or the name of one of your actions. For the panel's own pages: `settings`, `roles`, and for an account `profile`, `password_reset`, `two_factor_on`, `two_factor_off` and `recovery_codes` |
 | `UserID` | The signed-in user's id; for `password_reset`, the account's |
-| `Changes` | For `updated`: each changed field, by name, with its old and new value (`e.Changes["price"].From`, `.To`). Links, shared tags and files are there by their names, as text: `Wi-Fi, Parking` |
-| `Values` | For `created` and `imported`: the record's fields, by name. For an action with a form: its form's values. For the settings page and a profile: `fields`, the names of what changed. For the roles: `roles`. Empty for a password reset and two-factor sign-in |
+| `Changes` | For `updated`: each changed field, by name, with its old and new value (`e.Changes["price"].From`, `.To`), both of the model field's type. Links, shared tags and files are there by their names, as text: `Wi-Fi, Parking` |
+| `Values` | For `created` and `imported`: the record's fields, by name, each of the model field's type: a `BelongsTo` is the id, an `int64` where the model has one. For an action with a form: its form's values, a `BelongsTo` by the id too. For the settings page and a profile: `fields`, the names of what changed. For the roles: `roles`. Empty for a password reset and two-factor sign-in |
 
 A password never reaches a listener: it shows as `••••••`, in `Changes` only that it changed. An update that changes nothing dispatches nothing.
 

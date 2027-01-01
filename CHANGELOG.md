@@ -10,6 +10,47 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 - On a page of your own, the list of a Select or BelongsTo in a form opens past the bottom of the form's card. The card cut it off, so a form with one field showed a choice or two
 
+## admin/v0.1.0-alpha.59 (2027-01-01)
+
+A review of the whole panel found these. No public name changed.
+
+**Changed**
+
+- `RecordChanged`: a listener that panics no longer fails the write, which was saved by then, as one that returns an error never did. The panel logs it. [Events](https://tungstengo.com/docs/events/#listening) now says that the first listener to fail keeps those after it from hearing of the change, and what to do about it
+
+**Fixed**
+
+- What is typed while a record is being saved stays in the form, which stays open and says that it is not saved yet. The form closed with "Saved." and it was gone. The pencil on a record's page does the same
+- The pencil on a record's page shows an error and **Try again** when the record cannot be read. It opened empty, and a save wrote that over the value without asking whether someone else had changed it
+- A banner that panics is left out and logged. It took the whole panel down with it
+- The Roles page, a page's form and an action's form ask before they are left with something unsaved
+- An import's error names the line that a spreadsheet shows. Empty lines, and cells of several lines, put it out
+- The window for a related record closes when the record cannot be loaded, and from a later step of its form
+- A list's switches, editable cells and row menus wait while the next page, search or sort is on its way, as its ticks do
+- The first save of the settings no longer puts a default over what someone else saved at the same moment
+- On MySQL, of two saves of the roles at the same moment one could be answered with a server error. It is told that the roles have changed
+- Docs: `admin.Rows` and `admin.Totals` take days and months in the time zone that the request names, and in the app's only without one
+
+## plugins/backup/v0.1.0-alpha.12 (2027-01-01)
+
+- The steps to restore a SQLite backup, on the Backups page and in the docs, had you delete the database before you knew that the backup opens. They now have you unzip and check it first, and keep the old files until the app runs: [Restoring](https://tungstengo.com/docs/backups/#restoring). Nothing else changed
+
+## admin/v0.1.0-alpha.58 (2027-01-01)
+
+Another search for faults, through the settings, the roles, imports and events, found these. No public name changed.
+
+**Changed**
+
+- `RecordChanged` gives a value as the model holds it. A `BelongsTo` was a text after a create, a number before an update and a text after it, and a name from an action's form; now it is the id everywhere: [Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check) says what to look at in a listener
+- The app stops at startup for a `Translatable` field of the settings, the profile or an action's or a page's form without `Config.ContentLocales`, which was stored empty, and for a Profile field that is no column of the user's model, with which no profile could be saved
+
+**Fixed**
+
+- A `Translatable` field on the settings page and in the profile opens with its text and a switch for the language. It opened with the stored JSON, and a save put that into the text
+- A Roles page that was left open no longer gives back a right someone took away meanwhile: its save is refused, and it shows the roles as they are
+- A list can be read in a low window, such as a phone on its side or a page at 200%. The lines above it left it no height
+- An import has ten minutes. One of more than 30 seconds answered with an error, also when its records were saved by then, and the activity log and the listeners missed part of those
+
 ## admin/v0.1.0-alpha.57 (2027-01-01)
 
 A search through the browser side of the panel, the installer and the resource generator found these. No public name changed.

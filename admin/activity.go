@@ -79,6 +79,19 @@ type Change struct {
 // logActivity records one write. A failure to log is reported but never
 // fails the write the user asked for.
 func (p *Panel) logActivity(r *web.Request, res Resource, recordID any, title, action string, changes any) {
+	p.insertActivity(r, res, action, p.tellListeners(r, res, recordID, title, action, changes)...)
+}
+
+// insertActivity writes entries that tellListeners made, if any.
+func (p *Panel) insertActivity(r *web.Request, res Resource, action string, rows ...db.Values) {
+	if err := db.Table(activityTable).Insert(r, rows...); err != nil {
+		slog.ErrorContext(r, "admin: could not log activity", "resource", res.Meta().Slug, "action", action, "entries", len(rows), "error", err)
+	}
+}
+
+// tellListeners dispatches one write, and returns its entry for the activity
+// log, none where the panel keeps no log.
+func (p *Panel) tellListeners(r *web.Request, res Resource, recordID any, title, action string, changes any) []db.Values {
 	// Listeners (the app's, a plugin's) hear of every write, log or not.
 	e := RecordChanged{Resource: res.Meta().Slug, RecordID: fmt.Sprint(recordID), Title: title, Action: action, UserID: auth.ID(r)}
 	switch c := changes.(type) {
@@ -87,11 +100,9 @@ func (p *Panel) logActivity(r *web.Request, res Resource, recordID any, title, a
 	case map[string]any:
 		e.Values = namedValues(c)
 	}
-	if err := dispatchChange(r, e); err != nil {
-		slog.ErrorContext(r, "admin: a RecordChanged listener failed", "resource", res.Meta().Slug, "action", action, "error", err)
-	}
+	dispatchChange(r, e)
 	if !p.cfg.ActivityLog {
-		return
+		return nil
 	}
 	values := db.Values{
 		"resource":   res.Meta().Slug,
@@ -119,9 +130,7 @@ func (p *Panel) logActivity(r *web.Request, res Resource, recordID any, title, a
 			values["changes"] = string(b)
 		}
 	}
-	if err := db.Table(activityTable).Insert(r, values); err != nil {
-		slog.ErrorContext(r, "admin: could not log activity", "resource", res.Meta().Slug, "action", action, "error", err)
-	}
+	return []db.Values{values}
 }
 
 func nilIfEmpty(s string) any {
@@ -132,8 +141,9 @@ func nilIfEmpty(s string) any {
 }
 
 // loggedValues is what a create records: the written values, with secrets
-// masked.
-func loggedValues(fields []field.Field, values map[string]any) map[string]any {
+// masked. Each is as the model holds it; a form that writes no model's row,
+// an action's say, has none.
+func loggedValues(model reflect.Type, fields []field.Field, values map[string]any) map[string]any {
 	out := map[string]any{}
 	for _, f := range fields {
 		s := fieldDef(f)
@@ -143,6 +153,8 @@ func loggedValues(fields []field.Field, values map[string]any) map[string]any {
 		}
 		if s.Type == "password" {
 			v = "••••••"
+		} else if model != nil {
+			v = lg.Held(model, s.Name, v)
 		}
 		out[s.Name] = loggable(v)
 	}
@@ -150,8 +162,8 @@ func loggedValues(fields []field.Field, values map[string]any) map[string]any {
 }
 
 // diff lists the fields an update changed, old against new; a password
-// shows only that it changed.
-func diff(fields []field.Field, before, after map[string]any) map[string]Change {
+// shows only that it changed. Both sides are as the model holds them.
+func diff(model reflect.Type, fields []field.Field, before, after map[string]any) map[string]Change {
 	out := map[string]Change{}
 	for _, f := range fields {
 		s := fieldDef(f)
@@ -167,7 +179,7 @@ func diff(fields []field.Field, before, after map[string]any) map[string]Change 
 		if sameValue(prev, next) {
 			continue
 		}
-		out[s.Name] = Change{From: loggable(prev), To: loggable(next)}
+		out[s.Name] = Change{From: loggable(prev), To: loggable(lg.Held(model, s.Name, next))}
 	}
 	return out
 }

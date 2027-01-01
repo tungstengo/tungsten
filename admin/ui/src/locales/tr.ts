@@ -33,6 +33,7 @@ export const tr: Dict = {
     removing: 'Siliniyor…',
     back: (label) => `${label} listesine dön`,
     saved: 'Kaydedildi.',
+    savedBefore: 'Kaydedildi, ama sonradan yazdıklarınız olmadan.',
     created: 'Oluşturuldu.',
     deleted: 'Silindi.',
     confirmDeleteTitle: 'Bu kayıt silinsin mi?',

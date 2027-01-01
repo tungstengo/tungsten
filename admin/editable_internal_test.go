@@ -85,3 +85,18 @@ func TestProfileAndActionFormsAreChecked(t *testing.T) {
 		t.Errorf("a ReadOnly kept column: %v", err)
 	}
 }
+
+// A profile's save writes the user's own row: a field it has no column for
+// stops the app, as in a resource's form, rather than the user's save.
+func TestProfileFieldsMustBeStorable(t *testing.T) {
+	for want, f := range map[string]field.Field{
+		"": field.Text("name"),
+		`Profile field "nmae" is not a column of item`:    field.Text("nmae"),
+		`Profile field "pasword" is not a column of item`: field.Password("pasword"),
+		"Profile field topics keeps its values outside":   field.Tags("topics").Shared(),
+		"Profile field friends keeps its values outside":  field.BelongsToMany("friends", "items"),
+	} {
+		p := &Panel{cfg: Config{Profile: Profile[item](f)}}
+		wantErr(t, want, p.checkForms(), want)
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"maps"
 	"net/http"
 	"net/url"
@@ -84,7 +85,7 @@ func (p *Panel) routes(route *routing.Router, _ *config.Config) {
 	route.Get(base+"/api/activity", p.guard(throttled("activity", activityRate, p.activity))).Name("admin.activity")
 	route.Get(base+"/api/r/{resource}/export", p.guard(throttled("export", exportRate, p.export))).Name("admin.export")
 	route.Get(base+"/api/r/{resource}/counts", p.guard(p.counts)).Name("admin.counts")
-	route.Post(base+"/api/r/{resource}/import", p.guard(throttled("import", importRate, p.importCSV))).Name("admin.import")
+	route.Post(base+"/api/r/{resource}/import", p.guard(throttled("import", importRate, p.importCSV))).Name("admin.import").Timeout(importTimeout)
 	route.Get(base+"/api/r/{resource}/import/template", p.guard(p.importTemplate)).Name("admin.import.template")
 	route.Get(base+"/api/r/{resource}/options/{field}", p.guard(searching(p.fieldOptions))).Name("admin.options")
 	route.Get(base+"/api/tags/{resource}/{field}", p.guard(searching(p.tagSuggestions))).Name("admin.tags")
@@ -293,11 +294,17 @@ func (p *Panel) schemaFor(r *web.Request) schemaResponse {
 	return out
 }
 
-// bannersFor are the plugins' banners for this request.
+// bannersFor are the plugins' banners for this request. Every page asks for
+// them, so one that panics is left out: it would close the whole panel.
 func (p *Panel) bannersFor(r *web.Request) []Banner {
 	var out []Banner
 	for _, show := range p.banners {
-		if b := show(r); b != nil {
+		var b *Banner
+		if err := sheltered(func() error { b = show(r); return nil }); err != nil {
+			slog.ErrorContext(r, "admin: a banner failed", append([]any{"error", err}, stackOf(err)...)...)
+			continue
+		}
+		if b != nil {
 			b.Post = sitePath(b.Post)
 			out = append(out, *b)
 		}
@@ -425,9 +432,6 @@ func (p *Panel) show(r *web.Request) *web.Response {
 		delete(values, updatedAt)
 	}
 	for _, f := range fields {
-		if s := fieldDef(f); s.Translatable && values[s.Name] != nil {
-			values[s.Name] = translationsOf(values[s.Name], p.defaultLocale())
-		}
 		if s := fieldDef(f); isSharedTags(s) {
 			names, err := tagsFor(r, res.Meta().Slug, []string{r.PathValue("id")}, s.Shared)
 			if err != nil {
@@ -447,11 +451,7 @@ func (p *Panel) show(r *web.Request) *web.Response {
 			values[fieldDef(f).Name] = items
 		}
 	}
-	// Rich text goes into the editor as HTML, so it is cleaned on the way
-	// out as on the detail page: a value written by another app or a job
-	// never reaches the panel's page as markup.
-	// A translatable field's value is its languages by now: each is cleaned.
-	cleanRichFields(fields, values)
+	p.openValues(fields, values)
 
 	// A BelongsToMany value is its linked ids; choices labels them.
 	choices := map[string][]field.Option{}
@@ -543,7 +543,7 @@ func (p *Panel) store(r *web.Request) *web.Response {
 		}
 		return failRecord(err, sentOf(fields, body)...)
 	}
-	logged := loggedValues(fields, values)
+	logged := loggedValues(res.modelType(), fields, values)
 	for name, c := range attached {
 		logged[name] = c.To
 	}
@@ -690,7 +690,7 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 	if err != nil {
 		return failRecord(err, sentOf(fields, body)...)
 	}
-	changes := diff(fields, before, values)
+	changes := diff(res.modelType(), fields, before, values)
 	maps.Copy(changes, attached)
 	if len(changes) > 0 {
 		p.logActivity(r, res, key, p.titleFor(r, res, key), activityUpdated, changes)

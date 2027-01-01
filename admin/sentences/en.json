@@ -15,6 +15,7 @@
     "A value is larger than the database can keep here. Make the numbers smaller or the text shorter.": "A value is larger than the database can keep here. Make the numbers smaller or the text shorter.",
     "Other records still use this one, so it cannot be deleted. Delete or move those first.": "Other records still use this one, so it cannot be deleted. Delete or move those first.",
     "This record was changed after you opened it.": "This record was changed after you opened it.",
+    "Someone changed the roles after you opened this page. It now shows their version: make your change again.": "Someone changed the roles after you opened this page. It now shows their version: make your change again.",
     "Too many attempts.": "Too many attempts.",
     "Sign in again.": "Sign in again.",
     "Two-factor sign-in is already on.": "Two-factor sign-in is already on.",

@@ -171,6 +171,64 @@ test("a role's rights change what its users may do", async ({ page, browser, bas
     await context.close();
 });
 
+// A page open since before someone took a right away gave it back with its
+// next save.
+test('an old roles page gives no right back', async ({ page, context }) => {
+    const old = await context.newPage();
+    const may = (p: Page, what: string) => p.getByLabel(`Amenities: ${what}`);
+    const save = (p: Page) => p.getByRole('button', { name: 'Save', exact: true }).click();
+    for (const p of [page, old]) {
+        await p.goto('roles');
+        await p.getByRole('tab', { name: 'Viewer' }).click();
+        await expect(may(p, 'View')).toBeChecked();
+    }
+    await may(page, 'View').uncheck();
+    await save(page);
+    await toast(page, 'Saved.');
+
+    await may(old, 'Create').check();
+    await save(old);
+    await expect(old.getByRole('alert')).toContainText('Someone changed the roles after you opened this page.');
+    await expect(may(old, 'View')).not.toBeChecked();
+    await expect(may(old, 'Create')).not.toBeChecked();
+    // What it shows now can be changed and saved.
+    await may(old, 'View').check();
+    await save(old);
+    await toast(old, 'Saved.');
+    await page.reload();
+    await page.getByRole('tab', { name: 'Viewer' }).click();
+    await expect(may(page, 'View')).toBeChecked();
+});
+
+test('a setting in several languages is edited in each', async ({ page }) => {
+    // The page carries the schema; without it the panel asks for it.
+    await page.route(/\/admin\/settings$/, async (route) => {
+        const res = await route.fetch();
+        await route.fulfill({ response: res, body: (await res.text()).replace(/ data-boot="[^"]*"/, '') });
+    });
+    await page.route('**/api/schema', async (route) => {
+        const res = await route.fetch();
+        await route.fulfill({ response: res, json: { ...(await res.json()), locales: ['en', 'tr'] } });
+    });
+    await page.route('**/api/settings', async (route) => {
+        if (route.request().method() !== 'GET') return route.fulfill({ json: { saved: true } });
+        const res = await route.fetch();
+        const body = await res.json();
+        body.form.find((f: { name: string }) => f.name === 'site_name').translatable = true;
+        body.data.site_name = { en: 'Mug', tr: 'Kupa' };
+        await route.fulfill({ response: res, json: body });
+    });
+    await page.goto('settings');
+    const name = page.locator('#field-site_name');
+    await expect(name).toHaveValue('Mug');
+    await page.getByRole('radio', { name: 'tr' }).click();
+    await expect(name).toHaveValue('Kupa');
+    await name.fill('Fincan');
+    const sent = page.waitForRequest((r) => r.url().endsWith('/api/settings') && r.method() === 'PATCH');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    expect((await sent).postDataJSON().site_name).toEqual({ en: 'Mug', tr: 'Fincan' });
+});
+
 test('settings: a field that shows only when needed, kept after a reload', async ({ page }) => {
     await page.goto('settings');
     const maintenance = page.locator('#field-maintenance');
@@ -489,4 +547,51 @@ test('the calendar shows records by month, week and list, each a link to its rec
     await first.click();
     await expect(page).toHaveURL(/\/admin\/r\/companies\/\d+$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+});
+
+// Only a record's form, the settings and the profile asked.
+test('roles and the forms of pages and actions ask before they are left', async ({ page }) => {
+    const activity = page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Activity' });
+    // stays tries to leave, says no and expects to have been asked once.
+    const stays = async (leave: () => Promise<void>) => {
+        const asked = page.waitForEvent('dialog', { timeout: 5_000 });
+        const left = leave();
+        const question = await asked;
+        expect(question.message()).toContain('You have unsaved changes.');
+        await question.dismiss();
+        await left;
+    };
+    await page.goto('roles');
+    await page.getByRole('tab', { name: 'Viewer' }).click();
+    const create = page.getByLabel('Amenities: Create');
+    await create.check();
+    await stays(() => activity.click());
+    await expect(create).toBeChecked();
+    // Ticked back, there is nothing to ask about.
+    await create.uncheck();
+    await activity.click();
+    await expect(page).toHaveURL(/activity$/);
+
+    await page.goto('p/reports');
+    const to = page.locator('#field-to');
+    await to.fill('Graz');
+    await stays(() => activity.click());
+    await expect(to).toHaveValue('Graz');
+    // What was run is no longer unsaved, and a redirect is not asked about.
+    await page.route('**/api/pages/reports/forms/rename_city', (route) => route.fulfill({ json: { message: '', redirect: '/admin/r/companies' } }));
+    await page.locator('#field-from').selectOption('Vienna');
+    await page.getByRole('button', { name: 'Rename' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Rename' }).click();
+    await expect(page).toHaveURL(/r\/companies$/);
+
+    await page.goto('r/companies');
+    await rows(page).first().getByRole('button', { name: /^Row actions/ }).click();
+    await page.getByRole('menuitem', { name: 'Move to category' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('switch').click();
+    await stays(() => page.keyboard.press('Escape'));
+    await stays(() => dialog.getByRole('button', { name: 'Cancel' }).click());
+    page.once('dialog', (d) => d.accept());
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
 });

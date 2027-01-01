@@ -233,7 +233,10 @@ export interface RoleMatrix {
 }
 
 export const fetchRoles = (path: string) => get<RoleMatrix>(`${path}/api/roles`);
-export const saveRoles = (path: string, grants: Record<string, Record<string, string[]>>) => request<{ saved: boolean }>('PUT', `${path}/api/roles`, grants);
+// saveRoles writes the roles in grants; seen is what the page showed of them,
+// so that a right someone took away meanwhile does not come back (409).
+type RoleGrants = Record<string, Record<string, string[]>>;
+export const saveRoles = (path: string, grants: RoleGrants, seen: RoleGrants) => request<{ saved: boolean }>('PUT', `${path}/api/roles`, { ...grants, _seen: seen });
 
 // PageSpec is an app's own page in the menu, at {path}/p/{slug}.
 export interface PageSpec {

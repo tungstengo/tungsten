@@ -15,7 +15,9 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 
 | Panel | Laravel for Go | Go | Databases | Status |
 | --- | --- | --- | --- | --- |
-| `admin/v0.1.0-alpha.57` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
+| `admin/v0.1.0-alpha.59` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Current |
+| `admin/v0.1.0-alpha.58` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, where what is typed while a record is saved is not lost |
+| `admin/v0.1.0-alpha.57` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, where an old Roles page gives no right back |
 | `admin/v0.1.0-alpha.56` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, where a list's actions run only on rows it shows |
 | `admin/v0.1.0-alpha.55` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, which lists records with a text id on MySQL |
 | `admin/v0.1.0-alpha.54` | v0.7.0 | 1.27 | SQLite, PostgreSQL 17 and 18, MySQL 8.4 | Superseded: upgrade to the current alpha, where nobody can pass for someone else in the activity log |
@@ -62,7 +64,7 @@ Each part of the repository is a Go module with tags of its own: the panel is `g
 | Queue monitor | `plugins/queue/v0.1.0-alpha.8` | `alpha.45` | v0.7.0 |
 | System health | `plugins/health/v0.1.0-alpha.5` | `alpha.44` | v0.6.0 |
 | Log viewer | `plugins/logs/v0.1.0-alpha.6` | `alpha.45` | v0.7.0 |
-| Backups | `plugins/backup/v0.1.0-alpha.11` | `alpha.44` | v0.7.0 |
+| Backups | `plugins/backup/v0.1.0-alpha.12` | `alpha.44` | v0.7.0 |
 | Impersonation | `plugins/impersonate/v0.1.0-alpha.9` | `alpha.44` | v0.7.0 |
 | Calendar | `plugins/calendar/v0.1.0-alpha.11` | `alpha.44` | v0.7.0 |
 | AI assistants | `plugins/mcp/v0.1.0-alpha.7` | `alpha.44` | v0.7.0 |
