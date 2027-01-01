@@ -171,21 +171,26 @@ func (p *Panel) updateSettings(r *web.Request) *web.Response {
 	if len(errs) > 0 {
 		return invalid(errs)
 	}
+	// unset are the defaults the user saw and saved, though not changed. They
+	// are stored where there is no value: one that someone else saves at this
+	// moment stays.
+	unset := map[string]bool{}
 	if changed != nil {
-		// A default the user saw and saved is stored, though not changed.
 		saved, err := db.Table(settingsTable).Get[settingRow](r)
 		if err != nil {
 			return web.Fail(err)
 		}
 		for name := range values {
 			if !slices.ContainsFunc(saved, func(row settingRow) bool { return row.Name == name }) {
+				unset[name] = !changed[name]
 				changed[name] = true
 			}
 		}
 	}
 	keepChanged(values, changed)
 
-	rows := make([]db.Values, 0, len(values))
+	var rows, defaults []db.Values
+	var names []string
 	for _, f := range fields {
 		name := fieldDef(f).Name
 		v, ok := values[name]
@@ -200,18 +205,24 @@ func (p *Panel) updateSettings(r *web.Request) *web.Response {
 			}
 			stored = string(text)
 		}
-		rows = append(rows, db.Values{"name": name, "value": stored, "updated_at": date.Now(r)})
-	}
-	if len(rows) > 0 {
-		if _, err := db.Table(settingsTable).Upsert(r, rows, []string{"name"}, []string{"value", "updated_at"}); err != nil {
-			return web.Fail(err)
+		names = append(names, name)
+		row := db.Values{"name": name, "value": stored, "updated_at": date.Now(r)}
+		if unset[name] {
+			defaults = append(defaults, row)
+		} else {
+			rows = append(rows, row)
 		}
+	}
+	// Not InsertOrIgnore: on MySQL that cuts a value that does not fit.
+	if _, err := db.Table(settingsTable).Upsert(r, defaults, []string{"name"}, []string{"name"}); err != nil {
+		return web.Fail(err)
+	}
+	if _, err := db.Table(settingsTable).Upsert(r, rows, []string{"name"}, []string{"value", "updated_at"}); err != nil {
+		return web.Fail(err)
+	}
+	if len(names) > 0 {
 		// Names only: a setting may be a secret, and not every reader of the
 		// log may see each one.
-		names := make([]string, len(rows))
-		for i, row := range rows {
-			names[i] = row["name"].(string)
-		}
 		p.logPanel(r, settingsEntries, "", "settings", names...)
 	}
 	return lg.JSON(map[string]any{"saved": true})

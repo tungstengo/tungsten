@@ -1,6 +1,8 @@
 package admin_test
 
 import (
+	"context"
+	"strings"
 	"testing"
 
 	laravel "go.laravel.com"
@@ -81,6 +83,48 @@ func TestSettingsWriteOnlyWhatChanged(t *testing.T) {
 	client.AssertDatabaseHas("admin_activity", db.Values{"id": 3, "changes": `{"fields":["site_name"]}`})
 }
 
+// The first save stores the defaults it shows as well. Someone else's first
+// save, made at the same moment, is not written over with one of them.
+func TestTheFirstSettingsSaveKeepsAnothers(t *testing.T) {
+	var client *laraveltest.Client
+	armed := false
+	client = laraveltest.New(t, laravel.Options{
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
+		// The other save lands once this one has read that nothing is stored.
+		QueryListener: func(ctx context.Context, q db.ExecutedQuery) {
+			sql := strings.ToLower(strings.NewReplacer("`", "", `"`, "").Replace(q.SQL))
+			if !armed || !strings.HasPrefix(sql, "select * from admin_settings") || strings.Contains(sql, "where") {
+				return
+			}
+			armed = false
+			if err := db.Table("admin_settings").Insert(ctx, db.Values{"name": "site_name", "value": `"Theirs"`}); err != nil {
+				t.Error(err)
+			}
+		},
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.Resources = []admin.Resource{Companies{}, Categories{}}
+			c.Settings = []field.Field{
+				field.Text("site_name").Default("Rehber"),
+				field.Number("page_size").Default(20),
+				field.Toggle("maintenance"),
+			}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+
+	armed = true
+	client.PatchJSON("/admin/api/settings", map[string]any{"site_name": "Rehber", "page_size": 50, "maintenance": false, "_changed": []string{"page_size"}}).AssertOK()
+	if armed {
+		t.Fatal("the other save was not made: the settings are read in another way now")
+	}
+	client.GetJSON("/admin/api/settings").
+		AssertJSONPath("data.site_name", "Theirs").
+		AssertJSONPath("data.page_size", 50).
+		AssertJSONPath("data.maintenance", false)
+	client.AssertDatabaseCount("admin_settings", 3)
+}
+
 func TestSettingsPermission(t *testing.T) {
 	client := newSettingsApp(t, func(*web.Request) error { return auth.Deny("Only owners.") })
 	client.GetJSON("/admin/api/schema").AssertJSONPath("settings", false)
@@ -89,4 +133,13 @@ func TestSettingsPermission(t *testing.T) {
 
 	plain := newApp(t, allow)
 	plain.GetJSON("/admin/api/settings").AssertNotFound()
+}
+
+// A save in which nothing changed writes nothing, nor a line in the log.
+func TestASettingsSaveWithoutAChangeIsNotLogged(t *testing.T) {
+	client := newSettingsApp(t, nil, func(c *admin.Config) { c.ActivityLog = true })
+	client.PatchJSON("/admin/api/settings", map[string]any{"site_name": "Guide"}).AssertOK()
+	client.AssertDatabaseCount("admin_activity", 1)
+	client.PatchJSON("/admin/api/settings", map[string]any{"site_name": "Guide", "_changed": []string{}}).AssertOK()
+	client.AssertDatabaseCount("admin_activity", 1)
 }

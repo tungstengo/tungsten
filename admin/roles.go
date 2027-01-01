@@ -369,7 +369,9 @@ func (p *Panel) updateRoles(r *web.Request) *web.Response {
 			}
 		}
 	}
-	err := db.Transaction(r, func(ctx context.Context) error {
+	// Two saves of one role at the same moment: MySQL may end one of them as a
+	// deadlock. Made again, it finds the other's grants and is told of them.
+	err := db.TransactionWithAttempts(r, 3, func(ctx context.Context) error {
 		if checked {
 			stored, err := db.Table(permissionsTable).WhereIn("role", roles).LockForUpdate().Get[permissionRow](ctx)
 			if err != nil {
