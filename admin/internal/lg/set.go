@@ -222,6 +222,21 @@ func AsKept(t reflect.Type, column string, value any) any {
 	return value
 }
 
+// Held is a form's value as the model type's field for column holds it once
+// written, for whoever reads it next to one that came from the database: a
+// relation's id from a form is a text, and a number from one a float64. A
+// value the field cannot take, and one of no field, stays as it is.
+func Held(t reflect.Type, column string, value any) any {
+	if value == nil || !HasColumn(t, column) {
+		return value
+	}
+	m := reflect.New(t).Interface()
+	if err := Set(m, column, value); err != nil {
+		return value
+	}
+	return Values(m, []string{column})[column]
+}
+
 // IsBool reports whether the model type's field for column is a bool.
 func IsBool(t reflect.Type, column string) bool {
 	ft, ok := FieldType(t, column)

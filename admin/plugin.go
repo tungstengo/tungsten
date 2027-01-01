@@ -416,11 +416,13 @@ type RecordChanged struct {
 	// UserID is the signed-in user's id.
 	UserID string
 	// Changes are the fields an update changed, by field name, old and new
-	// value. A password shows only that it changed ("••••••").
+	// value, both as the model's field holds them. A password shows only that it changed ("••••••").
 	Changes map[string]Change
 	// Values are what was written, by field name, with passwords masked:
 	// a new or imported record's fields, an action's form, or the names of
-	// the settings or account fields that changed ("fields").
+	// the settings or account fields that changed ("fields"). A value has the
+	// type of the model's field, and a BelongsTo is the id, in an action's
+	// form too.
 	Values map[string]any
 }
 

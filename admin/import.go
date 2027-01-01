@@ -28,6 +28,12 @@ const (
 	importMaxRows  = 5000
 	importMaxBytes = 5 << 20
 	importMaxErrs  = 100
+	// importTimeout is how long an import may take: each row is checked and
+	// created by itself, and with the database on another machine 5,000 of
+	// them pass the 30 seconds Laravel for Go gives a route.
+	importTimeout = 10 * time.Minute
+	// importLogBatch is how many entries of the activity log go in at once.
+	importLogBatch = 500
 	// importMaxCells is how many columns of a file are read, and
 	// importMaxHeader how long a column's name may be, in bytes.
 	importMaxCells  = 500
@@ -251,8 +257,15 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 	}
 	if !dryRun {
 		out.Imported = len(made)
-		for _, m := range made {
-			p.logActivity(r, res, m.id, p.titleFor(r, res, fmt.Sprint(m.id)), activityImported, loggedValues(fields, m.values))
+		// The records are there: each is logged and heard, whether the
+		// browser still waits for the answer or not.
+		lr := r.WithContext(context.WithoutCancel(r))
+		for some := range slices.Chunk(made, importLogBatch) {
+			var rows []db.Values
+			for _, m := range some {
+				rows = append(rows, p.tellListeners(lr, res, m.id, p.titleFor(lr, res, fmt.Sprint(m.id)), activityImported, loggedValues(res.modelType(), fields, m.values))...)
+			}
+			p.insertActivity(lr, res, activityImported, rows...)
 		}
 	}
 	return lg.JSON(out)

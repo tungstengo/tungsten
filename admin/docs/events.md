@@ -34,8 +34,8 @@ The event arrives after the write is saved: when the write runs in a transaction
 | `Title` | The record's name as the panel shows it, such as `Harbour Market`; empty when it has none |
 | `Action` | `created`, `updated`, `deleted`, `restored`, `force_deleted`, `imported`, or the name of one of your actions. For the panel's own pages: `settings`, `roles`, and for an account `profile`, `password_reset`, `two_factor_on`, `two_factor_off` and `recovery_codes` |
 | `UserID` | The signed-in user's id; for `password_reset`, the account's |
-| `Changes` | For `updated`: each changed field, by name, with its old and new value (`e.Changes["price"].From`, `.To`). Links, shared tags and files are there by their names, as text: `Wi-Fi, Parking` |
-| `Values` | For `created` and `imported`: the record's fields, by name. For an action with a form: its form's values. For the settings page and a profile: `fields`, the names of what changed. For the roles: `roles`. Empty for a password reset and two-factor sign-in |
+| `Changes` | For `updated`: each changed field, by name, with its old and new value (`e.Changes["price"].From`, `.To`), both of the model field's type. Links, shared tags and files are there by their names, as text: `Wi-Fi, Parking` |
+| `Values` | For `created` and `imported`: the record's fields, by name, each of the model field's type: a `BelongsTo` is the id, an `int64` where the model has one. For an action with a form: its form's values, a `BelongsTo` by the id too. For the settings page and a profile: `fields`, the names of what changed. For the roles: `roles`. Empty for a password reset and two-factor sign-in |
 
 A password never reaches a listener: it shows as `••••••`, in `Changes` only that it changed. An update that changes nothing dispatches nothing.
 

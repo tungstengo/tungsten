@@ -84,7 +84,7 @@ func (p *Panel) routes(route *routing.Router, _ *config.Config) {
 	route.Get(base+"/api/activity", p.guard(throttled("activity", activityRate, p.activity))).Name("admin.activity")
 	route.Get(base+"/api/r/{resource}/export", p.guard(throttled("export", exportRate, p.export))).Name("admin.export")
 	route.Get(base+"/api/r/{resource}/counts", p.guard(p.counts)).Name("admin.counts")
-	route.Post(base+"/api/r/{resource}/import", p.guard(throttled("import", importRate, p.importCSV))).Name("admin.import")
+	route.Post(base+"/api/r/{resource}/import", p.guard(throttled("import", importRate, p.importCSV))).Name("admin.import").Timeout(importTimeout)
 	route.Get(base+"/api/r/{resource}/import/template", p.guard(p.importTemplate)).Name("admin.import.template")
 	route.Get(base+"/api/r/{resource}/options/{field}", p.guard(searching(p.fieldOptions))).Name("admin.options")
 	route.Get(base+"/api/tags/{resource}/{field}", p.guard(searching(p.tagSuggestions))).Name("admin.tags")
@@ -536,7 +536,7 @@ func (p *Panel) store(r *web.Request) *web.Response {
 		}
 		return failRecord(err, sentOf(fields, body)...)
 	}
-	logged := loggedValues(fields, values)
+	logged := loggedValues(res.modelType(), fields, values)
 	for name, c := range attached {
 		logged[name] = c.To
 	}
@@ -683,7 +683,7 @@ func (p *Panel) updateRecord(r *web.Request) *web.Response {
 	if err != nil {
 		return failRecord(err, sentOf(fields, body)...)
 	}
-	changes := diff(fields, before, values)
+	changes := diff(res.modelType(), fields, before, values)
 	maps.Copy(changes, attached)
 	if len(changes) > 0 {
 		p.logActivity(r, res, key, p.titleFor(r, res, key), activityUpdated, changes)

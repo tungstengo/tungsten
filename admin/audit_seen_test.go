@@ -203,7 +203,7 @@ func TestTheLogNamesTheRelatedRecordsItsReaderSees(t *testing.T) {
 	if got := heard.got[1].Changes["features"]; got != (admin.Change{From: "Garden, Safe room", To: "Safe room"}) {
 		t.Errorf("an update's listener hears %#v", got)
 	}
-	if got := heard.got[2].Values["category_id"]; got != "Under review" {
+	if got := heard.got[2].Values["category_id"]; got != cat.ID {
 		t.Errorf("an action's listener hears %#v", got)
 	}
 }
