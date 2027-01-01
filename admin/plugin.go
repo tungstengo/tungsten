@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"net/http"
 	"regexp"
 	"slices"
@@ -431,6 +432,11 @@ func changeHeard(ctx context.Context) bool {
 	return event.HasListeners[RecordChanged](ctx)
 }
 
-func dispatchChange(ctx context.Context, e RecordChanged) error {
-	return event.Dispatch(ctx, e)
+// dispatchChange tells the listeners of a write that is saved already. One
+// that fails or panics is logged: to the user the write would seem to have
+// failed, and be made a second time.
+func dispatchChange(ctx context.Context, e RecordChanged) {
+	if err := sheltered(func() error { return event.Dispatch(ctx, e) }); err != nil {
+		slog.ErrorContext(ctx, "admin: a RecordChanged listener failed; those registered after it may not have heard of this", append([]any{"resource", e.Resource, "action", e.Action, "error", err}, stackOf(err)...)...)
+	}
 }

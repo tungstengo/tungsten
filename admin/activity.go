@@ -100,9 +100,7 @@ func (p *Panel) tellListeners(r *web.Request, res Resource, recordID any, title,
 	case map[string]any:
 		e.Values = namedValues(c)
 	}
-	if err := dispatchChange(r, e); err != nil {
-		slog.ErrorContext(r, "admin: a RecordChanged listener failed", "resource", res.Meta().Slug, "action", action, "error", err)
-	}
+	dispatchChange(r, e)
 	if !p.cfg.ActivityLog {
 		return nil
 	}

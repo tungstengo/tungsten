@@ -23,7 +23,9 @@ var All = []laravel.Listener{
 
 A [plugin](plugins.md) registers its listeners through the app it is given: `r.App().Listeners(laravel.Listen(p.changed))` in its `Register` method.
 
-The event arrives after the write is saved: when the write runs in a transaction, once it commits. A listener that fails does not fail the write the user asked for; the panel logs its error. Work that takes time, such as a call to another service, belongs in a [queued listener](https://laravel.com/go/docs/events#queued-listeners) (`laravel.ListenQueued`), so the user does not wait for it.
+The event arrives after the write is saved: when the write runs in a transaction, once it commits. A listener that fails, or panics, does not fail the write the user asked for; the panel logs what went wrong.
+
+Listeners run one after another, in the order they are registered, and the first that returns an error, or panics, ends the round: those after it do not hear of the change. One that fails now and then, such as a webhook, should log its error and return `nil`, so that it silences no other. Work that takes time, such as a call to another service, belongs in a [queued listener](https://laravel.com/go/docs/events#queued-listeners) (`laravel.ListenQueued`), so the user does not wait for it.
 
 ## What the event holds
 

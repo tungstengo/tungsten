@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"maps"
 	"net/http"
 	"net/url"
@@ -293,11 +294,17 @@ func (p *Panel) schemaFor(r *web.Request) schemaResponse {
 	return out
 }
 
-// bannersFor are the plugins' banners for this request.
+// bannersFor are the plugins' banners for this request. Every page asks for
+// them, so one that panics is left out: it would close the whole panel.
 func (p *Panel) bannersFor(r *web.Request) []Banner {
 	var out []Banner
 	for _, show := range p.banners {
-		if b := show(r); b != nil {
+		var b *Banner
+		if err := sheltered(func() error { b = show(r); return nil }); err != nil {
+			slog.ErrorContext(r, "admin: a banner failed", append([]any{"error", err}, stackOf(err)...)...)
+			continue
+		}
+		if b != nil {
 			b.Post = sitePath(b.Post)
 			out = append(out, *b)
 		}

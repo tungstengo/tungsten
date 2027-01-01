@@ -1,14 +1,17 @@
 package admin_test
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"log/slog"
 	"reflect"
 	"strings"
 	"sync"
 	"testing"
 
 	laravel "go.laravel.com"
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
 	"github.com/tungstengo/tungsten/admin"
@@ -194,4 +197,36 @@ type movedCompanies struct{ MoveCompanies }
 func (movedCompanies) Meta() admin.Meta { return admin.Meta{Slug: "companies", Import: true} }
 func (movedCompanies) Form() []field.Field {
 	return []field.Field{field.Text("name"), field.BelongsTo("category_id", "categories")}
+}
+
+// A listener that panics or fails is told in the log, not to the user: the
+// record is saved, and who reads "server error" saves it a second time.
+func TestAListenerThatPanicsDoesNotFailTheWrite(t *testing.T) {
+	var log bytes.Buffer
+	was := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&log, nil)))
+	defer slog.SetDefault(was)
+	client := laraveltest.New(t, laravel.Options{
+		Drivers:    testDrivers,
+		Migrations: testMigrations,
+		Listeners: []laravel.Listener{laravel.Listen(func(context.Context, admin.RecordChanged) error {
+			panic("a listener broke")
+		})},
+		Packages: []laravel.Package{admin.New(func(c *admin.Config) {
+			c.CanAccess = allow
+			c.ActivityLog = true
+			c.Resources = []admin.Resource{ImportCompanies{}, Categories{}}
+		})},
+	}, laraveltest.Env(map[string]string{"DATABASE_URL": testDatabaseURL()}), resetIDs, laraveltest.RefreshDatabase)
+
+	client.PostJSON("/admin/api/r/companies", map[string]any{"name": "Ada", "city": "Ankara"}).AssertCreated()
+	client.AssertDatabaseHas("admin_activity", db.Values{"resource": "companies", "title": "Ada", "action": "created"})
+
+	client.Upload("/admin/api/r/companies/import", nil, csvFile("name,city\nBora,Ankara\nCem,Ankara\n")).
+		AssertOK().AssertJSONPath("imported", 2)
+	client.AssertDatabaseCount("companies", 3)
+	client.AssertDatabaseCount("admin_activity", 3)
+	if !strings.Contains(log.String(), "a listener broke") {
+		t.Errorf("the log does not name what broke:\n%s", log.String())
+	}
 }

@@ -3,7 +3,6 @@ package admin
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"net/http"
 	"strings"
 	"unicode/utf8"
@@ -188,8 +187,6 @@ func (p *Panel) resetPassword(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	// Nobody is signed in: the change is the account's own.
-	if err := dispatchChange(r, RecordChanged{Resource: ResourceAccount, Action: "password_reset", UserID: userID}); err != nil {
-		slog.ErrorContext(r, "admin: a RecordChanged listener failed", "resource", ResourceAccount, "action", "password_reset", "error", err)
-	}
+	dispatchChange(r, RecordChanged{Resource: ResourceAccount, Action: "password_reset", UserID: userID})
 	return lg.JSON(map[string]string{"redirect": p.prefix() + "/login?reset=1"})
 }
