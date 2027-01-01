@@ -532,3 +532,50 @@ test('the calendar shows records by month, week and list, each a link to its rec
     await expect(page).toHaveURL(/\/admin\/r\/companies\/\d+$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 });
+
+// Only a record's form, the settings and the profile asked.
+test('roles and the forms of pages and actions ask before they are left', async ({ page }) => {
+    const activity = page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Activity' });
+    // stays tries to leave, says no and expects to have been asked once.
+    const stays = async (leave: () => Promise<void>) => {
+        const asked = page.waitForEvent('dialog', { timeout: 5_000 });
+        const left = leave();
+        const question = await asked;
+        expect(question.message()).toContain('You have unsaved changes.');
+        await question.dismiss();
+        await left;
+    };
+    await page.goto('roles');
+    await page.getByRole('tab', { name: 'Viewer' }).click();
+    const create = page.getByLabel('Amenities: Create');
+    await create.check();
+    await stays(() => activity.click());
+    await expect(create).toBeChecked();
+    // Ticked back, there is nothing to ask about.
+    await create.uncheck();
+    await activity.click();
+    await expect(page).toHaveURL(/activity$/);
+
+    await page.goto('p/reports');
+    const to = page.locator('#field-to');
+    await to.fill('Graz');
+    await stays(() => activity.click());
+    await expect(to).toHaveValue('Graz');
+    // What was run is no longer unsaved, and a redirect is not asked about.
+    await page.route('**/api/pages/reports/forms/rename_city', (route) => route.fulfill({ json: { message: '', redirect: '/admin/r/companies' } }));
+    await page.locator('#field-from').selectOption('Vienna');
+    await page.getByRole('button', { name: 'Rename' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Rename' }).click();
+    await expect(page).toHaveURL(/r\/companies$/);
+
+    await page.goto('r/companies');
+    await rows(page).first().getByRole('button', { name: /^Row actions/ }).click();
+    await page.getByRole('menuitem', { name: 'Move to category' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('switch').click();
+    await stays(() => page.keyboard.press('Escape'));
+    await stays(() => dialog.getByRole('button', { name: 'Cancel' }).click());
+    page.once('dialog', (d) => d.accept());
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+});

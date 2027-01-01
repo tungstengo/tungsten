@@ -1,7 +1,7 @@
 // RelatedForm opens a related record's form over its parent's page: a new
 // company from its category, or one of its rows to edit. Saving or
 // deleting closes it and the list beside it refreshes; closing asks first
-// when there are unsaved changes (the form's own Cancel decides).
+// when there are unsaved changes.
 
 import { X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
@@ -10,6 +10,7 @@ import type { ResourceSchema } from './api';
 import { t } from './i18n';
 import type { ParentRef } from './parent';
 import { RecordForm } from './RecordForm';
+import { mayLeave, setLeaveGuard } from './router';
 
 export function RelatedForm({ path, resource, id, parent, navigate, notify, onClose }: {
     path: string;
@@ -22,9 +23,13 @@ export function RelatedForm({ path, resource, id, parent, navigate, notify, onCl
 }) {
     const ref = useRef<HTMLDialogElement>(null);
     useEffect(() => ref.current?.showModal(), []);
-    // Escape and the close button go through the form's Cancel, which asks
-    // before throwing changes away.
-    const cancel = () => ref.current?.querySelector<HTMLElement>('[data-cancel]')?.click();
+    // Escape and the close button do what the form's Cancel does. They do not
+    // press it: a form that could not be loaded has none, nor has a later step.
+    const cancel = () => {
+        if (!mayLeave()) return;
+        setLeaveGuard(null);
+        onClose();
+    };
     const title = id ? t.editRecord : resource.singular ? t.create(resource.singular) : t.newRecord;
 
     return (

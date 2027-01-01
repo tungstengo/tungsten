@@ -33,6 +33,7 @@ export const ptBR: Dict = {
     removing: 'Excluindo…',
     back: (label) => `Voltar para ${label}`,
     saved: 'Salvo.',
+    savedBefore: 'Salvo, mas sem o que você digitou depois.',
     created: 'Criado.',
     deleted: 'Excluído.',
     confirmDeleteTitle: 'Excluir este registro?',

@@ -336,8 +336,12 @@ test('rows on their way out cannot be selected', async ({ page }) => {
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(all).toBeDisabled();
     await expect(one).toBeDisabled();
+    // Nor can what is in them be changed, which the page would not show.
+    const controls = [rows(page).getByRole('switch'), rows(page).getByRole('button', { name: /^Row actions/ }), rows(page).getByRole('button', { name: /Edit City$/ })];
+    for (const control of controls) await expect(control.first()).toBeDisabled();
     answer();
     await expect(all).toBeEnabled();
+    for (const control of controls) await expect(control.first()).toBeEnabled();
     await all.check();
     await expect(rows(page).getByRole('checkbox', { checked: true })).toHaveCount(await rows(page).count());
 });

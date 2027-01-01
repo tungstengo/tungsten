@@ -33,6 +33,7 @@ export const de: Dict = {
     removing: 'Wird gelöscht…',
     back: (label) => `Zurück zu ${label}`,
     saved: 'Gespeichert.',
+    savedBefore: 'Gespeichert, aber ohne das, was Sie danach eingegeben haben.',
     created: 'Angelegt.',
     deleted: 'Gelöscht.',
     confirmDeleteTitle: 'Diesen Datensatz löschen?',

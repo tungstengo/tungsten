@@ -175,7 +175,8 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
     useEffect(() => setSelected(new Set()), [resource.slug, page, perPage, sort, search, filterKey, trashed, tab]);
     const pageIds = data?.data.map((r) => r.id) ?? [];
     // Until another page's rows arrive, those of before are on the screen. One
-    // of them ticked would stay selected, out of sight, under the new rows.
+    // of them ticked would stay selected, out of sight, under the new rows, and
+    // a switch or a cell would save a change that the row does not show.
     const outgoing = list.isPlaceholderData;
     const toggle = (id: Row['id'], on: boolean) => {
         const next = new Set(selected);
@@ -369,9 +370,9 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                             {columns.map((c, i) => (
                                                 <td key={c.name} className={`h-11 whitespace-nowrap ${cellPad(c)} ${c.type === 'number' ? 'text-end' : ''}`}>
                                                     {c.type === 'toggle' && toggleable(c) && !trashed ? (
-                                                        <InlineToggle path={path} slug={resource.slug} row={row} column={c} listKey={listKey} notify={notify} />
+                                                        <InlineToggle path={path} slug={resource.slug} row={row} column={c} listKey={listKey} disabled={outgoing} notify={notify} />
                                                     ) : inlineField(c) && !trashed ? (
-                                                        <InlineEdit path={path} slug={resource.slug} row={row} column={c} field={inlineField(c)!} listKey={listKey} notify={notify} label={relationLabel(c, row)} />
+                                                        <InlineEdit path={path} slug={resource.slug} row={row} column={c} field={inlineField(c)!} listKey={listKey} disabled={outgoing} notify={notify} label={relationLabel(c, row)} />
                                                     ) : i === linkColumn && !trashed ? (
                                                         <a ref={wasOpened(row.id) ? openedRow : undefined} href={`${listURL}/${row.id}`} onClick={go(`${listURL}/${row.id}`)} className="font-medium hover:underline">
                                                             <Cell column={c} value={row[c.name]} label={relationLabel(c, row)} names={data?.labels?.[c.name]} />
@@ -386,6 +387,7 @@ export function ResourceList({ path, resource, url, navigate, notify, parent, sa
                                                     <RowMenu
                                                         name={rowName(row)}
                                                         actions={available(allowed, row)}
+                                                        disabled={outgoing}
                                                         editHref={editable && !trashed ? `${listURL}/${row.id}/edit` : undefined}
                                                         onEdit={inDialog({ id: String(row.id) }, `${listURL}/${row.id}/edit`)}
                                                         onRun={(a) => actions.start(a, [row.id])}

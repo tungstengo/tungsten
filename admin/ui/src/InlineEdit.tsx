@@ -20,13 +20,14 @@ import { afterWrite } from './refresh';
 // at startup.
 export const inlineTypes = ['text', 'email', 'number', 'money', 'select'];
 
-export function InlineEdit({ path, slug, row, column, field, listKey, notify, label }: {
+export function InlineEdit({ path, slug, row, column, field, listKey, disabled, notify, label }: {
     path: string;
     slug: string;
     row: Row;
     column: ColumnSpec;
     field: FieldSpec;
     listKey: unknown[];
+    disabled?: boolean;
     notify: (message: string, failed?: boolean) => void;
     label?: string;
 }) {
@@ -112,6 +113,7 @@ export function InlineEdit({ path, slug, row, column, field, listKey, notify, la
         return (
             <button
                 type="button"
+                disabled={disabled}
                 onClick={(e) => {
                     e.stopPropagation();
                     setDraft(asText(held));

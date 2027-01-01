@@ -1069,3 +1069,100 @@ test('an option that is no longer offered can be unticked', async ({ page }) => 
     await expect(shown(page, 'Payment methods')).toContainText('Card');
     await expect(shown(page, 'Payment methods')).toContainText('Cash');
 });
+
+// The form can be typed in while the answer to a save is on its way. What was
+// typed then was not in the record, and the form closed over it with "Saved."
+const notAll = 'Saved, but without what you typed after that.';
+
+test('what is typed while a record is saved is still to be saved', async ({ page }) => {
+    const name = unique('Late');
+    const url = await newCompany(page, name);
+    await page.goto(`${url}/edit`);
+    await expect(field(page, 'name')).toHaveValue(name);
+    const go = await held(page, /\/api\/r\/companies\/\d+$/, 'PATCH');
+    await field(page, 'name').fill(`${name} first`);
+    await tab(page, 'Contact and media').click();
+    await save(page);
+    await field(page, 'phone').fill('+44 20 555 0123');
+    go();
+    await toast(page, notAll);
+    await expect(page).toHaveURL(`${url}/edit`);
+    await expect(field(page, 'phone')).toHaveValue('+44 20 555 0123');
+
+    // It counts as not saved, and the next save writes it, over no one.
+    page.once('dialog', (d) => d.dismiss());
+    await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Amenities' }).click();
+    await expect(page).toHaveURL(`${url}/edit`);
+    await save(page);
+    await expect(page).toHaveURL(url);
+    await toast(page, /^Saved\.$/);
+    await expect(page.getByRole('heading', { name: `${name} first`, level: 1 })).toBeVisible();
+    await expect(shown(page, 'Phone')).toContainText('+44 20 555 0123');
+});
+
+test('what is typed while a new record is saved goes into that record', async ({ page }) => {
+    const name = unique('Once');
+    await page.goto('r/amenities/create');
+    await field(page, 'name').fill(name);
+    const go = await held(page, /\/api\/r\/amenities$/);
+    await save(page);
+    await field(page, 'name').fill(`${name} more`);
+    go();
+    await toast(page, notAll);
+    await expect(field(page, 'name')).toHaveValue(`${name} more`);
+    await save(page);
+    await expect(page.getByRole('heading', { name: `${name} more`, level: 1 })).toBeVisible();
+    await page.goto(`r/amenities?search=${encodeURIComponent(name)}`);
+    await expect(rows(page)).toHaveCount(1);
+});
+
+test('what is typed while the pencil saves is still to be saved', async ({ page }) => {
+    await page.goto(await newCompany(page, unique('Quick')));
+    const phone = shown(page, 'Phone');
+    await phone.hover();
+    await page.getByRole('button', { name: 'Edit Phone' }).click();
+    const go = await held(page, /\/api\/r\/companies\/\d+$/, 'PATCH');
+    await phone.getByRole('textbox').fill('+44 20 555 0101');
+    await save(page);
+    await phone.getByRole('textbox').fill('+44 20 555 0102');
+    go();
+    await expect(phone).toContainText(notAll);
+    await expect(phone.getByRole('textbox')).toHaveValue('+44 20 555 0102');
+    await save(page);
+    await expect(phone.getByRole('textbox')).toHaveCount(0);
+    await page.reload();
+    await expect(phone).toContainText('+44 20 555 0102');
+});
+
+// It opened empty, and saved that over the value without asking whether
+// someone else had changed it.
+test('the pencil does not save a record it could not read', async ({ page }) => {
+    await page.goto(await newCompany(page, unique('Unread')));
+    const phone = shown(page, 'Phone');
+    const reads = /\/api\/r\/companies\/\d+$/;
+    await page.route(reads, (route) => route.fulfill({ status: 403, json: { message: 'Not now.' } }));
+    await phone.hover();
+    await page.getByRole('button', { name: 'Edit Phone' }).click();
+    await expect(phone.getByRole('alert')).toHaveText('Not now.');
+    await expect(phone.getByRole('textbox')).toHaveCount(0);
+    await expect(phone.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
+    await page.unroute(reads);
+    await phone.getByRole('button', { name: 'Try again' }).click();
+    await expect(phone.getByRole('textbox')).toHaveValue('+44 20 555 0199');
+    await expect(phone.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
+});
+
+// The close button and Escape pressed the form's Cancel, and this has none.
+test('a related form that could not be loaded closes', async ({ page }) => {
+    await page.goto('r/categories');
+    await rows(page).filter({ hasText: 'Café' }).getByRole('link').first().click();
+    await page.route(/\/api\/r\/companies\/\d+$/, (route) => route.fulfill({ status: 403, json: { message: 'Not now.' } }));
+    const dialog = page.getByRole('dialog');
+    for (const close of [() => dialog.getByRole('button', { name: 'Close' }).click(), () => page.keyboard.press('Escape')]) {
+        await rows(page).first().getByRole('button', { name: /^Row actions/ }).click();
+        await page.getByRole('menuitem', { name: 'Edit' }).click();
+        await expect(dialog).toContainText('You are not allowed');
+        await close();
+        await expect(dialog).toHaveCount(0);
+    }
+});

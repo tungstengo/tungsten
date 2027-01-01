@@ -21,8 +21,8 @@ import { setContentLocale, textOf, useContentLocale } from './contentLocale';
 import { PageTitle } from './PageTitle';
 import { parentIn, type ParentRef } from './parent';
 import { afterWrite } from './refresh';
-import { setLeaveGuard, useUnsavedGuard } from './router';
-import { UploadForm, useUploading } from './uploads';
+import { mayLeave, setLeaveGuard, useUnsavedGuard } from './router';
+import { UploadForm, useUploading, useUploadKey } from './uploads';
 
 interface Props {
     path: string;
@@ -104,7 +104,7 @@ export function RecordForm({ path, resource, id, navigate, notify, embedded }: P
     );
 }
 
-function Editor({ path, resource, id, initial, labels, version, choices, urls, title, recordTitle, onTyped, navigate, notify, embedded }: Props & {
+function Editor({ path, resource, initial, title, recordTitle, onTyped, navigate, notify, embedded, ...opened }: Props & {
     initial: Values;
     version?: string;
     labels: Record<string, string>;
@@ -115,18 +115,39 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
     onTyped: (typed: boolean) => void;
 }) {
     const queries = useQueryClient();
+    // kept is the record as it was stored by a save after which the form
+    // stayed open. A new record has an id from then on, and is edited.
+    const [kept, setKept] = useState<Pick<typeof opened, 'id' | 'version' | 'labels' | 'choices' | 'urls'>>();
+    const { id, version, labels, choices, urls } = kept ?? opened;
     const listURL = `${path}/r/${resource.slug}`;
     const detailURL = id ? `${listURL}/${id}` : undefined;
     const returnTo = backURL(path, detailURL ?? listURL);
     const [confirming, setConfirming] = useState(false);
     const held = useForm<Values>({ defaultValues: initial });
-    const { control, setError, clearErrors, setValue, getValues, getFieldState, formState } = held;
+    const { control, setError, clearErrors, setValue, getValues, getFieldState, reset, formState } = held;
     const layout = layoutOf(resource.form.filter((f) => !f.only || f.only === (id ? 'edit' : 'create')));
     const [active, setActive] = useState(0);
     const groupOf = (name: string) => layout.groups.findIndex((g) => g.sections.some((s) => s.fields.some((f) => f.name === name)));
     const lastStep = layout.kind !== 'steps' || active === layout.groups.length - 1;
 
+    // keepOpen goes on from the record as it is stored now, with what was typed
+    // after sent still to be saved.
+    const keepOpen = async (stored: string, sent: Values) => {
+        const now = await queries
+            .fetchQuery({ queryKey: ['record', resource.slug, stored], queryFn: () => fetchRecord(path, resource.slug, stored) })
+            .catch(() => undefined);
+        const typed = getValues();
+        const since = changedFields(sent, typed);
+        setLeaveGuard(() => window.confirm(t.leaveUnsaved));
+        setKept({ id: stored, version: now?.version ?? version, labels: now?.labels ?? labels, choices: now?.choices ?? choices, urls: now?.urls ?? urls });
+        reset(now ? initialValues(resource.form, now.data) : sent);
+        // By a reset too, as setValue leaves a Repeater's rows as they were.
+        reset({ ...getValues(), ...Object.fromEntries(since.map((name) => [name, typed[name]])) }, { keepDefaultValues: true });
+    };
+
     const [conflict, setConflict] = useState<{ by?: string; at?: string; values: Values }>();
+    const uploadKey = useUploadKey();
+    const [left, setLeft] = useState(false);
     const save = useMutation({
         // An edit sends the version it loaded, unless the user chose to overwrite.
         mutationFn: ({ values, force }: { values: Values; force?: boolean }) => {
@@ -134,10 +155,18 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
             const sent = { ...values, _changed: changedFields(formState.defaultValues, values) };
             return updateRecord(path, resource.slug, id, version && !force ? { ...sent, _version: version } : sent);
         },
-        onSuccess: async (saved) => {
-            setLeaveGuard(null);
+        onSuccess: async (saved, { values }) => {
+            // The form can be typed in while the answer is on its way, and that
+            // is not in the record.
+            const typedSince = () => changedFields(values, getValues()).length > 0 || queries.isMutating({ mutationKey: uploadKey }) > 0;
+            setLeaveGuard(() => !typedSince() || window.confirm(t.leaveUnsaved));
             await afterWrite(queries);
-            notify(id ? t.saved : t.created);
+            const missed = typedSince();
+            if (missed) notify(t.savedBefore, true);
+            if (missed && resource.can.update) return keepOpen(id ?? String(saved.id), values);
+            setLeft(true);
+            setLeaveGuard(null);
+            if (!missed) notify(id ? t.saved : t.created);
             // A new record opens on its own page unless the form was opened from elsewhere.
             if (embedded) return embedded.onDone();
             navigate(id || returnTo !== listURL ? returnTo : `${listURL}/${saved.id}`);
@@ -184,7 +213,7 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
     const failed = save.error && !(save.error instanceof ApiError && (save.error.onFields || save.error.status === 409)) ? save.error : remove.error;
 
     const uploading = useUploading();
-    const dirty = (formState.isDirty || uploading) && !save.isSuccess && !remove.isSuccess;
+    const dirty = (formState.isDirty || uploading) && !left && !remove.isSuccess;
     useUnsavedGuard(dirty);
     useEffect(() => onTyped(dirty), [dirty, onTyped]);
     const go = (to: string) => (e: React.MouseEvent) => {
@@ -196,7 +225,7 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
     const back = embedded
         ? (e: React.MouseEvent) => {
               e.preventDefault();
-              if (dirty && !window.confirm(t.leaveUnsaved)) return;
+              if (!mayLeave()) return;
               setLeaveGuard(null);
               embedded.onCancel();
           }
@@ -346,7 +375,7 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
                                     {t.stepBack}
                                 </button>
                             ) : (
-                                <a href={returnTo} onClick={back} data-cancel className="inline-flex h-9 items-center rounded-md px-3 text-sm font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink">
+                                <a href={returnTo} onClick={back} className="inline-flex h-9 items-center rounded-md px-3 text-sm font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink">
                                     {t.cancel}
                                 </a>
                             )}
@@ -381,6 +410,8 @@ function Editor({ path, resource, id, initial, labels, version, choices, urls, t
                     onReload={async () => {
                         setLeaveGuard(null);
                         setConflict(undefined);
+                        // The form of a new record does not begin again with its id.
+                        if (!opened.id) return keepOpen(id!, getValues());
                         await queries.invalidateQueries({ queryKey: ['record', resource.slug, id] });
                         // Their version, no longer the one typed into: the form begins again with it.
                         onTyped(false);

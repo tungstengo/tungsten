@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Dot, Ellipsis, Pencil, Trash2, X } from 'lucide-react';
 import { iconFor } from './icons';
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { ActionFormDialog } from './ActionForm';
 import { ApiError, fetchActionValues, runAction, type ActionSpec, type ResourceSchema, type Row } from './api';
@@ -34,8 +35,12 @@ export function useActionRunner(
     const run = useMutation({
         mutationFn: (p: { action: ActionSpec; ids: Row['id'][]; values?: Record<string, unknown> }) => runAction(path, resource.slug, p.action.name, p.ids, p.values),
         onSuccess: async (res, p) => {
-            setPending(undefined);
-            setAsking(undefined);
+            // At once: a redirect would have the browser ask about a form that
+            // has run.
+            flushSync(() => {
+                setPending(undefined);
+                setAsking(undefined);
+            });
             // First of all: what it shows is not to be had again.
             if (res.reveal) reveal(res.reveal, res, res.redirect ? () => window.location.assign(res.redirect!) : undefined);
             await afterWrite(queries, { gone: p.action.name === 'delete' || p.action.name === 'force_delete' });
@@ -157,7 +162,7 @@ export function available(actions: ActionSpec[], record: Record<string, unknown>
 }
 
 // name is the record's, where a page has many of these menus.
-export function RowMenu({ name, actions, editHref, onEdit, onRun }: { name?: string; actions: ActionSpec[]; editHref?: string; onEdit?: (e: React.MouseEvent) => void; onRun: (a: ActionSpec) => void }) {
+export function RowMenu({ name, actions, disabled, editHref, onEdit, onRun }: { name?: string; actions: ActionSpec[]; disabled?: boolean; editHref?: string; onEdit?: (e: React.MouseEvent) => void; onRun: (a: ActionSpec) => void }) {
     const [open, setOpen] = useState(false);
     const [pos, setPos] = useState<{ top: number; left?: number; right?: number; up: boolean }>();
     const root = useRef<HTMLDivElement>(null);
@@ -219,6 +224,7 @@ export function RowMenu({ name, actions, editHref, onEdit, onRun }: { name?: str
                 aria-label={name ? `${t.rowActions}: ${name}` : t.rowActions}
                 aria-haspopup="menu"
                 aria-expanded={open}
+                disabled={disabled}
                 onClick={(e) => toggleOpen(e.currentTarget)}
                 className="grid size-8 place-items-center rounded-md text-ink-faint hover:bg-surface-sunken hover:text-ink"
             >

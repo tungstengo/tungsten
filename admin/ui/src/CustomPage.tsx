@@ -4,11 +4,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LoaderCircle, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useForm } from 'react-hook-form';
 
 import { Centered, ErrorState } from './App';
 import { ApiError, fetchPage, pageFormURL, runPageForm, type BlockData } from './api';
 import { Cell } from './cells';
+import { changedFields } from './changed';
 import { ConfirmDialog } from './ConfirmDialog';
 import { t } from './i18n';
 import { ErrorBanner } from './ErrorBanner';
@@ -17,6 +19,7 @@ import { conditionsOf } from './conditions';
 import { PageTitle } from './PageTitle';
 import { afterWrite } from './refresh';
 import { reveal } from './Reveal';
+import { useUnsavedGuard } from './router';
 import { cellClass, FormField, gridClass, initialValues, missingRequired, sectionsOf, submitting, type Values } from './RecordForm';
 import { WidgetGrid } from './Widgets';
 
@@ -146,13 +149,21 @@ function FormBlock({ path, slug, block, notify }: { path: string; slug: string; 
     const form = block.form ?? [];
     const queries = useQueryClient();
     const held = useForm<Values>({ defaultValues: initialValues(form, block.values) });
-    const { control, setError, formState } = held;
+    const { control, setError, getValues, reset, formState } = held;
+    useUnsavedGuard(formState.isDirty);
     const [asking, setAsking] = useState<Values | null>(null);
 
     const mutation = useMutation({
         mutationFn: (values: Values) => runPageForm(path, slug, block.name!, values),
-        onSuccess: async (res) => {
-            setAsking(null);
+        onSuccess: async (res, sent) => {
+            // What was sent has done its work and is no longer unsaved; what was
+            // typed since is. At once, as the browser asks on a redirect.
+            flushSync(() => {
+                setAsking(null);
+                const now = getValues();
+                reset(sent);
+                if (changedFields(sent, now).length > 0) reset(now, { keepDefaultValues: true });
+            });
             const { redirect } = res;
             if (res.reveal) reveal(res.reveal, res, redirect ? () => window.location.assign(redirect) : undefined);
             else if (redirect) {

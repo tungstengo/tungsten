@@ -135,12 +135,13 @@ export function PageSize({ value, onChange }: { value: number; onChange: (n: num
 
 // InlineToggle flips a boolean from the table. It updates the row at once
 // and rolls back if the server refuses.
-export function InlineToggle({ path, slug, row, column, listKey, notify }: {
+export function InlineToggle({ path, slug, row, column, listKey, disabled, notify }: {
     path: string;
     slug: string;
     row: Row;
     column: ColumnSpec;
     listKey: unknown[];
+    disabled?: boolean;
     notify: (message: string, failed?: boolean) => void;
 }) {
     const queries = useQueryClient();
@@ -164,7 +165,7 @@ export function InlineToggle({ path, slug, row, column, listKey, notify }: {
             role="switch"
             aria-checked={on}
             aria-label={column.label}
-            disabled={save.isPending}
+            disabled={disabled || save.isPending}
             onClick={(e) => {
                 e.stopPropagation();
                 save.mutate(!on);
