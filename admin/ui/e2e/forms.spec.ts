@@ -1116,6 +1116,65 @@ test('what is typed while a new record is saved goes into that record', async ({
     await expect(rows(page)).toHaveCount(1);
 });
 
+// The value was kept, under the name and the picture of the one saved before it.
+test('what is picked while a record is saved shows its own name and picture', async ({ page }) => {
+    const url = await newCompany(page, unique('Picked'));
+    const logo = page.locator('input[type=file]').first();
+    const width = () => page.locator('form img').first().evaluate((img: HTMLImageElement) => img.naturalWidth);
+    await page.goto(`${url}/edit`);
+    await pick(page, 'Category', 'Pharmacy');
+    await tab(page, 'Contact and media').click();
+    await logo.setInputFiles(picture('one.png', 31));
+    await expect.poll(width).toBe(31);
+    const go = await held(page, /\/api\/r\/companies\/\d+$/, 'PATCH');
+    await save(page);
+    await logo.setInputFiles(picture('two.png', 47));
+    await expect.poll(width).toBe(47);
+    await tab(page, 'General').click();
+    await pick(page, 'Category', 'Restaurant');
+    go();
+    await toast(page, notAll);
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Category' })).toContainText('Restaurant');
+    await tab(page, 'Contact and media').click();
+    await expect.poll(width).toBe(47);
+    await save(page);
+    await expect(page).toHaveURL(url);
+    await expect(shown(page, 'Category')).toHaveText('Restaurant');
+});
+
+// A record made by a save after which its form stayed open: the form begins
+// again without being opened again, and kept the name last picked.
+test("their version of a record just made is shown with its own names", async ({ page, context }) => {
+    const name = unique('Theirs');
+    await page.goto('r/companies/create');
+    await field(page, 'name').fill(name);
+    await pick(page, 'Category', 'Pharmacy');
+    await tab(page, 'Contact and media').click();
+    await field(page, 'phone').fill('+44 20 555 0199');
+    const go = await held(page, /\/api\/r\/companies$/);
+    const made = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/r/companies'));
+    await save(page);
+    await field(page, 'phone').fill('+44 20 555 0100');
+    go();
+    await toast(page, notAll);
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
+    const { id } = await (await made).json();
+
+    const other = await context.newPage();
+    await other.goto(`r/companies/${id}/edit`);
+    await field(other, 'name').fill(`${name} theirs`);
+    await save(other);
+    await expect(other.getByRole('heading', { name: `${name} theirs`, level: 1 })).toBeVisible();
+
+    await tab(page, 'General').click();
+    await pick(page, 'Category', 'Restaurant');
+    await save(page);
+    await page.getByRole('button', { name: 'Load their version' }).click();
+    await expect(field(page, 'name')).toHaveValue(`${name} theirs`);
+    await expect(page.getByRole('button', { name: 'Category' })).toContainText('Pharmacy');
+});
+
 test('what is typed while the pencil saves is still to be saved', async ({ page }) => {
     await page.goto(await newCompany(page, unique('Quick')));
     const phone = shown(page, 'Phone');

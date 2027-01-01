@@ -139,12 +139,24 @@ function Editor({ path, resource, initial, title, recordTitle, onTyped, navigate
         const typed = getValues();
         const since = changedFields(sent, typed);
         setLeaveGuard(() => window.confirm(t.leaveUnsaved));
-        setKept({ id: stored, version: now?.version ?? version, labels: now?.labels ?? labels, choices: now?.choices ?? choices, urls: now?.urls ?? urls });
+        // The record's names and addresses are not those of what was picked
+        // since, whose field knows its own and keeps it while none arrives.
+        const asBefore = (names: Record<string, string>) => Object.fromEntries(since.map((name) => [name, names[name]]));
+        setKept({
+            id: stored,
+            version: now?.version ?? version,
+            labels: { ...(now?.labels ?? labels), ...asBefore(labels) },
+            choices: now?.choices ?? choices,
+            urls: { ...(now?.urls ?? urls), ...asBefore(urls) },
+        });
         reset(now ? initialValues(resource.form, now.data) : sent);
         // By a reset too, as setValue leaves a Repeater's rows as they were.
         reset({ ...getValues(), ...Object.fromEntries(since.map((name) => [name, typed[name]])) }, { keepDefaultValues: true });
     };
 
+    // round counts the times that the fields of a form which stays open have
+    // begun again, without what they know of a value given up.
+    const [round, setRound] = useState(0);
     const [conflict, setConflict] = useState<{ by?: string; at?: string; values: Values }>();
     const uploadKey = useUploadKey();
     const [left, setLeft] = useState(false);
@@ -337,7 +349,7 @@ function Editor({ path, resource, initial, title, recordTitle, onTyped, navigate
                                     <div className={gridClass(section)}>
                                         {section.fields.map((field) => (
                                             <FormField
-                                                key={field.name}
+                                                key={`${field.name}@${round}`}
                                                 control={control}
                                                 field={field}
                                                 conditions={conditionsOf(field, resource.form)}
@@ -410,9 +422,12 @@ function Editor({ path, resource, initial, title, recordTitle, onTyped, navigate
                     onReload={async () => {
                         setLeaveGuard(null);
                         setConflict(undefined);
-                        // The form of a new record does not begin again with its id.
-                        if (!opened.id) return keepOpen(id!, getValues());
                         await queries.invalidateQueries({ queryKey: ['record', resource.slug, id] });
+                        // The form of a new record does not begin again with its id.
+                        if (!opened.id) {
+                            await keepOpen(id!, getValues());
+                            return setRound(round + 1);
+                        }
                         // Their version, no longer the one typed into: the form begins again with it.
                         onTyped(false);
                     }}
