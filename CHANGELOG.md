@@ -6,6 +6,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Fixed**
+
+- On a page of your own, the list of a Select or BelongsTo in a form opens past the bottom of the form's card. The card cut it off, so a form with one field showed a choice or two
+
 ## admin/v0.1.0-alpha.57 (2027-01-01)
 
 A search through the browser side of the panel, the installer and the resource generator found these. No public name changed.
