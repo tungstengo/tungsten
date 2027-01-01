@@ -171,6 +171,35 @@ test("a role's rights change what its users may do", async ({ page, browser, bas
     await context.close();
 });
 
+// A page open since before someone took a right away gave it back with its
+// next save.
+test('an old roles page gives no right back', async ({ page, context }) => {
+    const old = await context.newPage();
+    const may = (p: Page, what: string) => p.getByLabel(`Amenities: ${what}`);
+    const save = (p: Page) => p.getByRole('button', { name: 'Save', exact: true }).click();
+    for (const p of [page, old]) {
+        await p.goto('roles');
+        await p.getByRole('tab', { name: 'Viewer' }).click();
+        await expect(may(p, 'View')).toBeChecked();
+    }
+    await may(page, 'View').uncheck();
+    await save(page);
+    await toast(page, 'Saved.');
+
+    await may(old, 'Create').check();
+    await save(old);
+    await expect(old.getByRole('alert')).toContainText('Someone changed the roles after you opened this page.');
+    await expect(may(old, 'View')).not.toBeChecked();
+    await expect(may(old, 'Create')).not.toBeChecked();
+    // What it shows now can be changed and saved.
+    await may(old, 'View').check();
+    await save(old);
+    await toast(old, 'Saved.');
+    await page.reload();
+    await page.getByRole('tab', { name: 'Viewer' }).click();
+    await expect(may(page, 'View')).toBeChecked();
+});
+
 test('a setting in several languages is edited in each', async ({ page }) => {
     // The page carries the schema; without it the panel asks for it.
     await page.route(/\/admin\/settings$/, async (route) => {

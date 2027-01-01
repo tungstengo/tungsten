@@ -70,6 +70,8 @@ The operations are `view`, `create`, `update`, `delete`, `restore`, `force_delet
 - **Pages and settings.** With roles on, a [page](pages-and-settings.md) without its own `Can`, and settings without `CanSettings`, are for the Super role only.
 - **Dashboard widgets.** A widget's numbers may come from any table, so with roles on a widget without `VisibleTo` is for the Super role only. `widget.Count` and `widget.CountPerDay` are tied to their resource already; tie any other to one with `admin.CanView`: `widget.NewStat("Revenue", revenue).VisibleTo(admin.CanView("orders"))` shows it to every role that may view orders.
 
+When two people edit the matrix at the same time, the second save of a role that changed since its page was opened is refused, and the page shows the role as it is now: a right someone took away does not come back by it. A script that writes to `/api/roles` is not asked, unless it sends what it saw as `_seen`.
+
 ## Roles and the menu
 
 A resource a role may not view leaves the menu, its counts and Ctrl+K search. Buttons for what a role may not do (New, Edit, Delete, an action) are not shown; the server refuses them anyway.

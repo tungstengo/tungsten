@@ -6,7 +6,7 @@ import { LoaderCircle, ShieldCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { Centered, ErrorState } from './App';
-import { fetchRoles, saveRoles, type RoleMatrix } from './api';
+import { ApiError, fetchRoles, saveRoles, type RoleMatrix } from './api';
 import { t } from './i18n';
 import { PageTitle } from './PageTitle';
 import { Checkbox } from './ResourceList';
@@ -31,7 +31,14 @@ function Matrix({ path, notify, matrix }: { path: string; notify: (msg: string) 
     const dirty = JSON.stringify(grants) !== JSON.stringify(saved);
 
     const save = useMutation({
-        mutationFn: () => saveRoles(path, grants),
+        mutationFn: () => {
+            const changed = Object.keys(grants).filter((r) => JSON.stringify(grants[r]) !== JSON.stringify(saved[r]));
+            const only = (all: Grants): Grants => Object.fromEntries(changed.map((r) => [r, all[r] ?? {}]));
+            return saveRoles(path, only(grants), only(saved));
+        },
+        onError: (e) => {
+            if (e instanceof ApiError && e.status === 409) void queries.invalidateQueries({ queryKey: ['roles'] });
+        },
         onSuccess: async () => {
             await queries.invalidateQueries({ queryKey: ['roles'] });
             notify(t.saved);

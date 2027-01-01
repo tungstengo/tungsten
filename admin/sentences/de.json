@@ -15,6 +15,7 @@
     "A value is larger than the database can keep here. Make the numbers smaller or the text shorter.": "Ein Wert ist größer, als die Datenbank hier speichern kann. Verkleinern Sie die Zahlen oder kürzen Sie den Text.",
     "Other records still use this one, so it cannot be deleted. Delete or move those first.": "Andere Datensätze verwenden diesen noch, daher kann er nicht gelöscht werden. Löschen oder verschieben Sie zuerst diese.",
     "This record was changed after you opened it.": "Dieser Datensatz wurde geändert, nachdem Sie ihn geöffnet haben.",
+    "Someone changed the roles after you opened this page. It now shows their version: make your change again.": "Jemand hat die Rollen geändert, nachdem Sie diese Seite geöffnet haben. Sie zeigt jetzt den neuen Stand: Nehmen Sie Ihre Änderung noch einmal vor.",
     "Too many attempts.": "Zu viele Versuche.",
     "Sign in again.": "Melden Sie sich erneut an.",
     "Two-factor sign-in is already on.": "Die Zwei-Faktor-Anmeldung ist bereits aktiviert.",

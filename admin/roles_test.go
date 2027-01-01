@@ -2,6 +2,7 @@ package admin_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"slices"
 	"testing"
@@ -280,4 +281,57 @@ func TestSeveralRolesAddUp(t *testing.T) {
 	client.GetJSON("/admin/api/r/companies").AssertForbidden()
 	held = nil
 	client.GetJSON("/admin/api/r/companies").AssertForbidden()
+}
+
+// A page opened before someone else's change does not undo it: the save says
+// which grants it began from, and is refused when a role it writes has others
+// by now.
+func TestAnOldRolesPageGivesNothingBack(t *testing.T) {
+	client := newAuthApp(t, withRoles, func(c *admin.Config) {
+		c.Roles.List = append(c.Roles.List, admin.Role{Name: "clerk", Label: "Clerk"})
+	})
+	signIn(t, client, "admin@example.com")
+	seen := map[string]any{
+		// In any order, and with an empty list for none.
+		"editor": map[string]any{"companies": []any{"update", "view"}, "categories": []any{}},
+		"clerk":  map[string]any{},
+	}
+	save := func(role string, grants ...any) *webtest.Response {
+		t.Helper()
+		return client.PutJSON("/admin/api/roles", map[string]any{role: map[string]any{"companies": grants}, "_seen": map[string]any{role: seen[role]}})
+	}
+	grants := func() string {
+		t.Helper()
+		rows, err := db.Table("admin_permissions").OrderBy("role").OrderBy("op").Get[struct{ Role, Op string }](client.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fmt.Sprint(rows)
+	}
+
+	// A resource the panel no longer has is not on the page, and its rows are
+	// no change. They are stored in another order than the page sends.
+	if err := db.Table("admin_permissions").Insert(client.Context(),
+		db.Values{"role": "editor", "resource": "gone", "op": "view"}, db.Values{"role": "editor", "resource": "categories", "op": "view"}); err != nil {
+		t.Fatal(err)
+	}
+	seen["editor"].(map[string]any)["categories"] = []any{"view"}
+	client.PutJSON("/admin/api/roles", map[string]any{"_seen": seen, "clerk": map[string]any{}, "editor": seen["editor"]}).AssertOK()
+
+	save("editor", "view").AssertOK() // update is taken away
+	save("clerk", "view").AssertOK()  // another role, from the page opened before
+	if got := grants(); got != "[{clerk view} {editor view}]" {
+		t.Fatalf("grants = %s", got)
+	}
+	save("editor", "view", "update", "create").AssertConflict().
+		AssertJSONPath("message", "Someone changed the roles after you opened this page. It now shows their version: make your change again.")
+	if got := grants(); got != "[{clerk view} {editor view}]" {
+		t.Errorf("a refused save wrote: %s", got)
+	}
+	// A program that does not say what it saw is not checked.
+	client.PutJSON("/admin/api/roles", map[string]any{"editor": map[string]any{"companies": []any{"delete"}}}).AssertOK()
+	client.PutJSON("/admin/api/roles", map[string]any{"_seen": "nonsense", "editor": map[string]any{}}).AssertConflict()
+	if got := grants(); got != "[{clerk view} {editor delete}]" {
+		t.Errorf("grants = %s", got)
+	}
 }
