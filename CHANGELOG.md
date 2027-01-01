@@ -6,7 +6,9 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
-No public name changed.
+## admin/v0.1.0-alpha.58 (2027-01-01)
+
+Another search for faults, through the settings, the roles, imports and events, found these. No public name changed.
 
 **Changed**
 
