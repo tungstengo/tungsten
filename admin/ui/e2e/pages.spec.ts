@@ -453,6 +453,22 @@ test('a page form picks a record', async ({ page }) => {
     await expect(rows(page).getByRole('switch')).toHaveAttribute('aria-checked', 'true');
 });
 
+test("a page form's list of choices reaches past the bottom of its card", async ({ page }) => {
+    // Tall enough for the whole page: scrolling to the list would scroll it inside a card that clips it.
+    await page.setViewportSize({ width: 1280, height: 2000 });
+    await page.goto('p/reports');
+    const form = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Publish a company' }) });
+    await form.getByRole('button', { name: 'Company' }).click();
+    const list = form.getByRole('listbox', { name: 'Company' });
+    await expect(list.getByRole('option').first()).toBeVisible();
+    const card = (await form.boundingBox())!;
+    const box = (await list.boundingBox())!;
+    expect(box.y + box.height).toBeGreaterThan(card.y + card.height);
+    // The card used to clip it: below its edge the page under it took the click.
+    const bottom = { x: box.x + box.width / 2, y: box.y + box.height - 4 };
+    expect(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('[role=listbox]'), bottom)).toBe(true);
+});
+
 test('an address that leads nowhere says so', async ({ page, browser, baseURL }) => {
     await page.goto('r/nothing-here');
     await expect(page.getByText('This page does not exist.')).toBeVisible();

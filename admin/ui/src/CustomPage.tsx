@@ -73,9 +73,11 @@ function Block({ path, slug, block, notify }: { path: string; slug: string; bloc
     }
 }
 
-function Card({ block, children, aside }: { block: BlockData; children: React.ReactNode; aside?: React.ReactNode }) {
+// Card clips its contents to its rounded corners, except a form's: a select's
+// list of options opens below its field and must reach past the card.
+function Card({ block, children, aside, clip = true }: { block: BlockData; children: React.ReactNode; aside?: React.ReactNode; clip?: boolean }) {
     return (
-        <section className="overflow-hidden adm-card rounded-xl border border-line bg-surface shadow-card">
+        <section className={`${clip ? 'overflow-hidden ' : ''}adm-card rounded-xl border border-line bg-surface shadow-card`}>
             {(block.label || block.description) && (
                 <header className="flex items-start gap-3 px-5 pt-4 pb-3">
                     <div className="min-w-0 flex-1">
@@ -195,10 +197,10 @@ function FormBlock({ path, slug, block, notify }: { path: string; slug: string; 
     const button = block.submit || block.label || t.run;
 
     return (
-        <Card block={block}>
+        <Card block={block} clip={false}>
             <form noValidate onSubmit={submit} className={block.label || block.description ? 'border-t border-line' : ''}>
                 <ErrorBanner errors={Object.keys(formState.errors).length} submits={formState.submitCount} />
-                {failed && <p role="alert" className="border-b border-line bg-danger-soft px-5 py-3 text-sm text-danger">{failed.message}</p>}
+                {failed && <p role="alert" className={`border-b border-line bg-danger-soft px-5 py-3 text-sm text-danger ${block.label || block.description ? '' : 'rounded-t-xl'}`}>{failed.message}</p>}
                 {sectionsOf(form).map((section, i) => (
                     <section key={i} className={i > 0 ? 'border-t border-line' : ''}>
                         {section.title && (
