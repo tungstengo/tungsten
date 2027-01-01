@@ -109,6 +109,29 @@ func TestImportIsAllOrNothing(t *testing.T) {
 	client.AssertDatabaseCount("companies", 0)
 }
 
+// An error names the line a spreadsheet shows: blank lines count, with and
+// without separators, and a cell of several lines is one.
+func TestImportNamesTheLineOfTheFile(t *testing.T) {
+	client := newImportApp(t)
+	for _, c := range []struct {
+		name, file string
+		line       int
+	}{
+		{"no blank line", "name,city\nAda,Ankara\nBora,Paris\n", 3},
+		{"empty lines", "name,city\nAda,Ankara\n\n\nBora,Paris\n", 5},
+		{"lines of separators", "name,city\n,\nAda,Ankara\n , \nBora,Paris\n", 5},
+		{"above the header", "\nname,city\nBora,Paris\n", 3},
+		{"a cell of several lines", "name,city\n\"Ada\nand\nsons\",Ankara\n\nBora,Paris\n", 4},
+		{"from Windows", "name,city\r\n\"Ada\r\nand sons\",Ankara\r\n\r\nBora,Paris\r\n", 4},
+	} {
+		t.Log(c.name)
+		client.Upload("/admin/api/r/companies/import", nil, csvFile(c.file)).AssertUnprocessable().
+			AssertJSONPath("errors.0.field", "city").
+			AssertJSONPath("errors.0.line", c.line).
+			AssertJSONMissingPath("errors.1")
+	}
+}
+
 func TestImportNeedsTheFlagAndAMatchingHeader(t *testing.T) {
 	client := newImportApp(t)
 	client.Upload("/admin/api/r/companies/import", nil, csvFile("foo,bar\n1,2\n")).
@@ -629,5 +652,12 @@ func TestAnImportIsLoggedWhole(t *testing.T) {
 	client.AssertDatabaseHas("admin_activity", db.Values{"resource": "companies", "action": "imported", "title": fmt.Sprint("Company ", rows-1)})
 	if heard != rows {
 		t.Errorf("%d of %d imported records were heard", heard, rows)
+	}
+}
+
+func TestImportOfAnEmptyFile(t *testing.T) {
+	client := newImportApp(t)
+	for _, file := range []string{"", "\n\n"} {
+		client.Upload("/admin/api/r/companies/import", nil, csvFile(file)).AssertUnprocessable().AssertJSONPath("errors.file.0.rule", "csv")
 	}
 }

@@ -169,14 +169,14 @@ func (p *Panel) importCSV(r *web.Request) *web.Response {
 	err = db.Transaction(r, func(ctx context.Context) error {
 		tr := r.WithContext(ctx)
 		found := &foundNames{ids: map[string]any{}}
-		for i, row := range rows {
+		for _, row := range rows {
 			// Nothing is created: there are errors already. A miss alone is
 			// none, as in a field its own condition hides: the file is read on.
 			if found.missed > importMaxMisses && len(out.Errors) > 0 {
 				break
 			}
-			line := i + 2
-			body, err := p.importBody(tr, res, columns, row, found)
+			line := row.line
+			body, err := p.importBody(tr, res, columns, row.cells, found)
 			if err != nil {
 				return err
 			}
@@ -289,10 +289,18 @@ func errorOrder(fields []field.Field, errs fieldErrors) []string {
 	return out
 }
 
+// csvRow is one record of an uploaded file.
+type csvRow struct {
+	// line is where a spreadsheet shows it: blank lines count, and a cell of
+	// several lines is one.
+	line  int
+	cells []string
+}
+
 // readCSV reads an uploaded CSV: UTF-8 with or without a BOM, comma or
 // semicolon separated (Excel in many locales writes semicolons). Blank
 // lines are skipped.
-func readCSV(ctx context.Context, file *web.Upload, fields []field.Field, headings listHeadings) ([]string, [][]string, error) {
+func readCSV(ctx context.Context, file *web.Upload, fields []field.Field, headings listHeadings) ([]string, []csvRow, error) {
 	f, err := file.Open()
 	if err != nil {
 		return nil, nil, err
@@ -310,20 +318,32 @@ func readCSV(ctx context.Context, file *web.Upload, fields []field.Field, headin
 	reader := csv.NewReader(bytes.NewReader(data))
 	reader.Comma = csvSeparator(ctx, data, fields, headings)
 	reader.FieldsPerRecord = -1
-	all, err := reader.ReadAll()
-	if err != nil {
-		return nil, nil, err
-	}
-	if len(all) == 0 {
-		return nil, nil, errors.New("the file is empty")
-	}
-	var rows [][]string
-	for _, row := range all[1:] {
-		if strings.TrimSpace(strings.Join(row, "")) != "" {
-			rows = append(rows, row)
+	var header []string
+	var rows []csvRow
+	// folded are the lines that stood within a cell so far.
+	for folded := 0; ; {
+		cells, err := reader.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, nil, err
+		}
+		start, _ := reader.FieldPos(0)
+		line := start - folded
+		for _, cell := range cells {
+			folded += strings.Count(cell, "\n")
+		}
+		if header == nil {
+			header = cells
+		} else if strings.TrimSpace(strings.Join(cells, "")) != "" {
+			rows = append(rows, csvRow{line, cells})
 		}
 	}
-	return all[0], rows, nil
+	if header == nil {
+		return nil, nil, errors.New("the file is empty")
+	}
+	return header, rows, nil
 }
 
 // csvSeparator is the separator, a comma or a semicolon, under which more of
