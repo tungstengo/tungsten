@@ -3,6 +3,22 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.59
+2027-01-01
+
+A review of the whole panel found these. No public name changed.
+
+- **What you type while a record is being saved stays.** The form closed over it with "Saved.", and it was gone. Now it stays open and says what is not saved yet.
+- **A listener or a banner of yours that panics takes nothing down with it.** The listener made a saved record look refused, the banner closed the whole panel. Both are logged now. [Events](/docs/events/#listening)
+- The Roles page, a page's form and an action's form ask before they are left with something unsaved.
+- An import's error names the line that a spreadsheet shows, also after empty lines.
+- The first save of the settings no longer undoes what someone else saves at the same moment.
+
+## plugins/backup/v0.1.0-alpha.12
+2027-01-01
+
+- The steps to restore a SQLite backup have you check it before the database is moved away. They had you delete the database first. [Restoring](/docs/backups/#restoring)
+
 ## admin/v0.1.0-alpha.58
 2027-01-01 security action
 

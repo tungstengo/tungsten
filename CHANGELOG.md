@@ -6,6 +6,8 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.59 (2027-01-01)
+
 A review of the whole panel found these. No public name changed.
 
 **Changed**
@@ -23,8 +25,11 @@ A review of the whole panel found these. No public name changed.
 - A list's switches, editable cells and row menus wait while the next page, search or sort is on its way, as its ticks do
 - The first save of the settings no longer puts a default over what someone else saved at the same moment
 - On MySQL, of two saves of the roles at the same moment one could be answered with a server error. It is told that the roles have changed
-- Docs: the steps to restore a SQLite backup had you delete the database before you knew that the backup opens. Unzip and check it first: [Restoring](https://tungstengo.com/docs/backups/#restoring). The same steps are on the Backups page with the plugin's next release
 - Docs: `admin.Rows` and `admin.Totals` take days and months in the time zone that the request names, and in the app's only without one
+
+## plugins/backup/v0.1.0-alpha.12 (2027-01-01)
+
+- The steps to restore a SQLite backup, on the Backups page and in the docs, had you delete the database before you knew that the backup opens. They now have you unzip and check it first, and keep the old files until the app runs: [Restoring](https://tungstengo.com/docs/backups/#restoring). Nothing else changed
 
 ## admin/v0.1.0-alpha.58 (2027-01-01)
 
