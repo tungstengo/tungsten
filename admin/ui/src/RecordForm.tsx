@@ -725,7 +725,7 @@ function titleOf(resource: ResourceSchema, data?: Record<string, unknown>): stri
 }
 
 // ContentLanguage picks which language the form's Translatable fields show.
-function ContentLanguage() {
+export function ContentLanguage() {
     const { current, locales } = useContentLocale();
     if (locales.length < 2) return null;
     return (

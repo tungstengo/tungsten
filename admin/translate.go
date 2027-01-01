@@ -141,25 +141,39 @@ func (p *Panel) defaultLocale() string {
 
 // checkTranslatable refuses a Translatable field of a type that cannot be,
 // and one in a panel with fewer than two content languages.
-func (p *Panel) checkTranslatable(res Resource, fields []field.Field) error {
+func (p *Panel) checkTranslatable(form string, fields []field.Field) error {
 	for _, f := range fields {
 		s := fieldDef(f)
 		if !s.Translatable {
 			continue
 		}
 		if !slices.Contains(translatableTypes, s.Type) {
-			return fmt.Errorf("admin: field %s of %q is Translatable, but a %s field cannot be; Text, Textarea, Markdown and RichText can", s.Name, res.Meta().Slug, s.Type)
+			return fmt.Errorf("admin: field %s of %s is Translatable, but a %s field cannot be; Text, Textarea, Markdown and RichText can", s.Name, form, s.Type)
 		}
 		if s.Rules.Unique != "" {
 			// It would compare the languages together with every other
 			// record's, and find no two alike.
-			return fmt.Errorf("admin: field %s of %q is Translatable and Unique, which cannot be checked for one language; take Unique off, or keep the unique name in a field of its own", s.Name, res.Meta().Slug)
+			return fmt.Errorf("admin: field %s of %s is Translatable and Unique, which cannot be checked for one language; take Unique off, or keep the unique name in a field of its own", s.Name, form)
 		}
 		if len(p.cfg.ContentLocales) < 2 {
-			return fmt.Errorf("admin: field %s of %q is Translatable; list the content languages in Config.ContentLocales, the default first", s.Name, res.Meta().Slug)
+			return fmt.Errorf("admin: field %s of %s is Translatable; list the content languages in Config.ContentLocales, the default first", s.Name, form)
 		}
 	}
 	return nil
+}
+
+// openValues turns the stored values a form opens with into what it shows:
+// a Translatable one into its languages. Rich text goes into the editor as
+// HTML, so it is cleaned on the way out as on the detail page, in each
+// language: a value written by another app or a job never reaches the panel's
+// page as markup.
+func (p *Panel) openValues(fields []field.Field, values map[string]any) {
+	for _, f := range fields {
+		if s := fieldDef(f); s.Translatable && values[s.Name] != nil {
+			values[s.Name] = translationsOf(values[s.Name], p.defaultLocale())
+		}
+	}
+	cleanRichFields(fields, values)
 }
 
 // translatableInput checks a Translatable value, one language at a time
@@ -167,7 +181,7 @@ func (p *Panel) checkTranslatable(res Resource, fields []field.Field) error {
 // A plain string is the default language's text; on an edit the other
 // languages keep what they had, so an API call or an inline edit sending
 // one string never erases the translations.
-func (p *Panel) translatableInput(r *web.Request, res Resource, f field.Field, raw any, currentKey string, errs fieldErrors) (any, error) {
+func (p *Panel) translatableInput(r *web.Request, res Resource, f field.Field, raw any, currentKey string, saved func([]string) (map[string]any, error), errs fieldErrors) (any, error) {
 	spec := fieldDef(f)
 	var in map[string]any
 	switch v := raw.(type) {
@@ -175,8 +189,8 @@ func (p *Panel) translatableInput(r *web.Request, res Resource, f field.Field, r
 		in = map[string]any{}
 	case string:
 		in = map[string]any{}
-		if currentKey != "" {
-			row, err := res.find(r, res, currentKey, []string{spec.Name})
+		if saved != nil {
+			row, err := saved([]string{spec.Name})
 			if err != nil {
 				return nil, err
 			}

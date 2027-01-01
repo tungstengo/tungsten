@@ -171,6 +171,35 @@ test("a role's rights change what its users may do", async ({ page, browser, bas
     await context.close();
 });
 
+test('a setting in several languages is edited in each', async ({ page }) => {
+    // The page carries the schema; without it the panel asks for it.
+    await page.route(/\/admin\/settings$/, async (route) => {
+        const res = await route.fetch();
+        await route.fulfill({ response: res, body: (await res.text()).replace(/ data-boot="[^"]*"/, '') });
+    });
+    await page.route('**/api/schema', async (route) => {
+        const res = await route.fetch();
+        await route.fulfill({ response: res, json: { ...(await res.json()), locales: ['en', 'tr'] } });
+    });
+    await page.route('**/api/settings', async (route) => {
+        if (route.request().method() !== 'GET') return route.fulfill({ json: { saved: true } });
+        const res = await route.fetch();
+        const body = await res.json();
+        body.form.find((f: { name: string }) => f.name === 'site_name').translatable = true;
+        body.data.site_name = { en: 'Mug', tr: 'Kupa' };
+        await route.fulfill({ response: res, json: body });
+    });
+    await page.goto('settings');
+    const name = page.locator('#field-site_name');
+    await expect(name).toHaveValue('Mug');
+    await page.getByRole('radio', { name: 'tr' }).click();
+    await expect(name).toHaveValue('Kupa');
+    await name.fill('Fincan');
+    const sent = page.waitForRequest((r) => r.url().endsWith('/api/settings') && r.method() === 'PATCH');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    expect((await sent).postDataJSON().site_name).toEqual({ en: 'Mug', tr: 'Fincan' });
+});
+
 test('settings: a field that shows only when needed, kept after a reload', async ({ page }) => {
     await page.goto('settings');
     const maintenance = page.locator('#field-maintenance');

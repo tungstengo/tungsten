@@ -27,10 +27,10 @@ func (p *Panel) checkForms() error {
 		return err
 	}
 	checks := []func(Resource, []field.Field) error{
-		checkEditable, p.checkTranslatable, checkKeptColumns, checkNoCurrentPassword, checkMoney,
+		checkEditable, checkKeptColumns, checkNoCurrentPassword, checkMoney,
 	}
 	for _, form := range p.forms() {
-		for _, check := range []func(string, []field.Field) error{checkConditions, checkSlugs, checkKeyValues, checkRepeaters, p.checkDisplay} {
+		for _, check := range []func(string, []field.Field) error{checkConditions, checkSlugs, checkKeyValues, checkRepeaters, p.checkTranslatable, p.checkDisplay} {
 			if err := check(form.of, form.fields); err != nil {
 				return err
 			}
@@ -210,8 +210,8 @@ func hasInput(fields []field.Field, name string) bool {
 
 // checkProfile holds the profile page's fields to the rules of a resource
 // form: each user writes their own row with them, so a kept column there
-// would let them move or trash it, and an upload field could never be
-// uploaded to.
+// would let them move or trash it, an upload field could never be uploaded
+// to, and a field without a column of its own would fail their save.
 func (p *Panel) checkProfile() error {
 	if p.cfg.Profile == nil {
 		return nil
@@ -226,6 +226,12 @@ func (p *Panel) checkProfile() error {
 		}
 		if s.Type == "file" || s.Type == mediaType {
 			return fmt.Errorf("admin: Profile field %s is a %s field; uploads go in a resource's form", s.Name, s.Type)
+		}
+		if s.Type == manyType || isSharedTags(s) {
+			return fmt.Errorf("admin: Profile field %s keeps its values outside the user's row; links to records and shared tags go in a resource's form", s.Name)
+		}
+		if model := p.cfg.Profile.res.modelType(); !s.CurrentPassword && !lg.HasColumn(model, s.Name) {
+			return fmt.Errorf("admin: Profile field %q is not a column of %s; fix the name, or add the field to the model", s.Name, model.Name())
 		}
 	}
 	return nil

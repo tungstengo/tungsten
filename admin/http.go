@@ -425,9 +425,6 @@ func (p *Panel) show(r *web.Request) *web.Response {
 		delete(values, updatedAt)
 	}
 	for _, f := range fields {
-		if s := fieldDef(f); s.Translatable && values[s.Name] != nil {
-			values[s.Name] = translationsOf(values[s.Name], p.defaultLocale())
-		}
 		if s := fieldDef(f); isSharedTags(s) {
 			names, err := tagsFor(r, res.Meta().Slug, []string{r.PathValue("id")}, s.Shared)
 			if err != nil {
@@ -447,11 +444,7 @@ func (p *Panel) show(r *web.Request) *web.Response {
 			values[fieldDef(f).Name] = items
 		}
 	}
-	// Rich text goes into the editor as HTML, so it is cleaned on the way
-	// out as on the detail page: a value written by another app or a job
-	// never reaches the panel's page as markup.
-	// A translatable field's value is its languages by now: each is cleaned.
-	cleanRichFields(fields, values)
+	p.openValues(fields, values)
 
 	// A BelongsToMany value is its linked ids; choices labels them.
 	choices := map[string][]field.Option{}

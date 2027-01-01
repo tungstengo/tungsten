@@ -15,7 +15,7 @@ import { useHeld } from './held';
 import { PageTitle } from './PageTitle';
 import { useUnsavedGuard } from './router';
 import { conditionsOf } from './conditions';
-import { cellClass, FormFailed, FormField, gridClass, initialValues, sectionsOf, submitting, type Values } from './RecordForm';
+import { cellClass, ContentLanguage, FormFailed, FormField, gridClass, initialValues, sectionsOf, submitting, type Values } from './RecordForm';
 
 // The server's default profile fields are labelled in English; show them in
 // the user's language. Fields an app labels itself are left as they are.
@@ -141,6 +141,11 @@ function PageEditor({ path, notify, queryKey, title, intro, page, onTyped, save,
                 <form noValidate onSubmit={submitting(held, (v) => mutation.mutate(v))} className="adm-card rounded-xl border border-line bg-surface shadow-card">
                     <ErrorBanner errors={Object.keys(formState.errors).length} submits={formState.submitCount} />
                     {failed && <FormFailed message={failed.message} />}
+                    {page.form.some((f) => f.translatable) && (
+                        <div className="flex justify-end px-5 pt-4">
+                            <ContentLanguage />
+                        </div>
+                    )}
                     {sectionsOf(page.form).map((section, i) => (
                         <section key={i} className={i > 0 ? 'border-t border-line' : ''}>
                             {section.title && (

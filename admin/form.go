@@ -121,6 +121,15 @@ type formTaker struct {
 	record bool
 }
 
+// stored is saved, or for a record being edited how its columns are read;
+// nil where there is nothing to read yet.
+func (in *formTaker) stored() func(names []string) (map[string]any, error) {
+	if in.saved == nil && in.key != "" {
+		return func(names []string) (map[string]any, error) { return in.res.find(in.r, in.res, in.key, names) }
+	}
+	return in.saved
+}
+
 // checkCurrentPassword holds a CurrentPassword field to the signed-in
 // user's password. It gives no value: nobody after it needs one.
 func (in *formTaker) checkCurrentPassword(spec def.Field, raw any) error {
@@ -179,7 +188,7 @@ func (in *formTaker) check(f field.Field, raw any) (value any, ok bool, err erro
 		return in.takeMany(spec, raw)
 	case spec.Translatable:
 		before := len(in.errs[spec.Name])
-		value, err = in.p.translatableInput(in.r, in.res, f, raw, in.key, in.errs)
+		value, err = in.p.translatableInput(in.r, in.res, f, raw, in.key, in.stored(), in.errs)
 		return value, err == nil && len(in.errs[spec.Name]) == before, err
 	case spec.Type == mediaType:
 		return in.takeMedia(spec, raw)
@@ -316,10 +325,7 @@ func storedValue(ctx context.Context, spec def.Field, value any) (any, error) {
 // hidden by a condition of its own is hidden with it, whatever the request
 // says that field holds.
 func (in *formTaker) visibility(fields []field.Field, body map[string]any) (func(def.Field) bool, error) {
-	currentKey, saved := in.key, in.saved
-	if saved == nil && currentKey != "" {
-		saved = func(names []string) (map[string]any, error) { return in.res.find(in.r, in.res, currentKey, names) }
-	}
+	currentKey, saved := in.key, in.stored()
 	byName := map[string]def.Field{}
 	for _, f := range fields {
 		byName[fieldDef(f).Name] = fieldDef(f)
