@@ -99,7 +99,9 @@ func (Offers) Form() []field.Field {
 	return []field.Field{
 		field.Section("The offer").Columns(2),
 		field.Text("name").Label("For").Required().Max(80).Help("Seen by staff: “Friends of the ferry line”."),
-		field.Text("code").Label("Code").Required().Max(20).Regex(`^[A-Z0-9]+$`).Unique("offers", "code").Help("Capitals and digits. Guests may type it in small letters."),
+		// One offer's within its house, which the table's index sees to: a
+		// Unique rule looks across all the houses.
+		field.Text("code").Label("Code").Required().Max(20).Regex(`^[A-Z0-9]+$`).Help("Capitals and digits. Guests may type it in small letters."),
 		field.Number("percent").Label("Off the room, %").Required().Min(1).Max(90),
 		field.Date("first_day").Label("From").Required().Help("The days on which it can be used to book, whenever the stay is."),
 		field.Date("last_day").Label("Until").Required(),
