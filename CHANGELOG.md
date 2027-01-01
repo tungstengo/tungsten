@@ -6,6 +6,26 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+A review of the whole panel found these. No public name changed.
+
+**Changed**
+
+- `RecordChanged`: a listener that panics no longer fails the write, which was saved by then, as one that returns an error never did. The panel logs it. [Events](https://tungstengo.com/docs/events/#listening) now says that the first listener to fail keeps those after it from hearing of the change, and what to do about it
+
+**Fixed**
+
+- What is typed while a record is being saved stays in the form, which stays open and says that it is not saved yet. The form closed with "Saved." and it was gone. The pencil on a record's page does the same
+- The pencil on a record's page shows an error and **Try again** when the record cannot be read. It opened empty, and a save wrote that over the value without asking whether someone else had changed it
+- A banner that panics is left out and logged. It took the whole panel down with it
+- The Roles page, a page's form and an action's form ask before they are left with something unsaved
+- An import's error names the line that a spreadsheet shows. Empty lines, and cells of several lines, put it out
+- The window for a related record closes when the record cannot be loaded, and from a later step of its form
+- A list's switches, editable cells and row menus wait while the next page, search or sort is on its way, as its ticks do
+- The first save of the settings no longer puts a default over what someone else saved at the same moment
+- On MySQL, of two saves of the roles at the same moment one could be answered with a server error. It is told that the roles have changed
+- Docs: the steps to restore a SQLite backup had you delete the database before you knew that the backup opens. Unzip and check it first: [Restoring](https://tungstengo.com/docs/backups/#restoring). The same steps are on the Backups page with the plugin's next release
+- Docs: `admin.Rows` and `admin.Totals` take days and months in the time zone that the request names, and in the app's only without one
+
 ## admin/v0.1.0-alpha.58 (2027-01-01)
 
 Another search for faults, through the settings, the roles, imports and events, found these. No public name changed.

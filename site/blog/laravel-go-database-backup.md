@@ -63,7 +63,7 @@ backup.New().Can(func(r *web.Request) error {
 
 There is no Restore button, on purpose: a button that overwrites the database is one click from a disaster. Download a backup, stop the app, then:
 
-- **SQLite:** delete the database file and the `-wal` and `-shm` files beside it, then `gunzip` the backup into the database file's place. A `-wal` left from before is written over the backup when the app opens it. It brings back what you are undoing, with no error.
+- **SQLite:** `gunzip` the backup to a file of its own and check it: `sqlite3 restored.sqlite "pragma integrity_check"` says `ok`. Only then move the database file and the `-wal` and `-shm` files beside it out of the way, and put the restored file in the database file's place. A `-wal` left from before is written over the backup when the app opens it. It brings back what you are undoing, with no error.
 - **PostgreSQL:** `gunzip` it, then `pg_restore --clean --if-exists --no-owner -d <url> backup.pgdump`.
 - **MySQL:** `gunzip` it, then `mysql <database> < backup.sql`.
 
