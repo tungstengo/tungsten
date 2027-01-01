@@ -6,6 +6,20 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+No public name changed.
+
+**Changed**
+
+- `RecordChanged` gives a value as the model holds it. A `BelongsTo` was a text after a create, a number before an update and a text after it, and a name from an action's form; now it is the id everywhere: [Upgrading](https://tungstengo.com/docs/upgrading/#things-only-you-can-check) says what to look at in a listener
+- The app stops at startup for a `Translatable` field of the settings, the profile or an action's or a page's form without `Config.ContentLocales`, which was stored empty, and for a Profile field that is no column of the user's model, with which no profile could be saved
+
+**Fixed**
+
+- A `Translatable` field on the settings page and in the profile opens with its text and a switch for the language. It opened with the stored JSON, and a save put that into the text
+- A Roles page that was left open no longer gives back a right someone took away meanwhile: its save is refused, and it shows the roles as they are
+- A list can be read in a low window, such as a phone on its side or a page at 200%. The lines above it left it no height
+- An import has ten minutes. One of more than 30 seconds answered with an error, also when its records were saved by then, and the activity log and the listeners missed part of those
+
 ## admin/v0.1.0-alpha.57 (2027-01-01)
 
 A search through the browser side of the panel, the installer and the resource generator found these. No public name changed.

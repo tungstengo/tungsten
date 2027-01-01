@@ -124,7 +124,7 @@ The panel needs Laravel for Go v0.4.0 since alpha.20, so updating the panel upda
 
 ### Mistakes that now stop the app
 
-*Coming from alpha.51 or before; the second column says which rows are for you.*
+*Coming from alpha.57 or before; the second column says which rows are for you.*
 
 Each of these used to start and then fail, or do nothing, when someone opened the screen. The app now refuses to start and names the place:
 
@@ -150,6 +150,8 @@ Each of these used to start and then fail, or do nothing, when someone opened th
 | `column.Money` on a decimal model field | alpha.45 | Keep minor units in an integer field, or show it with `column.Number`; 12.50 was shown as 0.13 |
 | A `VisibleWhen` that looks at a `BelongsToMany`, `Media`, `KeyValue`, `Repeater`, shared `Tags` or translatable field | alpha.50 | Look at another field; the server never saved the one that waited |
 | A `Repeater` in an action's form, the settings or the profile without a `Schema`, or with a field that cannot go in one | alpha.52 | The same as in a resource's form; it was drawn as a line of text and could not be filled in |
+| A `Translatable` field in the settings, the profile or the form of an action or a page, without `Config.ContentLocales` | alpha.58 | List the languages, or take `Translatable` out; what was typed there was stored empty |
+| A Profile field that is no column of the user's model, a `BelongsToMany` or shared tags there | alpha.58 | Fix the name, or take it out; every save of the profile was a server error |
 
 ### Links added twice on MySQL
 
@@ -199,6 +201,10 @@ lines[i] = "ADMIN_EMAILS=" + strings.Join(append(emails, email), ",") + note
 
 These do not stop the app, so look for them yourself:
 
+- **What a listener of `RecordChanged` gets** (alpha.57 or before). A relation's id was a text in `Values`, `"1"`, and a number or a text in `Changes`; in an action's form it was the related record's name. It is the id now, as the model holds it, in all of them, and a number has the model's type on both sides of a change. If a listener of yours compares or converts such a value, such as `v.(string)`, look at it ([Events](../events/)).
+- **Settings and profile fields in several languages** (alpha.57 or before). Their box showed the stored JSON, `{"en": "Mug"}`, and what was typed over it was kept as the text of the default language. If you have a `Translatable` field there, open the page: text that starts with `{` has to be typed again.
+- **Large imports** (alpha.57 or before). One that took longer than 30 seconds answered with an error. If its rows were in by then and only the activity log and your listeners were still to be told, the records stayed, and part of them was neither logged nor heard. If someone tried such a file again, its records may be there twice.
+- **Rights that came back** (alpha.57 or before). A Roles page left open gave back, with its next save, a right that someone had taken away meanwhile. Look at the matrix once.
 - **Amounts changed right in a list** (alpha.56 or before). An amount typed into a cell with its thousands set apart was saved right, but the cell then showed another one: 0.01 for `1.000`, nothing for `1,000`. If someone clicked that cell again and then away, what it showed was saved. If your users change amounts in lists, look for ones that are far too small or empty; the [activity log](../pages-and-settings/#activity-log) has who saved a value, and when.
 - **Records saved into another tenant** (alpha.56 or before). A user who changed the tenant with an unsaved form open, and chose to stay on it, saved that form into the tenant they had changed to. If your users work in several tenants, a record that one of them misses may be in the other.
 - **Amounts in a currency people write without decimals** (alpha.49 or before). In AFN, ALL, COP, HUF, IDR, IRR, KPW, LAK, LBP, MGA, MMK, PKR, SLL, SOS, SYP and YER (and RSD in some browsers), an amount typed in the panel's form as plain digits was stored as whole units, 125000 for 125000 forint. One typed with a thousands mark, `125,000`, went by hundredths, the minor unit these currencies have on paper (ISO 4217), and so did an import, an export, a filter and your own code. All of them now go by hundredths. So look at the list **before you update**: an amount that reads right there is stored as whole units and would read 1,250 afterwards, so multiply it by 100 once, `update products set price = price * 100 where id in (…)`; one that reads a hundred times too large is stored right and reads right after the update, so leave it. In IQD the difference is a thousand, not a hundred.
