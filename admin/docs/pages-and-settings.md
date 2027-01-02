@@ -80,7 +80,7 @@ v, ok, err := admin.Setting(ctx, "orders_open") // any: see the table
 | any other | `string` |
 | any, left empty | `nil` |
 
-`Default` only fills the form; until someone saves, `Setting` reports `ok == false` and your code picks the fallback. Run `go run . migrate` after adding settings. A `ReadOnly()` field shows its value and is never saved. Settings keep values: a file, media, `BelongsToMany` or password field stops the app at startup. Keep secrets in `.env`.
+`Default` only fills the form; until someone saves, `Setting` reports `ok == false` and your code picks the fallback. Run `go run . migrate` after adding settings. A `ReadOnly()` field shows its value and is never saved. A `BelongsTo` offers the records it would on a [page's form](#your-own-pages), and `Setting` returns the picked id as text. Settings keep values: a file, media, `BelongsToMany` or password field stops the app at startup. Keep secrets in `.env`.
 
 ## Notifications
 

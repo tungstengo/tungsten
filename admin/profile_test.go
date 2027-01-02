@@ -93,6 +93,7 @@ func TestNoProfileWithoutConfig(t *testing.T) {
 	client := newAuthApp(t)
 	client.PostJSON("/admin/api/login", map[string]any{"email": "admin@example.com", "password": "password"}).AssertOK()
 	client.GetJSON("/admin/api/profile").AssertNotFound()
+	client.GetJSON("/admin/api/profile/options/friend_id").AssertNotFound()
 }
 
 // A new email needs the current password, as a new password does: from a

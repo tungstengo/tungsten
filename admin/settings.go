@@ -114,6 +114,15 @@ func (p *Panel) settings(r *web.Request) *web.Response {
 	return lg.JSON(map[string]any{"data": values, "form": fieldSpecs(r, fields)})
 }
 
+// settingOptions answers GET {path}/api/settings/options/{field} with the
+// records a BelongsTo among the settings offers.
+func (p *Panel) settingOptions(r *web.Request) *web.Response {
+	if resp := p.settingsAllowed(r); resp != nil {
+		return resp
+	}
+	return p.pickerOptions(r, p.cfg.Settings)
+}
+
 // settingOrDefault is a setting's stored value, or its field's Default while
 // it was never saved.
 func (p *Panel) settingOrDefault(ctx context.Context, name string) (any, error) {

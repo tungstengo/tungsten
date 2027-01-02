@@ -646,6 +646,9 @@ export function fetchOptions(path: string, slug: string, field: string, params: 
 // pageFormURL is where a page form's pickers ask for their records.
 export const pageFormURL = (path: string, page: string, form: string) => `${path}/api/pages/${encodeURIComponent(page)}/forms/${encodeURIComponent(form)}`;
 
+// ownFormURL is where the pickers of the panel's own forms do.
+export const ownFormURL = (path: string, form: 'settings' | 'profile') => `${path}/api/${form}`;
+
 export interface Counts {
     all: number;
     tabs: Record<string, number>;

@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/action"
+	"github.com/tungstengo/tungsten/admin/field"
 	"github.com/tungstengo/tungsten/admin/internal/def"
 	"github.com/tungstengo/tungsten/admin/internal/lg"
 	"github.com/tungstengo/tungsten/admin/page"
@@ -335,21 +336,28 @@ func (p *Panel) pageFieldOptions(r *web.Request) *web.Response {
 	if resp != nil {
 		return resp
 	}
-	var spec *def.Field
+	var fields []field.Field
 	for _, b := range readPage(pg).Blocks {
-		if readBlock(b).Def.Type != "form" || readBlock(b).Def.Name != r.PathValue("form") {
-			continue
+		if readBlock(b).Def.Type == "form" && readBlock(b).Def.Name == r.PathValue("form") {
+			fields = readBlock(b).Fields
 		}
-		for _, f := range visibleFields(r, readBlock(b).Fields) {
-			if s := fieldDef(f); s.Name == r.PathValue("field") && s.Type == "belongs_to" {
-				spec = &s
-			}
+	}
+	return p.pickerOptions(r, fields)
+}
+
+// pickerOptions answers a BelongsTo of a form that is no resource's, a
+// page's, the settings' or the profile's, with the records it offers.
+func (p *Panel) pickerOptions(r *web.Request, fields []field.Field) *web.Response {
+	var spec *def.Field
+	for _, f := range visibleFields(r, fields) {
+		if s := fieldDef(f); s.Name == r.PathValue("field") && s.Type == "belongs_to" {
+			spec = &s
 		}
 	}
 	if spec == nil {
 		return web.Abort(http.StatusNotFound)
 	}
-	// The page has no resource of its own whose view right would cover
+	// Such a form has no resource of its own whose view right would cover
 	// the records it offers: the user must be allowed to see them.
 	if related := p.bySlug[spec.Resource]; related != nil {
 		if err := related.permits(r, related, OpView); err != nil {

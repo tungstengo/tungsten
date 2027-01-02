@@ -60,6 +60,8 @@ func (p *Panel) routes(route *routing.Router, _ *config.Config) {
 	route.Get(base+"/api/alive", p.guard(p.alive)).Name("admin.alive")
 	route.Get(base+"/api/profile", p.guard(p.profile)).Name("admin.profile")
 	route.Get(base+"/api/settings", p.guard(p.settings)).Name("admin.settings")
+	route.Get(base+"/api/profile/options/{field}", p.guard(searching(p.profileOptions))).Name("admin.profile.options")
+	route.Get(base+"/api/settings/options/{field}", p.guard(searching(p.settingOptions))).Name("admin.settings.options")
 	route.Get(base+"/api/notifications", p.guard(p.notifications)).Name("admin.notifications")
 	route.Post(base+"/api/notifications/read", p.guard(p.readNotifications)).Name("admin.notifications.read")
 	route.Get(base+"/api/views", p.guard(p.views)).Name("admin.views")

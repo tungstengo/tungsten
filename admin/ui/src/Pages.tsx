@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 import { Controller, useForm, useWatch, type Control } from 'react-hook-form';
 
 import { Centered, ErrorState } from './App';
-import { ApiError, fetchProfile, fetchSettings, saveProfile, saveSettings, type PageForm } from './api';
+import { ApiError, fetchProfile, fetchSettings, ownFormURL, saveProfile, saveSettings, type PageForm } from './api';
 import { changedFields } from './changed';
 import { t } from './i18n';
 import { ErrorBanner } from './ErrorBanner';
@@ -53,10 +53,12 @@ export function SettingsPage({ path, notify }: { path: string; notify: (msg: str
     );
 }
 
+type OwnForm = 'settings' | 'profile';
+
 function FormPage({ path, notify, queryKey, title, intro, load, save, withCurrentPassword }: {
     path: string;
     notify: (msg: string) => void;
-    queryKey: string;
+    queryKey: OwnForm;
     title: string;
     intro: string;
     load: () => Promise<PageForm>;
@@ -86,7 +88,7 @@ function FormPage({ path, notify, queryKey, title, intro, load, save, withCurren
 function PageEditor({ path, notify, queryKey, title, intro, page, onTyped, save, withCurrentPassword }: {
     path: string;
     notify: (msg: string) => void;
-    queryKey: string;
+    queryKey: OwnForm;
     title: string;
     intro: string;
     page: PageForm;
@@ -165,6 +167,7 @@ function PageEditor({ path, notify, queryKey, title, intro, page, onTyped, save,
                                         editing
                                         path={path}
                                         slug={queryKey}
+                                        input={{ optionsFrom: ownFormURL(path, queryKey) }}
                                     />
                                 ))}
                                 {withCurrentPassword && password && i === sectionsOf(page.form).length - 1 && (

@@ -71,6 +71,16 @@ func (p *Panel) profile(r *web.Request) *web.Response {
 	return lg.JSON(map[string]any{"data": values, "form": fieldSpecs(r, page.fields)})
 }
 
+// profileOptions answers GET {path}/api/profile/options/{field} with the
+// records a BelongsTo of the profile offers.
+func (p *Panel) profileOptions(r *web.Request) *web.Response {
+	page, _, resp := p.profileTarget(r)
+	if resp != nil {
+		return resp
+	}
+	return p.pickerOptions(r, page.fields)
+}
+
 func (p *Panel) updateProfile(r *web.Request) *web.Response {
 	page, id, resp := p.profileTarget(r)
 	if resp != nil {

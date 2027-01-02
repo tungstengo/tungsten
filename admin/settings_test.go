@@ -133,6 +133,7 @@ func TestSettingsPermission(t *testing.T) {
 
 	plain := newApp(t, allow)
 	plain.GetJSON("/admin/api/settings").AssertNotFound()
+	plain.GetJSON("/admin/api/settings/options/friend_id").AssertNotFound()
 }
 
 // A save in which nothing changed writes nothing, nor a line in the log.
