@@ -6,6 +6,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Changed**
+
+- The activity log names the record that a form chose in a `BelongsTo`, as it does for an action and a `BelongsToMany`: a record's history read "Category: 1 → 2" and now reads "Category: Food → Books". A reader who may not see the related record gets its number, `#2`. `/api/activity` gives that text where it gave the bare id; listeners of `RecordChanged` still get the id. Entries logged before keep their numbers
+
 **Fixed**
 
 - The page for a new password says that its link no longer works on the Laravel for Go after v0.7.0 too. That version refuses such a link with an error of its own, and the page showed the form, which failed only once a password was typed

@@ -84,6 +84,17 @@ func (p *Panel) logActivity(r *web.Request, res Resource, recordID any, title, a
 
 // insertActivity writes entries that tellListeners made, if any.
 func (p *Panel) insertActivity(r *web.Request, res Resource, action string, rows ...db.Values) {
+	if slices.Contains([]string{activityCreated, activityUpdated, activityImported}, action) {
+		p.nameLogged(r, res, rows)
+	}
+	for _, row := range rows {
+		b, err := json.Marshal(row["changes"])
+		if s := string(b); err != nil || s == "{}" || s == "null" {
+			row["changes"] = nil
+		} else {
+			row["changes"] = s
+		}
+	}
 	if err := db.Table(activityTable).Insert(r, rows...); err != nil {
 		slog.ErrorContext(r, "admin: could not log activity", "resource", res.Meta().Slug, "action", action, "entries", len(rows), "error", err)
 	}
@@ -111,7 +122,7 @@ func (p *Panel) tellListeners(r *web.Request, res Resource, recordID any, title,
 		"action":     action,
 		"user_id":    nilIfEmpty(auth.ID(r)),
 		"user_name":  nil,
-		"changes":    nil,
+		"changes":    changes, // as JSON once insertActivity has named its relations
 		"created_at": date.Now(r),
 	}
 	if p.cfg.User != nil {
@@ -124,11 +135,6 @@ func (p *Panel) tellListeners(r *web.Request, res Resource, recordID any, title,
 	}
 	if s := tenantOf(r); s != nil {
 		values["tenant"] = fmt.Sprint(s.current.ID)
-	}
-	if changes != nil {
-		if b, err := json.Marshal(changes); err == nil && string(b) != "{}" && string(b) != "null" {
-			values["changes"] = string(b)
-		}
 	}
 	return []db.Values{values}
 }

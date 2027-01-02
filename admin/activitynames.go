@@ -2,12 +2,15 @@ package admin
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"maps"
 	"slices"
 	"strings"
 
+	"go.laravel.com/db"
 	"go.laravel.com/web"
 
 	"github.com/tungstengo/tungsten/admin/field"
@@ -44,6 +47,66 @@ func namesOf(spec def.Field, opts []field.Option) any {
 		n.Items[i] = [2]string{fmt.Sprint(o.Value), o.Label}
 	}
 	return n
+}
+
+// nameLogged puts the related records' names in the entries of a form's
+// write, where its BelongsTo fields hold an id, so that the history reads
+// "Category: Food → Books". Listeners have been given the ids by then. It
+// asks once for each field, however many records an import has made. A
+// record that the writer may not see, or that is gone, is its number.
+func (p *Panel) nameLogged(r *web.Request, res Resource, rows []db.Values) {
+	for _, f := range formOf(res) {
+		s := fieldDef(f)
+		related, ok := p.bySlug[s.Resource]
+		if s.Type != "belongs_to" || !ok {
+			continue
+		}
+		held := map[string]bool{}
+		for _, row := range rows {
+			swapLogged(row["changes"], s.Name, func(id any) any {
+				held[fmt.Sprint(id)] = true
+				return id
+			})
+		}
+		if len(held) == 0 {
+			continue
+		}
+		opts, err := related.options(r, related, s.Display, "", slices.Collect(maps.Keys(held)), len(held))
+		if err != nil {
+			slog.ErrorContext(r, "admin: could not name what the activity log holds", "resource", res.Meta().Slug, "field", s.Name, "error", err)
+		}
+		names := make(map[string]string, len(opts))
+		for _, o := range opts {
+			names[fmt.Sprint(o.Value)] = o.Label
+		}
+		for _, row := range rows {
+			swapLogged(row["changes"], s.Name, func(id any) any {
+				key := fmt.Sprint(id)
+				return namesOf(s, []field.Option{{Value: key, Label: cmp.Or(names[key], "#"+key)}})
+			})
+		}
+	}
+}
+
+// swapLogged puts f's answer in the place of each value that changes, an
+// entry's, holds of a field: one, or an update's two.
+func swapLogged(changes any, name string, f func(any) any) {
+	swap := func(v any) any {
+		if v == nil {
+			return nil
+		}
+		return f(v)
+	}
+	switch c := changes.(type) {
+	case map[string]Change:
+		if v, ok := c[name]; ok {
+			c[name] = Change{From: swap(v.From), To: swap(v.To)}
+		}
+	case map[string]any:
+		if v, ok := c[name]; ok {
+			c[name] = swap(v)
+		}
+	}
 }
 
 // namedValues and namedChanges are values and changes with each relation as
