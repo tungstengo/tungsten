@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { ActionFormDialog } from './ActionForm';
-import { ApiError, fetchActionValues, runAction, type ActionSpec, type ResourceSchema, type Row } from './api';
+import { fetchActionValues, runAction, type ActionSpec, type ResourceSchema, type Row } from './api';
 import { ConfirmDialog } from './ConfirmDialog';
 import { t } from './i18n';
 import { useMenuKeys } from './menu';
@@ -55,9 +55,8 @@ export function useActionRunner(
         },
         onError: (err, p) => {
             setPending(undefined);
-            // A form's field errors stay in its dialog.
-            if (p.values && err instanceof ApiError && err.onFields) return;
-            setAsking(undefined);
+            // A form stays open with what was typed in it, and says so itself.
+            if (p.values) return;
             notify(err.message, true);
         },
     });

@@ -3,13 +3,13 @@
 // checks them and answers 422 with field errors, shown in place.
 
 import { LoaderCircle } from 'lucide-react';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { ApiError, type ActionSpec, type ResourceSchema } from './api';
 import { t } from './i18n';
 import { conditionsOf } from './conditions';
-import { firstError, FormField, initialValues, isMarker, submitting, type Values } from './RecordForm';
+import { ContentLanguage, FormFailed, FormField, initialValues, isMarker, showRefused, submitting, type Values } from './RecordForm';
 import { mayLeave, setLeaveGuard, useUnsavedGuard } from './router';
 
 // givable are the kinds of field a link may fill in: those whose value is
@@ -57,18 +57,14 @@ export function ActionFormDialog({ path, resource, action, count, given, filled,
         : action.header ? t.confirmHeaderAction(action.label)
         : t.confirmAction(action.label, count);
 
+    const [failed, setFailed] = useState<string>();
     const submit = submitting(held, async (values) => {
+        setFailed(undefined);
         try {
             await onSubmit(values);
         } catch (err) {
-            if (err instanceof ApiError && err.status === 422) {
-                for (const [name, errs] of Object.entries(err.errors)) {
-                    setError(name, { type: errs[0].rule, message: t.rule(errs[0].rule, errs[0].value) });
-                }
-                // In a long form the first one may be out of sight.
-                const names = Object.keys(err.errors).filter((name) => form.some((f) => f.name === name.split('.')[0]));
-                if (names.length > 0) ref.current?.querySelector<HTMLElement>(`#${CSS.escape(`field-${firstError(names, form)}`)}`)?.focus();
-            }
+            if (err instanceof ApiError && err.onFields) showRefused(err, form, setError, ref.current);
+            else setFailed((err as Error).message);
         }
     });
 
@@ -91,6 +87,10 @@ export function ActionFormDialog({ path, resource, action, count, given, filled,
                     <h2 id={`${id}-title`} className="text-base font-semibold">{action.label}</h2>
                     {count > 0 && <p id={`${id}-for`} className="mt-0.5 text-sm text-ink-muted">{t.actionFor(count)}</p>}
                 </header>
+                <div>
+                    {failed && <FormFailed message={failed} />}
+                    <ContentLanguage form={form} className="justify-end px-5 pt-4" />
+                </div>
                 <div className="flex flex-col gap-5 p-5">
                     {form.filter((f) => !isMarker(f)).map((field) => (
                         <FormField

@@ -13,12 +13,12 @@ export function ErrorBanner({ errors, submits }: { errors: number; submits: numb
     if (seen.submits !== submits || seen.shown !== shown) setSeen({ submits, shown });
     if (!shown) return null;
     return errors > 0 ? (
-        <p role="alert" className="flex items-center gap-2 border-b border-line bg-danger-soft px-5 py-3 text-sm text-danger">
+        <p role="alert" className="rounded-t-[inherit] flex items-center gap-2 border-b border-line bg-danger-soft px-5 py-3 text-sm text-danger">
             <TriangleAlert className="size-4" />
             {t.fixErrors}
         </p>
     ) : (
-        <p role="status" className="flex items-center gap-2 border-b border-line bg-surface-sunken px-5 py-3 text-sm text-ink-muted">
+        <p role="status" className="rounded-t-[inherit] flex items-center gap-2 border-b border-line bg-surface-sunken px-5 py-3 text-sm text-ink-muted">
             <CircleCheck className="size-4" />
             {t.errorsFixed}
         </p>

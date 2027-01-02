@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 import { Controller, useForm, useWatch, type Control } from 'react-hook-form';
 
 import { Centered, ErrorState } from './App';
-import { ApiError, fetchProfile, fetchSettings, ownFormURL, saveProfile, saveSettings, type PageForm } from './api';
+import { ApiError, fetchProfile, fetchSettings, ownFormURL, saveProfile, saveSettings, type FieldSpec, type PageForm } from './api';
 import { changedFields } from './changed';
 import { t } from './i18n';
 import { ErrorBanner } from './ErrorBanner';
@@ -15,7 +15,7 @@ import { useHeld } from './held';
 import { PageTitle } from './PageTitle';
 import { useUnsavedGuard } from './router';
 import { conditionsOf } from './conditions';
-import { cellClass, ContentLanguage, FormFailed, FormField, gridClass, initialValues, sectionsOf, submitting, type Values } from './RecordForm';
+import { cellClass, ContentLanguage, FormFailed, FormField, gridClass, initialValues, sectionsOf, showRefused, submitting, type Values } from './RecordForm';
 
 // The server's default profile fields are labelled in English; show them in
 // the user's language. Fields an app labels itself are left as they are.
@@ -126,11 +126,7 @@ function PageEditor({ path, notify, queryKey, title, intro, page, onTyped, save,
             notify(t.saved);
         },
         onError: (error) => {
-            if (error instanceof ApiError && error.status === 422) {
-                for (const [name, errs] of Object.entries(error.errors)) {
-                    setError(name, { type: errs[0].rule, message: t.rule(errs[0].rule, errs[0].value) });
-                }
-            }
+            if (error instanceof ApiError && error.status === 422) showRefused(error, [...page.form, currentPassword], setError);
         },
     });
     const failed = mutation.error && !(mutation.error instanceof ApiError && mutation.error.onFields) ? mutation.error : undefined;
@@ -143,11 +139,7 @@ function PageEditor({ path, notify, queryKey, title, intro, page, onTyped, save,
                 <form noValidate onSubmit={submitting(held, (v) => mutation.mutate(v))} className="adm-card rounded-xl border border-line bg-surface shadow-card">
                     <ErrorBanner errors={Object.keys(formState.errors).length} submits={formState.submitCount} />
                     {failed && <FormFailed message={failed.message} />}
-                    {page.form.some((f) => f.translatable) && (
-                        <div className="flex justify-end px-5 pt-4">
-                            <ContentLanguage />
-                        </div>
-                    )}
+                    <ContentLanguage form={page.form} className="justify-end px-5 pt-4" />
                     {sectionsOf(page.form).map((section, i) => (
                         <section key={i} className={i > 0 ? 'border-t border-line' : ''}>
                             {section.title && (
@@ -191,6 +183,9 @@ function PageEditor({ path, notify, queryKey, title, intro, page, onTyped, save,
         </div>
     );
 }
+
+// currentPassword is the field that CurrentPassword draws, the last of its form.
+const currentPassword: FieldSpec = { name: 'current_password', type: 'password', label: '', rules: {} };
 
 // CurrentPassword appears once a new password is typed or the email is
 // changed: the server asks for the current password before either.

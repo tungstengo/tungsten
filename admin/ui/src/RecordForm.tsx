@@ -189,24 +189,8 @@ function Editor({ path, resource, initial, title, recordTitle, onTyped, navigate
                 return;
             }
             if (error instanceof ApiError && error.status === 422) {
-                const names = Object.keys(error.errors);
-                for (const name of names) {
-                    const errs = error.errors[name];
-                    setError(name, { type: errs[0].rule, message: t.rule(errs[0].rule, errs[0].value) });
-                }
-                // Controlled inputs give react-hook-form no ref to focus, so bring the
-                // first broken field (in form order) into view ourselves.
-                const tops = names.map((n) => n.split('.')[0]);
-                const first = resource.form.find((f) => tops.includes(f.name));
-                if (first && layout.kind !== 'none' && groupOf(first.name) >= 0) setActive(groupOf(first.name));
-                // After the tab or step with the error has rendered and shown.
-                setTimeout(() => requestAnimationFrame(() => {
-                    const el = first && (document.getElementById(`field-${firstError(names, resource.form)}`) ?? document.getElementById(`field-${first.name}`));
-                    if (el) {
-                        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                        el.focus({ preventScroll: true });
-                    }
-                }), 30);
+                const [first] = showRefused(error, resource.form, setError);
+                if (first && layout.kind !== 'none' && groupOf(first) >= 0) setActive(groupOf(first));
             }
         },
     });
@@ -269,7 +253,7 @@ function Editor({ path, resource, initial, title, recordTitle, onTyped, navigate
                 {!embedded && (
                     <div className="mt-3 mb-6 flex flex-wrap items-center justify-between gap-3">
                         <PageTitle>{title}</PageTitle>
-                        {resource.form.some((f) => f.translatable) && <ContentLanguage />}
+                        <ContentLanguage form={resource.form} />
                     </div>
                 )}
 
@@ -278,6 +262,7 @@ function Editor({ path, resource, initial, title, recordTitle, onTyped, navigate
                     {failed && (
                         <FormFailed message={failed.message} />
                     )}
+                    {embedded && <ContentLanguage form={resource.form} className="justify-end px-5 pt-4" />}
 
                     {layout.kind === 'tabs' && (
                         <div role="tablist" aria-label={title} className="flex gap-1 overflow-x-auto border-b border-line px-3 [scrollbar-width:none]">
@@ -516,19 +501,48 @@ interface Group {
     sections: Section[];
 }
 
-// firstError picks the error that comes first on the form: by field order,
-// then, inside a Repeater, by item and sub-field order.
-export function firstError(names: string[], form: FieldSpec[]): string {
+// showRefused marks the fields that the server refused and goes to the first of
+// them, which a long form may have out of sight above its button. Every form
+// shows its errors with it. It returns the fields, in the form's order; root is
+// the form, where another on the page may have a field of the same name.
+export function showRefused(error: ApiError, form: FieldSpec[], setError: UseFormReturn<Values>['setError'], root: ParentNode | null = document): string[] {
+    for (const [name, errs] of Object.entries(error.errors)) {
+        setError(name, { type: errs[0].rule, message: t.rule(errs[0].rule, errs[0].value) });
+    }
+    const names = inOrder(Object.keys(error.errors), form);
+    // Once a tab or step with the error shows, and a question asked before the
+    // form was sent has given the focus back.
+    setTimeout(() => requestAnimationFrame(() => {
+        for (const name of names) {
+            const el = fieldIn(root, name) ?? fieldIn(root, name.split('.')[0]);
+            if (!el) continue;
+            el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            el.focus({ preventScroll: true });
+            return;
+        }
+    }), 30);
+    return names.map((name) => name.split('.')[0]);
+}
+
+// fieldIn is the input of a field. Controlled inputs give react-hook-form no
+// ref to focus.
+export const fieldIn = (root: ParentNode | null, name: string) => root?.querySelector<HTMLElement>(`#${CSS.escape(`field-${name}`)}`);
+
+// inOrder puts the names of fields in the order they have on the form: by field,
+// then, inside a Repeater, by item and sub-field. Those it does not show are
+// left out.
+function inOrder(names: string[], form: FieldSpec[]): string[] {
     const rank = (name: string): number[] => {
         const [top, item, sub] = name.split('.');
         const f = form.findIndex((x) => x.name === top);
         const subs = form[f]?.fields ?? [];
         return [f, item === undefined ? -1 : Number(item), sub === undefined ? -1 : subs.findIndex((x) => x.name === sub)];
     };
-    return [...names].sort((a, b) => {
+    const shown = names.filter((name) => form.some((f) => f.name === name.split('.')[0] && f.type !== 'hidden'));
+    return shown.sort((a, b) => {
         const ra = rank(a), rb = rank(b);
         return ra[0] - rb[0] || ra[1] - rb[1] || ra[2] - rb[2];
-    })[0];
+    });
 }
 
 // repeaterError is the message for a Repeater as a whole (too many items,
@@ -610,7 +624,7 @@ const showItself = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'cent
 // FormFailed says at the top of a form why it was not saved. Save is at the
 // foot: without the scroll, a long form would seem to have done nothing.
 export function FormFailed({ message }: { message: string }) {
-    return <p role="alert" ref={showItself} className="border-b border-line bg-danger-soft px-5 py-3 text-sm text-danger">{message}</p>;
+    return <p role="alert" ref={showItself} className="rounded-t-[inherit] border-b border-line bg-danger-soft px-5 py-3 text-sm text-danger">{message}</p>;
 }
 
 export function FieldRow({ field, error, editing, children }: {
@@ -770,12 +784,14 @@ function titleOf(resource: ResourceSchema, data?: Record<string, unknown>): stri
     return value || t.editRecord;
 }
 
-// ContentLanguage picks which language the form's Translatable fields show.
-export function ContentLanguage() {
+// ContentLanguage picks which language the form's Translatable fields show, and
+// shows nothing for a form without any. Every form has it: without it the other
+// languages could not be filled in.
+export function ContentLanguage({ form, className = '' }: { form: FieldSpec[]; className?: string }) {
     const { current, locales } = useContentLocale();
-    if (locales.length < 2) return null;
+    if (locales.length < 2 || !form.some((f) => f.translatable)) return null;
     return (
-        <div role="radiogroup" aria-label={t.contentLanguage} className="flex items-center gap-2 text-sm text-ink-muted">
+        <div role="radiogroup" aria-label={t.contentLanguage} className={`flex items-center gap-2 text-sm text-ink-muted ${className}`}>
             <span>{t.contentLanguage}</span>
             <span className="flex rounded-md bg-surface-sunken p-0.5">
                 {locales.map((l) => (

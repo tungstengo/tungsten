@@ -20,7 +20,7 @@ import { PageTitle } from './PageTitle';
 import { afterWrite } from './refresh';
 import { reveal } from './Reveal';
 import { useUnsavedGuard } from './router';
-import { cellClass, FormField, gridClass, initialValues, missingRequired, sectionsOf, submitting, type Values } from './RecordForm';
+import { cellClass, ContentLanguage, fieldIn, FormFailed, FormField, gridClass, initialValues, missingRequired, sectionsOf, showRefused, submitting, type Values } from './RecordForm';
 import { WidgetGrid } from './Widgets';
 
 export function CustomPage({ path, slug, notify }: { path: string; slug: string; notify: (msg: string) => void }) {
@@ -154,6 +154,7 @@ function FormBlock({ path, slug, block, notify }: { path: string; slug: string; 
     const { control, setError, getValues, reset, formState } = held;
     useUnsavedGuard(formState.isDirty);
     const [asking, setAsking] = useState<Values | null>(null);
+    const root = useRef<HTMLFormElement>(null);
 
     const mutation = useMutation({
         mutationFn: (values: Values) => runPageForm(path, slug, block.name!, values),
@@ -177,11 +178,7 @@ function FormBlock({ path, slug, block, notify }: { path: string; slug: string; 
         },
         onError: (error) => {
             setAsking(null);
-            if (error instanceof ApiError && error.status === 422) {
-                for (const [name, errs] of Object.entries(error.errors)) {
-                    setError(name, { type: errs[0].rule, message: t.rule(errs[0].rule, errs[0].value) });
-                }
-            }
+            if (error instanceof ApiError && error.status === 422) showRefused(error, form, setError, root.current);
         },
     });
     const failed = mutation.error && !(mutation.error instanceof ApiError && mutation.error.onFields) ? mutation.error : undefined;
@@ -191,16 +188,17 @@ function FormBlock({ path, slug, block, notify }: { path: string; slug: string; 
         if (!block.confirm) return mutation.mutate(v);
         const missing = missingRequired(form, form, v, false);
         for (const f of missing) setError(f.name, { type: 'required', message: t.rule('required') });
-        if (missing.length > 0) return document.getElementById(`field-${missing[0].name}`)?.focus();
+        if (missing.length > 0) return fieldIn(root.current, missing[0].name)?.focus();
         setAsking(v);
     });
     const button = block.submit || block.label || t.run;
 
     return (
         <Card block={block} clip={false}>
-            <form noValidate onSubmit={submit} className={block.label || block.description ? 'border-t border-line' : ''}>
+            <form ref={root} noValidate onSubmit={submit} className={block.label || block.description ? 'border-t border-line' : 'rounded-t-xl'}>
                 <ErrorBanner errors={Object.keys(formState.errors).length} submits={formState.submitCount} />
-                {failed && <p role="alert" className={`border-b border-line bg-danger-soft px-5 py-3 text-sm text-danger ${block.label || block.description ? '' : 'rounded-t-xl'}`}>{failed.message}</p>}
+                {failed && <FormFailed message={failed.message} />}
+                <ContentLanguage form={form} className="justify-end px-5 pt-4" />
                 {sectionsOf(form).map((section, i) => (
                     <section key={i} className={i > 0 ? 'border-t border-line' : ''}>
                         {section.title && (

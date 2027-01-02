@@ -14,6 +14,9 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 - On a page of your own, the list of a Select or BelongsTo in a form opens past the bottom of the form's card. The card cut it off, so a form with one field showed a choice or two
 - A `BelongsTo` among the settings or in the profile offers its records. Its list could not be loaded, so nothing could be picked
+- An action's form that is refused or fails as a whole stays open, says why at its top, and keeps what was typed. It closed, and all of it was gone
+- A page's form, the settings and the profile go to the first field that was refused, as a record's form does, and a page's form that fails as a whole scrolls to where it says so. In a long form nothing seemed to have happened
+- The form of an action and of a page, and the window for a related record, have the switch for the language of their `Translatable` fields. Only the language the panel was in could be written
 
 ## admin/v0.1.0-alpha.59 (2027-01-01)
 

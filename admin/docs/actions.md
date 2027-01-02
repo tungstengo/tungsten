@@ -162,7 +162,9 @@ if free == 0 {
 }
 ```
 
-The form of a record takes it too: see [a rule of your own](forms.md#a-rule-of-your-own).
+Any other error keeps the form open too, with its message at the top and everything that was typed still there.
+
+The form of a record takes `action.Invalid` too: see [a rule of your own](forms.md#a-rule-of-your-own).
 
 ## Who may run it
 
