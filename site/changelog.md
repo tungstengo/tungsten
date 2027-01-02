@@ -3,6 +3,18 @@ heading is its date, then "security" if it fixes a weakness and "action" if
 some apps must do something when they upgrade. Keep each to what a user would
 notice; the release on GitHub has the rest. This paragraph is not shown.
 
+## admin/v0.1.0-alpha.60
+2027-01-02 action
+
+Each rule of a form is now tested in every form of the panel, which found most of these. No public name changed.
+
+- **An action's form that fails stays open**, says why at its top, and keeps what was typed. It closed, and all of it was gone.
+- **The app says at startup which fields a form showed and did not save:** a `Translatable` one in a `Repeater`, and `OnlyOnEdit` or `OnlyOnCreate` on a form that has no such moment. [What to write instead](/docs/upgrading/#mistakes-that-now-stop-the-app)
+- A `BelongsTo` among the settings or in the profile offers its records. Its list stayed empty.
+- The form of an action and of a page have the switch for the language of their `Translatable` fields.
+- A page's form, the settings and the profile go to the first field that was refused.
+- On a page of your own, the list of a Select opens past the edge of its form's card, which cut it off. Thanks to [@andrew-southwell](https://github.com/andrew-southwell), whose first contribution this is.
+
 ## admin/v0.1.0-alpha.59
 2027-01-01
 

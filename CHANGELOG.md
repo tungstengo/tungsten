@@ -6,13 +6,17 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+## admin/v0.1.0-alpha.60 (2027-01-02)
+
+Each rule of a form is now tested in every form of the panel, which found most of these. No public name changed.
+
 **Changed**
 
 - The app stops at startup for two things that a form showed and did not save: a `Translatable` field in a `Repeater`, whose text was lost or came back as the JSON it is stored in, and `OnlyOnEdit` on a field of an action's or a page's form, the settings or a `Repeater`, or `OnlyOnCreate` in the profile. [Upgrading](https://tungstengo.com/docs/upgrading/) says what to write instead
 
 **Fixed**
 
-- On a page of your own, the list of a Select or BelongsTo in a form opens past the bottom of the form's card. The card cut it off, so a form with one field showed a choice or two
+- On a page of your own, the list of a Select or BelongsTo in a form opens past the bottom of the form's card. The card cut it off, so a form with one field showed a choice or two. Thanks to @andrew-southwell ([#18](https://github.com/tungstengo/tungsten/pull/18))
 - A `BelongsTo` among the settings or in the profile offers its records. Its list could not be loaded, so nothing could be picked
 - An action's form that is refused or fails as a whole stays open, says why at its top, and keeps what was typed. It closed, and all of it was gone
 - A page's form, the settings and the profile go to the first field that was refused, as a record's form does, and a page's form that fails as a whole scrolls to where it says so. In a long form nothing seemed to have happened
