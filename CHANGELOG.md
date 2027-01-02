@@ -6,6 +6,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Changed**
+
+- The app stops at startup for two things that a form showed and did not save: a `Translatable` field in a `Repeater`, whose text was lost or came back as the JSON it is stored in, and `OnlyOnEdit` on a field of an action's or a page's form, the settings or a `Repeater`, or `OnlyOnCreate` in the profile. [Upgrading](https://tungstengo.com/docs/upgrading/) says what to write instead
+
 **Fixed**
 
 - On a page of your own, the list of a Select or BelongsTo in a form opens past the bottom of the form's card. The card cut it off, so a form with one field showed a choice or two

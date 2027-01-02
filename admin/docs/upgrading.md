@@ -152,6 +152,8 @@ Each of these used to start and then fail, or do nothing, when someone opened th
 | A `Repeater` in an action's form, the settings or the profile without a `Schema`, or with a field that cannot go in one | alpha.52 | The same as in a resource's form; it was drawn as a line of text and could not be filled in |
 | A `Translatable` field in the settings, the profile or the form of an action or a page, without `Config.ContentLocales` | alpha.58 | List the languages, or take `Translatable` out; what was typed there was stored empty |
 | A Profile field that is no column of the user's model, a `BelongsToMany` or shared tags there | alpha.58 | Fix the name, or take it out; every save of the profile was a server error |
+| A `Translatable` field in a `Repeater` | alpha.60 | Give each language a field of its own; the text was lost, or came back as the JSON it is stored in |
+| `OnlyOnEdit` on a field of an action's or a page's form, the settings or a `Repeater`, and `OnlyOnCreate` in the profile | alpha.60 | Take it off; the field was shown, and what was typed there was not saved |
 
 ### Links added twice on MySQL
 

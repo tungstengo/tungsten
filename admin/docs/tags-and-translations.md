@@ -39,7 +39,7 @@ field.Text("name").Required().Translatable()
 field.Markdown("description").Translatable()
 ```
 
-Text, Textarea, Markdown and RichText fields can be translatable, in a resource's form, on the settings page, in the profile and in an action's or a page's form. Without `ContentLocales` the app stops at startup. The column keeps one value per language as JSON: `{"en": "Tea", "tr": "Çay"}`. The form gets a language switcher; while writing another language, a field's placeholder is the default language's text.
+Text, Textarea, Markdown and RichText fields can be translatable, in a resource's form, on the settings page, in the profile and in an action's or a page's form. Without `ContentLocales` the app stops at startup, and so it does for a translatable field in a `Repeater`: give each language a field of its own there. The column keeps one value per language as JSON: `{"en": "Tea", "tr": "Çay"}`. The form gets a language switcher; while writing another language, a field's placeholder is the default language's text.
 
 | | Behaviour |
 | --- | --- |

@@ -35,6 +35,9 @@ func (p *Panel) checkForms() error {
 				return err
 			}
 		}
+		if err := checkOneForm(form); err != nil {
+			return err
+		}
 	}
 	for _, res := range p.cfg.Resources {
 		fields := formOf(res)
@@ -54,6 +57,9 @@ func (p *Panel) checkForms() error {
 type namedForm struct {
 	of     string // `"companies"`, `action "ship" of "orders"`, "the settings"
 	fields []field.Field
+	// only is the one of a record's two forms that it stands for, "create"
+	// or "edit"; a resource's is both, and has none.
+	only string
 }
 
 // forms are all the forms of the panel: the resources', their actions', the
@@ -62,28 +68,48 @@ func (p *Panel) forms() []namedForm {
 	var out []namedForm
 	for _, res := range p.cfg.Resources {
 		slug := res.Meta().Slug
-		out = append(out, namedForm{strconv.Quote(slug), formOf(res)})
+		out = append(out, namedForm{strconv.Quote(slug), formOf(res), ""})
 		for _, a := range actionsOf(res) {
 			if x := readAction(a); len(x.Fields) > 0 {
-				out = append(out, namedForm{fmt.Sprintf("action %q of %q", x.Def.Name, slug), x.Fields})
+				out = append(out, namedForm{fmt.Sprintf("action %q of %q", x.Def.Name, slug), x.Fields, "create"})
 			}
 		}
 	}
 	for _, pg := range p.cfg.Pages {
 		for _, b := range readPage(pg).Blocks {
 			if x := readBlock(b); len(x.Fields) > 0 {
-				out = append(out, namedForm{fmt.Sprintf("form %q of page %q", x.Def.Name, readPage(pg).Def.Slug), x.Fields})
+				out = append(out, namedForm{fmt.Sprintf("form %q of page %q", x.Def.Name, readPage(pg).Def.Slug), x.Fields, "create"})
 			}
 		}
 	}
 	if len(p.cfg.Settings) > 0 {
-		out = append(out, namedForm{"the settings", p.cfg.Settings})
+		out = append(out, namedForm{"the settings", p.cfg.Settings, "create"})
 	}
 	if p.cfg.Profile != nil {
-		out = append(out, namedForm{"the profile", p.cfg.Profile.fields})
+		out = append(out, namedForm{"the profile", p.cfg.Profile.fields, "edit"})
 	}
 	return out
 }
+
+// checkOneForm refuses a field that the form would show and never write: one
+// of the edit form in a form that starts anew each time, as an action's does,
+// or one of the create form in the profile, which edits what is there.
+func checkOneForm(form namedForm) error {
+	for _, f := range form.fields {
+		if s := fieldDef(f); form.only != "" && s.Only != "" && s.Only != form.only {
+			return fmt.Errorf("admin: field %s of %s is %s, and what is typed there would not be saved; take it off", s.Name, form.of, onlyMethod[s.Only])
+		}
+		// Each item of a Repeater is made anew, whichever form it is in.
+		for _, sub := range readField(f).Children {
+			if s := fieldDef(sub); s.Only == "edit" {
+				return fmt.Errorf("admin: sub-field %s of Repeater %s of %s is %s, and what is typed there would not be saved; take it off", s.Name, fieldDef(f).Name, form.of, onlyMethod[s.Only])
+			}
+		}
+	}
+	return nil
+}
+
+var onlyMethod = map[string]string{"create": "OnlyOnCreate", "edit": "OnlyOnEdit"}
 
 func checkRepeaters(of string, fields []field.Field) error {
 	for _, f := range fields {

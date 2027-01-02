@@ -149,7 +149,7 @@ The create form takes values from its address, by field name: `/admin/r/bookings
 | `.Default(v)` | The value on the create form |
 | `.ReadOnly()` | Shown, never written; its `.Default(v)` is, when a record is created |
 | `.VisibleWhen("delivery", true)` | Shown only while another field holds one of the values; a hidden field is neither checked nor written, and neither is one that depends on it. `""` stands for empty; a `CheckboxList` or `Tags` needs one of the values among its own. `BelongsToMany`, `Media`, `KeyValue`, `Repeater`, shared tags and translatable fields have no single value to go by |
-| `.OnlyOnCreate()`, `.OnlyOnEdit()` | Shown on one form only |
+| `.OnlyOnCreate()`, `.OnlyOnEdit()` | Shown on one of a record's two forms. The form of an action or a page, the settings and the items of a `Repeater` start anew each time, so `OnlyOnEdit` there stops the app at startup, and so does `OnlyOnCreate` in the profile |
 | `.Translatable()` | One value per content language (Text, Textarea, Markdown, RichText) |
 | `.VisibleTo(fn)` | Only for users `fn` allows; others do not get the field, and cannot write it. One exception: a record made from a [related list](../detail-and-relations/) belongs to the record it was made from, whoever sees that field; `Can` is asked with it filled in. To hide the value itself, [hide its column](../resources/#hiding-a-column-or-field-from-some-users) |
 | `.Component("stars")` | Draw it with a component of your own, keeping the type's server rules |

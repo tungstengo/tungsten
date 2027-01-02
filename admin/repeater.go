@@ -27,8 +27,8 @@ var repeaterSubTypes = []string{"text", "textarea", "markdown", "number", "email
 
 // checkRepeater rejects at startup a Repeater the panel could not store or
 // check: no sub-fields, a sub-field of a type that does not fit in an item,
-// a Unique rule (an item has no row of its own), or two sub-fields with one
-// name. of is what a message calls the form (namedForm).
+// a Unique rule (an item has no row of its own), a Translatable one, or two
+// sub-fields with one name. of is what a message calls the form (namedForm).
 func checkRepeater(of string, f field.Field) error {
 	s := fieldDef(f)
 	subs := readField(f).Children
@@ -48,6 +48,11 @@ func checkRepeater(of string, f field.Field) error {
 		// cannot be kept from some users. Hide the whole Repeater instead.
 		if ss.Visible != nil {
 			return fmt.Errorf("admin: Repeater %s of %s: sub-field %s cannot have VisibleTo; put VisibleTo on the Repeater", s.Name, of, ss.Name)
+		}
+		// Within that value the form that opens it again would show the
+		// languages as the JSON they are stored in.
+		if ss.Translatable {
+			return fmt.Errorf("admin: Repeater %s of %s: sub-field %s cannot be Translatable; give each language a sub-field of its own", s.Name, of, ss.Name)
 		}
 		if fieldDef(sub).IsInput() {
 			if seen[ss.Name] {
