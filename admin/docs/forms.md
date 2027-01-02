@@ -45,7 +45,7 @@ func (Companies) Form() []field.Field {
 | `field.Markdown(name)` | Markdown with a preview | text |
 | `field.RichText(name)` | A formatting editor | cleaned HTML |
 | `field.KeyValue(name)` | Ordered pairs: `.Keys("Monday", ...)` | JSON text |
-| `field.Repeater(name)` | A list of small forms: `.Schema(fields...)` | JSON text |
+| `field.Repeater(name)` | A list of small forms: `.Schema(fields...)`. `.AddLabel("Add branch")` names the button that adds one | JSON text |
 | `field.Hidden(name)` | Nothing; carries a value | as given |
 
 Money is stored as an integer: the model's field must be `int64` (or another integer type), and the app refuses to start on a float. Through the JSON API, a number is minor units and a string is an amount. A quantity with decimals, such as 1.5 kg, is a `Number` over a `float64` field: round it in your own calculations, since a float is not exact.

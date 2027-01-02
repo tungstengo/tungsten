@@ -106,7 +106,7 @@ go run . serve                    # http://127.0.0.1:8000/admin
 
 ## Versions and limits
 
-Alpha releases (`admin/v0.1.0-alpha.N`) may still change the API; each change is in the [changelog](CHANGELOG.md) with what to write instead, and migrations are forward-only. The panel is built on Laravel for Go, itself in beta (tested with v0.7.0). 0.1 is planned for early January 2027, with the stable release of Laravel for Go. [Versions and limits](https://tungstengo.com/docs/versions/) has the promises, the compatibility table, the road to 0.1 and the known limits: row visibility belongs in `Query`, plugins run inside your app, and the project has one maintainer so far. Every night CI tests the panel against the newest Laravel for Go.
+An alpha (`admin/v0.1.0-alpha.N`) may change the API. From the first release candidate (`admin/v0.1.0-rc.1`) on, only faults are fixed, and a public name changes only if the stable Laravel for Go leaves no other way. Each change is in the [changelog](CHANGELOG.md) with what to write instead, and migrations are forward-only. The panel is built on Laravel for Go, itself in beta (tested with v0.7.0). 0.1 is planned for early January 2027, with the stable release of Laravel for Go. [Versions and limits](https://tungstengo.com/docs/versions/) has the promises, the compatibility table, the road to 0.1 and the known limits: row visibility belongs in `Query`, plugins run inside your app, and the project has one maintainer so far. Every night CI tests the panel against the newest Laravel for Go.
 
 ## parity
 

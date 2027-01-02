@@ -13,6 +13,7 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 **Fixed**
 
 - The page for a new password says that its link no longer works on the Laravel for Go after v0.7.0 too. That version refuses such a link with an error of its own, and the page showed the form, which failed only once a password was typed
+- Docs: what a release candidate promises, `AddLabel` for a Repeater's button, and `admin.PassedTwoFactor`
 
 ## admin/v0.1.0-alpha.60 (2027-01-02)
 

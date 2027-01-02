@@ -74,7 +74,7 @@ The panel signs users in with your app's own sessions, so the app's session sett
 | `SESSION_DRIVER` | Where sessions are kept: use `database` or `redis` in production, so signing out ends a session on the server too, not only in the browser | |
 
 - **Keep me signed in.** Ticking it gives the browser Laravel for Go's remember-me cookie, which lasts 400 days: when the session ends, the next visit signs the user in again. Leave it unticked on a shared computer.
-- **Two-factor sign-in.** A user with codes on shows a code again whenever a new session starts, one restored from the remember-me cookie included. That is the panel's own, `Config.TwoFactor`; Laravel for Go's asks only when the user signs in.
+- **Two-factor sign-in.** A user with codes on shows a code again whenever a new session starts, one restored from the remember-me cookie included. That is the panel's own, `Config.TwoFactor`; Laravel for Go's asks only when the user signs in. Code of yours that switches a session to another user on another proof, as the impersonation plugin does, calls `admin.PassedTwoFactor(r)` after the switch: if a code was shown in that session, it counts for the new user too. Never call it after a password alone.
 - **A new password.** Changing the password on the profile page keeps that browser signed in and signs the user out everywhere else, remember-me cookies included.
 - **Signing out** ends the session in that browser, and the user's remember-me cookies in all of them, as Laravel does. Where someone else is signed in as them, with the [impersonation](../impersonation/) plugin, it ends that browser's session and nothing of the user's own.
 
