@@ -25,11 +25,12 @@ func RefreshListings(ctx context.Context) error {
 		return err
 	}
 	for i, c := range companies {
-		var job any = jobs.PinOnMap{Company: c}
 		if i == 0 {
-			job = jobs.CheckListing{Company: c}
+			_, err = queue.Dispatch(ctx, jobs.CheckListing{Company: c})
+		} else {
+			_, err = queue.Dispatch(ctx, jobs.PinOnMap{Company: c})
 		}
-		if _, err := queue.Dispatch(ctx, job); err != nil {
+		if err != nil {
 			return err
 		}
 	}
