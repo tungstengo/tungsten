@@ -6,6 +6,10 @@ Newest first, one part for each release: `admin/v…` is the panel, `plugins/<na
 
 ## Unreleased
 
+**Fixed**
+
+- The page for a new password says that its link no longer works on the Laravel for Go after v0.7.0 too. That version refuses such a link with an error of its own, and the page showed the form, which failed only once a password was typed
+
 ## admin/v0.1.0-alpha.60 (2027-01-02)
 
 Each rule of a form is now tested in every form of the panel, which found most of these. No public name changed.

@@ -123,6 +123,10 @@ func (p *Panel) checkReset(r *web.Request) *web.Response {
 	}
 	q := r.URL.Query()
 	ok, err := p.cfg.PasswordReset.validate(r, q.Get("email"), q.Get("token"))
+	if _, bad := errors.AsType[*web.InputError](err); bad {
+		// Laravel for Go after 0.7 says so of a link that does not work.
+		return lg.JSON(map[string]bool{"valid": false})
+	}
 	if err != nil {
 		return web.Fail(err)
 	}
