@@ -17,7 +17,7 @@ func TestALinkThatIsRefusedIsAnOldLink(t *testing.T) {
 	var err error
 	client := laraveltest.New(t, laravel.Options{Packages: []laravel.Package{New(func(c *Config) {
 		c.PasswordReset = &PasswordResets{validate: func(*web.Request, string, string) (bool, error) { return ok, err }}
-	})}})
+	})}}, laraveltest.Env(map[string]string{"DATABASE_URL": ""}))
 	const check = "/admin/api/password/check?email=ada%40example.com&token=x"
 
 	ok, err = true, nil
